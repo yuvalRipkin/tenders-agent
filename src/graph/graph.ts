@@ -75,7 +75,7 @@ export function chooseNext(state: AgentStateValue): NextStep {
 const problemOf = (step: string, { problem }: { problem?: string }) => (problem ? [`${step}: ${problem}`] : []);
 
 /** The provider would not take the request as it is. The text of a tender can cause it, and so can a wrong setting. */
-const isRefused = (error: unknown) => (error as { status?: number }).status === 400;
+export const isRefused = (error: unknown) => (error as { status?: number }).status === 400;
 
 /** Keeps one answer for each tender we asked about, and reports the rest. */
 function accept(
