@@ -6,7 +6,7 @@ import { buildGraph, DEFAULT_LIMITS, type GraphDeps } from './graph.ts';
 import { runMetrics, type AgentState, type AgentStateValue, type Limits } from './state.ts';
 
 /** The state of a finished run shows each of its steps, so the runs of the last week stay readable. */
-const KEEP_FINISHED_MS = 7 * 24 * 60 * 60 * 1000;
+export const KEEP_FINISHED_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface AgentOptions extends Omit<GraphDeps, 'now' | 'log'> {
   checkpointer: BaseCheckpointSaver;
@@ -25,7 +25,7 @@ const TRACING_VARIABLES = [
   'LANGCHAIN_TRACING',
 ];
 
-function refuseTracing(): void {
+export function refuseTracing(): void {
   const on = TRACING_VARIABLES.filter((name) => process.env[name]?.toLowerCase() === 'true');
   if (on.length > 0) {
     throw new Error(`Unset ${on.join(', ')}: it sends the profile and decisions outside the project`);
@@ -37,6 +37,9 @@ interface RunInput {
   profile: Profile;
   limits: Limits;
 }
+
+/** The id under which the approval and sending of a report is saved. See `ReportDelivery`. */
+export const deliveryThread = (runId: string) => `delivery:${runId}`;
 
 const configOf = (runId: string) => ({ configurable: { thread_id: runId } });
 
@@ -118,6 +121,7 @@ export class TendersAgent {
     try {
       for (const id of store.completedBefore(new Date(now().getTime() - KEEP_FINISHED_MS))) {
         await this.#checkpointer.deleteThread(id);
+        await this.#checkpointer.deleteThread(deliveryThread(id));
       }
     } catch (err) {
       // The run itself is done and saved. The next one tries again.

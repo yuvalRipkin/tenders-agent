@@ -10,7 +10,7 @@ You give the agent a goal and a business profile in free language. Every morning
 
 It remembers what it has seen, so a second run never alerts twice about the same tender. It does report once when a tender it reported gets another deadline or closes early. Reminding of a deadline that is getting close is not built yet.
 
-It is an agent and not a bot: it has no commands or buttons, and it chooses its next step from what it finds. A delivery channel only carries the report.
+It is an agent and not a bot: it has no commands or buttons, and it chooses its next step from what it finds. A delivery channel only carries the report. It is Telegram, where one button approves each report before it is sent.
 
 ### At any hour
 
