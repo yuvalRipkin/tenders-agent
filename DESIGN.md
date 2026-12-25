@@ -1,6 +1,6 @@
 # Design
 
-Status: the reader for mr.gov.il (`src/source/`), the daily sync (`src/sync.ts`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`), the connection for other agents (`src/mcp/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. On 2026-12-25 the OpenAI models judged the saved pages for both profiles (`paid:sample`). No sync of the live site and no full run on live tenders was made yet.
+Status: the reader for mr.gov.il (`src/source/`), the daily sync (`src/sync.ts`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`), the connection for other agents (`src/mcp/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. On 2026-12-25 the OpenAI models judged the saved pages for both profiles (`paid:sample`). The full agent also ran on real tenders from another agent's export ([README.md](README.md) shows it). No sync of the live site was made yet.
 
 ## Two parts: collecting and working
 
@@ -33,6 +33,8 @@ The first sync reads every page, about 440 of them, which takes about 75 minutes
 - **Is the list enough?** The saved pages suggest it: the update date of tender 4000620575 (2026-12-01) is later than its newest document (2026-08-06), so it also moves for other changes. They cannot prove that it moves for every change. So each sync counts `hiddenChanges`: pages with a document newer than their update date, or that differ from the list. The first sync tests this on every open tender. If the number is not close to 0, also read each page again every few days.
 
 ## Graph
+
+```mermaid
 flowchart LR
   filter --> next{next step}
   next -->|tenders not judged yet| evaluate --> next
@@ -63,7 +65,7 @@ State is explicit and typed (`src/graph/state.ts`): profile, candidates, decisio
 - **A refused request** (HTTP 400) can come from the text of one title. Then `evaluate` asks about the tenders of that batch one at a time, and the one that is refused stays undecided. When every tender of a batch is refused, or none got through at all, a setting is wrong and the run fails. Other errors, such as a wrong key, fail the run at once.
 - **Taking turns:** a run starts with tenders that no run has asked about, so a tender that stays undecided cannot hold up the others. A tender whose closer look failed also goes after those that had none (`undecided` table).
 
-Tools: `get_tender_details`, `check_history`, `save_match`, `get_profile`. `fetch_tender_document` is added only for the threshold-condition stretch goal.
+Tools, as the trace names them: `open_tenders`, `check_tenders`, `get_tender_details`, `check_history` and `save_match`. The graph calls them, not a model. `fetch_tender_document` is added only for the threshold-condition stretch goal.
 
 ## Models
 
@@ -100,7 +102,7 @@ A profile is a JSON file in `profiles/`, and nothing about a business is written
 
 ## Storage
 
-SQLite holds `tenders`, `tender_details`, `syncs`, `matches`, `undecided`, `feedback` and `runs`. Only the sync writes the first three. The publication number (`מס' פרסום`) identifies a tender across runs. LangGraph's checkpointer stores graph state in a separate file, under the run id. The state of a completed run is deleted after 7 days. A failed run keeps its state, so that it can be resumed.
+SQLite holds `tenders`, `tender_details`, `syncs`, `matches`, `undecided`, `feedback`, `runs` and `run_events`. Only the sync writes the first three. The publication number (`מס' פרסום`) identifies a tender across runs. LangGraph's checkpointer stores graph state in a separate file, under the run id. The state of a completed run is deleted after 7 days. A failed run keeps its state, so that it can be resumed.
 
 - `matches` holds one decision per tender and profile id: rejections, and tenders that a report showed. A tender that was reported never reaches the model again for that profile. A rejected one does when `goal` or `description` changes, or when the model would be shown something new about the tender: another title, type or publisher, and after `investigate` also other topics or documents. A new deadline alone does not change whether the work fits, so it costs nothing. For a different business use a new id, which starts with an empty memory.
 - Each decision keeps the status and deadline that were reported. When a reported tender gets another deadline, or closes before it, the next report says so once. Code finds this, without a model. Reminders of a deadline that is close are not built yet.
@@ -133,7 +135,25 @@ A run writes a log with `pino` (`src/log.ts`): one JSON object per line, on stde
 - The cost of a step that failed is not known, so its line has none (see Models).
 - A command that cannot begin, for example because a key is missing or no tender was saved yet, prints a plain error instead. Node.js can add plain lines of its own, such as its warning about SQLite.
 
-The log is not a full trace. It does not show single model requests, page requests, or why a tender was decided.
+The log does not show single model calls or why a tender was decided. The trace does.
+
+## Trace and run numbers
+
+`Tracer` (`src/trace.ts`) saves what a run did in the table `run_events`, so every run can be explained later. `pnpm runs:show` lists the last runs with their numbers, and `pnpm runs:show <run id> --trace` shows one step by step. Both are free.
+
+| Kind | One for each | What it holds |
+| --- | --- | --- |
+| `step` | Node of the graph | Duration, cost, and the error if it failed |
+| `model` | Question to a model | Model, tokens, cost, which tenders were asked about, and the verdict, score and reason for each |
+| `tool` | Use of the saved tenders or the memory | What was asked and found. `check_tenders` in the `filter` step names each removed tender with the reason |
+| `choice` | Choice of the next step | The step, and the facts `chooseNext` chose by |
+
+- An event is saved when it begins and completed when it ends, so a run that was killed shows the call it was in. A resumed run continues the same trace.
+- A trace that cannot be saved writes a warning to the log, and the run goes on.
+- It never holds a page, the profile or our instructions. Errors are cleaned like the log. The reasons of the models stay readable, as in `matches`. It stays in the local database, and other agents cannot read it.
+- The numbers of a run come from `RunMetrics`. The time is the sum of its steps, so the pause before a failed run was resumed does not count.
+- Page requests of the sync are not in it, because a run makes none. The sync has its own metrics (`syncs`).
+- Runs from before the trace have only numbers.
 
 ## Other agents
 

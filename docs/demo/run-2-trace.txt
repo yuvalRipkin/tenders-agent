@@ -1,0 +1,36 @@
+Run 968a7e4f-2ded-4720-8c9b-502746ef7a81, profile software: completed
+38 tenders, 35 removed before the model, 3 judged, 1 looked into, 0 matched. $0.0002, 2.2 s
+
+filter  3 ms
+  tool open_tenders: 38 saved tenders are listed as open
+  tool check_tenders: kept 3 of 38
+      removed, already_decided (18): 4000625236, 4000627052, 4000627050, 4000626993 and 14 more
+      removed, excluded (4): 4000626738, 4000624781, 4000624161, 4000623425
+      removed, deadline_passed (13): 4000616108, 4000601342, 4000601326, 4000608080 and 9 more
+  => next: evaluate  (3 not judged, 0 unclear, $0.0000 of $0.0400 used)
+
+evaluate  2.2 s  $0.0002
+  tool open_tenders: 38 saved tenders are listed as open
+  tool check_tenders: kept 3 of 38
+  model gpt-6-luna, 658 tokens in, 265 out, 2.2 s  $0.0002
+      4000626516: reject, score 0, confidence 0.99
+        title:  מסכים דיגיטליים- INDOOR & OUTDOOR
+        reason: המכרז עוסק במסכים דיגיטליים לשימוש פנים וחוץ, ולא בפיתוח תוכנה או בשירותי המחשוב שהעסק מספק. העסק אינו מספק חומרה.
+      4000623439: reject, score 15, confidence 0.85
+        title:  מכרז פומבי לאספקה, התקנה, הטמעה, רישוי ,תחזוקה ושירות של מערכותNETWORK PACKET BROKER (NPB)
+        reason: המכרז כולל אספקה, התקנה, רישוי, תחזוקה ושירות של מערכות NETWORK PACKET BROKER. מתיאורו נראה שהעבודה המרכזית היא אספקת מערכת ותפעולה, ולא פיתוח תוכנה, אינטגרציה או שירותי סייבר שהעסק מתאר.
+      4000624858: unclear, score 50, confidence 0.65
+        title:  לאיתור, בדיקה ואימות נתונים בנוגע למערכת החינוך
+        reason: המכרז עוסק באיתור, בדיקה ואימות נתונים בנוגע למערכת החינוך, אך לא מפורט אם העבודה כוללת פיתוח תוכנה, אוטומציה או אינטגרציה בין מערכות. תחום העבודה המדויק אינו ברור ועשוי להתאים לעסק.
+  => next: investigate  (0 not judged, 1 unclear, $0.0002 of $0.0400 used)
+
+investigate  1 ms
+  tool get_tender_details: 4000624858, its page is not saved yet
+  => next: compose_report  (0 not judged, 0 unclear, $0.0002 of $0.0400 used)
+
+compose_report  2 ms
+  tool check_tenders: kept 3 of 3
+  tool check_history: nothing changed in tenders reported before
+
+persist  1 ms
+  tool save_match: remembered 4000623439, 4000626516

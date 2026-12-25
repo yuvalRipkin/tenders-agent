@@ -6,6 +6,7 @@ import type { DayCheck } from '../day-check.ts';
 import type { Decision, RunMetrics } from '../graph/state.ts';
 import { israelDate } from '../source/israel-time.ts';
 import type { Tender, TenderDetails, TenderDocument } from '../source/tender.ts';
+import type { TraceEvent } from '../trace.ts';
 import { isRunWorking, isSyncWorking, lockRuns, lockSync } from './run-lock.ts';
 
 export type RunStatus = 'running' | 'completed' | 'failed';
@@ -653,6 +654,31 @@ export class TenderStore {
       basedOn: { status: statusBefore, deadline: deadlineBefore },
       tender,
     }));
+  }
+
+  /** Saves the start of an event of the trace, and gives its id. */
+  startEvent(runId: string, { stepId, kind, name }: Pick<TraceEvent, 'stepId' | 'kind' | 'name'>, at: Date): number {
+    const { lastInsertRowid } = this.#db
+      .prepare('INSERT INTO run_events (run_id, step_id, kind, name, started_at) VALUES (?, ?, ?, ?, ?)')
+      .run(runId, stepId, kind, name, at.toISOString());
+    return Number(lastInsertRowid);
+  }
+
+  endEvent(id: number, { ms, costUsd, error, data }: Pick<TraceEvent, 'ms' | 'costUsd' | 'error' | 'data'>): void {
+    this.#db
+      .prepare('UPDATE run_events SET ms = ?, cost_usd = ?, error = ?, data = ? WHERE id = ?')
+      .run(ms, costUsd, error, JSON.stringify(data), id);
+  }
+
+  /** The trace of a run, in the order things began. Empty for a run from before it was recorded. */
+  runEvents(runId: string): TraceEvent[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT id, step_id AS stepId, kind, name, started_at AS startedAt, ms, cost_usd AS costUsd, error, data
+         FROM run_events WHERE run_id = ? ORDER BY id`,
+      )
+      .all(runId) as (Omit<TraceEvent, 'data'> & { data: string })[];
+    return rows.map((row) => ({ ...row, data: JSON.parse(row.data) as TraceEvent['data'] }));
   }
 
   /** An agent has one opinion per tender and profile: a new one replaces it. */

@@ -137,6 +137,24 @@ const MIGRATIONS = [
     PRIMARY KEY (publication_number, profile_id)
   ) STRICT;
   `,
+  `
+  -- The trace of each run. See src/trace.ts.
+  CREATE TABLE run_events (
+    id INTEGER PRIMARY KEY,
+    run_id TEXT NOT NULL REFERENCES runs,
+    -- The step that made this call. Null for a step and for a choice.
+    step_id INTEGER REFERENCES run_events,
+    kind TEXT NOT NULL CHECK (kind IN ('step', 'model', 'tool', 'choice')),
+    name TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    -- Null when it never ended, because the process was killed.
+    ms INTEGER,
+    cost_usd REAL NOT NULL DEFAULT 0,
+    error TEXT,
+    data TEXT NOT NULL DEFAULT '{}'
+  ) STRICT;
+  CREATE INDEX run_events_by_run ON run_events (run_id);
+  `,
 ];
 
 /** Opens the database, creates it when missing, and brings its tables up to date. */
