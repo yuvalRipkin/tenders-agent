@@ -72,6 +72,11 @@ export function readyNotice(tenders: number): string {
   return `דוח מכרזים חדש מוכן, ובו ${tenders === 1 ? 'מכרז אחד' : `${tenders} מכרזים`}. לשלוח אותו לכאן?`;
 }
 
+/** Goes out before anyone approved the reminder, so it holds only a number. */
+export function reminderNotice(tenders: number): string {
+  return `${tenders === 1 ? 'מכרז אחד מדוח שאישרת נסגר' : `${tenders} מכרזים מדוחות שאישרת נסגרים`} בקרוב. לשלוח תזכורת לכאן?`;
+}
+
 const REASONS: Record<Exclude<DayResult, 'ok'>, string> = {
   missed: 'לא הייתה קריאה מהאתר ולא הרצה. ייתכן שהשרת היה כבוי או לא מחובר לרשת.',
   sync_failed: 'הקריאה מ-mr.gov.il נכשלה, ולכן לא הייתה הרצה.',

@@ -137,6 +137,37 @@ const MIGRATIONS = [
     PRIMARY KEY (publication_number, profile_id)
   ) STRICT;
   `,
+  `
+  -- One message with deadline reminders. See the class DeadlineReminders.
+  CREATE TABLE reminder_batches (
+    id INTEGER PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    -- When the bot asked whether to send it. Null when it did not ask.
+    asked_at TEXT,
+    -- What a person answered, also null when nobody was asked. The first answer counts.
+    approved INTEGER CHECK (approved IN (0, 1)),
+    -- When it was sent, or when nothing in it was worth sending any more.
+    closed_at TEXT
+  ) STRICT;
+
+  -- A tender is in one batch for each deadline and stage, so no reminder repeats.
+  CREATE TABLE reminders (
+    publication_number TEXT NOT NULL REFERENCES tenders,
+    deadline TEXT NOT NULL,
+    stage TEXT NOT NULL CHECK (stage IN ('week', 'last')),
+    batch_id INTEGER NOT NULL REFERENCES reminder_batches,
+    -- 1 when a message with it was sent.
+    sent INTEGER NOT NULL DEFAULT 0 CHECK (sent IN (0, 1)),
+    PRIMARY KEY (publication_number, deadline, stage)
+  ) STRICT;
+
+  -- Tenders of earlier reports that the report of a run showed again, because they changed.
+  CREATE TABLE report_updates (
+    run_id TEXT NOT NULL REFERENCES runs,
+    publication_number TEXT NOT NULL REFERENCES tenders,
+    PRIMARY KEY (publication_number, run_id)
+  ) STRICT;
+  `,
 ];
 
 /** Opens the database, creates it when missing, and brings its tables up to date. */

@@ -42,7 +42,7 @@ describe('sending', () => {
     const senders = trackedFiles.filter((f) => /^(src|scripts)\//.test(f) && /api\.telegram\.org|TelegramBot\b|bot\.send\(|\/telegram\//.test(readFileSync(f, 'utf8')));
     expect(senders).toEqual([
       'src/cli/schedule.ts', 'src/cli/send-telegram-test.ts',
-      'src/telegram/bot.ts', 'src/telegram/delivery.ts', 'src/telegram/messenger.ts',
+      'src/telegram/bot.ts', 'src/telegram/delivery.ts', 'src/telegram/messenger.ts', 'src/telegram/reminders.ts',
     ]);
   });
 });

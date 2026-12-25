@@ -101,10 +101,10 @@ A profile is a JSON file in `profiles/`, and nothing about a business is written
 
 ## Storage
 
-SQLite holds `tenders`, `tender_details`, `syncs`, `matches`, `undecided`, `feedback` and `runs`. Only the sync writes the first three. The publication number (`מס' פרסום`) identifies a tender across runs. LangGraph's checkpointer stores graph state in a separate file, under the run id. The state of a completed run is deleted after 7 days. A failed run keeps its state, so that it can be resumed.
+SQLite holds `tenders`, `tender_details`, `syncs`, `matches`, `undecided`, `feedback`, `reminders`, `reminder_batches`, `report_updates` and `runs`. Only the sync writes the first three. The publication number (`מס' פרסום`) identifies a tender across runs. LangGraph's checkpointer stores graph state in a separate file, under the run id. The state of a completed run is deleted after 7 days. A failed run keeps its state, so that it can be resumed.
 
 - `matches` holds one decision per tender and profile id: rejections, and tenders that a report showed. A tender that was reported never reaches the model again for that profile. A rejected one does when `goal` or `description` changes, or when the model would be shown something new about the tender: another title, type or publisher, and after `investigate` also other topics or documents. A new deadline alone does not change whether the work fits, so it costs nothing. For a different business use a new id, which starts with an empty memory.
-- Each decision keeps the status and deadline that were reported. When a reported tender gets another deadline, or closes before it, the next report says so once. Code finds this, without a model. Reminders of a deadline that is close are not built yet.
+- Each decision keeps the status and deadline that were reported. When a reported tender gets another deadline, or closes before it, the next report says so once. Code finds this, without a model. Reminders of a deadline that is close are apart from the runs (see Deadline reminders).
 - Decisions and run metrics are saved in one transaction at the end of a run. A run that fails before that marks nothing as seen.
 - One run at a time works with a database. A second one fails at once, because two overlapping runs could report the same tender. The lock is a file next to the database, and the system releases it when a process crashes. A sync has its own lock, so a sync and a run can overlap.
 - To change a table, add a migration in `src/store/database.ts`. Never edit one that was merged.
@@ -163,7 +163,7 @@ Yuval asked for this on 2026-12-25. It is not built. It reads the same database,
 
 ## Reports and alerts in Telegram
 
-`src/telegram/messenger.ts` runs beside the daily schedule, in the same process, when the Telegram settings are set. About once a minute it checks the days, looks for new reports, and asks Telegram for presses on its buttons. A failure in it does not stop the daily runs. It needs no open port, because it asks Telegram and Telegram never calls it. The Bot API is plain HTTPS and JSON, so `src/telegram/bot.ts` uses `fetch` and no library.
+`src/telegram/messenger.ts` runs beside the daily schedule, in the same process, when the Telegram settings are set. About once a minute it checks the days, looks for new reports and close deadlines, and asks Telegram for presses on its buttons. A failure in it does not stop the daily runs. It needs no open port, because it asks Telegram and Telegram never calls it. The Bot API is plain HTTPS and JSON, so `src/telegram/bot.ts` uses `fetch` and no library.
 
 ### Approval before sending
 
@@ -188,6 +188,18 @@ flowchart LR
 **It runs on the same server as the agent, so it cannot tell when that server is off, offline or without Docker.** The alert about those days comes when the server is back. Nothing is sent either when the bot token is wrong or the database cannot be read. Only something outside the server can notice these at once, and that is not built.
 
 A completed run is good also when the site was read only in part. Its report says so.
+
+### Deadline reminders
+
+`src/reminders.ts` decides from the database which reminders are due, without a model, and `src/telegram/reminders.ts` sends them.
+
+- **Which tenders:** those of the current profile in a report that a person approved, also the ones marked as worth a check, and those that the report showed only because they changed. They must still be open. A tender whose newest feedback from the person says not relevant is left out. Feedback of another agent changes nothing.
+- **When:** 7 days before the deadline and again 2 days before, counted on the calendar in Israel. When a day was missed, the reminder comes on the next one. It starts between 08:00 and 21:00 in Israel, also in summer time, and after the sync of the day, so that a deadline that moved this morning is known. If the sync failed or did not happen, it does not wait longer than the visiting hours, and says when the site was last read. There is none on the day the report was approved, because the report shows the deadline.
+- **No repeats:** a tender gets one reminder for each deadline and stage (`reminders` table). A new deadline starts again, also when it moves back, and the reminder says what the last one said. When the 7-day question is answered late, after the 2-day one was made, it sends nothing.
+- **Approval:** `TELEGRAM_REMINDERS` is `ask` or `automatic` (see SECURITY.md). When nobody answers a question, it is not asked again, but the 2-day reminder has its own. The message is written when it is sent, so a tender that closed or moved since the question is left out.
+- **One batch, one message:** at most 8 tenders, and long titles are cut. A batch is saved before it is sent, and tried again after a failure, at any hour when a person approved it. If Telegram got a message but its answer was lost, that message arrives twice.
+
+A deadline that moved, or a tender that closed early, is not sent apart: the next report says so once (see Storage), and it waits for approval like every report.
 
 ### Room for a conversation
 
