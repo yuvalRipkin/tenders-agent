@@ -45,7 +45,7 @@ The graph asks its questions through `AgentModels`. `src/models/agent-models.ts`
 | `openai` (when not set) | `OPENAI_API_KEY` | `gpt-6-luna` | `gpt-6.1-terra` |
 | `anthropic` | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` | `claude-sonnet-5-6` |
 
-- **Cost** is computed from the tokens each answer reports and the price table. When a model is changed, change its prices with it, or the budget is wrong.
+- **Cost** is computed from the tokens each answer reports and the price table. When a model is changed, change its prices with it, or the budget is wrong. The output of one answer can cost at most $0.04 on any model, so a more expensive model gets a shorter limit. An answer that reaches the limit is paid for but not used.
 - **`evaluate` sees** the title, type, publisher and publication number. **`investigate` also sees** the topics and the names of the documents, not their content. Status and deadline stay in code.
 - **Failed requests:** the agent asks again only when the provider refused to take the request (too many requests, or overloaded), which costs nothing. After any other failure, such as a timeout, the attempt may be billed without being counted, so the run stops and a person continues it with `--resume`. Each such failure can leave one request uncounted.
 - **Reasons are the model's assessment**, and the report says so. When a reason seems to state a threshold condition, such as experience or a guarantee, `src/models/conditions.ts` withholds it and the tender becomes unclear, because the model never saw the documents. The check looks for known words, so it can miss a condition worded another way.
@@ -54,7 +54,7 @@ The graph asks its questions through `AgentModels`. `src/models/agent-models.ts`
 Three commands call a model. All cost money, so a person approves each one:
 
 - `pnpm paid:sample --profile <file>` judges the saved test pages in two calls, with one made-up title that asks for a match. It does not contact mr.gov.il, so it can check a key or a prompt at any hour.
-- `pnpm paid:run --profile <file>` is a full run on live tenders, inside the visiting hours. `--resume <run id>` continues one that failed or was killed, and `--max-cost <dollars>` sets the budget, or `MAX_COST_USD` does. Without either it is $0.05, the only default (`DEFAULT_LIMITS`).
+- `pnpm paid:run --profile <file>` is a full run on live tenders, inside the visiting hours. `--resume <run id>` continues one that failed or was killed, and `--max-cost <dollars>` sets the budget, or `MAX_COST_USD` does. Without either it is $0.04, the only default (`DEFAULT_LIMITS`).
 - `pnpm paid:schedule` starts a full run every day until it is stopped, so starting it approves them all. It is what the Docker image runs.
 
 Behind an HTTPS proxy, such as in a Claude Code cloud session, Node.js uses the proxy only when `NODE_USE_ENV_PROXY=1` is set.

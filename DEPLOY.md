@@ -2,7 +2,7 @@
 
 The agent runs as one Docker container that starts a run every day. The home server and a cloud machine use the same files and the same commands. Only `.env` differs.
 
-**Starting it approves a paid run every day**, until it is stopped. With the default budget of $0.05, a run costs up to about $0.09 with OpenAI and about $0.13 with Anthropic, because the last step can go over the budget. Also set a spending limit at the model provider.
+**Starting it approves a paid run every day**, until it is stopped. With the default budget of $0.04, a run costs up to about $0.09, because the last step can go over the budget. Usually it should cost less. A request that times out may be billed without being counted, so also set a spending limit at the model provider.
 
 ## What the host needs
 
@@ -55,7 +55,7 @@ All are in `.env`. After a change, run `docker compose up -d`.
 | `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` | The key of that provider | none |
 | `PROFILE` | A file in `profiles/` | `profiles/software.json` |
 | `RUN_AT_UTC` | Start of the daily run, from 04:00 to 08:14 | `04:15` |
-| `MAX_COST_USD` | A run stops looking at this cost. The last step can add about $0.04 with OpenAI and $0.08 with Anthropic | `0.05` |
+| `MAX_COST_USD` | A run stops looking at this cost. The last step can add about $0.05 | `0.04` |
 
 Profiles are part of the image, so a changed profile needs an update.
 
@@ -108,4 +108,4 @@ When the new host works, run `docker compose down` on the old one. The first com
 
 ## A cloud service without Compose
 
-Some services start a container on their own schedule instead of keeping one running. Use the same image with the command `node src/cli/run-agent.ts --profile profiles/software.json --max-cost 0.05`, scheduled in UTC between 04:00 and 08:14, with the key from the service's secret store as an environment variable, and a disk at `/app/data` that supports file locks. Turn off the service's automatic retries, because each one would be a new paid run. This way was not tried. A virtual machine with Docker needs no such changes.
+Some services start a container on their own schedule instead of keeping one running. Use the same image with the command `node src/cli/run-agent.ts --profile profiles/software.json --max-cost 0.04`, scheduled in UTC between 04:00 and 08:14, with the key from the service's secret store as an environment variable, and a disk at `/app/data` that supports file locks. Turn off the service's automatic retries, because each one would be a new paid run. This way was not tried. A virtual machine with Docker needs no such changes.

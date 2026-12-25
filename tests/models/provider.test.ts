@@ -101,6 +101,17 @@ describe('MODEL_PROVIDER', () => {
   });
 
   it.each([
+    ['openai', 'max_output_tokens', 8_000],
+    ['anthropic', 'max_tokens', 4_000],
+  ])('limits what one answer of %s can cost, by the price of the model', async (name, field, strongest) => {
+    const env = { MODEL_PROVIDER: name, OPENAI_API_KEY: 'k', ANTHROPIC_API_KEY: 'a' };
+    const { ask, sent } = connect(env, name === 'openai' ? openai(good) : anthropic(good));
+    await ask({ ...question, maxOutputTokens: 16_000 });
+    await ask({ ...question, maxOutputTokens: 16_000, tier: 'strong' });
+    expect(sent.map((s) => s.body[field])).toEqual([16_000, strongest]);
+  });
+
+  it.each([
     [{ OPENAI_API_KEY: '' }, 'Set OPENAI_API_KEY'],
     [{ MODEL_PROVIDER: 'anthropic', OPENAI_API_KEY: 'k' }, 'Set ANTHROPIC_API_KEY'],
     [{ MODEL_PROVIDER: 'toString', OPENAI_API_KEY: 'k' }, 'MODEL_PROVIDER must be openai or anthropic'],
