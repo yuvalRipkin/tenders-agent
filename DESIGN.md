@@ -269,7 +269,9 @@ First result, 2026-12-25, 5 passes with `gpt-6-luna` for $0.0079. After seeing i
 | The same, with `unsure` counted as wrong | 7 or 8 | 8 or 9 |
 | Relevant tenders rejected, of 16 | 2 or 3 | 1 or 2 |
 
-One relevant tender was rejected every time: managed software testing, which the profile does not mention. 2 to 7 tenders were left for the closer look, and the verdict on 7 of the 40 changed between passes.
+2 to 7 tenders were left for the closer look, and the verdict on 7 of the 40 changed between passes.
+
+One relevant tender was rejected every time: managed software testing, which the profile did not mention. Yuval wants such work, so the profile now does, and the prompt stayed the same. In 5 more passes ($0.0076) that tender was a match every time, 93% to 100% of the alerts were relevant, and at most 1 of 16 relevant tenders was rejected. This shows that the profile text works. It is not a new measure of accuracy, because the profile was changed after seeing this sample.
 
 What it cannot show:
 
