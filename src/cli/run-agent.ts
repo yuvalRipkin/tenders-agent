@@ -5,7 +5,7 @@
 //   pnpm paid:run --profile profiles/software.json
 //   pnpm paid:run --resume <run id>    after a run that failed or was killed
 //   --max-cost 0.05                    stops looking at this many dollars, instead of the default.
-//                                      The step that passes it can add up to about $0.04.
+//                                      The step that passes it can add up to about $0.05.
 import { parseArgs } from 'node:util';
 import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 import { DEFAULT_LIMITS } from '../graph/graph.ts';
@@ -24,6 +24,7 @@ const { values } = parseArgs({
   options: { profile: { type: 'string' }, resume: { type: 'string' }, 'max-cost': { type: 'string' } },
 });
 if (!values.profile === !values.resume) throw new Error('Use --profile <file> or --resume <run id>');
+if (values.resume && values['max-cost']) throw new Error('A resumed run keeps the budget it started with, so leave out --max-cost');
 
 const maxCostUsd = Number(values['max-cost'] ?? DEFAULT_LIMITS.maxCostUsd);
 if (!(maxCostUsd > 0)) throw new Error('--max-cost must be a number of dollars above 0');

@@ -1,7 +1,7 @@
 import { END, START, StateGraph, type BaseCheckpointSaver } from '@langchain/langgraph';
 import { quote, quoteNumber, type Logger } from '../log.ts';
 import type { Profile } from '../profile.ts';
-import { isSourceFailure } from '../source/polite-fetcher.ts';
+import { isSourceFailure, OutsideVisitWindowError } from '../source/polite-fetcher.ts';
 import type { MrGovIlSource } from '../source/mr-gov-il/source.ts';
 import { RESULTS_PER_PAGE } from '../source/mr-gov-il/urls.ts';
 import { dedupeTenders, type Tender, type TenderDetails } from '../source/tender.ts';
@@ -17,22 +17,8 @@ import {
   runMetrics,
   type AgentStateValue,
   type Decision,
+  type Limits,
 } from './state.ts';
-
-export interface Limits {
-  /** After this many steps the run stops looking and reports what it has. */
-  maxSteps: number;
-  /** Checked between steps, so the last paid step can go over it. */
-  maxCostUsd: number;
-  /** Fewer matches than this ask for a refined search. */
-  minMatches: number;
-  maxRefinements: number;
-  /** Tenders per `evaluate` step. Each step is saved, so a crash loses at most one batch. */
-  evaluateBatch: number;
-  /** Queries kept from one answer of `plan_search` or `refine_search`. */
-  maxQueries: number;
-  pagesPerQuery: number;
-}
 
 export const DEFAULT_LIMITS: Limits = {
   maxSteps: 100,
@@ -48,7 +34,6 @@ export interface GraphDeps {
   source: Pick<MrGovIlSource, 'searchTenders' | 'getTenderDetails'>;
   store: TenderStore;
   models: AgentModels;
-  limits: Limits;
   now: () => Date;
   log: Logger;
 }
@@ -60,25 +45,33 @@ function waiting(state: AgentStateValue): Tender[] {
 
 function nextUnclear(state: AgentStateValue): string | undefined {
   const asked = new Set(state.investigated);
-  return Object.values(state.decisions).find(
-    (d) => d.verdict === 'unclear' && !asked.has(d.publicationNumber),
-  )?.publicationNumber;
+  const unclear = Object.values(state.decisions)
+    .filter((d) => d.verdict === 'unclear' && !asked.has(d.publicationNumber))
+    .map((d) => d.publicationNumber);
+  // A page that always fails must not keep the others from being read, in this run or the next.
+  return (
+    unclear.find((number) => !state.unreadable.includes(number)) ??
+    state.unreadable.find((number) => unclear.includes(number))
+  );
 }
 
 export type NextStep = 'evaluate' | 'fetch' | 'investigate' | 'refine_search' | 'compose_report';
 
 /** Chooses the next step from what the run has found so far. */
-export function chooseNext(state: AgentStateValue, limits: Limits): NextStep {
+export function chooseNext(state: AgentStateValue): NextStep {
+  const { limits } = state;
   if (state.steps >= limits.maxSteps || state.costUsd >= limits.maxCostUsd) return 'compose_report';
   if (waiting(state).length > 0) return 'evaluate';
   if (state.sourceFailure) return 'compose_report';
   // Left over from before the run was resumed.
   if (state.queries.length > 0) return 'fetch';
-  if (nextUnclear(state)) return 'investigate';
+  const unclear = nextUnclear(state);
+  if (unclear && !state.unreadable.includes(unclear)) return 'investigate';
   if (matches(state).length < limits.minMatches && state.refinements < limits.maxRefinements) {
     return 'refine_search';
   }
-  return 'compose_report';
+  // A page that failed before comes last, because failing again ends the search.
+  return unclear ? 'investigate' : 'compose_report';
 }
 
 const problemOf = (step: string, { problem }: { problem?: string }) => (problem ? [`${step}: ${problem}`] : []);
@@ -145,8 +138,7 @@ function logged<T extends Update>(log: Logger, step: string, node: (state: Agent
 }
 
 export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
-  const { source, store, models, limits, now, log } = deps;
-  const next = (state: AgentStateValue) => chooseNext(state, limits);
+  const { source, store, models, now, log } = deps;
   const nextSteps: NextStep[] = ['evaluate', 'fetch', 'investigate', 'refine_search', 'compose_report'];
   // A resumed run can reach a step days after the last one, when deadlines have passed and another
   // run has decided on the same tenders. So the steps that depend on these facts check them again.
@@ -156,7 +148,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
     exclusions = profile.exclusions,
   ) => filterTenders(tenders, { now: now(), exclusions, decided: store.decidedNumbers(profile, runId) });
   // An empty query would search the whole site.
-  const newQueries = (answer: readonly string[], searched: readonly string[]) =>
+  const newQueries = (answer: readonly string[], { searched, limits }: AgentStateValue) =>
     [...new Set(answer.map((q) => q.replace(/[:\s]+/g, ' ').trim()))]
       .filter((q) => q && !searched.includes(q))
       .slice(0, limits.maxQueries);
@@ -165,7 +157,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
     .addNode('plan_search', logged(log, 'plan_search', async (state) => {
       const answer = await models.planSearch(state.profile);
       return {
-        queries: newQueries(answer.value, state.searched),
+        queries: newQueries(answer.value, state),
         problems: problemOf('plan_search', answer),
         costUsd: answer.costUsd,
         steps: 1,
@@ -179,7 +171,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         result = await source.searchTenders({
           text,
           statuses: BIDDABLE_STATUSES,
-          maxPages: limits.pagesPerQuery,
+          maxPages: state.limits.pagesPerQuery,
         });
       } catch (error) {
         // With nothing read yet there is nothing to report, so fail and let the run be resumed.
@@ -192,7 +184,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       if (!result.complete) {
         const readAll = result.pagesRead * RESULTS_PER_PAGE >= result.total;
         const why = readAll
-          ? 'the list changed while reading, so a tender may be missing'
+          ? 'the list changed while reading, or a page did not show all its results, so a tender may be missing'
           : `read ${result.pagesRead} pages of ${result.total} results`;
         problems.push(`search ${JSON.stringify(text)}: ${why}`);
       }
@@ -208,11 +200,16 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
     }))
     .addNode('filter', logged(log, 'filter', (state) => {
       const { kept, removed } = check(state.fetched, state);
-      return { candidates: kept, removed, steps: 1 };
+      return {
+        candidates: kept,
+        removed,
+        unreadable: [...new Set([...store.unreadableNumbers(), ...state.unreadable])],
+        steps: 1,
+      };
     }))
     .addNode('evaluate', logged(log, 'evaluate', async (state) => {
       const { kept, removed } = check(state.fetched, state);
-      const batch = waiting({ ...state, candidates: kept }).slice(0, limits.evaluateBatch);
+      const batch = waiting({ ...state, candidates: kept }).slice(0, state.limits.evaluateBatch);
       if (batch.length === 0) return { candidates: kept, removed, steps: 1 };
       const answer = await models.evaluate(state.profile, batch);
       const asked = batch.map((t) => t.publicationNumber);
@@ -237,7 +234,15 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         const problem = `investigate: cannot read ${number}: ${(error as Error).message}`;
         // Report what was found. The tenders that are still unclear wait for the next run.
         if (isSourceFailure(error)) {
-          return { sourceFailure: `${error.name}: ${error.message}`, problems: [problem], steps: 1 };
+          // Closing time says nothing about this page.
+          const failed = error instanceof OutsideVisitWindowError ? [] : [number];
+          return {
+            sourceFailure: `${error.name}: ${error.message}`,
+            unreadable: [...state.unreadable.filter((n) => !failed.includes(n)), ...failed],
+            failedPages: failed,
+            problems: [problem],
+            steps: 1,
+          };
         }
         return { investigated: [number], problems: [problem], steps: 1 };
       }
@@ -260,7 +265,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
     .addNode('refine_search', logged(log, 'refine_search', async (state) => {
       const answer = await models.refineSearch(state.profile, state.searched);
       return {
-        queries: newQueries(answer.value, state.searched),
+        queries: newQueries(answer.value, state),
         refinements: 1,
         problems: problemOf('refine_search', answer),
         costUsd: answer.costUsd,
@@ -287,6 +292,8 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         profile: state.profile,
         at: now(),
         tenders: state.fetched,
+        pagesRead: state.investigated,
+        pagesFailed: state.failedPages.filter((n) => !state.investigated.includes(n)),
         decisions: finalDecisions(state),
         metrics: { ...metrics, steps: metrics.steps + 1 },
         report: state.report,
@@ -297,9 +304,9 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
     .addEdge(START, 'plan_search')
     .addEdge('plan_search', 'fetch')
     .addConditionalEdges('fetch', (state) => (state.queries.length > 0 && !state.sourceFailure ? 'fetch' : 'filter'), ['fetch', 'filter'])
-    .addConditionalEdges('filter', next, nextSteps)
-    .addConditionalEdges('evaluate', next, nextSteps)
-    .addConditionalEdges('investigate', next, nextSteps)
+    .addConditionalEdges('filter', chooseNext, nextSteps)
+    .addConditionalEdges('evaluate', chooseNext, nextSteps)
+    .addConditionalEdges('investigate', chooseNext, nextSteps)
     .addEdge('refine_search', 'fetch')
     .addEdge('compose_report', 'persist')
     .addEdge('persist', END)
