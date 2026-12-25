@@ -260,15 +260,21 @@ These follow the conventions of the shop software behind the site (SAP Commerce)
 - **Result:** how many alerts are relevant, also among the 10 highest scores (the target in [PRODUCT.md](PRODUCT.md) is 7), and how many relevant tenders were missed. It lists every mistake with its official link. All verdicts and reasons go to `data/evals/`, which is not in git.
 - **Budget:** `--max-cost`, $0.05 when left out, is a hard limit: a request that could pass it is not sent.
 
-First result, 2026-12-25, 5 passes with `gpt-6-luna` for $0.0079, on 16 relevant and 11 not relevant tenders:
+First result, 2026-12-25, 5 passes with `gpt-6-luna` for $0.0079. After seeing it, Yuval corrected two labels in the agent's favour (4000588259 and 4000617233), so the second column is the kinder one:
 
-- 87% to 93% of the alerts were relevant, and 9 of the 10 with the highest scores in every pass.
-- 2 or 3 of the 16 relevant tenders were rejected. The same two were rejected every time: media monitoring, and managed software testing.
-- 2 to 7 tenders were left for the closer look, and the verdict on 7 of the 40 changed between passes.
+| | Labels given before the result | Labels in the file now |
+| --- | --- | --- |
+| Alerts that are relevant | 87% to 93% | 93% to 100% |
+| Of the 10 highest scores | 9 | 10 |
+| The same, with `unsure` counted as wrong | 7 or 8 | 8 or 9 |
+| Relevant tenders rejected, of 16 | 2 or 3 | 1 or 2 |
+
+One relevant tender was rejected every time: managed software testing, which the profile does not mention. 2 to 7 tenders were left for the closer look, and the verdict on 7 of the 40 changed between passes.
 
 What it cannot show:
 
-- 13 tenders were labelled `unsure`, so the numbers rest on 27. The agent alerted on 4 to 6 of those 13 in each pass. Counted as wrong, they leave 63% to 68% of all alerts relevant, and 7 or 8 of the 10 highest.
+- 13 tenders were labelled `unsure`, so the numbers rest on 27. The agent alerted on 4 to 6 of those 13 in each pass.
+- Only labels that the agent disagreed with were checked again. A wrong label that it agreed with would not have been found.
 - The sample was picked by hand to mix clear and borderline cases, so its share of relevant tenders is not that of the site. The target still needs the first 10 real alerts.
 - Only `evaluate` is measured. `investigate` needs the page of a tender, which this sample does not have, so unclear tenders are counted apart.
 - A real run also shows the model the type of a tender, which the list of the sample did not have.
