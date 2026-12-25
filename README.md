@@ -6,7 +6,7 @@ The government publishes tenders on [mr.gov.il](https://mr.gov.il). On 2026-12-2
 
 Built with TypeScript, [LangGraph.js](https://docs.langchain.com/oss/javascript/langgraph/overview), SQLite, and OpenAI or Claude models.
 
-> **Status, 2026-12-25:** the agent has run on real tenders, but not yet on tenders it collected itself. The first sync with the live site, the scheduled daily runs and the accuracy measurement are still ahead. [What is proven](#what-is-proven-and-what-is-not) says exactly what was tried.
+> **Status, 2026-12-25:** the agent has run on real tenders, but not yet on tenders it collected itself. Its accuracy was measured on a small labelled sample. The first sync with the live site, the scheduled daily runs and the first 10 real alerts are still ahead. [What is proven](#what-is-proven-and-what-is-not) says exactly what was tried.
 
 ## How it works
 
@@ -91,9 +91,24 @@ The full files, in the original Hebrew: [trace](docs/demo/run-1-trace.txt) and [
 | Collects tenders from the live site by itself | Built and tested on saved pages. Not run on the live site yet |
 | Closer look at unclear tenders | Built, and tried with a real model on one saved page. Not part of the runs above |
 | Runs every day on a server, and reports on Telegram | Built and tested. Not set up yet |
-| Accuracy | **Not measured yet.** The target is at least 7 relevant tenders in the first 10 alerts, judged by the owner |
+| Accuracy of the first look | [Measured on a small sample](#accuracy-so-far) of 40 tenders, picked by hand |
+| At least 7 relevant tenders in the first 10 real alerts, judged by the owner | **Not measured yet.** This is the target |
 
 One thing the two runs already show: two of the three unclear tenders became a rejection in run 2, although nothing about them had changed. So a single answer is not a measure of accuracy.
+
+### Accuracy so far
+
+On 2026-12-25 the owner labelled 40 real tenders as relevant (16), not relevant (11) or unsure (13). The cheap model then judged all of them 5 times, for $0.0079 in total. The ranges are over the 5 passes.
+
+| Measure | Without the 13 unsure | Unsure counted as wrong |
+| --- | --- | --- |
+| Alerts that were relevant | 87% to 93% | 63% to 68% |
+| Relevant among the 10 highest scores | 9 | 7 or 8 |
+| Relevant tenders that were rejected | 2 or 3 of 16 | |
+
+The verdict on 7 of the 40 tenders changed between passes.
+
+**What this does not show:** the sample was picked by hand from titles, to mix clear and borderline cases, and most of its tenders are closed. It covers only the first look, not the closer look at unclear tenders. So it does not predict how many real alerts will be relevant. [DESIGN.md](DESIGN.md) explains the method.
 
 ## Design choices
 
