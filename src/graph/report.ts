@@ -1,5 +1,5 @@
 import type { Tender } from '../source/tender.ts';
-import type { Decision } from './state.ts';
+import { finalDecisions, type AgentStateValue, type Decision } from './state.ts';
 
 export interface ReportEntry {
   tender: Tender;
@@ -42,6 +42,19 @@ export function renderReport(entries: readonly ReportEntry[]): string {
   return [...section('מכרזים מתאימים', 'match'), ...section('כדאי לבדוק', 'unclear')].join('\n\n');
 }
 
+/** What to tell the person after a run, also when it could not judge everything. */
+export function renderResult(state: AgentStateValue): string {
+  const decided = new Set(finalDecisions(state).map((d) => d.publicationNumber));
+  const left = state.candidates.filter((t) => !decided.has(t.publicationNumber)).length;
+  const lines = [];
+  if (state.searched.length === 0) lines.push('ההרצה לא הושלמה: לא בוצע אף חיפוש.');
+  if (state.sourceFailure) lines.push('ההרצה לא הושלמה: הקריאה מהאתר נקטעה, וייתכן שחסרים מכרזים.');
+  if (left > 0) lines.push(`ההרצה לא הושלמה: ${left} מכרזים לא הוכרעו וייבדקו שוב בהרצה הבאה.`);
+  if (state.report) lines.push(state.report);
+  else if (lines.length === 0) lines.push('לא נמצאו מכרזים חדשים שמתאימים לפרופיל.');
+  return lines.join('\n\n');
+}
+
 function renderEntry({ tender, decision }: ReportEntry): string {
   const deadline = tender.deadline ? DEADLINE.format(new Date(tender.deadline)) : 'לא צוין';
   return [
@@ -49,7 +62,7 @@ function renderEntry({ tender, decision }: ReportEntry): string {
     `- מפרסם: ${plain(tender.publisher)}`,
     `- מועד אחרון להגשה: ${deadline}`,
     `- התאמה: ${decision.score} מתוך 100`,
-    `- נימוק: ${plain(decision.reason)}`,
+    `- הערכת המודל, לא מתוך מסמכי המכרז: ${plain(decision.reason)}`,
     `- [לעמוד הרשמי](${tender.url})`,
   ].join('\n');
 }

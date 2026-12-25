@@ -65,8 +65,8 @@ describe('tracked files', () => {
     expect(envFiles.filter((f) => !f.endsWith('.env.example'))).toEqual([]);
   });
 
-  it('contain no Anthropic API key', () => {
-    const leaks = trackedFiles.filter((f) => /sk-ant-[\w-]{20,}/.test(readFileSync(f, 'utf8')));
+  it('contain no Anthropic or OpenAI API key', () => {
+    const leaks = trackedFiles.filter((f) => /\bsk-[\w-]{20,}/.test(readFileSync(f, 'utf8')));
     expect(leaks).toEqual([]);
   });
 });

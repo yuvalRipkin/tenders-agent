@@ -17,7 +17,7 @@ it('shows the deadline in Israel, the score, the reason and the official page of
 - מפרסם: משרד לדוגמה
 - מועד אחרון להגשה: 31.01.2027, 12:00
 - התאמה: 70 מתוך 100
-- נימוק: סיבה
+- הערכת המודל, לא מתוך מסמכי המכרז: סיבה
 - [לעמוד הרשמי](https://mr.gov.il/ilgstorefront/he/p/1)`);
 });
 

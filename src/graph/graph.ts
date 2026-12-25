@@ -72,6 +72,8 @@ export function chooseNext(state: AgentStateValue): NextStep {
   return unclear ? 'investigate' : 'compose_report';
 }
 
+const problemOf = (step: string, { problem }: { problem?: string }) => (problem ? [`${step}: ${problem}`] : []);
+
 /** Keeps one answer for each tender we asked about, and reports the rest. */
 function accept(
   asked: readonly string[],
@@ -125,8 +127,13 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
 
   return new StateGraph(AgentState)
     .addNode('plan_search', async (state) => {
-      const { value, costUsd } = await models.planSearch(state.profile);
-      return { queries: newQueries(value, state), costUsd, steps: 1 };
+      const answer = await models.planSearch(state.profile);
+      return {
+        queries: newQueries(answer.value, state),
+        problems: problemOf('plan_search', answer),
+        costUsd: answer.costUsd,
+        steps: 1,
+      };
     })
     .addNode('fetch', async (state) => {
       const [text, ...queries] = state.queries;
@@ -176,14 +183,16 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       const { kept, removed } = check(state.fetched, state);
       const batch = waiting({ ...state, candidates: kept }).slice(0, state.limits.evaluateBatch);
       if (batch.length === 0) return { candidates: kept, removed, steps: 1 };
-      const { value, costUsd } = await models.evaluate(state.profile, batch);
+      const answer = await models.evaluate(state.profile, batch);
       const asked = batch.map((t) => t.publicationNumber);
+      const { decisions, problems } = accept(asked, answer.value, 'evaluate');
       return {
-        ...accept(asked, value, 'evaluate'),
+        decisions,
+        problems: [...problemOf('evaluate', answer), ...problems],
         candidates: kept,
         removed,
         evaluated: asked,
-        costUsd,
+        costUsd: answer.costUsd,
         steps: 1,
       };
     })
@@ -216,12 +225,24 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       if (check([tender], state, []).kept.length === 0) {
         return { ...read, problems: [`investigate: ${number} cannot be bid on any more, or was already decided`] };
       }
-      const { value, costUsd } = await models.investigate(state.profile, details);
-      return { ...read, ...accept([number], [value], 'investigate'), costUsd };
+      const answer = await models.investigate(state.profile, details);
+      const { decisions, problems } = accept([number], answer.value ? [answer.value] : [], 'investigate');
+      return {
+        ...read,
+        decisions,
+        problems: [...problemOf('investigate', answer), ...problems],
+        costUsd: answer.costUsd,
+      };
     })
     .addNode('refine_search', async (state) => {
-      const { value, costUsd } = await models.refineSearch(state.profile, state.searched);
-      return { queries: newQueries(value, state), refinements: 1, costUsd, steps: 1 };
+      const answer = await models.refineSearch(state.profile, state.searched);
+      return {
+        queries: newQueries(answer.value, state),
+        refinements: 1,
+        problems: problemOf('refine_search', answer),
+        costUsd: answer.costUsd,
+        steps: 1,
+      };
     })
     .addNode('compose_report', (state) => {
       const entries = check(state.fetched, state, []).kept.flatMap((tender) => {
