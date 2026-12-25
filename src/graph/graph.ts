@@ -1,5 +1,5 @@
 import { END, START, StateGraph, type BaseCheckpointSaver } from '@langchain/langgraph';
-import { quote, type Logger } from '../log.ts';
+import { quote, quoteNumber, type Logger } from '../log.ts';
 import type { Profile } from '../profile.ts';
 import { isSourceFailure } from '../source/polite-fetcher.ts';
 import type { MrGovIlSource } from '../source/mr-gov-il/source.ts';
@@ -100,7 +100,7 @@ function accept(
     }
     const number = checked.data.publicationNumber;
     if (asked.includes(number)) decisions[number] = { ...checked.data, decidedBy };
-    else problems.push(`${decidedBy}: answer about ${number}, which was not asked`);
+    else problems.push(`${decidedBy}: answer about ${quoteNumber(number)}, which was not asked`);
   }
   for (const number of asked) {
     if (!decisions[number]) problems.push(`${decidedBy}: no answer about ${number}`);

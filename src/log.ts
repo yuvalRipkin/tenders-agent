@@ -17,6 +17,9 @@ const QUOTE = /«[^«»]*»/g;
  */
 export const quote = (text: string) => `«${text.replace(/[«»]/g, '"')}»`;
 
+/** For a publication number that a model wrote: it can put any text there. */
+export const quoteNumber = (text: string) => (/^\d+$/.test(text) ? text : quote(text));
+
 const clean = (text: string) =>
   text.replace(QUOTE, '«…»').replace(KEY, '[key]').replace(MAIL, '[mail]').replace(PHONE, '[phone]');
 

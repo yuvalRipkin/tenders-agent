@@ -11,6 +11,7 @@ import { renderResult } from '../../src/graph/report.ts';
 import { TendersAgent, type AgentOptions } from '../../src/graph/run.ts';
 import type { Judgment } from '../../src/graph/state.ts';
 import { createLogger } from '../../src/log.ts';
+import { createAgentModels } from '../../src/models/agent-models.ts';
 import { loadProfile, type Profile } from '../../src/profile.ts';
 import { parseSearchPage } from '../../src/source/mr-gov-il/parse.ts';
 import { SourceBlockedError } from '../../src/source/polite-fetcher.ts';
@@ -447,6 +448,19 @@ describe('the log of a run', () => {
     await expect(agent.start(profile)).rejects.toThrow('model is down');
     expect(brief().slice(-3)).toEqual(['evaluate: step started', 'evaluate: step failed', 'run failed']);
     expect(lines.at(-2)).toMatchObject({ level: 'error', err: { type: 'Error', message: 'model is down' } });
+  });
+
+  it('leaves out what a model wrote, also in place of a publication number', async () => {
+    const reason = 'דנה כהן: נדרש ניסיון של 5 שנים';
+    const answers = [judge('דנה כהן'), { ...judge('1'), score: 700, reason }];
+    // Through the real questions too, because they write problems of their own.
+    const real = createAgentModels(<T>() =>
+      Promise.resolve({ value: { judgments: [{ ...judge('דנה כהן'), reason }, ...answers] } as T, costUsd: 0 }));
+    const { agent } = setUp({ 'תוכנה': [tender('1')] }, { models: { evaluate: (p, ts) => real.evaluate(p, ts) } });
+    const state = await agent.start(profile);
+    expect(state.problems.join()).toContain('דנה כהן');
+    expect(JSON.stringify(lines)).toMatch(/«…»: withheld[^]*answer about «…», which was not asked/);
+    expect(JSON.stringify(lines)).not.toContain('דנה');
   });
 
   it('warns about a problem that did not stop the run', async () => {
