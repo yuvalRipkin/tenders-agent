@@ -61,7 +61,7 @@ describe('isDayDone', () => {
 
   it('leaves the day open for one retry of a run that the schedule started', () => {
     sync('04:15', '04:20', 'completed');
-    store.startRun('r1', 'p1', at('04:21'), true);
+    store.startRun('r1', 'p1', at('04:21'), { automatic: true });
     // A crash leaves the run as running.
     expect(store.runToRetry(NOW)).toBe('r1');
     store.failRun('r1', 'stopped', null, at('04:22'));
@@ -74,7 +74,7 @@ describe('isDayDone', () => {
 
   it('needs no retry when another run of the day succeeded', () => {
     sync('04:15', '04:20', 'completed');
-    store.startRun('r1', 'p1', at('04:21'), true);
+    store.startRun('r1', 'p1', at('04:21'), { automatic: true });
     store.failRun('r1', 'stopped', null, at('04:22'));
     store.startRun('r2', 'p1', at('04:30'));
     store.completeRun(result({ runId: 'r2', at: at('04:31') }));

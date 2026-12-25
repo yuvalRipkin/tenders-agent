@@ -30,6 +30,7 @@ export const DEFAULT_LIMITS: Limits = {
 export interface GraphDeps {
   /** The graph reads tenders only from here, and never from the site. See `syncTenders`. */
   store: TenderStore;
+  /** Before each request they must save its highest cost with `store.setPendingCost`. See `OnRequest`. */
   models: AgentModels;
   now: () => Date;
   log: Logger;
@@ -49,7 +50,7 @@ function nextUnclear(state: AgentStateValue): string | undefined {
 export type NextStep = 'evaluate' | 'investigate' | 'refine_search' | 'compose_report';
 
 /** The steps that ask a model. */
-export const PAID_STEPS: ReadonlySet<string> = new Set(['plan_search', 'evaluate', 'investigate', 'refine_search']);
+const PAID_STEPS: ReadonlySet<string> = new Set(['plan_search', 'evaluate', 'investigate', 'refine_search']);
 
 const outOfBudget = ({ costUsd, limits }: AgentStateValue) => costUsd >= limits.maxCostUsd;
 
@@ -100,7 +101,7 @@ type Update = { steps: number } & Partial<Pick<AgentStateValue, 'costUsd' | 'pro
  * Logs when a step starts and how it ended. The start has its own line because a step that hangs,
  * or whose process is killed, never writes the second one.
  */
-function logged<T extends Update>(log: Logger, step: string, node: (state: AgentStateValue) => T | Promise<T>) {
+function logged<T extends Update>({ log, store }: GraphDeps, step: string, node: (state: AgentStateValue) => T | Promise<T>) {
   return async (state: AgentStateValue): Promise<T | Update> => {
     const stepLog = log.child({ runId: state.runId, step });
     const startedAt = performance.now();
@@ -109,7 +110,15 @@ function logged<T extends Update>(log: Logger, step: string, node: (state: Agent
     let update: T | Update;
     try {
       // A resumed run starts at the step that failed, and what that attempt can have cost now counts.
-      update = PAID_STEPS.has(step) && outOfBudget(state) ? { steps: 1 } : await node(state);
+      if (PAID_STEPS.has(step) && outOfBudget(state)) {
+        // Without a plan there is nothing to report either, so say that the run failed.
+        if (step === 'plan_search') throw new Error('The lost request can have used up the budget. Start a new run');
+        update = { steps: 1 };
+      } else {
+        // The state that this step starts from is saved, and holds the cost of all earlier requests.
+        store.setPendingCost(state.runId, 0);
+        update = await node(state);
+      }
     } catch (err) {
       stepLog.error({ ms: ms(), err }, 'step failed');
       throw err;
@@ -121,7 +130,7 @@ function logged<T extends Update>(log: Logger, step: string, node: (state: Agent
 }
 
 export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
-  const { store, models, now, log } = deps;
+  const { store, models, now } = deps;
   const nextSteps: NextStep[] = ['evaluate', 'investigate', 'refine_search', 'compose_report'];
   /** The tenders as they are saved now. */
   const current = (tenders: readonly Tender[]) => tenders.flatMap((t) => store.getTender(t.publicationNumber) ?? []);
@@ -140,7 +149,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       .slice(0, limits.maxQueries);
 
   return new StateGraph(AgentState)
-    .addNode('plan_search', logged(log, 'plan_search', async (state) => {
+    .addNode('plan_search', logged(deps, 'plan_search', async (state) => {
       const answer = await models.planSearch(state.profile);
       return {
         queries: newQueries(answer.value, state),
@@ -149,17 +158,17 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         steps: 1,
       };
     }))
-    .addNode('fetch', logged(log, 'fetch', (state) => {
+    .addNode('fetch', logged(deps, 'fetch', (state) => {
       const [text, ...queries] = state.queries;
       if (text === undefined) return { steps: 1 };
       const found = new Map([...state.fetched, ...store.searchTenders(text)].map((t) => [t.publicationNumber, t]));
       return { fetched: [...found.values()], queries, searched: [text], steps: 1 };
     }))
-    .addNode('filter', logged(log, 'filter', (state) => {
+    .addNode('filter', logged(deps, 'filter', (state) => {
       const { kept, removed } = check(state.fetched, state);
       return { candidates: kept, removed, steps: 1 };
     }))
-    .addNode('evaluate', logged(log, 'evaluate', async (state) => {
+    .addNode('evaluate', logged(deps, 'evaluate', async (state) => {
       const { kept, removed } = check(state.fetched, state);
       const batch = waiting({ ...state, candidates: kept }).slice(0, state.limits.evaluateBatch);
       if (batch.length === 0) return { candidates: kept, removed, steps: 1 };
@@ -176,7 +185,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         steps: 1,
       };
     }))
-    .addNode('investigate', logged(log, 'investigate', async (state) => {
+    .addNode('investigate', logged(deps, 'investigate', async (state) => {
       const number = nextUnclear(state);
       if (!number) throw new Error('investigate was reached with no unclear tender');
       const read = { investigated: [number], steps: 1 };
@@ -195,7 +204,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         costUsd: answer.costUsd,
       };
     }))
-    .addNode('refine_search', logged(log, 'refine_search', async (state) => {
+    .addNode('refine_search', logged(deps, 'refine_search', async (state) => {
       const answer = await models.refineSearch(state.profile, state.searched);
       return {
         queries: newQueries(answer.value, state),
@@ -205,7 +214,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         steps: 1,
       };
     }))
-    .addNode('compose_report', logged(log, 'compose_report', (state) => {
+    .addNode('compose_report', logged(deps, 'compose_report', (state) => {
       const entries = check(state.fetched, state, []).kept.flatMap((tender) => {
         const decision = state.decisions[tender.publicationNumber];
         const show =
@@ -219,7 +228,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       const reported = entries.map((e) => e.tender.publicationNumber);
       return { fetched, reported, updates, report: renderReport(entries, updates), steps: 1 };
     }))
-    .addNode('persist', logged(log, 'persist', (state) => {
+    .addNode('persist', logged(deps, 'persist', (state) => {
       // The step that is running now is not in the state yet.
       const metrics = runMetrics(state);
       store.completeRun({

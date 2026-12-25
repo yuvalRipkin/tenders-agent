@@ -11,7 +11,6 @@ import { renderResult } from '../../src/graph/report.ts';
 import { TendersAgent, type AgentOptions } from '../../src/graph/run.ts';
 import type { Judgment } from '../../src/graph/state.ts';
 import { createLogger } from '../../src/log.ts';
-import { ModelRequestError } from '../../src/models/ask.ts';
 import { createAgentModels } from '../../src/models/agent-models.ts';
 import { loadProfile, type Profile } from '../../src/profile.ts';
 import { parseSearchPage } from '../../src/source/mr-gov-il/parse.ts';
@@ -377,44 +376,88 @@ describe('a run that failed', () => {
     const judged = (_: Profile, ts: readonly Tender[]) =>
       Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber)), costUsd: 0.02 });
 
-    /** Pays $0.01 for the plan and $0.02 for tender 1, and fails on tender 2. Then resumes. */
-    async function failAndResume(error: Error, crash = false) {
+    /** Pays $0.01 for the plan and $0.02 for tender 1, and loses a request about tender 2. Then resumes. */
+    async function loseAndResume(highestCostUsd: number) {
       let batches = 0;
       const first = setUp(tenders, {
         limits: { evaluateBatch: 1, maxCostUsd: 0.1 },
-        models: { evaluate: (p, ts) => ((batches += 1) === 1 ? judged(p, ts) : Promise.reject(error)) },
+        models: {
+          evaluate: (p, ts) => {
+            batches += 1;
+            first.store.setPendingCost('r1', batches === 1 ? 0.03 : highestCostUsd);
+            return batches === 1 ? judged(p, ts) : Promise.reject(new Error('lost'));
+          },
+        },
       });
-      if (crash) vi.spyOn(first.store, 'failRun').mockImplementation(() => undefined);
-      await expect(first.agent.start(profile, 'r1')).rejects.toThrow(error.message);
+      await expect(first.agent.start(profile, 'r1')).rejects.toThrow('lost');
       const second = setUp(tenders, { limits: { evaluateBatch: 10, maxCostUsd: 5 }, models: { evaluate: judged } });
       return second.agent.resume('r1');
     }
 
-    it('keeps that budget when it is resumed, and counts nothing for a request that was refused', async () => {
-      const state = await failAndResume(new ModelRequestError({ status: 401 }, 0.05));
+    it('keeps that budget when it is resumed, and counts nothing for a request that cost nothing', async () => {
+      const state = await loseAndResume(0);
       expect(state.limits.maxCostUsd).toBe(0.1);
       expect(state.evaluated).toEqual(['1', '2', '3', '4']);
       expect(state.costUsd).toBeCloseTo(0.09);
     });
 
     it('counts the most that a lost request can have cost', async () => {
-      const state = await failAndResume(new ModelRequestError(new Error('timeout'), 0.05));
+      const state = await loseAndResume(0.05);
       expect(state.evaluated).toEqual(['1', '2']);
       expect(state.costUsd).toBeCloseTo(0.1);
     });
 
     it('pays for nothing more when the lost request can have used the budget, and reports what it has', async () => {
-      const state = await failAndResume(new ModelRequestError(new Error('timeout'), 0.08));
+      const state = await loseAndResume(0.08);
       expect(state.evaluated).toEqual(['1']);
       expect(reported(state)).toEqual(['1']);
       expect(renderResult(state, SYNC)).toContain('3 מכרזים לא הוכרעו');
     });
 
-    it('counts the dearest question after a crash, when it is not known what was asked', async () => {
-      const state = await failAndResume(new Error('killed'), true);
-      expect(state.evaluated).toEqual(['1', '2']);
-      expect(state.costUsd).toBeCloseTo(0.11);
+    it('counts an answer that arrived but could not be saved', async () => {
+      const first = setUp(tenders, {
+        limits: { maxCostUsd: 0.1 },
+        models: {
+          evaluate: (p, ts) => {
+            first.store.setPendingCost('r1', 0.03);
+            vi.spyOn(SqliteSaver.prototype, 'put').mockRejectedValue(new Error('disk full'));
+            return judged(p, ts);
+          },
+        },
+      });
+      await expect(first.agent.start(profile, 'r1')).rejects.toThrow('disk full');
+      vi.restoreAllMocks();
+      const state = await setUp(tenders, { models: { evaluate: judged } }).agent.resume('r1');
+      expect(state.costUsd).toBeGreaterThanOrEqual(0.04);
+      expect(reported(state)).toEqual(['1', '2', '3', '4']);
     });
+
+    it('fails when the plan can have used the budget, because nothing was searched', async () => {
+      const first = setUp(tenders, {
+        limits: { maxCostUsd: 0.04 },
+        models: {
+          planSearch: () => {
+            first.store.setPendingCost('r1', 0.05);
+            return Promise.reject(new Error('lost'));
+          },
+        },
+      });
+      await expect(first.agent.start(profile, 'r1')).rejects.toThrow('lost');
+      const second = setUp(tenders);
+      await expect(second.agent.resume('r1')).rejects.toThrow('Start a new run');
+      expect(second.calls).toEqual([]);
+      expect(second.store.getRun('r1')?.status).toBe('failed');
+    });
+  });
+
+  it('starts over with the same profile and budget when it failed before anything was saved', async () => {
+    const first = setUp(results, { limits: { maxCostUsd: 0.3 } });
+    vi.spyOn(SqliteSaver.prototype, 'put').mockRejectedValue(new Error('disk full'));
+    await expect(first.agent.start(profile, 'r1')).rejects.toThrow('disk full');
+    vi.restoreAllMocks();
+    const state = await setUp(results).agent.resume('r1');
+    expect(state.limits.maxCostUsd).toBe(0.3);
+    expect(reported(state)).toEqual(['1', '2']);
   });
 
   it('does not repeat what another run reported meanwhile', async () => {

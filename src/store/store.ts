@@ -370,10 +370,11 @@ export class TenderStore {
       .all(time.toISOString()) as string[];
   }
 
-  startRun(id: string, profileId: string, at: Date, automatic = false): void {
+  /** `input` is what the run needs to start over, as JSON. */
+  startRun(id: string, profileId: string, at: Date, { automatic = false, input = null }: { automatic?: boolean; input?: string | null } = {}): void {
     this.#db
-      .prepare(`INSERT INTO runs (id, profile_id, status, started_at, automatic) VALUES (?, ?, 'running', ?, ?)`)
-      .run(id, profileId, at.toISOString(), automatic ? 1 : 0);
+      .prepare(`INSERT INTO runs (id, profile_id, status, started_at, automatic, input) VALUES (?, ?, 'running', ?, ?, ?)`)
+      .run(id, profileId, at.toISOString(), automatic ? 1 : 0, input);
   }
 
   /**
@@ -435,7 +436,7 @@ export class TenderStore {
   reopenRun(id: string): void {
     const { changes } = this.#db
       .prepare(
-        `UPDATE runs SET status = 'running', finished_at = NULL, error = NULL, lost_usd = NULL,
+        `UPDATE runs SET status = 'running', finished_at = NULL, error = NULL,
            attempts = attempts + 1
          WHERE id = ? AND status <> 'completed'`,
       )
@@ -443,18 +444,27 @@ export class TenderStore {
     if (changes === 0) throw new Error(`No unfinished run ${id}`);
   }
 
-  failRun(id: string, error: string, metrics: RunMetrics | null, at: Date, lostUsd: number | null = null): void {
+  failRun(id: string, error: string, metrics: RunMetrics | null, at: Date): void {
     this.#db
       .prepare(
-        `UPDATE runs SET status = 'failed', finished_at = ?, error = ?, metrics = ?, lost_usd = ?
+        `UPDATE runs SET status = 'failed', finished_at = ?, error = ?, metrics = ?
          WHERE id = ? AND status = 'running'`,
       )
-      .run(at.toISOString(), error, metrics && JSON.stringify(metrics), lostUsd, id);
+      .run(at.toISOString(), error, metrics && JSON.stringify(metrics), id);
   }
 
-  /** The most that the request which failed the run can have cost. Null when that is not known. */
-  lostCost(id: string): number | null {
-    return (this.#db.prepare('SELECT lost_usd FROM runs WHERE id = ?').pluck().get(id) as number | null | undefined) ?? null;
+  /**
+   * Remembers the most that a request of this run can cost, before it is sent. The next step sets it
+   * to 0, because by then the saved state of the run holds the real cost.
+   */
+  setPendingCost(id: string, usd: number): void {
+    this.#db.prepare('UPDATE runs SET pending_usd = ? WHERE id = ?').run(usd, id);
+  }
+
+  /** What a resumed run needs besides its saved state. */
+  resumeInfo(id: string): { pendingUsd: number; input: string | null } | null {
+    const row = this.#db.prepare('SELECT pending_usd AS pendingUsd, input FROM runs WHERE id = ?').get(id);
+    return (row as { pendingUsd: number; input: string | null } | undefined) ?? null;
   }
 
   /** Saves everything a run learned, or nothing. Saving the same result again changes nothing. */

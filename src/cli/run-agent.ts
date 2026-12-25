@@ -31,7 +31,10 @@ const limits = values.resume ? {} : { maxCostUsd: readMaxCost(values['max-cost']
 
 // Everything that can stop the run is checked before the first paid call.
 const profile = values.profile ? loadProfile(values.profile) : null;
-const models = createAgentModels(modelFromEnvironment());
+const runId = values.resume ?? crypto.randomUUID();
+const models = createAgentModels(
+  modelFromEnvironment(process.env, undefined, undefined, (usd) => store.setPendingCost(runId, usd)),
+);
 
 const db = openDatabase('data/agent.sqlite');
 const checkpointer = SqliteSaver.fromConnString('data/checkpoints.sqlite');
@@ -47,7 +50,6 @@ const agent = new TendersAgent({
   log,
 });
 
-const runId = values.resume ?? crypto.randomUUID();
 let state;
 try {
   state = profile ? await agent.start(profile, runId, { automatic: values.automatic }) : await agent.resume(runId);

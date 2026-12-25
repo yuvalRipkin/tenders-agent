@@ -67,22 +67,17 @@ export function readAnswer<T>(text: string, schema: z.ZodType<T>, cost: number):
   return { value: null, problem: `the answer has the wrong shape: ${checked.error.message}`, costUsd: cost };
 }
 
-/** A request that failed, and the most it can have cost: the provider may bill it all the same. */
-export class ModelRequestError extends Error {
-  override name = 'ModelRequestError';
-  readonly maxCostUsd: number;
-  readonly status: number | undefined;
-  readonly code: string | null | undefined;
+const NOT_CONNECTED = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH']);
 
-  constructor(cause: unknown, highestCostUsd: number) {
-    super(cause instanceof Error ? cause.message : String(cause), { cause });
-    const { status, code } = cause as { status?: number; code?: string | null };
-    this.status = status;
-    this.code = code;
-    // A request that was refused as wrong, or not taken, is not billed. 408 is a timeout.
-    const refused = status !== undefined && ((status >= 400 && status < 500 && status !== 408) || NOT_TAKEN.has(status));
-    this.maxCostUsd = refused ? 0 : highestCostUsd;
+/** False only when it is sure that the provider did no work for a request that failed. */
+export function mayBeBilled(error: unknown): boolean {
+  const { status } = error as { status?: number };
+  // Refused as wrong, or not taken. 408 is a timeout.
+  if (status !== undefined) return !((status >= 400 && status < 500 && status !== 408) || NOT_TAKEN.has(status));
+  for (let cause = error; cause instanceof Error; cause = cause.cause) {
+    if (NOT_CONNECTED.has((cause as { code?: string }).code ?? '')) return false;
   }
+  return true;
 }
 
 /**

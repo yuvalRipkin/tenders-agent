@@ -1,10 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { Command, type BaseCheckpointSaver } from '@langchain/langgraph';
 import { createLogger, type Logger } from '../log.ts';
-import { ModelRequestError } from '../models/ask.ts';
-import { MAX_OUTPUT_COST_USD } from '../models/provider.ts';
 import { ProfileSchema, type Profile } from '../profile.ts';
-import { buildGraph, DEFAULT_LIMITS, PAID_STEPS, type GraphDeps } from './graph.ts';
+import { buildGraph, DEFAULT_LIMITS, type GraphDeps } from './graph.ts';
 import { runMetrics, type AgentState, type AgentStateValue, type Limits } from './state.ts';
 
 /** The state of a finished run shows each of its steps, so the runs of the last week stay readable. */
@@ -19,9 +17,6 @@ export interface AgentOptions extends Omit<GraphDeps, 'now' | 'log'> {
   log?: Logger;
 }
 
-/** When it is not known which question was lost: its output, and more than the input of any question. */
-const HIGHEST_COST_USD = MAX_OUTPUT_COST_USD + 0.02;
-
 /** LangChain sends full traces to an outside service when one of these is `true`. */
 const TRACING_VARIABLES = [
   'LANGSMITH_TRACING_V2',
@@ -35,6 +30,12 @@ function refuseTracing(): void {
   if (on.length > 0) {
     throw new Error(`Unset ${on.join(', ')}: it sends the profile and decisions outside the project`);
   }
+}
+
+interface RunInput {
+  runId: string;
+  profile: Profile;
+  limits: Limits;
 }
 
 const configOf = (runId: string) => ({ configurable: { thread_id: runId } });
@@ -58,23 +59,30 @@ export class TendersAgent {
   async start(profile: Profile, runId: string = randomUUID(), { automatic = false } = {}): Promise<AgentStateValue> {
     const checked = ProfileSchema.parse(profile);
     return this.#alone(runId, () => {
-      this.#deps.store.startRun(runId, checked.id, this.#deps.now(), automatic);
-      return this.#invoke(runId, { runId, profile: checked, limits: this.#limits }, this.#limits);
+      const input = { runId, profile: checked, limits: this.#limits };
+      this.#deps.store.startRun(runId, checked.id, this.#deps.now(), { automatic, input: JSON.stringify(input) });
+      return this.#invoke(runId, input, this.#limits);
     });
   }
 
   /**
-   * Continues a run that failed or whose process crashed. The request that was lost counts at the
-   * most it can have cost, so that all attempts together stay within the budget of the run.
+   * Continues a run that failed or whose process crashed. A request whose answer was lost counts at
+   * the most it can have cost, so that all attempts together stay within the budget of the run.
    */
   async resume(runId: string): Promise<AgentStateValue> {
     return this.#alone(runId, async () => {
-      const snapshot = await this.#graph.getState(configOf(runId));
-      const saved = snapshot.values as Partial<AgentStateValue>;
-      const lostUsd = this.#deps.store.lostCost(runId) ?? (snapshot.next.some((step) => PAID_STEPS.has(step)) ? HIGHEST_COST_USD : 0);
+      const { store } = this.#deps;
+      const saved = (await this.#graph.getState(configOf(runId))).values as Partial<AgentStateValue>;
+      const { pendingUsd = 0, input = null } = store.resumeInfo(runId) ?? {};
+      store.reopenRun(runId);
+      if (!saved.profile) {
+        // It failed before its first step, so it starts over. Nothing was paid.
+        if (!input) throw new Error(`Nothing was saved to continue run ${runId}`);
+        const start = JSON.parse(input) as RunInput;
+        return this.#invoke(runId, start, start.limits);
+      }
       const limits = saved.limits ?? this.#limits;
-      this.#deps.store.reopenRun(runId);
-      return this.#invoke(runId, new Command<unknown, typeof AgentState.Update, never>({ update: { limits, costUsd: lostUsd } }), limits);
+      return this.#invoke(runId, new Command<unknown, typeof AgentState.Update, never>({ update: { limits, costUsd: pendingUsd } }), limits);
     });
   }
 
@@ -119,7 +127,7 @@ export class TendersAgent {
 
   async #invoke(
     runId: string,
-    input: { runId: string; profile: Profile; limits: Limits } | Command<unknown, typeof AgentState.Update, never>,
+    input: RunInput | Command<unknown, typeof AgentState.Update, never>,
     limits: Limits,
   ): Promise<AgentStateValue> {
     const config = configOf(runId);
@@ -145,8 +153,7 @@ export class TendersAgent {
         // The saved state may be what failed. The first error is the one to report.
       }
       const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-      const lostUsd = error instanceof ModelRequestError ? error.maxCostUsd : null;
-      store.failRun(runId, message, metrics, now(), lostUsd);
+      store.failRun(runId, message, metrics, now());
       throw error;
     }
   }
