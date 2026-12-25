@@ -3,11 +3,15 @@ import { Command, type BaseCheckpointSaver } from '@langchain/langgraph';
 import { createLogger, type Logger } from '../log.ts';
 import { ProfileSchema, type Profile } from '../profile.ts';
 import { buildGraph, DEFAULT_LIMITS, type GraphDeps } from './graph.ts';
-import { runMetrics, type AgentState, type AgentStateValue } from './state.ts';
+import { runMetrics, type AgentState, type AgentStateValue, type Limits } from './state.ts';
 
-export interface AgentOptions extends Omit<GraphDeps, 'limits' | 'now' | 'log'> {
+/** The state of a finished run shows each of its steps, so the runs of the last week stay readable. */
+const KEEP_FINISHED_MS = 7 * 24 * 60 * 60 * 1000;
+
+export interface AgentOptions extends Omit<GraphDeps, 'now' | 'log'> {
   checkpointer: BaseCheckpointSaver;
-  limits?: Partial<GraphDeps['limits']>;
+  /** For new runs. A resumed run keeps the limits it was started with. */
+  limits?: Partial<Limits>;
   now?: () => Date;
   /** Writes to stderr when left out. */
   log?: Logger;
@@ -28,32 +32,40 @@ function refuseTracing(): void {
   }
 }
 
+const configOf = (runId: string) => ({ configurable: { thread_id: runId } });
+
 /** Runs the graph and keeps the `runs` table in step with it. */
 export class TendersAgent {
   readonly #deps: GraphDeps;
+  readonly #limits: Limits;
+  readonly #checkpointer: BaseCheckpointSaver;
   readonly #graph: ReturnType<typeof buildGraph>;
 
   constructor({ checkpointer, limits, now = () => new Date(), log = createLogger(), ...deps }: AgentOptions) {
     refuseTracing();
-    this.#deps = { ...deps, now, log, limits: { ...DEFAULT_LIMITS, ...limits } };
+    this.#deps = { ...deps, now, log };
+    this.#limits = { ...DEFAULT_LIMITS, ...limits };
+    this.#checkpointer = checkpointer;
     this.#graph = buildGraph(this.#deps, checkpointer);
   }
 
   /** Starts a run. When it fails, `resume` with the same id continues from the last finished step. */
   async start(profile: Profile, runId: string = randomUUID()): Promise<AgentStateValue> {
     const checked = ProfileSchema.parse(profile);
-    return this.#alone(runId, { profile: checked.id }, () => {
+    return this.#alone(runId, () => {
       this.#deps.store.startRun(runId, checked.id, this.#deps.now());
-      return this.#invoke(runId, { runId, profile: checked });
+      return this.#invoke(runId, { runId, profile: checked, limits: this.#limits }, this.#limits);
     });
   }
 
   /** Continues a run that failed or whose process crashed. */
   async resume(runId: string): Promise<AgentStateValue> {
-    return this.#alone(runId, { resumed: true }, () => {
+    return this.#alone(runId, async () => {
+      const saved = (await this.#graph.getState(configOf(runId))).values as Partial<AgentStateValue>;
+      const limits = saved.limits ?? this.#limits;
       this.#deps.store.reopenRun(runId);
       // The source may answer again, so searches that it cut short can continue.
-      return this.#invoke(runId, new Command<unknown, typeof AgentState.Update, never>({ update: { sourceFailure: null } }));
+      return this.#invoke(runId, new Command<unknown, typeof AgentState.Update, never>({ update: { sourceFailure: null, limits } }), limits);
     });
   }
 
@@ -61,17 +73,16 @@ export class TendersAgent {
    * Logs how the run went. Fails when another run is still working, before anything is written or
    * paid for.
    */
-  async #alone(runId: string, about: object, work: () => Promise<AgentStateValue>): Promise<AgentStateValue> {
+  async #alone(runId: string, work: () => Promise<AgentStateValue>): Promise<AgentStateValue> {
     const log = this.#deps.log.child({ runId });
-    const { maxSteps, maxCostUsd } = this.#deps.limits;
     const startedAt = performance.now();
     const ms = () => Math.round(performance.now() - startedAt);
-    log.info({ ...about, maxSteps, maxCostUsd }, 'run started');
     try {
       const release = this.#deps.store.lockRuns();
       let state: AgentStateValue;
       try {
         state = await work();
+        await this.#forgetOldRuns(log);
       } finally {
         release();
       }
@@ -84,11 +95,28 @@ export class TendersAgent {
     }
   }
 
+  /** Deletes the saved graph state of old finished runs. Their results stay in the database. */
+  async #forgetOldRuns(log: Logger): Promise<void> {
+    const { store, now } = this.#deps;
+    try {
+      for (const id of store.completedBefore(new Date(now().getTime() - KEEP_FINISHED_MS))) {
+        await this.#checkpointer.deleteThread(id);
+      }
+    } catch (err) {
+      // The run itself is done and saved. The next one tries again.
+      log.warn({ err }, 'could not delete the state of old runs');
+    }
+  }
+
   async #invoke(
     runId: string,
-    input: { runId: string; profile: Profile } | Command<unknown, typeof AgentState.Update, never>,
+    input: { runId: string; profile: Profile; limits: Limits } | Command<unknown, typeof AgentState.Update, never>,
+    limits: Limits,
   ): Promise<AgentStateValue> {
-    const config = { configurable: { thread_id: runId } };
+    const config = configOf(runId);
+    const { maxSteps, maxCostUsd } = limits;
+    const about = input instanceof Command ? { resumed: true } : { profile: input.profile.id };
+    this.#deps.log.info({ runId, ...about, maxSteps, maxCostUsd }, 'run started');
     try {
       return await this.#graph.invoke(input, {
         ...config,
@@ -96,7 +124,7 @@ export class TendersAgent {
         durability: 'sync',
         // Only a safety net: `chooseNext` ends the run at maxSteps. A search that began just before
         // that, the report and the saving still follow.
-        recursionLimit: this.#deps.limits.maxSteps + this.#deps.limits.maxQueries + 10,
+        recursionLimit: limits.maxSteps + limits.maxQueries + 10,
       });
     } catch (error) {
       const { store, now } = this.#deps;

@@ -14,7 +14,7 @@ import { createLogger } from '../../src/log.ts';
 import { createAgentModels } from '../../src/models/agent-models.ts';
 import { loadProfile, type Profile } from '../../src/profile.ts';
 import { parseSearchPage } from '../../src/source/mr-gov-il/parse.ts';
-import { SourceBlockedError } from '../../src/source/polite-fetcher.ts';
+import { OutsideVisitWindowError, SourceBlockedError, UnexpectedPageError } from '../../src/source/polite-fetcher.ts';
 import type { Tender } from '../../src/source/tender.ts';
 import { openDatabase } from '../../src/store/database.ts';
 import { TenderStore } from '../../src/store/store.ts';
@@ -358,6 +358,65 @@ describe('when the source fails', () => {
     expect(second.store.getRun('r1')).toMatchObject({ status: 'completed', error: null });
   });
 
+  it('reads a tender page that failed after the others, in the next run', async () => {
+    const results = { 'תוכנה': [tender('1'), tender('2'), tender('3')] };
+    const models = {
+      evaluate: (_: Profile, ts: readonly Tender[]) =>
+        Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, 'unclear')), costUsd: 0 }),
+    };
+    let broken = true;
+    const source = {
+      getTenderDetails: (n: string) =>
+        n === '1' && broken ? Promise.reject(new UnexpectedPageError('no details')) : Promise.resolve(details(n)),
+    };
+    expect(reported(await setUp(results, { models, source }).agent.start(profile))).toEqual([]);
+    const second = setUp(results, { models, source });
+    const state = await second.agent.start(profile);
+    expect(reported(state)).toEqual(['2', '3']);
+    expect(state.sourceFailure).toMatch('no details');
+    expect(second.store.unreadableNumbers()).toEqual(['1']);
+
+    broken = false;
+    const third = setUp(results, { models, source });
+    expect(reported(await third.agent.start(profile))).toEqual(['1']);
+    expect(third.store.unreadableNumbers()).toEqual([]);
+  });
+
+  it('widens the search before it asks again for a page that failed, and takes turns between such pages', async () => {
+    const results = { 'תוכנה': [tender('1'), tender('2')], 'מערכות': [] };
+    const asked: string[] = [];
+    const run = () => {
+      const { agent, calls } = setUp(results, {
+        models: {
+          evaluate: (_, ts) => Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, 'unclear')), costUsd: 0 }),
+          refineSearch: () => Promise.resolve({ value: ['מערכות'], costUsd: 0 }),
+        },
+        source: {
+          getTenderDetails: (n) => {
+            asked.push(n);
+            return Promise.reject(new UnexpectedPageError('no details'));
+          },
+        },
+        now: new Date(NOW.getTime() + asked.length * 60_000),
+      });
+      return agent.start(profile).then(() => calls);
+    };
+    expect(await run()).not.toContain('search מערכות');
+    await run();
+    expect(await run()).toContain('search מערכות');
+    await run();
+    expect(asked).toEqual(['1', '2', '1', '2']);
+  });
+
+  it('does not blame a page for the closing time of the site', async () => {
+    const { agent, store } = setUp({ 'תוכנה': [tender('1')] }, {
+      models: { evaluate: () => Promise.resolve({ value: [judge('1', 'unclear')], costUsd: 0 }) },
+      source: { getTenderDetails: () => Promise.reject(new OutsideVisitWindowError('closed')) },
+    });
+    await agent.start(profile);
+    expect(store.unreadableNumbers()).toEqual([]);
+  });
+
   it('fails when nothing was read, so that the run can be resumed', async () => {
     const { agent, store } = setUp({}, { source: { searchTenders: blocked } });
     await expect(agent.start(profile, 'r1')).rejects.toThrow('403');
@@ -394,6 +453,29 @@ describe('a run that failed', () => {
     expect(reported(state)).toEqual(['1', '2']);
     expect(store.getRun('r1')).toMatchObject({ status: 'completed', error: null });
     await expect(second.agent.resume('r1')).rejects.toThrow(/No unfinished run/);
+  });
+
+  it('keeps the budget it was started with', async () => {
+    const tenders = { 'תוכנה': [tender('1'), tender('2'), tender('3')] };
+    let batches = 0;
+    const first = setUp(tenders, {
+      limits: { evaluateBatch: 1, maxCostUsd: 0.05 },
+      models: {
+        evaluate: () => {
+          batches += 1;
+          return batches === 1 ? Promise.resolve({ value: [judge('1')], costUsd: 0.02 }) : Promise.reject(new Error('model is down'));
+        },
+      },
+    });
+    await expect(first.agent.start(profile, 'r1')).rejects.toThrow('model is down');
+
+    const second = setUp(tenders, {
+      limits: { evaluateBatch: 10, maxCostUsd: 5 },
+      models: { evaluate: (_, ts) => Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber)), costUsd: 0.02 }) },
+    });
+    const state = await second.agent.resume('r1');
+    expect(state.evaluated).toEqual(['1', '2']);
+    expect(state.limits.maxCostUsd).toBe(0.05);
   });
 
   it('does not repeat what another run reported meanwhile', async () => {
@@ -467,6 +549,26 @@ describe('the log of a run', () => {
     const { agent } = setUp({ 'תוכנה': [tender('1')] }, { models: { evaluate: () => Promise.resolve({ value: [], costUsd: 0 }) } });
     await agent.start(profile);
     expect(lines.filter((l) => l['level'] === 'warn')).toMatchObject([{ step: 'evaluate', problem: 'evaluate: no answer about 1' }]);
+  });
+});
+
+describe('the saved state of runs', () => {
+  it('is deleted a week after a run finished, and kept for a run that can be resumed', async () => {
+    const at = (day: string) => new Date(`2026-12-${day}T05:00:00Z`);
+    const results = { 'תוכנה': [tender('1')] };
+    await setUp(results, { now: at('10') }).agent.start(profile, 'old');
+    await expect(
+      setUp({ 'תוכנה': [tender('2')] }, { now: at('10'), models: { evaluate: () => Promise.reject(new Error('x')) } }).agent.start(profile, 'failed'),
+    ).rejects.toThrow('x');
+    await setUp(results, { now: at('15') }).agent.start(profile, 'recent');
+    const { store } = setUp({});
+    const last = setUp(results, { now: at('18') });
+    await last.agent.start(profile, 'last');
+
+    const saver = openCheckpoints();
+    const saved = async (id: string) => (await saver.getTuple({ configurable: { thread_id: id } })) !== undefined;
+    expect(await Promise.all(['old', 'failed', 'recent', 'last'].map(saved))).toEqual([false, true, true, true]);
+    expect(store.getRun('old')).toMatchObject({ status: 'completed' });
   });
 });
 
