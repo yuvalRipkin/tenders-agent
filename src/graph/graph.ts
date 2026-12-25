@@ -6,6 +6,7 @@ import { dedupeTenders, type Tender, type TenderDetails } from '../source/tender
 import type { TenderStore } from '../store/store.ts';
 import { BIDDABLE_STATUSES, filterTenders } from './filter.ts';
 import type { AgentModels } from './models.ts';
+import { renderReport } from './report.ts';
 import {
   AgentState,
   finalDecisions,
@@ -19,7 +20,7 @@ import {
 export interface Limits {
   /** After this many steps the run stops looking and reports what it has. */
   maxSteps: number;
-  /** Checked between steps, so the last paid step and the report can go over it. */
+  /** Checked between steps, so the last paid step can go over it. */
   maxCostUsd: number;
   /** Fewer matches than this ask for a refined search. */
   minMatches: number;
@@ -206,7 +207,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       const { value, costUsd } = await models.refineSearch(state.profile, state.searched);
       return { queries: newQueries(value, state.searched), refinements: 1, costUsd, steps: 1 };
     })
-    .addNode('compose_report', async (state) => {
+    .addNode('compose_report', (state) => {
       const entries = check(state.fetched, state, []).kept.flatMap((tender) => {
         const decision = state.decisions[tender.publicationNumber];
         const show =
@@ -215,9 +216,8 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         return show ? [{ tender, decision }] : [];
       });
       if (entries.length === 0) return { reported: [], report: null, steps: 1 };
-      const { value, costUsd } = await models.composeReport(state.profile, entries);
       const reported = entries.map((e) => e.tender.publicationNumber);
-      return { reported, report: value, costUsd, steps: 1 };
+      return { reported, report: renderReport(entries), steps: 1 };
     })
     .addNode('persist', (state) => {
       // The step that is running now is not in the state yet.

@@ -23,12 +23,12 @@ flowchart LR
 | `evaluate` | Return a structured fit score, reason and confidence | Yes, a cheap one |
 | `investigate` | Read the details of an unclear tender before deciding | Yes, a stronger one |
 | `refine_search` | Widen or narrow the queries | Yes |
-| `compose_report` | Build the report, with a source link for each tender | Yes |
+| `compose_report` | Build the report, with a source link for each tender | No, so that no date or link can be made up |
 | `persist` | Save tenders, decisions and run metrics | No |
 
 State is explicit and typed (`src/graph/state.ts`): profile, queries, candidates, decisions, cost so far and step count.
 
-- **Budget:** when a run reaches its step or cost budget it stops looking, reports what it has, and saves it. The budget is checked between steps, so the last paid step and the report can go over it.
+- **Budget:** when a run reaches its step or cost budget it stops looking, reports what it has, and saves it. The budget is checked between steps, so the last paid step can go over it.
 - **Small steps:** `fetch` takes one query, `evaluate` 10 tenders and `investigate` one tender. Each step is saved before the next one starts, so a failed run resumes without repeating finished steps. Deadlines and earlier decisions are checked again after a resume.
 - **Source failure:** when mr.gov.il refuses, stops answering or closes for the day after tenders were read, the run stops asking and reports what it has. Unclear tenders wait for the next run.
 - **Model answers are checked:** an invalid answer, or one about a tender that was not asked about, is recorded as a problem. That tender stays undecided and is judged again in the next run.
