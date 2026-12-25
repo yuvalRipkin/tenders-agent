@@ -22,7 +22,8 @@ export const quote = (text: string) => `«${text.replace(/[«»]/g, '"')}»`;
 /** For a publication number that a model wrote: it can put any text there. */
 export const quoteNumber = (text: string) => (/^\d+$/.test(text) ? text : quote(text));
 
-const clean = (text: string) =>
+/** Removes keys, contact details and quoted text of a model or a page. */
+export const clean = (text: string) =>
   text.replace(QUOTE, '«…»').replace(KEY, '[key]').replace(BOT_TOKEN, '[key]').replace(MAIL, '[mail]').replace(PHONE, '[phone]');
 
 /**

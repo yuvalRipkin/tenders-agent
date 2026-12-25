@@ -1,6 +1,6 @@
 import OpenAI, { type ClientOptions } from 'openai';
 import { zodTextFormat } from 'openai/helpers/zod';
-import { costUsd, highestCost, readAnswer, type AskModel, type ModelChoice, type Tier } from './ask.ts';
+import { highestCost, payment, readAnswer, type AskModel, type ModelChoice, type Tier } from './ask.ts';
 
 export function askOpenAI(choices: Record<Tier, ModelChoice>, options: ClientOptions): AskModel {
   const client = new OpenAI(options);
@@ -26,19 +26,19 @@ export function askOpenAI(choices: Record<Tier, ModelChoice>, options: ClientOpt
     }
     const { cached_tokens: cachedInput = 0, cache_write_tokens: cacheWrite = 0 } =
       usage.input_tokens_details;
-    const cost = costUsd(choice, {
+    const paid = payment(choice, {
       input: usage.input_tokens - cachedInput - cacheWrite,
       cachedInput,
       cacheWrite,
       output: usage.output_tokens,
     });
     if (status !== 'completed') {
-      return { value: null, problem: `the answer is ${status}: ${why}`, costUsd: cost };
+      return { value: null, problem: `the answer is ${status}: ${why}`, ...paid };
     }
     const refused = response.output
       .flatMap((item) => (item.type === 'message' ? item.content : []))
       .some((part) => part.type === 'refusal');
-    if (refused) return { value: null, problem: 'the model refused', costUsd: cost };
-    return readAnswer(response.output_text, question.schema, cost);
+    if (refused) return { value: null, problem: 'the model refused', ...paid };
+    return readAnswer(response.output_text, question.schema, paid);
   };
 }

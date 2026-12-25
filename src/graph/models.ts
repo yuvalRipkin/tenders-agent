@@ -2,10 +2,19 @@ import type { Profile } from '../profile.ts';
 import type { Tender, TenderDetails } from '../source/tender.ts';
 import type { Judgment } from './state.ts';
 
+export interface ModelUse {
+  model: string;
+  inputTokens: number;
+  /** Includes reasoning. */
+  outputTokens: number;
+}
+
 /** An answer and what it cost. */
 export interface Paid<T> {
   value: T;
   costUsd: number;
+  /** Which model answered, for the trace. */
+  use?: ModelUse;
   /** What was wrong with the answer, or why there is none. The run records it and goes on. */
   problem?: string;
 }
