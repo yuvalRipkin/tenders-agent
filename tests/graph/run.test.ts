@@ -10,6 +10,8 @@ import type { AgentModels } from '../../src/graph/models.ts';
 import { renderResult } from '../../src/graph/report.ts';
 import { TendersAgent, type AgentOptions } from '../../src/graph/run.ts';
 import type { Judgment } from '../../src/graph/state.ts';
+import { createLogger } from '../../src/log.ts';
+import { createAgentModels } from '../../src/models/agent-models.ts';
 import { loadProfile, type Profile } from '../../src/profile.ts';
 import { parseSearchPage } from '../../src/source/mr-gov-il/parse.ts';
 import { OutsideVisitWindowError, SourceBlockedError, UnexpectedPageError } from '../../src/source/polite-fetcher.ts';
@@ -25,9 +27,11 @@ const judge = (publicationNumber: string, verdict: Judgment['verdict'] = 'match'
 
 let dir: string;
 let open: Database.Database[];
+let lines: Record<string, unknown>[];
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), 'run-'));
   open = [];
+  lines = [];
 });
 afterEach(() => {
   open.forEach((db) => db.close());
@@ -71,6 +75,7 @@ function setUp(
     now: () => options.now ?? NOW,
     // The made-up costs are higher than real ones, so the budget is too.
     limits: { minMatches: 1, maxCostUsd: 0.5, ...options.limits },
+    log: createLogger({ write: (line) => void lines.push(JSON.parse(line) as Record<string, unknown>) }),
     source: {
       searchTenders: ({ text = '' } = {}) => {
         calls.push(`search ${text}`);
@@ -161,7 +166,7 @@ describe('a run', () => {
     );
     const state = await agent.start(profile);
     expect(state.report).toBeNull();
-    expect(state.problems.join('\n')).toMatch(/9, which was not asked[^]*invalid answer null[^]*invalid answer .*700[^]*no answer about 2/);
+    expect(state.problems.join('\n')).toMatch(/9, which was not asked[^]*invalid answer «null»[^]*invalid answer .*700[^]*no answer about 2/);
     expect(store.decidedNumbers(profile).size).toBe(0);
   });
 
@@ -492,6 +497,59 @@ describe('a run that failed', () => {
     expect(late.calls.filter((c) => c.startsWith('evaluate'))).toEqual([]);
     expect(state.report).toBeNull();
     expect(late.store.decidedNumbers(profile).size).toBe(0);
+  });
+});
+
+describe('the log of a run', () => {
+  const brief = () => lines.map((l) => [l['step'], l['msg']].filter(Boolean).join(': '));
+
+  it('says when each step started, how long it took and what it cost', async () => {
+    const { agent } = setUp({ 'תוכנה': [tender('1')] });
+    await agent.start(profile, 'r1');
+    const steps = ['plan_search', 'fetch', 'filter', 'evaluate', 'compose_report', 'persist'];
+    expect(brief()).toEqual([
+      'run started',
+      ...steps.flatMap((step) => [`${step}: step started`, `${step}: step finished`]),
+      'run finished',
+    ]);
+    expect(new Set(lines.map((l) => l['runId']))).toEqual(new Set(['r1']));
+    expect(lines.find((l) => l['step'] === 'evaluate' && l['msg'] === 'step finished')).toEqual({
+      level: 'info', time: expect.stringMatching(/^\d{4}-.*Z$/) as string, runId: 'r1', step: 'evaluate',
+      ms: expect.any(Number) as number, costUsd: 0.01, msg: 'step finished',
+    });
+    expect(lines.at(-1)).toMatchObject({ matched: 1, steps: 6, costUsd: 0.02, searched: ['תוכנה'] });
+  });
+
+  it('ends at the step that hangs', async () => {
+    const { agent } = setUp({ 'תוכנה': [tender('1')] }, { models: { evaluate: () => new Promise(() => {}) } });
+    void agent.start(profile);
+    await vi.waitFor(() => expect(brief().at(-1)).toBe('evaluate: step started'));
+  });
+
+  it('names the step that failed, and why', async () => {
+    const { agent } = setUp({ 'תוכנה': [tender('1')] }, { models: { evaluate: () => Promise.reject(new Error('model is down')) } });
+    await expect(agent.start(profile)).rejects.toThrow('model is down');
+    expect(brief().slice(-3)).toEqual(['evaluate: step started', 'evaluate: step failed', 'run failed']);
+    expect(lines.at(-2)).toMatchObject({ level: 'error', err: { type: 'Error', message: 'model is down' } });
+  });
+
+  it('leaves out what a model wrote, also in place of a publication number', async () => {
+    const reason = 'דנה כהן: נדרש ניסיון של 5 שנים';
+    const answers = [judge('דנה כהן'), { ...judge('1'), score: 700, reason }];
+    // Through the real questions too, because they write problems of their own.
+    const real = createAgentModels(<T>() =>
+      Promise.resolve({ value: { judgments: [{ ...judge('דנה כהן'), reason }, ...answers] } as T, costUsd: 0 }));
+    const { agent } = setUp({ 'תוכנה': [tender('1')] }, { models: { evaluate: (p, ts) => real.evaluate(p, ts) } });
+    const state = await agent.start(profile);
+    expect(state.problems.join()).toContain('דנה כהן');
+    expect(JSON.stringify(lines)).toMatch(/«…»: withheld[^]*answer about «…», which was not asked/);
+    expect(JSON.stringify(lines)).not.toContain('דנה');
+  });
+
+  it('warns about a problem that did not stop the run', async () => {
+    const { agent } = setUp({ 'תוכנה': [tender('1')] }, { models: { evaluate: () => Promise.resolve({ value: [], costUsd: 0 }) } });
+    await agent.start(profile);
+    expect(lines.filter((l) => l['level'] === 'warn')).toMatchObject([{ step: 'evaluate', problem: 'evaluate: no answer about 1' }]);
   });
 });
 

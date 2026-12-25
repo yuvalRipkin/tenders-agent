@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createLogger } from '../src/log.ts';
 import { nextRunAt, parseRunTime, runDaily } from '../src/schedule.ts';
 
 const at = (text: string) => new Date(`${text}:00Z`);
@@ -64,7 +65,7 @@ describe('runDaily', () => {
         await advance(60_000);
         return failure;
       },
-      log: () => undefined,
+      log: createLogger({ write: () => undefined }),
     }).catch((error: unknown) => {
       if (!(error instanceof Stopped)) throw error;
     });

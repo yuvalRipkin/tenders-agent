@@ -6,6 +6,7 @@ import { once } from 'node:events';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { readMaxCost } from '../budget.ts';
+import { createLogger } from '../log.ts';
 import { modelFromEnvironment } from '../models/provider.ts';
 import { loadProfile } from '../profile.ts';
 import { parseRunTime, runDaily } from '../schedule.ts';
@@ -58,5 +59,5 @@ await runDaily({
   ranOn,
   isOnline,
   run: runAgent,
-  log: (message) => console.error(message),
+  log: createLogger(),
 });

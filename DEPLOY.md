@@ -41,7 +41,7 @@ docker compose up -d --build
 docker compose logs -f
 ```
 
-The log shows `Next run:` and the time in UTC. A wrong setting shows an error instead, and the container keeps restarting until it is fixed. If the site is open for at least 30 more minutes and there was no run today, the first run starts at once.
+The log shows `waiting for the next run` with the time in UTC. A wrong setting shows an error instead, and the container keeps restarting until it is fixed. If the site is open for at least 30 more minutes and there was no run today, the first run starts at once.
 
 Use a separate model key for each host, so that one can be revoked alone. Anyone who can use Docker on the host can read the key.
 
@@ -70,7 +70,7 @@ Update outside the run, because replacing the container stops a run that is work
 
 ## Reports and failed runs
 
-`docker compose logs` shows the reports since the container was created. The database keeps all of them:
+`docker compose logs` shows the reports, and a log line in JSON for each step, since the container was created. The database keeps all of them:
 
 ```sh
 docker compose exec agent node src/cli/show-runs.ts            # the last runs, with their ids

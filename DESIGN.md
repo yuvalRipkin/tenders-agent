@@ -91,6 +91,19 @@ The checkpointer package asks for `better-sqlite3` 12, which needs an install sc
 - A run that could not begin, for example because a person was resuming another one, cost nothing and is tried again after 10 minutes.
 - All state is in `/app/data`, on a volume: the database, the checkpoints, and the fetcher's lock and last request time.
 
+## Run log
+
+A run writes a log with `pino` (`src/log.ts`): one JSON object per line, on stderr. The report goes to stdout, so `pnpm --silent paid:run --profile <file> 2>>run.log` keeps them apart.
+
+- Every line of a run has `time`, `level`, `runId` and `msg`. The daily schedule writes to the same log, without a `runId`. A line about a step also has `step`, the name of the node.
+- A step writes `step started`, and then `step finished` with its duration (`ms`) and `costUsd`, or `step failed` with the error. **When a run hangs or is killed, its last line is the step it was in.**
+- A problem that did not stop the run is a `warn` line. An answer of a model appears in it as `«…»`; the saved state of the run keeps the text. `run finished` has the totals, and `run failed` the error.
+- A log that cannot be written, for example on a full disk, does not stop the run.
+- The cost of a step that failed is not known, so its line has none (see Models).
+- A command that cannot begin, for example because a key is missing or the site is closed, prints a plain error instead. Node.js can add plain lines of its own, such as its warning about SQLite.
+
+The log is not a full trace. It does not show single model requests, page requests, or why a tender was decided.
+
 ## Approval before sending
 
 Sending goes through LangGraph's `interrupt()`. The graph stops, its state is saved, and it continues only when a person approves.

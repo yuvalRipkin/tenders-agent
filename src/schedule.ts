@@ -1,3 +1,4 @@
+import type { Logger } from './log.ts';
 import { isVisitAllowed } from './source/polite-fetcher.ts';
 
 const MINUTE_MS = 60_000;
@@ -42,7 +43,7 @@ export interface DailyRuns {
   isOnline: () => Promise<boolean>;
   /** Runs the agent once. Gives null when it worked, or why it failed. */
   run: () => Promise<string | null>;
-  log: (message: string) => void;
+  log: Pick<Logger, 'info' | 'warn' | 'error'>;
 }
 
 /** Starts the daily runs, and never returns. It pays for at most one run a day. */
@@ -52,7 +53,7 @@ export async function runDaily({ runMinute, now, sleep, ranOn, isOnline, run, lo
     const at = now();
     const next = nextRunAt(at, runMinute, ranOn(at));
     if (next > at) {
-      if (next.getTime() !== announced) log(`Next run: ${next.toISOString()}`);
+      if (next.getTime() !== announced) log.info({ next: next.toISOString() }, 'waiting for the next run');
       announced = next.getTime();
       // Short sleeps, because a long one is late after the host was suspended or its clock changed.
       await sleep(Math.min(next.getTime() - at.getTime(), MINUTE_MS));
@@ -60,7 +61,7 @@ export async function runDaily({ runMinute, now, sleep, ranOn, isOnline, run, lo
     }
     // A host that just woke up may have no network yet. A run would fail and use up the day.
     if (!(await isOnline())) {
-      log('No network yet. Trying again in a minute.');
+      log.warn('no network yet, trying again in a minute');
       await sleep(MINUTE_MS);
       continue;
     }
@@ -68,10 +69,10 @@ export async function runDaily({ runMinute, now, sleep, ranOn, isOnline, run, lo
     if (failure === null) continue;
     if (ranOn(at)) {
       // Not tried again by itself: it may have been billed, so a person decides.
-      log(`The run failed (${failure}). DEPLOY.md says how to continue it.`);
+      log.error({ failure }, 'the daily run failed, and DEPLOY.md says how to continue it');
     } else {
       // Nothing was saved, so nothing was paid. Another run may be working.
-      log(`The run could not begin (${failure}). Trying again in 10 minutes.`);
+      log.warn({ failure }, 'the daily run could not begin, trying again in 10 minutes');
       await sleep(10 * MINUTE_MS);
     }
   }
