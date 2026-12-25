@@ -268,7 +268,7 @@ First result, 2026-12-25, 5 passes with `gpt-6-luna` for $0.0079, on 16 relevant
 
 What it cannot show:
 
-- 13 tenders were labelled `unsure`, so the numbers rest on 27. The agent alerted on 4 to 6 of those 13 in each pass. Counted as wrong, they leave 65% to 68% of all alerts relevant, and 7 or 8 of the 10 highest.
+- 13 tenders were labelled `unsure`, so the numbers rest on 27. The agent alerted on 4 to 6 of those 13 in each pass. Counted as wrong, they leave 63% to 68% of all alerts relevant, and 7 or 8 of the 10 highest.
 - The sample was picked by hand to mix clear and borderline cases, so its share of relevant tenders is not that of the site. The target still needs the first 10 real alerts.
 - Only `evaluate` is measured. `investigate` needs the page of a tender, which this sample does not have, so unclear tenders are counted apart.
 - A real run also shows the model the type of a tender, which the list of the sample did not have.
