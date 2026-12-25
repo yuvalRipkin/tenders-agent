@@ -4,7 +4,7 @@
 //   pnpm paid:run --profile profiles/software.json
 //   pnpm paid:run --resume <run id>    after a run that failed or was killed
 //   --max-cost 0.05                    stops looking at this many dollars, instead of the default.
-//                                      The step that passes it can add up to about $0.04.
+//                                      The step that passes it can add up to about $0.05.
 import { parseArgs } from 'node:util';
 import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 import { DEFAULT_LIMITS } from '../graph/graph.ts';

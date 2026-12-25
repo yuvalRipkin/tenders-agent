@@ -63,6 +63,20 @@ const PROVIDERS = {
   },
 } satisfies Record<string, Provider>;
 
+/**
+ * The most that the output of one answer may cost, on any model. The budget is checked between
+ * steps, so this is about how far the last step can pass it. The input adds up to about $0.01.
+ */
+export const MAX_OUTPUT_COST_USD = 0.04;
+
+/** Lowers the output limit of a question where the price of the model makes it too expensive. */
+function capOutputCost(ask: AskModel, models: Record<Tier, ModelChoice>): AskModel {
+  return (question) => {
+    const affordable = Math.floor((MAX_OUTPUT_COST_USD / models[question.tier].price.output) * 1_000_000);
+    return ask({ ...question, maxOutputTokens: Math.min(question.maxOutputTokens, affordable) });
+  };
+}
+
 /** `MODEL_PROVIDER` chooses the provider: `openai` when it is not set, or `anthropic`. */
 export function modelFromEnvironment(
   env: Record<string, string | undefined> = process.env,
@@ -84,5 +98,5 @@ export function modelFromEnvironment(
     timeout: 10 * 60_000,
     ...(fetchFn ? { fetch: fetchFn } : {}),
   });
-  return retryNotTaken(ask, sleepFn);
+  return retryNotTaken(capOutputCost(ask, provider.models), sleepFn);
 }
