@@ -69,11 +69,24 @@ export interface SyncRecord {
   metrics: SyncMetrics | null;
 }
 
+/** What a run decided about a tender for one profile. */
+export interface SavedMatch extends Omit<Decision, 'publicationNumber' | 'seen'> {
+  profileId: string;
+  decidedAt: string;
+  /** What the last report said, or what a rejection was based on. The tender can have changed since. */
+  basedOn: Pick<Tender, 'status' | 'deadline'>;
+  tender: Tender;
+}
+
+/** Feedback of another agent is outside input. Never count it as the opinion of the person. */
+export type FeedbackSource = 'person' | 'agent';
+
 export interface Feedback {
   publicationNumber: string;
   profileId: string;
   relevant: boolean;
   note: string | null;
+  source: FeedbackSource;
   createdAt: string;
 }
 
@@ -491,19 +504,35 @@ export class TenderStore {
     return { ...row, metrics: row.metrics ? (JSON.parse(row.metrics) as RunMetrics) : null };
   }
 
+  /** The saved decisions of all profiles, or those about one tender. The best score comes first. */
+  listMatches(publicationNumber: string | null = null): SavedMatch[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT ${TENDER_COLUMNS}, m.profile_id AS profileId, m.verdict, m.score, m.confidence, m.reason,
+           m.decided_by AS decidedBy, m.decided_at AS decidedAt, m.status AS statusBefore, m.deadline AS deadlineBefore
+         FROM matches m JOIN tenders t USING (publication_number)
+         WHERE @number IS NULL OR m.publication_number = @number
+         ORDER BY m.score DESC, t.publication_number DESC, m.profile_id`,
+      )
+      .all({ number: publicationNumber }) as
+      (Tender & Omit<SavedMatch, 'basedOn' | 'tender'> & { statusBefore: Tender['status']; deadlineBefore: string | null })[];
+    return rows.map(({ profileId, verdict, score, confidence, reason, decidedBy, decidedAt, statusBefore, deadlineBefore, ...tender }) => ({
+      profileId, verdict, score, confidence, reason, decidedBy, decidedAt,
+      basedOn: { status: statusBefore, deadline: deadlineBefore },
+      tender,
+    }));
+  }
+
+  /** An agent has one opinion per tender and profile: a new one replaces it. */
   addFeedback(feedback: Omit<Feedback, 'createdAt'>, at: Date): void {
     this.#db
       .prepare(
-        `INSERT INTO feedback (publication_number, profile_id, relevant, note, created_at)
-         VALUES (?, ?, ?, ?, ?)`,
+        `INSERT INTO feedback (publication_number, profile_id, relevant, note, source, created_at)
+         VALUES (@publicationNumber, @profileId, @relevant, @note, @source, @at)
+         ON CONFLICT (publication_number, profile_id) WHERE source = 'agent' DO UPDATE SET
+           relevant = excluded.relevant, note = excluded.note, created_at = excluded.created_at`,
       )
-      .run(
-        feedback.publicationNumber,
-        feedback.profileId,
-        feedback.relevant ? 1 : 0,
-        feedback.note,
-        at.toISOString(),
-      );
+      .run({ ...feedback, relevant: feedback.relevant ? 1 : 0, at: at.toISOString() });
   }
 
   /** Oldest first. */
@@ -511,7 +540,7 @@ export class TenderStore {
     const rows = this.#db
       .prepare(
         `SELECT publication_number AS publicationNumber, profile_id AS profileId, relevant, note,
-           created_at AS createdAt
+           source, created_at AS createdAt
          FROM feedback WHERE profile_id = ? ORDER BY id`,
       )
       .all(profileId) as (Omit<Feedback, 'relevant'> & { relevant: number })[];

@@ -23,6 +23,12 @@ describe('Docker image', () => {
     expect(lines(file).join('\n')).not.toMatch(/API_KEY/);
   });
 
+  it('gives the service for other agents no network and no settings', () => {
+    const service = lines('compose.yaml').join('\n').split(/^ {2}mcp:$/m)[1]?.split(/^\S/m)[0];
+    expect(service).toMatch(/^ {4}network_mode: none$/m);
+    expect(service).not.toMatch(/env_file|environment|ports/);
+  });
+
   it('has an example of the settings without a key', () => {
     expect(lines('env.example').filter((line) => /KEY/.test(line))).toEqual(['OPENAI_API_KEY=']);
   });

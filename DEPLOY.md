@@ -95,6 +95,21 @@ When mr.gov.il refused or did not answer, the log says `sync failed`, and that d
 docker compose exec agent node src/cli/sync-tenders.ts
 ```
 
+## Connect another agent
+
+Another agent can search the saved tenders, see the matches and send feedback, over the Model Context Protocol (MCP). It is free, works at any hour, and never contacts mr.gov.il. Nothing has to be started or opened on the host: the client starts one container for each conversation, and it ends with the conversation.
+
+On the host itself, or from a computer that can already reach it with an SSH key, for example in Claude Code:
+
+```sh
+claude mcp add tenders -- docker compose -f ~/tenders-agent/compose.yaml run --rm -T mcp                         # on the host
+claude mcp add tenders -- ssh lanovo-lab docker compose -f tenders-agent/compose.yaml run --rm -T mcp            # from another computer
+```
+
+Other clients take the same command in their own settings. It finds tenders after the first sync. After an update, start the `agent` container first, because it updates the database.
+
+SSH access to the host is access to everything on it. For an agent you trust less, use a separate SSH key, and put `restrict,command="docker compose -f tenders-agent/compose.yaml run --rm -T mcp"` before it in `~/.ssh/authorized_keys`, so that the key can start only this. The two SSH ways were not tried yet.
+
 ## Move to another host
 
 The volume `tenders-agent_data` holds what the agent remembers and the time of its last request to mr.gov.il. Without it, the new host reports old tenders again. Never run two hosts at once, because they would not keep the 10 seconds between requests.

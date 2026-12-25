@@ -1,6 +1,6 @@
 # Design
 
-Status: the reader for mr.gov.il (`src/source/`), the daily sync (`src/sync.ts`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. On 2026-12-25 the OpenAI models judged the saved pages for both profiles (`paid:sample`). No sync of the live site and no full run on live tenders was made yet.
+Status: the reader for mr.gov.il (`src/source/`), the daily sync (`src/sync.ts`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`), the connection for other agents (`src/mcp/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. On 2026-12-25 the OpenAI models judged the saved pages for both profiles (`paid:sample`). No sync of the live site and no full run on live tenders was made yet.
 
 ## Two parts: collecting and working
 
@@ -9,7 +9,7 @@ flowchart LR
   site[mr.gov.il] -->|sync, in the morning| db[(database)]
   db --> agent[agent, at any hour] --> report
   db -.planned.-> chat[questions and feedback]
-  db -.planned.-> others[other agents]
+  db -->|MCP server, at any hour| others[other agents]
 ```
 
 The site allows visits only in the morning. So the sync copies every open tender into the database, and everything else reads only the database. A run of the agent never asks the site. A tender that is published at noon is seen the next morning, and every result says when the site was last read.
@@ -134,12 +134,30 @@ A run writes a log with `pino` (`src/log.ts`): one JSON object per line, on stde
 
 The log is not a full trace. It does not show single model requests, page requests, or why a tender was decided.
 
-## Planned: working with the agent and connecting others
+## Other agents
 
-Yuval asked for both on 2026-12-25. Neither is built. They read the same database, so they work at any hour and cause no request to mr.gov.il.
+Another agent connects through an MCP server (`src/mcp/server.ts`). It reads the database, so it works at any hour, and it cannot request a page, call a model or start a run.
+
+| Tool | What it gives |
+| --- | --- |
+| `search_tenders` | Open tenders by words and deadline, the nearest deadline first |
+| `get_tender` | One tender, open or not, with its topics, document names and decisions |
+| `list_matches` | What was judged for a profile, with score and reason, the best first |
+| `send_feedback` | The only one that writes. One opinion per tender and profile, saved as the opinion of an agent |
+
+- **Every answer has `data_as_of`:** when the last sync read the list, and whether it saw all of it. A tender counts as open by the same code as in `filter`, at the time of the call.
+- **stdin and stdout, not HTTP:** the client starts the server, over SSH when it is on another computer. So there is no open port and no login to build, and SSH already decides who may connect. Access from outside without SSH is a separate step. It needs a login and the HTTP transport of the same package, and the tools stay as they are.
+- **Text from outside** is marked and cleaned. [SECURITY.md](SECURITY.md) says how, and what that does not solve.
+- **Package:** `@modelcontextprotocol/server`, the official one. It adds 3 packages, against more than 15 direct dependencies of the older `@modelcontextprotocol/sdk`, which brings a web server.
+- **Older database:** the server only reads, so it does not update the tables. After an update it refuses to start until the agent has started once.
+
+[DEPLOY.md](DEPLOY.md) shows how to connect. `tests/mcp/server.test.ts` starts the real command and talks to it.
+
+## Planned: working with the agent
+
+Yuval asked for this on 2026-12-25. It is not built. It reads the same database, so it works at any hour and causes no request to mr.gov.il.
 
 - **Working with the agent at any hour:** ask about open tenders, change the profile, give feedback on a match. An answer says when the site was last read. A Telegram conversation is proposed, not decided.
-- **Connecting other agents:** search the saved tenders, read one with its deadline and official link, see which ones matched and why, and send feedback. An MCP server is proposed, not decided. It would run only on the home server, and have no tool that calls a paid model. Access from outside needs a login, and is a separate step.
 
 ## Approval before sending
 

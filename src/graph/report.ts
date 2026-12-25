@@ -1,6 +1,7 @@
 import type { Tender } from '../source/tender.ts';
 import type { ReportedChange, SyncRecord } from '../store/store.ts';
 import { isBiddable } from './filter.ts';
+import { withoutAddresses } from '../text.ts';
 import { finalDecisions, type AgentStateValue, type Decision } from './state.ts';
 
 export interface ReportEntry {
@@ -18,16 +19,11 @@ const ISRAEL_TIME = new Intl.DateTimeFormat('he-IL', {
 });
 
 /**
- * One line of plain text. The only link in an entry is the official page, so a web or mail address
- * that reached a title or a reason is dropped, and Markdown cannot turn text into a link. A bare
- * name such as `ASP.NET` stays, because it cannot be told apart from a domain.
+ * One line of plain text. The only link in an entry is the official page, so an address that reached
+ * a title or a reason is dropped, and Markdown cannot turn text into a link.
  */
 function plain(text: string): string {
-  return text
-    .replace(/[a-z][a-z\d+.-]*:\/\/\S*|www\.\S+|\S+@\S+/gi, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/[\\`*_[\]<>]/g, '\\$&');
+  return withoutAddresses(text).replace(/[\\`*_[\]<>]/g, '\\$&');
 }
 
 /**

@@ -177,12 +177,12 @@ describe('TenderStore', () => {
 
   it('stores feedback about a known tender only', () => {
     store.completeRun(result());
-    store.addFeedback({ publicationNumber: '1', profileId: 'p1', relevant: false, note: 'קטן מדי' }, NOW);
+    store.addFeedback({ publicationNumber: '1', profileId: 'p1', relevant: false, note: 'קטן מדי', source: 'person' }, NOW);
     expect(store.listFeedback('p1')).toEqual([
-      { publicationNumber: '1', profileId: 'p1', relevant: false, note: 'קטן מדי', createdAt: NOW.toISOString() },
+      { publicationNumber: '1', profileId: 'p1', relevant: false, note: 'קטן מדי', source: 'person', createdAt: NOW.toISOString() },
     ]);
     expect(() =>
-      store.addFeedback({ publicationNumber: '9', profileId: 'p1', relevant: true, note: null }, NOW),
+      store.addFeedback({ publicationNumber: '9', profileId: 'p1', relevant: true, note: null, source: 'person' }, NOW),
     ).toThrow(/FOREIGN KEY/);
   });
 });
