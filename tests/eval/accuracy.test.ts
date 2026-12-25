@@ -40,6 +40,19 @@ describe('judgeSample', () => {
     expect(result).toEqual([{ 1: said('no_answer'), 2: said('no_answer') }]);
   });
 
+  it('leaves out only the tender that the provider refuses, and stops when it refuses them all', async () => {
+    const refusal = Object.assign(new Error('refused'), { status: 400 });
+    const refuse = (bad: string[]): AgentModels['evaluate'] => (_, tenders) =>
+      tenders.some((t) => bad.includes(t.publicationNumber))
+        ? Promise.reject(refusal)
+        : Promise.resolve({ value: tenders.map((t) => judge(t.publicationNumber, 'match')), costUsd: 0 });
+    const sample = [item('1'), item('2'), item('3')];
+    const { result, stopped } = await run(refuse(['1']), sample);
+    expect(stopped).toBeNull();
+    expect(Object.values(result[0] ?? {}).map((o) => o.verdict)).toEqual(['no_answer', 'match', 'match']);
+    expect(await run(refuse(['1', '2', '3']), sample)).toMatchObject({ result: [], stopped: refusal });
+  });
+
   it.each([new OverBudgetError('x'), new Error('timeout')])('keeps the complete passes when it ends early: %s', async (error) => {
     let calls = 0;
     const evaluate: AgentModels['evaluate'] = (_, tenders) =>

@@ -255,7 +255,7 @@ These follow the conventions of the shop software behind the site (SAP Commerce)
 `pnpm paid:evaluate` asks the cheap model about a labelled sample, with the prompt, batch size and exclusions of a real run (`src/eval/accuracy.ts`). It compares the verdicts with the labels of a person. It needs no database and no request to mr.gov.il.
 
 - **Sample:** `evals/software/sample.json` holds 40 real tenders, from a list of 207 that another agent of Yuval's collected on 2026-12-25. Most are closed, which does not matter for judging the work.
-- **Labels:** `evals/software/labels.json` maps a publication number to `relevant`, `not_relevant` or `unsure`. They are given without seeing a score of any agent. `unsure` and missing ones are not counted.
+- **Labels:** `evals/software/labels.json` maps a publication number to `relevant`, `not_relevant` or `unsure`. The labelling page shows no score of any agent. Verdicts on 6 of the 40 tenders were visible elsewhere, in the reports of the first trial runs. `unsure` and missing ones are not counted.
 - **Several passes:** the model can answer differently each time, so each tender is judged 3 times. The result shows each pass, and the tenders whose verdict changed.
 - **Result:** how many alerts are relevant, also among the 10 highest scores (the target in [PRODUCT.md](PRODUCT.md) is 7), and how many relevant tenders were missed. It lists every mistake with its official link. All verdicts and reasons go to `data/evals/`, which is not in git.
 - **Budget:** `--max-cost`, $0.05 when left out, is a hard limit: a request that could pass it is not sent.

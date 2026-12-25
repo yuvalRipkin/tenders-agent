@@ -1,6 +1,7 @@
 // Compares what the agent's first look (`evaluate`) says about tenders with what a person said.
 import { z } from 'zod';
 import { filterTenders } from '../graph/filter.ts';
+import { isRefused } from '../graph/graph.ts';
 import type { AgentModels } from '../graph/models.ts';
 import { JudgmentSchema, type Judgment } from '../graph/state.ts';
 import type { Profile } from '../profile.ts';
@@ -82,14 +83,30 @@ export async function judgeSample({ models, profile, sample, passes, batch, onCo
     const pass: Pass = Object.fromEntries(
       sample.map((t) => [t.publicationNumber, { verdict: 'excluded', score: 0, reason: '' }]),
     );
-    for (let i = 0; i < kept.length; i += batch) {
-      const asked = kept.slice(i, i + batch);
+    const queue: Tender[][] = [];
+    for (let i = 0; i < kept.length; i += batch) queue.push(kept.slice(i, i + batch));
+    let refusedInARow = 0;
+    for (let asked = queue.shift(); asked; asked = queue.shift()) {
       let answer;
       try {
         answer = await models.evaluate(profile, asked);
       } catch (error) {
+        // As in a real run: a refused batch is asked one by one, and only the refused tender is left
+        // out. A whole batch refused in a row is not about a title, but about a wrong setting.
+        if (isRefused(error)) {
+          if (asked.length > 1) {
+            queue.unshift(...asked.map((t) => [t]));
+            continue;
+          }
+          refusedInARow += 1;
+          if (refusedInARow < batch) {
+            for (const t of asked) pass[t.publicationNumber] = { verdict: 'no_answer', score: 0, reason: String(error) };
+            continue;
+          }
+        }
         return { passes: done, stopped: error instanceof Error ? error : new Error(String(error)) };
       }
+      refusedInARow = 0;
       onCost(answer.costUsd);
       for (const t of asked) pass[t.publicationNumber] = { verdict: 'no_answer', score: 0, reason: answer.problem ?? '' };
       for (const judgment of answer.value) {
