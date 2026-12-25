@@ -5,6 +5,9 @@
 | Limit | Enforced by |
 | --- | --- |
 | Nothing is sent outside the project without a person's approval, except the messages below | An `interrupt()` before the sending step in `src/telegram/delivery.ts`. A test that no other code sends. `deny` rules for `send:*` scripts, mail commands and direct Telegram calls |
+| A conversation spends at most $0.02 for a message and $0.10 for a day, on top of the daily run | `CHAT_LIMITS` in `src/chat/conversation.ts`, checked in `ChatStore.reserve` before each request is sent |
+| Text of a tender cannot change the profile, save feedback or cause a paid call | Only the question that sees no such text can lead to these. See Conversation |
+| A change of the profile needs a yes from the person | `ChatStore.answerProposal`. Code recognises the yes, never a model |
 | No traces go to LangSmith, whose client comes with LangGraph | `TendersAgent` refuses to start when an environment variable turns tracing on |
 | No paid model calls in CI | Workflows may not use secrets. Tests fail if CI holds a model key. Tests block the network |
 | A person approves each paid run that Claude starts | `ask` rule for `paid:*` scripts |
@@ -30,6 +33,15 @@ A report goes out only after a press on the button, and what is sent is the text
 
 The bot token lets its holder write as the bot and read its messages, but not start a run or read the database. If it leaks, revoke it with `/revoke` in @BotFather.
 
+## Conversation
+
+An answer to a message of Yuval is not a report going out: Yuval asked for it, and it goes only to the chat that asked. So it needs no approval, and can name tenders. The rule for reports stays: a report goes out only after a press on its button.
+
+- **Who:** only a message in the private chat `TELEGRAM_CHAT_ID`, written by that person. Everything else is dropped before it is saved or paid for. A forwarded message is not read, because someone else wrote it. In the terminal, whoever can use Docker on the host can talk with the agent.
+- **Two questions, kept apart:** `plan` sees what the person wrote, the profile and publication numbers. It never sees a title, a reason or an earlier answer. Only its result can save feedback or propose a change of the profile. `answer` sees tenders, and its result is only shown. The number of requests is fixed in code. `tests/chat/conversation.test.ts` checks this.
+- **What stays possible:** a title can still influence the words of an answer or which tenders it picks. The facts and links beside them come from the database. Text that Yuval copies from elsewhere into a message counts as Yuval's own.
+- **Saved text:** messages and answers are saved in the database, and never logged. Messages, the profile and feedback go to the model provider.
+
 ## Dependencies
 
 We use pnpm, not npm or Bun. Decided on 2026-12-25: a hijacked dependency would cost the project its security and its reputation, and that matters more than install speed. pnpm blocks dependency install scripts by default, approves exceptions by package name, and can delay new releases.
@@ -49,7 +61,7 @@ Files such as `.claude/`, `CLAUDE.md`, `.mcp.json`, `.cursor/` and `.gemini/` ca
 ## What these do not cover
 
 - Permission rules match the text of a command. The same action written another way, such as inside a script or through a connector, can pass. They catch mistakes and are not a sandbox. No rule covers `docker compose up`, which starts the paid daily runs.
-- Starting the daily schedule with the Telegram settings also starts the messages above, and the reminders when they are `automatic`.
+- Starting the daily schedule with the Telegram settings also lets the conversation spend up to its daily limit, and starts the messages above, and the reminders when they are `automatic`.
 - The network block covers the test process, not programs that a test starts.
 - A pull request can change the checks along with the code, so review changes to those files closely.
 
@@ -59,7 +71,7 @@ Keep the model API key and the Telegram bot token in the environment or in a loc
 
 The Docker image holds no key: `.dockerignore` lets in only listed files, and `tests/deploy.test.ts` checks the list. Compose passes the keys from `.env` on the host when the container starts. The container runs without root, can write only to its data, and its base image is pinned to one digest.
 
-A paid run sends the goal and description of the profile, and public tender details, to the chosen model provider. Nothing else is sent.
+A paid run sends the goal and description of the profile, the feedback of the person, and public tender details to the chosen model provider. A conversation also sends what the person wrote and the exclusions. Nothing else is sent.
 
 The run log removes text that looks like an OpenAI or Anthropic key, a Telegram bot token, a mail address or an Israeli phone number from every line, and takes only named fields from an error (`src/log.ts`). It cannot recognise a person's name. So wrap free text from a model or a page in `quote()`, which the log leaves out, and never log a page, a profile or a question to a model.
 

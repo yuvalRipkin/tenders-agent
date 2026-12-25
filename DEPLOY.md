@@ -2,14 +2,14 @@
 
 The agent runs as one Docker container. Every day it copies the open tenders from mr.gov.il, which is free, and then starts a run. The home server and a cloud machine use the same files and the same commands. Only `.env` differs.
 
-**Starting it approves a paid run every day**, until it is stopped. With the default budget of $0.04, a run costs up to about $0.09, because the last step can go over the budget. Usually it should cost less. As a second safeguard, also set a spending limit at the model provider.
+**Starting it approves a paid run every day**, until it is stopped. With Telegram it also approves up to $0.10 a day for conversation. With the default budget of $0.04, a run costs up to about $0.09, because the last step can go over the budget. Usually it should cost less. As a second safeguard, also set a spending limit at the model provider.
 
 ## What the host needs
 
 - Docker with the Compose plugin, set to start with the machine
 - read access to this repository, which is private. A read-only [deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) for each host is enough
 - a disk that stays when the container is replaced. A network drive can break the SQLite locks, so use a local or attached disk
-- to be on at some point between 04:15 and 08:15 UTC (in Israel 06:15 to 10:15 in winter, 07:15 to 11:15 in summer)
+- to be on all day if you want answers in Telegram at any hour. For the daily run it is enough to be on at some point between 04:15 and 08:15 UTC (in Israel 06:15 to 10:15 in winter, 07:15 to 11:15 in summer)
 
 ## Prepare an Ubuntu laptop
 
@@ -59,7 +59,7 @@ All are in `.env`. After a change, run `docker compose up -d`.
 | `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` | Where reports and alerts go. See the next section | none, so nothing is sent |
 | `TELEGRAM_REMINDERS` | `ask`: the bot asks before each deadline reminder. `automatic`: reminders go out by themselves | `ask` |
 
-Profiles are part of the image, so a changed profile needs an update.
+Profiles are part of the image, so a changed file needs an update. A change that you accept in the conversation needs none, and counts before the file.
 
 ## Reports and alerts in Telegram
 
@@ -77,6 +77,14 @@ Optional. The bot asks before it sends a report, and sends an alert by itself wh
    It prints a line such as `TELEGRAM_CHAT_ID=123456789   (your name)`. Copy the number to `.env`.
 4. Run the second command again. A test message should arrive.
 5. `docker compose up -d`. This starts the paid daily runs too, if they are not running yet.
+
+After that, write to the bot at any hour, in free language. It answers while the server is on. What you write while it is off is answered when it is back, for up to 24 hours. So for answers all day, keep the server on all day, and not only in the morning.
+
+The same conversation works on the host without Telegram. It is paid too, within the same daily limit:
+
+```sh
+docker compose exec agent node src/cli/chat.ts --profile profiles/software.json
+```
 
 The alert is sent by this server. When it is off, the alert about the missed days comes only once it is back.
 
