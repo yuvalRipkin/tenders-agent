@@ -44,9 +44,8 @@ if (!Object.values(labels).some((label) => label !== 'unsure')) throw new Error(
 const batch = DEFAULT_LIMITS.evaluateBatch;
 const setup = await measuredSetup({ profile, sample, labels, batch, provider: process.env['MODEL_PROVIDER'] });
 // Only what the repository ships is kept in git, and not a try with another profile or provider.
-const shipped = await measuredSetup({
-  profile: loadProfile(`profiles/${path.basename(values.sample)}.json`), sample, labels, batch,
-});
+const isShipped = path.resolve(values.profile) === path.resolve('profiles', `${path.basename(values.sample)}.json`)
+  && setup.fingerprint === (await measuredSetup({ profile, sample, labels, batch })).fingerprint;
 
 let spent = 0;
 const models = createAgentModels(modelFromEnvironment(process.env, undefined, undefined, hardLimit(maxCostUsd, () => spent)));
@@ -67,7 +66,7 @@ try {
   writeFileSync(file, JSON.stringify({ startedAt, profile, costUsd: spent, labels, passes: done }, null, 2));
   console.log(renderAccuracy(sample, labels, done));
   console.error(`Every verdict and reason: ${file}`);
-  if (done.length < MIN_PASSES || setup.fingerprint !== shipped.fingerprint) {
+  if (done.length < MIN_PASSES || !isShipped) {
     console.error(`result.json was not changed: it needs ${MIN_PASSES} complete passes with the profile of the sample and the default provider`);
   } else {
     const kept = path.join(values.sample, 'result.json');
