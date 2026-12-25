@@ -73,6 +73,9 @@ export function chooseNext(state: AgentStateValue): NextStep {
 
 const problemOf = (step: string, { problem }: { problem?: string }) => (problem ? [`${step}: ${problem}`] : []);
 
+/** The provider would not take the request as it is. The text of a tender can cause it, and so can a wrong setting. */
+const isRefused = (error: unknown) => (error as { status?: number }).status === 400;
+
 /** Keeps one answer for each tender we asked about, and reports the rest. */
 function accept(
   /** What the model was shown about each publication number. */
@@ -166,10 +169,32 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
     .addNode('filter', logged(deps, 'filter', (state) => ({ ...look(state).found, steps: 1 })))
     .addNode('evaluate', logged(deps, 'evaluate', async (state) => {
       const { kept, found } = look(state);
-      const next = new Set(waiting({ ...state, ...found }).slice(0, state.limits.evaluateBatch));
+      const left = waiting({ ...state, ...found });
+      const size = left[0] !== undefined && state.alone.includes(left[0]) ? 1 : state.limits.evaluateBatch;
+      const next = new Set(left.slice(0, size));
       const batch = kept.filter((t) => next.has(t.publicationNumber));
       if (batch.length === 0) return { ...found, steps: 1 };
-      const answer = await models.evaluate(state.profile, batch);
+      let answer;
+      try {
+        answer = await models.evaluate(state.profile, batch);
+      } catch (error) {
+        const [first, ...others] = batch.map((t) => t.publicationNumber);
+        if (!isRefused(error) || first === undefined) throw error;
+        // A refused request costs nothing.
+        if (others.length > 0) return { ...found, alone: [first, ...others], steps: 1 };
+        // One odd title must not stop every report. But when no tender gets through, it is not the title.
+        const inARow = [...state.evaluated].reverse().findIndex((number) => !state.refused.includes(number));
+        const allRefused = inARow === -1;
+        const isLastNew = left.length === 1 && !store.lastAsked(state.profile.id).has(first);
+        if ((allRefused ? state.evaluated.length : inARow) + 1 >= state.limits.evaluateBatch || (allRefused && isLastNew)) throw error;
+        return {
+          ...found,
+          evaluated: [first],
+          refused: [first],
+          problems: [`evaluate: the provider refused the request about ${first}: ${quote(String(error))}`],
+          steps: 1,
+        };
+      }
       const shown = new Map(batch.map((t) => [t.publicationNumber, fingerprint(shownToEvaluate(t))]));
       const { decisions, problems } = accept(shown, answer.value, 'evaluate');
       return {
@@ -190,7 +215,13 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       if (check([details], state, []).kept.length === 0) {
         return { ...read, problems: [`investigate: ${number} cannot be bid on any more, or was already decided`] };
       }
-      const answer = await models.investigate(state.profile, details);
+      let answer;
+      try {
+        answer = await models.investigate(state.profile, details);
+      } catch (error) {
+        if (!isRefused(error)) throw error;
+        return { ...read, problems: [`investigate: the provider refused the request about ${number}: ${quote(String(error))}`] };
+      }
       const shown = new Map([[number, fingerprint(shownToInvestigate(details))]]);
       const { decisions, problems } = accept(shown, answer.value ? [answer.value] : [], 'investigate');
       return {
