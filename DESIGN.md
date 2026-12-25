@@ -138,7 +138,7 @@ The checkpointer package asks for `better-sqlite3` 12, which needs an install sc
 - The time is in UTC, like the visiting hours of the site, so it fits in winter and summer time.
 - At most one automatic run a day. Any run after the first sync of the day counts, also one that a person started, so a restart never pays twice. An earlier run does not count, because it did not see the new tenders.
 - A daily run that failed or crashed is continued once, 30 minutes later, from the step that failed and on saved data. Both attempts share one budget. After that a person decides. A run that a person started is never tried again by itself (`runToRetry`).
-- When the site refuses or does not answer at the start of the list, that day has no more syncs and no paid run. A sync that was cut short later is followed by the run, on what is saved. A sync that crashed is started again. After a sync, the run can start at any hour of that day. `tests/schedule.test.ts` plays the loop on a fake clock.
+- When the site refuses or does not answer at the start of the list, that day has no more syncs and no paid run. A sync that was cut short later is followed by the run, on what is saved. A sync that crashed is started again. After a sync, the run can start at any hour of that day. `tests/daily/schedule.test.ts` plays the loop on a fake clock.
 - When the host was off at the planned time, the work starts once it is back and online, if the site stays open for 30 more minutes.
 - A sync or run that could not begin, for example because a person started another one, cost nothing and is tried again after 10 minutes.
 - All state is in `/app/data`, on a volume: the database, the checkpoints, and the fetcher's lock and last request time.
@@ -327,7 +327,7 @@ These follow the conventions of the shop software behind the site (SAP Commerce)
 
 ## Testing
 
-`tests/graph/run.test.ts` runs the whole graph on made-up tenders with a fake model, including a second run that must report nothing. `tests/sync.test.ts` goes from the saved pages through the sync to a report and back again the next day, when it must read one list page, no tender page, and report nothing. `tests/e2e.test.ts` does the same with the real prompts and checks of the answers, a fake provider below them, and the files opened again for each step: one tender fits, one is unclear, one is excluded by code and the rest are rejected. The second run must report nothing and ask no model about any tender. The next day only a new tender may be judged and reported.
+`tests/graph/run.test.ts` runs the whole graph on made-up tenders with a fake model, including a second run that must report nothing. `tests/daily/sync.test.ts` goes from the saved pages through the sync to a report and back again the next day, when it must read one list page, no tender page, and report nothing. `tests/e2e.test.ts` does the same with the real prompts and checks of the answers, a fake provider below them, and the files opened again for each step: one tender fits, one is unclear, one is excluded by code and the rest are rejected. The second run must report nothing and ask no model about any tender. The next day only a new tender may be judged and reported.
 
 ## Accuracy evaluation
 
