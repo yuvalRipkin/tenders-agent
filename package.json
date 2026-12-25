@@ -13,6 +13,7 @@
     "test": "vitest run",
     "tenders:sync": "node src/cli/sync-tenders.ts",
     "tenders:fetch": "node src/cli/fetch-tenders.ts",
+    "tenders:documents": "node src/cli/fetch-documents.ts",
     "runs:show": "node src/cli/show-runs.ts",
     "paid:run": "node --env-file-if-exists=.env src/cli/run-agent.ts",
     "paid:chat": "node --env-file-if-exists=.env src/cli/chat.ts",

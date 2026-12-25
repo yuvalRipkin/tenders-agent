@@ -14,6 +14,7 @@ Read the one your change touches, and update it in the same pull request when th
 - `pnpm install --frozen-lockfile`: install exactly what the lockfile lists. CI and the server use this command too.
 - `pnpm verify`: lint, typecheck and tests. Run it before every pull request (the `verify` skill explains how).
 - `pnpm tenders:fetch`: read open tenders from mr.gov.il and print JSON (`--text`, `--pages`, `--all`, `--detail <number>`, `--profile <file>` to apply its filter). It works only from 04:00 to 08:45 UTC. Behind an HTTP proxy, set `NODE_USE_ENV_PROXY=1`.
+- `pnpm tenders:documents <number>`: download the documents of a tender from mr.gov.il to `data/documents/` (`--name <words>` for some of them). The same hours and proxy setting.
 - Name a script that calls a paid model `paid:<name>`, and a script that sends anything outside the project `send:<name>`. The permission rules match on those prefixes.
 
 ## Rules

@@ -302,6 +302,17 @@ We also:
 - reuse a page for 12 hours in `tenders:fetch`, a tool for looking at the source by hand (after changing a parser, delete `data/mr-gov-il/pages/`). The sync always asks
 - leave out the names of contact people, which detail pages show: only parsed fields are stored, never the page, and `scripts/clean-page.ts` removes them from test pages
 
+### Documents
+
+`pnpm tenders:documents <number>` downloads the documents of a tender, for the triage of tender booklets. The sync and the runs do not use it. robots.txt does not disallow the addresses of documents (`/p/attachment/<id>/<name>`), and `PoliteFetcher.download` keeps the same table for them.
+
+- A document is asked for once. It is saved in `data/documents/<number>/` under the id from its address, and a file that is there is never asked for again. We assume that a new version gets a new id, as on the saved page.
+- The type comes from the first bytes, because the address does not show it. A file over 50 MB is given up.
+- A web page in place of a file may be a challenge, so it stops the reader.
+- Documents name contact people, and unlike pages they are saved whole. They stay in `data/`, which is not in git.
+
+No document was downloaded from the live site yet.
+
 ### Volume
 
 The tender search listed 9,096 non-archived results at 20 per page, so a full pass is about 455 requests, or 76 minutes. The window fits about 1,700 requests. The statuses that can still accept bids (`חדש`, `פורסם`, `עודכן`, `בעדכון`) had 440 results on 2026-12-25, or 22 pages. That is all the sync reads. How many tenders change in a day is not known yet. On 2026-12-25 the whole first page, 20 results, had the update date of the day before, so expect at least that many. 100 changed tenders would take about 17 minutes more.
