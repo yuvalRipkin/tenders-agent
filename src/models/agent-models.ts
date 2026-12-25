@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { AgentModels, Paid } from '../graph/models.ts';
+import { quote } from '../log.ts';
 import type { Profile } from '../profile.ts';
 import type { Tender, TenderDetails } from '../source/tender.ts';
 import type { Answer, AskModel } from './ask.ts';
@@ -100,7 +101,7 @@ function checkReason(judgment: Judgment): { judgment: Judgment; problem?: string
   if (!statesCondition(judgment.reason)) return { judgment };
   return {
     judgment: { ...judgment, verdict: 'unclear', reason: 'הנימוק הוסר, כי הזכיר תנאי שלא נקרא ממקור.' },
-    problem: `${judgment.publicationNumber}: withheld a ${judgment.verdict} with a condition that has no source: ${judgment.reason}`,
+    problem: `${judgment.publicationNumber}: withheld a ${judgment.verdict} with a condition that has no source: ${quote(judgment.reason)}`,
   };
 }
 

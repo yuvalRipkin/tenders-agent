@@ -164,7 +164,7 @@ describe('a run', () => {
     );
     const state = await agent.start(profile);
     expect(state.report).toBeNull();
-    expect(state.problems.join('\n')).toMatch(/9, which was not asked[^]*invalid answer null[^]*invalid answer .*700[^]*no answer about 2/);
+    expect(state.problems.join('\n')).toMatch(/9, which was not asked[^]*invalid answer «null»[^]*invalid answer .*700[^]*no answer about 2/);
     expect(store.decidedNumbers(profile).size).toBe(0);
   });
 

@@ -86,7 +86,8 @@ A run writes a log with `pino` (`src/log.ts`): one JSON object per line, on stde
 
 - Every line has `time`, `level`, `runId` and `msg`. A line about a step also has `step`, the name of the node.
 - A step writes `step started`, and then `step finished` with its duration (`ms`) and `costUsd`, or `step failed` with the error. **When a run hangs or is killed, its last line is the step it was in.**
-- A problem that did not stop the run is a `warn` line. `run finished` has the totals, and `run failed` the error.
+- A problem that did not stop the run is a `warn` line. An answer of a model appears in it as `«…»`; the saved state of the run keeps the text. `run finished` has the totals, and `run failed` the error.
+- A log that cannot be written, for example on a full disk, does not stop the run.
 - The cost of a step that failed is not known, so its line has none (see Models).
 - A command that cannot begin, for example because a key is missing or the site is closed, prints a plain error instead. Node.js can add plain lines of its own, such as its warning about SQLite.
 

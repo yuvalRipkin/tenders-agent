@@ -1,5 +1,5 @@
 import { END, START, StateGraph, type BaseCheckpointSaver } from '@langchain/langgraph';
-import type { Logger } from '../log.ts';
+import { quote, type Logger } from '../log.ts';
 import type { Profile } from '../profile.ts';
 import { isSourceFailure } from '../source/polite-fetcher.ts';
 import type { MrGovIlSource } from '../source/mr-gov-il/source.ts';
@@ -95,7 +95,7 @@ function accept(
     // An invalid answer would otherwise fail the run when it is saved, after it was paid for.
     const checked = JudgmentSchema.safeParse(answer);
     if (!checked.success) {
-      problems.push(`${decidedBy}: invalid answer ${JSON.stringify(answer)}: ${checked.error.message}`);
+      problems.push(`${decidedBy}: invalid answer ${quote(JSON.stringify(answer))}: ${checked.error.message}`);
       continue;
     }
     const number = checked.data.publicationNumber;
