@@ -100,6 +100,14 @@ export interface Feedback {
   createdAt: string;
 }
 
+/** What the person said about one tender, as an example for judging others. */
+export interface Opinion {
+  title: string;
+  relevant: boolean;
+  /** The person's own words. */
+  note: string | null;
+}
+
 /** `week` comes first, and `last` shortly before the deadline. See `stageOf`. */
 export type ReminderStage = 'week' | 'last';
 
@@ -373,7 +381,8 @@ export class TenderStore {
    * Publication numbers that this profile must not judge again. A tender that was reported stays
    * decided, and `changedSinceReported` finds its changes. A rejection counts while the text of the
    * profile and what the model was shown are unchanged. For a resumed run, it also counts when a
-   * later run made it, because that run used the newer text.
+   * later run made it, because that run used the newer text. A tender that the person called not
+   * relevant is decided too.
    */
   decidedNumbers(profile: Profile, runId: string | null = null): Set<string> {
     const rows = this.#db
@@ -384,7 +393,9 @@ export class TenderStore {
       )
       .all(runId, profile.id, profileVersion(profile)) as
       { number: string; decidedBy: Decision['decidedBy']; seen: string; final: number }[];
-    return new Set(rows.filter((r) => r.final || r.seen === this.#shownNow(r.number, r.decidedBy)).map((r) => r.number));
+    const decided = rows.filter((r) => r.final || r.seen === this.#shownNow(r.number, r.decidedBy)).map((r) => r.number);
+    const unwanted = [...this.personOpinions(profile.id)].flatMap(([number, relevant]) => (relevant ? [] : [number]));
+    return new Set([...decided, ...unwanted]);
   }
 
   /** When earlier runs asked a model about tenders that are still undecided, so that others get their turn. */
@@ -412,17 +423,22 @@ export class TenderStore {
    * Tenders that were reported to this profile and have a new deadline, or opened or closed since,
    * also when the new deadline has already passed.
    * A tender that left the list after its deadline is not a change.
+   *
+   * The opinion of the person comes before the verdict: a tender they called relevant is followed also
+   * when the model rejected it, and one they called not relevant is not.
    */
   changedSinceReported(profile: Profile, now: Date): ReportedChange[] {
     const rows = this.#db
       .prepare(
-        `SELECT ${TENDER_COLUMNS}, m.status AS statusBefore, m.deadline AS deadlineBefore
+        `SELECT ${TENDER_COLUMNS}, m.verdict, m.status AS statusBefore, m.deadline AS deadlineBefore
          FROM matches m JOIN tenders t USING (publication_number)
-         WHERE m.profile_id = ? AND m.verdict <> 'reject'
+         WHERE m.profile_id = ?
          ORDER BY t.publication_number`,
       )
-      .all(profile.id) as (Tender & { statusBefore: Tender['status']; deadlineBefore: string | null })[];
-    return rows.flatMap(({ statusBefore, deadlineBefore, ...tender }) => {
+      .all(profile.id) as (Tender & { verdict: Decision['verdict']; statusBefore: Tender['status']; deadlineBefore: string | null })[];
+    const opinions = this.personOpinions(profile.id);
+    return rows.flatMap(({ verdict, statusBefore, deadlineBefore, ...tender }) => {
+      if (!(opinions.get(tender.publicationNumber) ?? verdict !== 'reject')) return [];
       const before = { status: statusBefore, deadline: deadlineBefore };
       const changed = canBid(tender, now)
         ? !isBiddable(before) || tender.deadline !== before.deadline
@@ -838,6 +854,59 @@ export class TenderStore {
            relevant = excluded.relevant, note = excluded.note, created_at = excluded.created_at`,
       )
       .run({ ...feedback, relevant: feedback.relevant ? 1 : 0, at: at.toISOString() });
+  }
+
+  /** Saves what the person said. The latest opinion about a tender counts. */
+  addPersonOpinion(opinion: Pick<Feedback, 'publicationNumber' | 'profileId' | 'relevant' | 'note'>, at: Date): void {
+    this.#db
+      .transaction(() => {
+        this.addFeedback({ ...opinion, source: 'person' }, at);
+        if (!opinion.relevant) return;
+        // From now on it is followed like a reported one, so changes count from what the person sees now.
+        this.#db
+          .prepare(
+            `UPDATE matches SET (status, deadline) =
+               (SELECT t.status, t.deadline FROM tenders t WHERE t.publication_number = matches.publication_number)
+             WHERE publication_number = ? AND profile_id = ? AND verdict = 'reject'`,
+          )
+          .run(opinion.publicationNumber, opinion.profileId);
+      })
+      .immediate();
+  }
+
+  /** The latest opinion of the person about each tender. Never includes the feedback of another agent. */
+  personOpinions(profileId: string): Map<string, boolean> {
+    const rows = this.#db
+      .prepare(
+        `SELECT publication_number AS number, relevant FROM feedback
+         WHERE profile_id = ? AND source = 'person' ORDER BY id`,
+      )
+      .all(profileId) as { number: string; relevant: number }[];
+    return new Map(rows.map((r) => [r.number, r.relevant === 1]));
+  }
+
+  /** The newest opinions of the person, one for each tender, newest first. */
+  recentOpinions(profileId: string, count: number): Opinion[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT t.title, f.relevant, f.note FROM feedback f JOIN tenders t USING (publication_number)
+         WHERE f.id IN (SELECT max(id) FROM feedback WHERE profile_id = ? AND source = 'person' GROUP BY publication_number)
+         ORDER BY f.id DESC LIMIT ?`,
+      )
+      .all(profileId, count) as (Omit<Opinion, 'relevant'> & { relevant: number })[];
+    return rows.map((r) => ({ ...r, relevant: r.relevant === 1 }));
+  }
+
+  /** The last report for this profile that the person approved for sending, as it was written. */
+  lastSentReport(profileId: string): string | null {
+    const report = this.#db
+      .prepare(
+        `SELECT r.report FROM runs r JOIN report_answers a ON a.run_id = r.id
+         WHERE r.profile_id = ? AND a.approved = 1 AND r.report IS NOT NULL ORDER BY a.answered_at DESC LIMIT 1`,
+      )
+      .pluck()
+      .get(profileId) as string | undefined;
+    return report ?? null;
   }
 
   /** Oldest first. */

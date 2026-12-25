@@ -91,6 +91,7 @@ The full files, in the original Hebrew: [trace](docs/demo/run-1-trace.txt) and [
 | Collects tenders from the live site by itself | Built and tested on saved pages. Not run on the live site yet |
 | Closer look at unclear tenders | Built, and tried with a real model on one saved page. Not part of the runs above |
 | Runs every day on a server, and reports on Telegram | Built and tested. Not set up yet |
+| Answers questions, takes feedback and changes the profile in free language | Built and tested. Tried with a real model in a terminal, on saved tenders. Not tried in Telegram yet, and whether feedback improves the results is not measured |
 | Accuracy of the first look | [Measured on a small sample](#accuracy-so-far) of 40 tenders, picked by hand |
 | At least 7 relevant tenders in the first 10 real alerts, judged by the owner | **Not measured yet.** This is the target |
 
@@ -151,6 +152,7 @@ To use it for another business, write another file like [profiles/software.json]
 | `src/source/`, `src/sync.ts` | Reading mr.gov.il |
 | `src/store/` | The SQLite tables and what the agent remembers |
 | `src/trace.ts`, `src/trace-view.ts` | Recording a run and showing it |
+| `src/chat/` | The conversation in free language, for Telegram and the terminal |
 | `src/telegram/`, `src/mcp/` | Approved reports, deadline reminders and alerts, and the connection for other agents |
 
 [PRODUCT.md](PRODUCT.md) has the scope and the success measures, [DESIGN.md](DESIGN.md) the reasoning behind each part, and [SECURITY.md](SECURITY.md) the hard limits and what enforces them.

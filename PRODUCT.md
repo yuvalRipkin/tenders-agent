@@ -10,17 +10,19 @@ You give the agent a goal and a business profile in free language. Every morning
 
 It remembers what it has seen, so a second run never alerts twice about the same tender. It does report once when a tender it reported gets another deadline or closes early. And it reminds of a tender from an approved report 7 and 2 days before the deadline.
 
-It is an agent and not a bot: it has no commands or buttons, and it chooses its next step from what it finds. A delivery channel only carries the report. It is Telegram, where one button approves each report before it is sent. Reminders ask first too, unless they are set to go out by themselves.
+It is an agent and not a bot: it works out from free text what a person wants, and chooses its next step from what it finds. A delivery channel only carries the report. It is Telegram, where one button approves each report before it is sent. Reminders ask first too, unless they are set to go out by themselves.
 
 ### At any hour
 
 The official site allows automated visits only in the morning. Because the agent works from its own copy, it can run at any hour. A tender that is published at noon reaches it the next morning, so each result says when the site was last read.
 
-Planned, asked for by Yuval on 2026-12-25 and not built yet:
+The person can write to it at any hour, in free language, in Hebrew or English:
 
-- **Work with the agent 24/7:** ask questions such as which cyber tenders close this month, change the profile, and give feedback
+- **Ask**, such as which cyber tenders close this month, what a tender includes, or what it found so far
+- **Say what is relevant.** Later tenders are judged with that in mind, and a tender that is not relevant gets no more updates or reminders
+- **Change the profile.** The agent shows the change, and saves it only after a yes
 
-How it will work is still a proposal. See [DESIGN.md](DESIGN.md).
+It answers in Telegram, or in a terminal. There are no commands to learn. See Conversation in [DESIGN.md](DESIGN.md).
 
 ### For other agents
 
@@ -55,5 +57,4 @@ The project is not described as finished work, on a CV or elsewhere, until sched
 
 ## Open decisions
 
-- How a person talks with the agent. Proposed: Telegram, which was chosen for the report
 - Whether other agents may connect without SSH, which needs a login

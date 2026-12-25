@@ -1,7 +1,7 @@
 import type { Tender } from '../source/tender.ts';
 import type { ReportedChange, SyncRecord } from '../store/store.ts';
 import { isBiddable } from './filter.ts';
-import { withoutAddresses } from '../text.ts';
+import { plain } from '../text.ts';
 import type { AgentStateValue, Decision, RunMetrics } from './state.ts';
 
 export interface ReportEntry {
@@ -17,14 +17,6 @@ const ISRAEL_TIME = new Intl.DateTimeFormat('he-IL', {
   hour: '2-digit',
   minute: '2-digit',
 });
-
-/**
- * One line of plain text. The only link in an entry is the official page, so an address that reached
- * a title or a reason is dropped, and Markdown cannot turn text into a link.
- */
-function plain(text: string): string {
-  return withoutAddresses(text).replace(/[\\`*_[\]<>]/g, '\\$&');
-}
 
 /**
  * Written by code and never by a model, so that no date, score or link can be made up.

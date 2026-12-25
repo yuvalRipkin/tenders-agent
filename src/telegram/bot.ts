@@ -28,9 +28,12 @@ export class TelegramError extends Error {
   override name = 'TelegramError';
   /** How long Telegram asked to wait, if it did. */
   readonly retryAfterMs: number | null;
+  /** The answer of Telegram, or null when none came. 400 means that it will never take this message. */
+  readonly code: number | null;
 
-  constructor(message: string, retryAfterMs: number | null = null) {
+  constructor(message: string, retryAfterMs: number | null = null, code: number | null = null) {
     super(message);
+    this.code = code;
     this.retryAfterMs = retryAfterMs;
   }
 }
@@ -45,7 +48,16 @@ export interface Button {
 export interface Update {
   update_id: number;
   callback_query?: { id: string; data?: string; message?: { message_id: number; chat: { id: number } } };
-  message?: { chat: { id: number; type: string; first_name?: string } };
+  message?: {
+    message_id: number;
+    /** In seconds. */
+    date: number;
+    from?: { id: number; is_bot: boolean };
+    chat: { id: number; type: string; first_name?: string };
+    text?: string;
+    /** Set when someone else wrote it. */
+    forward_origin?: object;
+  };
 }
 
 interface Reply {
@@ -77,38 +89,51 @@ async function call(token: string, fetcher: typeof fetch, method: string, body: 
   }
   if (!reply.ok) {
     const wait = reply.parameters?.retry_after;
-    throw new TelegramError(`${method}: ${reply.error_code} ${reply.description}`, wait ? wait * 1000 : null);
+    throw new TelegramError(`${method}: ${reply.error_code} ${reply.description}`, wait ? wait * 1000 : null, reply.error_code ?? null);
   }
   return reply.result;
 }
 
-/** Waits up to `waitSeconds` for updates of one type. Asking with a higher offset forgets the earlier ones. */
+export type UpdateType = 'callback_query' | 'message';
+
+/** Waits up to `waitSeconds` for updates of these types. Asking with a higher offset forgets the earlier ones. */
 export async function getUpdates(
-  token: string, offset: number, type: 'callback_query' | 'message', waitSeconds: number, fetcher: typeof fetch = fetch,
+  token: string, offset: number, types: readonly UpdateType[], waitSeconds: number, fetcher: typeof fetch = fetch,
 ): Promise<Update[]> {
-  const body = { offset, timeout: waitSeconds, allowed_updates: [type] };
+  const body = { offset, timeout: waitSeconds, allowed_updates: types };
   return (await call(token, fetcher, 'getUpdates', body, waitSeconds * 1000 + TIMEOUT_MS)) as Update[];
 }
 
 export class TelegramBot {
   readonly #token: string;
   readonly #fetch: typeof fetch;
+  #beforeSend: () => void = () => undefined;
   readonly chatId: number;
+  /** The number of the bot. It is public, unlike the rest of the token. */
+  readonly id: string;
 
   constructor({ token, chatId }: TelegramSettings, fetcher: typeof fetch = fetch) {
     this.#token = token;
+    this.id = token.split(':')[0] ?? '';
     this.chatId = chatId;
     this.#fetch = fetcher;
   }
 
-  /** `html` is at most 4,096 characters without its tags. */
-  async send(html: string, buttons: readonly Button[] = []): Promise<void> {
-    await this.#call('sendMessage', {
+  /** Calls `listener` before each new message, whichever part of the program sends it. */
+  onSend(listener: () => void): void {
+    this.#beforeSend = listener;
+  }
+
+  /** `html` is at most 4,096 characters without its tags. Gives the time of the message by Telegram's clock, in whole seconds. */
+  async send(html: string, buttons: readonly Button[] = []): Promise<Date> {
+    this.#beforeSend();
+    const message = await this.#call('sendMessage', {
       ...this.#text(html),
       ...(buttons.length === 0
         ? {}
         : { reply_markup: { inline_keyboard: [buttons.map((b) => ({ text: b.text, callback_data: b.data }))] } }),
     });
+    return new Date((message as { date: number }).date * 1000);
   }
 
   /** Replaces a message, and removes its buttons. */
@@ -121,8 +146,13 @@ export class TelegramBot {
     await this.#call('answerCallbackQuery', { callback_query_id: id, text });
   }
 
-  presses(offset: number, waitSeconds: number): Promise<Update[]> {
-    return getUpdates(this.#token, offset, 'callback_query', waitSeconds, this.#fetch);
+  /** Shows "typing" for a few seconds, while an answer is made. */
+  async typing(): Promise<void> {
+    await this.#call('sendChatAction', { chat_id: this.chatId, action: 'typing' });
+  }
+
+  updates(offset: number, types: readonly UpdateType[], waitSeconds: number): Promise<Update[]> {
+    return getUpdates(this.#token, offset, types, waitSeconds, this.#fetch);
   }
 
   #text(html: string) {

@@ -42,8 +42,19 @@ describe('sending', () => {
     const senders = trackedFiles.filter((f) => /^(src|scripts)\//.test(f) && /api\.telegram\.org|TelegramBot\b|bot\.send\(|\/telegram\//.test(readFileSync(f, 'utf8')));
     expect(senders).toEqual([
       'src/cli/schedule.ts', 'src/cli/send-telegram-test.ts',
-      'src/telegram/bot.ts', 'src/telegram/delivery.ts', 'src/telegram/messenger.ts', 'src/telegram/reminders.ts',
+      'src/telegram/bot.ts', 'src/telegram/chat.ts', 'src/telegram/delivery.ts', 'src/telegram/messenger.ts', 'src/telegram/reminders.ts',
     ]);
+  });
+});
+
+describe('the conversation', () => {
+  it('knows no channel, and cannot read the site', () => {
+    const files = trackedFiles.filter((f) => f.startsWith('src/chat/'));
+    expect(files).not.toHaveLength(0);
+    for (const file of files) {
+      const imports = [...readFileSync(file, 'utf8').matchAll(/from '([^']+)'/g)].map((m) => m[1]).join('\n');
+      expect(imports).not.toMatch(/telegram|polite-fetcher|mr-gov-il|sync\.ts|node:/);
+    }
   });
 });
 

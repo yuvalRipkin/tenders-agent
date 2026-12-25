@@ -16,6 +16,8 @@ export class FakeTelegram {
   readonly failures: (Response | Error | null)[] = [];
   #updates: Update[] = [];
   #lastId = 100;
+  /** The time in seconds that it gives to messages. */
+  now = Date.parse('2026-12-26T05:00:00Z') / 1000;
 
   readonly fetch = (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const method = /^https:\/\/api\.telegram\.org\/bot1:fake\/(\w+)$/.exec(input as string)?.[1];
@@ -30,7 +32,7 @@ export class FakeTelegram {
     if (failure instanceof Error) return Promise.reject(failure);
     if (failure) return Promise.resolve(failure);
     this.calls.push({ method, ...body });
-    return this.#answer(true);
+    return this.#answer(method === 'sendMessage' ? { message_id: 7, date: this.now } : true);
   };
 
   static refusal(code: number, retryAfter?: number): Response {
@@ -46,6 +48,18 @@ export class FakeTelegram {
   press(data: string, chatId: number): Update {
     this.#lastId += 1;
     const update = { update_id: this.#lastId, callback_query: { id: `q${this.#lastId}`, data, message: { message_id: 7, chat: { id: chatId } } } };
+    this.#updates.push(update);
+    return update;
+  }
+
+  /** A message that the person wrote. */
+  write(text: string, chatId: number, more: Partial<NonNullable<Update['message']>> = {}): Update {
+    this.#lastId += 1;
+    const message = {
+      message_id: this.#lastId, date: this.now,
+      from: { id: chatId, is_bot: false }, chat: { id: chatId, type: 'private' }, text, ...more,
+    };
+    const update = { update_id: this.#lastId, message };
     this.#updates.push(update);
     return update;
   }

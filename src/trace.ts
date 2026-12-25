@@ -139,7 +139,7 @@ const judgmentData = (answers: readonly (Judgment | null)[]) => ({
 export function traceModels(models: AgentModels, trace: Tracer): AgentModels {
   const numbers = (tenders: readonly { publicationNumber: string }[]) => ({ asked: tenders.map((t) => t.publicationNumber) });
   return {
-    evaluate: (profile, tenders) => trace.model('evaluate', numbers(tenders), () => models.evaluate(profile, tenders), judgmentData),
-    investigate: (profile, tender) => trace.model('investigate', numbers([tender]), () => models.investigate(profile, tender), (answer) => judgmentData([answer])),
+    evaluate: (profile, tenders, opinions) => trace.model('evaluate', numbers(tenders), () => models.evaluate(profile, tenders, opinions), judgmentData),
+    investigate: (profile, tender, opinions) => trace.model('investigate', numbers([tender]), () => models.investigate(profile, tender, opinions), (answer) => judgmentData([answer])),
   };
 }

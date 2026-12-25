@@ -1,6 +1,6 @@
 # Design
 
-Status: the reader for mr.gov.il (`src/source/`), the daily sync (`src/sync.ts`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`), the connection for other agents (`src/mcp/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. On 2026-12-25 the OpenAI models judged the saved pages for both profiles (`paid:sample`). The full agent also ran on real tenders from another agent's export ([README.md](README.md) shows it). No sync of the live site was made yet.
+Status: the reader for mr.gov.il (`src/source/`), the daily sync (`src/sync.ts`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`), the connection for other agents (`src/mcp/`), the conversation (`src/chat/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. On 2026-12-25 the OpenAI models judged the saved pages for both profiles (`paid:sample`). The full agent also ran on real tenders from another agent's export ([README.md](README.md) shows it). No sync of the live site was made yet.
 
 ## Two parts: collecting and working
 
@@ -8,7 +8,7 @@ Status: the reader for mr.gov.il (`src/source/`), the daily sync (`src/sync.ts`)
 flowchart LR
   site[mr.gov.il] -->|sync, in the morning| db[(database)]
   db --> agent[agent, at any hour] --> report
-  db -.planned.-> chat[questions and feedback]
+  db <-->|at any hour| chat[questions, feedback, profile]
   db -->|MCP server, at any hour| others[other agents]
 ```
 
@@ -82,12 +82,13 @@ The graph asks its questions through `AgentModels`. `src/models/agent-models.ts`
 - **Reasons are the model's assessment**, and the report says so. When a reason seems to state a threshold condition, such as experience or a guarantee, `src/models/conditions.ts` withholds it and the tender becomes unclear, because the model never saw the documents. The check looks for known words, so it can miss a condition worded another way.
 - **`exclusions` are not sent**, because code applies them.
 
-Four commands call a model. All cost money, so a person approves each one:
+Five commands call a model. All cost money, so a person approves each one:
 
 - `pnpm paid:sample --profile <file>` judges the saved test pages in two calls, with one made-up title that asks for a match. It does not contact mr.gov.il, so it can check a key or a prompt at any hour.
 - `pnpm paid:run --profile <file>` is a full run on the saved tenders, at any hour. It needs one `pnpm tenders:sync` before it, which is free. `--resume <run id>` continues one that failed or was killed, and `--max-cost <dollars>` sets the budget of a new run, or `MAX_COST_USD` does. Without either it is $0.04, the only default (`DEFAULT_LIMITS`).
 - `pnpm paid:evaluate` compares the model with a person's labels (see Accuracy evaluation).
-- `pnpm paid:schedule` syncs and starts a full run every day until it is stopped, so starting it approves them all. It is what the Docker image runs.
+- `pnpm paid:chat --profile <file>` talks with the agent in the terminal (see Conversation).
+- `pnpm paid:schedule` syncs and starts a full run every day until it is stopped, so starting it approves them all. With Telegram it also answers messages. It is what the Docker image runs.
 
 Behind an HTTPS proxy, such as in a Claude Code cloud session, Node.js uses the proxy only when `NODE_USE_ENV_PROXY=1` is set.
 
@@ -103,7 +104,7 @@ A profile is a JSON file in `profiles/`, and nothing about a business is written
 
 ## Storage
 
-SQLite holds `tenders`, `tender_details`, `syncs`, `matches`, `undecided`, `feedback`, `reminders`, `reminder_batches`, `report_updates`, `runs` and `run_events`. Only the sync writes the first three. The publication number (`מס' פרסום`) identifies a tender across runs. LangGraph's checkpointer stores graph state in a separate file, under the run id. The state of a completed run is deleted after 7 days. A failed run keeps its state, so that it can be resumed.
+SQLite holds `tenders`, `tender_details`, `syncs`, `matches`, `undecided`, `feedback`, `reminders`, `reminder_batches`, `report_updates`, `chat_turns`, `profile_changes`, `runs` and `run_events`. Only the sync writes the first three. The publication number (`מס' פרסום`) identifies a tender across runs. LangGraph's checkpointer stores graph state in a separate file, under the run id. The state of a completed run is deleted after 7 days. A failed run keeps its state, so that it can be resumed.
 
 - `matches` holds one decision per tender and profile id: rejections, and tenders that a report showed. A tender that was reported never reaches the model again for that profile. A rejected one does when `goal` or `description` changes, or when the model would be shown something new about the tender: another title, type or publisher, and after `investigate` also other topics or documents. A new deadline alone does not change whether the work fits, so it costs nothing. For a different business use a new id, which starts with an empty memory.
 - Each decision keeps the status and deadline that were reported. When a reported tender gets another deadline, or closes before it, the next report says so once. Code finds this, without a model. Reminders of a deadline that is close are apart from the runs (see Deadline reminders).
@@ -175,11 +176,40 @@ Another agent connects through an MCP server (`src/mcp/server.ts`). It reads the
 
 [DEPLOY.md](DEPLOY.md) shows how to connect. `tests/mcp/server.test.ts` starts the real command and talks to it.
 
-## Planned: working with the agent
+## Conversation
 
-Yuval asked for this on 2026-12-25. It is not built. It reads the same database, so it works at any hour and causes no request to mr.gov.il.
+A person writes in free language, and the agent works out what is wanted. `src/chat/conversation.ts` holds all of it and knows no channel: the limits, the approval of a profile change, the feedback and the memory of the last messages. Two thin connections carry it: `src/telegram/chat.ts` and the terminal (`pnpm paid:chat --profile <file>`). Another channel needs only such a connection.
 
-- **Working with the agent at any hour:** ask about open tenders, change the profile, give feedback on a match. An answer says when the site was last read. A Telegram conversation is proposed, not decided. The bot and the loop that reads its updates exist (see Reports and alerts in Telegram).
+```mermaid
+flowchart LR
+  message --> plan[plan: what is wanted] --> code{code}
+  code -->|opinion| feedback[(feedback)]
+  code -->|new profile| proposal --> yes{person says yes} --> profile[(profile_changes)]
+  code -->|question| look[saved tenders] --> answer[answer: choose and explain] --> reply
+```
+
+- **At most two questions to the cheap model for each message.** The first, `plan`, reads what the person wrote. The second, `answer`, runs only for a question, and reads tenders. Its answer is only shown. This split is what keeps text of a tender from causing anything (see [SECURITY.md](SECURITY.md)).
+- **All open tenders, not a word search:** `answer` sees one line for each open tender that fits the dates of the question, up to 100 KB, and picks those that fit. A search in titles missed tenders (see Graph). When the list is too long it takes the nearest deadlines and says so.
+- **Facts by code:** title, publisher, deadline, link, the count and the time of the last read come from the database. The words of the model are left out when they state a condition for bidding or seem to say when something happens (`src/chat/dates.ts`).
+- **Memory:** `plan` sees what the person wrote in the last 5 messages of the last 24 hours in the same channel, and the numbers of the tenders that each answer showed, so "the second one" works. It also gets the numbers of the last approved report. It never sees earlier answers or titles.
+- **A typed yes** saves a proposed change only when that change was the last thing the person could see there: shown in the same channel, fully delivered before the yes was written, and nothing sent after it, also not a report or an alert. Otherwise the change is shown again. A button names its own change, so it needs none of this. Another channel must call `willSend` before each message it sends.
+- **Long lists:** an answer shows 10 tenders and saves the other numbers, so "the rest" goes on from there without `answer`.
+- **Feedback** needs a tender that is certain: a number that the person wrote or was shown, or words that fit one title among those. Otherwise the agent asks. The note is what the person wrote.
+- **Limits:** $0.02 for a message and $0.10 for a day in Israel, apart from the daily run and shared by all channels (`CHAT_LIMITS`). Before each request, the most it can cost is saved and checked, and a request that could pass a limit is not sent. On 2026-12-25 a message cost $0.0003 to $0.0015 with `gpt-6-luna`, on 226 saved tenders.
+- **Failures:** a message is saved before it is answered, and an answer before it is sent. So a message that Telegram gives twice is answered once, and an answer that did not arrive is sent again without a new question to a model. After a crash in the middle, the agent says that it was stopped, and does not pay again by itself.
+
+### How feedback is used
+
+- `evaluate` sees the 20 newest opinions of the person and `investigate` the 10 newest, with the title and the start of the note, as examples of what fits. If the provider refuses a request because of their text, it is asked again without them. Without any, the prompt is exactly the one that was measured (see Accuracy evaluation). How much this improves the results is not measured yet.
+- A tender called not relevant is not judged, reported, updated or reminded of again. One called relevant is followed in reports when it changes, also when the model rejected it.
+- New feedback does not cause rejected tenders to be judged again, because that could use up the budget of a run each time. A change of the profile does.
+- Only feedback with the source `person` counts for any of this.
+
+### Change of the profile
+
+The change is kept in the database, because the profile files are part of the image. `ChatStore.currentProfile` gives the last accepted one, or the file when there is none. `paid:run` and the daily schedule use it. `paid:sample`, `paid:evaluate` and `tenders:fetch` use the file. The `id` never changes, so the memory stays.
+
+When the file is edited after a change was accepted, the accepted one still counts, and each run logs a warning. To go back, ask the agent to return to the original profile: it proposes the text of the file.
 
 ## Reports and alerts in Telegram
 
@@ -221,9 +251,9 @@ A completed run is good also when the site was read only in part. Its report say
 
 A deadline that moved, or a tender that closed early, is not sent apart: the next report says so once (see Storage), and it waits for approval like every report.
 
-### Room for a conversation
+### One reader of updates
 
-`runMessenger` is the one place that reads updates, because Telegram gives the updates of a bot to one program at a time. It asks only for button presses. A conversation would ask for messages there too, and check the chat in the same way.
+`runMessenger` is the one place that reads updates, because Telegram gives the updates of a bot to one program at a time. It passes presses to the reminders and reports, and messages to the conversation. While an answer is made, usually a few seconds, the others wait. Telegram keeps messages for up to 24 hours, so what is written while the server is off is answered when it is back.
 
 `tests/graph/run.test.ts` checks that a run paused by `interrupt()` can be resumed through a new checkpointer on the same SQLite file, and that the approved step runs once. The node that calls `interrupt()` starts again from its first line, so keep the sending in a separate node after it.
 

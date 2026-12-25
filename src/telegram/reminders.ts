@@ -121,7 +121,7 @@ export class DeadlineReminders {
     store.closeReminderBatch(id, entries.map((e) => e.tender.publicationNumber), now());
   }
 
-  async #once(key: string, send: () => Promise<void>): Promise<void> {
+  async #once(key: string, send: () => Promise<unknown>): Promise<void> {
     if (this.#done.has(key)) return;
     await send();
     this.#done.add(key);

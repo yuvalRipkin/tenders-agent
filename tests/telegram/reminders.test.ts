@@ -306,7 +306,7 @@ describe('reminders that wait for a person', () => {
     expect(await running.press(telegram.press('remind:send:1', 666))).toBe(true);
     expect(await running.press(telegram.press('remind:send:9', ME))).toBe(true);
     expect(await running.press(telegram.press('send:run-1', ME))).toBe(false);
-    expect(await running.press({ update_id: 1, message: { chat: { id: ME, type: 'private' } } })).toBe(false);
+    expect(await running.press(telegram.write('remind:send:1', ME))).toBe(false);
     expect(telegram.texts).toHaveLength(1);
   });
 });

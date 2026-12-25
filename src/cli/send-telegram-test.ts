@@ -16,7 +16,7 @@ if (process.env['TELEGRAM_CHAT_ID']) {
   const chats = new Map<number, string>();
   let offset = 0;
   for (let end = Date.now() + 120_000; chats.size === 0 && Date.now() < end; ) {
-    for (const { update_id: id, message } of await getUpdates(checkToken(token), offset, 'message', 20)) {
+    for (const { update_id: id, message } of await getUpdates(checkToken(token), offset, ['message'], 20)) {
       offset = id + 1;
       if (message?.chat.type === 'private') chats.set(message.chat.id, message.chat.first_name ?? 'no name');
     }
