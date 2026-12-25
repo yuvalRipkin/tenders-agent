@@ -4,6 +4,12 @@ import type { Company } from './company.ts';
 import type { TriageDocument } from './contract.ts';
 import { recorded, renderSource, renderToCheck, shown, tenderFiles, type TenderFiles, type TriageContext } from './tool.ts';
 
+/**
+ * True until the card meets its targets on 10 real booklets (PRODUCT.md, "Success"). While it is true, the
+ * card says that it is experimental and never says "go". Turn it off only with the results in the pull request.
+ */
+const EXPERIMENTAL = true;
+
 /** The tender card: every condition with its quote and page, and how the company stands. PAID. */
 export async function makeCard(
   context: TriageContext, publicationNumber: string, company: Company, maxCostUsd: number,
@@ -16,16 +22,20 @@ export async function makeCard(
       const made = await context.client.card({
         documents: files.documents, company, today: israelDate(context.now()), deadline: files.tender.deadline, maxCostUsd,
       });
-      // The service does not know about documents that are not here.
-      return files.gaps.length > 0 && made.recommendation === 'go' ? { ...made, recommendation: 'check_first' as const } : made;
+      return { ...made, recommendation: settle(made.recommendation, files.gaps, EXPERIMENTAL) };
     },
   );
   return { card, files };
 }
 
+/** The service does not know about documents that are not here, or that the card is still being tested. */
+export function settle(made: Card['recommendation'], gaps: readonly string[], experimental: boolean): Card['recommendation'] {
+  return made === 'go' && (experimental || gaps.length > 0) ? 'check_first' : made;
+}
+
 const RECOMMENDATION = {
   go: 'אפשר להתקדם: כל תנאי הסף שנמצאו מתקיימים',
-  check_first: 'לבדוק לפני שמחליטים: יש תנאים או עמודים שלא הוכרעו',
+  check_first: 'לבדוק את התנאים והמסמכים לפני שמחליטים',
   no: 'לא מתאים כרגע: יש תנאי סף שלא מתקיים',
 };
 const STATUS: [Condition['status'], string][] = [
@@ -45,6 +55,7 @@ export function renderCard(card: Card, files: TenderFiles): string {
   return [
     `# ${shown(tender.title)}`,
     `**${RECOMMENDATION[card.recommendation]}**`,
+    ...(EXPERIMENTAL ? ['כרטיס ניסיוני: הדיוק שלו עוד לא הוכח על חוברות אמיתיות, ולכן הוא אף פעם לא ממליץ להתקדם.'] : []),
     `## תנאי סף (${card.conditions.length})`,
     ...(conditions.length === 0 ? ['לא נמצאו תנאי סף במסמכים שנקראו. זה לא אומר שאין.'] : conditions),
     ...points('שינויים שלא שויכו לתנאי', card.unmatchedChanges),

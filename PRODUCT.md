@@ -62,10 +62,12 @@ Not approved yet: a triage of the best tenders every day, which costs money each
 | Relevant tenders among the first 10 alerts, judged by Yuval | At least 7 |
 | Tenders removed before the model sees them | Recorded for every run |
 | Model cost | Recorded for every run |
-| Threshold conditions found in 5 real booklets, against a list made by hand | All |
+| Threshold conditions found in 10 real booklets, against a list made by hand | All |
 | Quotes that are on the page the card names | 100% |
 | Conditions shown as met that are not | 0 |
 | Questions whose answer is in the passages that the search finds | At least 9 of 10 |
+
+The last four rows are the test of the tender card, and they were set before any real booklet was read. A first check on 5 booklets shows what to fix, and is too small for an accuracy number. Until the card meets all four on 10 booklets, it is marked "experimental" and never says "go".
 
 The project is not described as finished work, on a CV or elsewhere, until scheduled runs produce real reports.
 

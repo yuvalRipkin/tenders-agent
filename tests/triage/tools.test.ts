@@ -7,7 +7,7 @@ import { openDatabase } from '../../src/store/database.ts';
 import { Store } from '../../src/store/store.ts';
 import { CardSchema, type Card } from '../../src/tender/card.ts';
 import type { TenderDocument } from '../../src/tender/tender.ts';
-import { makeCard, renderCard } from '../../src/triage/card.ts';
+import { makeCard, renderCard, settle } from '../../src/triage/card.ts';
 import { TriageClient, TriageError } from '../../src/triage/client.ts';
 import { loadCompany } from '../../src/triage/company.ts';
 import { askTender, renderAnswer } from '../../src/triage/question.ts';
@@ -57,12 +57,26 @@ describe('the tender card', () => {
     expect(store.triage.spentSince(NOW)).toBe(card.costUsd);
   });
 
+  it('is experimental: never a go, also when the service says so and nothing is missing', async () => {
+    writeFileSync(path.join(folder, NUMBER, '0C2D.docx'), 'PK');
+    const { card, files } = await makeCard(context(answers(go)), NUMBER, company, 0.1);
+    expect(files.gaps).toEqual([]);
+    expect(card.recommendation).toBe('check_first');
+    expect(store.triage.lastCard(NUMBER, 'example')?.card.recommendation).toBe('check_first');
+    expect(renderCard(card, files)).toContain('כרטיס ניסיוני');
+  });
+
+  it('is a go after the experiment only when nothing is missing', () => {
+    expect(settle('go', [], false)).toBe('go');
+    expect(settle('go', ['מסמכים שלא הורדו: נספח'], false)).toBe('check_first');
+    expect(settle('go', [], true)).toBe('check_first');
+    expect(settle('no', [], true)).toBe('no');
+  });
+
   it('is never a go while a document was not downloaded', async () => {
     const { card } = await makeCard(context(answers(go)), NUMBER, company, 0.1);
     expect(card.recommendation).toBe('check_first');
     expect(store.triage.lastCard(NUMBER, 'example')?.card.recommendation).toBe('check_first');
-    writeFileSync(path.join(folder, NUMBER, '0C2D.docx'), 'PK');
-    expect((await makeCard(context(answers(go)), NUMBER, company, 0.1)).card.recommendation).toBe('go');
   });
 
   it.each([
