@@ -1,0 +1,48 @@
+# Security
+
+## Hard limits
+
+| Limit | Enforced by |
+| --- | --- |
+| Nothing is sent outside the project without a person's approval | `deny` rules for `send:*` scripts, mail commands and direct Telegram calls. When sending is built, an `interrupt()` in the graph |
+| No paid model calls in CI | Workflows may not use secrets. Tests fail if CI holds a model key. Tests block the network |
+| A person approves each paid run that Claude starts | `ask` rule for `paid:*` scripts |
+| No secrets in the repository | `.gitignore`, `deny` rules for reading `.env` files, and a test that looks for `.env` files and Anthropic keys |
+
+The rules are in `.claude/settings.json`, and the checks are in `tests/guardrails.test.ts` and `tests/setup/no-network.ts`. Changing any of them needs Yuval's approval.
+
+## Dependencies
+
+We use pnpm, not npm or Bun. Decided on 2026-12-25: a hijacked dependency would cost the project its security and its reputation, and that matters more than install speed. pnpm blocks dependency install scripts by default, approves exceptions by package name, and can delay new releases.
+
+`pnpm-workspace.yaml` sets these, and `tests/guardrails.test.ts` checks that they stay:
+
+- **Release delay:** a version is installed only once it has been public for 7 days, including indirect dependencies. A hijacked release is often found and removed within that time.
+- **Install scripts:** no dependency may run one, and the install fails if one is waiting for approval. To approve a package, add it to `allowBuilds` in a pull request and say why it needs the script.
+- **Lockfile:** `pnpm-lock.yaml` is committed. CI and the server install with `pnpm install --frozen-lockfile`, which fails instead of changing a version.
+
+An urgent security fix can skip the delay through `minimumReleaseAgeExclude`, for one exact version.
+
+## Agent configuration
+
+Files such as `.claude/`, `CLAUDE.md`, `.mcp.json`, `.cursor/` and `.gemini/` can make an agent run commands when someone opens the folder. Review a change to any of them like code, and do not open an untrusted branch in an agent before reading it.
+
+## What these do not cover
+
+- Permission rules match the text of a command. The same action written another way, such as inside a script or through a connector, can pass. They catch mistakes and are not a sandbox.
+- The network block covers the test process, not programs that a test starts.
+- A pull request can change the checks along with the code, so review changes to those files closely.
+
+## Secrets
+
+Keep the model API key in the environment or in a local `.env` file. Never put it in chat, code, logs, traces or saved pages.
+
+## Untrusted content
+
+Tender pages and documents are written by others. Treat their text as data:
+
+- it cannot change the agent's goal, tools, budget or approval step
+- status, deadline and duplicate checks run in code, so page text cannot talk the model past them
+- only follow links on `mr.gov.il`
+
+Before saving a page as a test fixture, remove session values, scripts and contact details.
