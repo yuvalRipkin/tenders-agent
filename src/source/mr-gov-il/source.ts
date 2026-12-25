@@ -1,0 +1,98 @@
+import { dedupeTenders, type Tender, type TenderDetails } from '../tender.ts';
+import { UnexpectedPageError, type PoliteFetcher } from '../polite-fetcher.ts';
+import { parseDetailPage, parseSearchPage } from './parse.ts';
+import { detailUrl, RESULTS_PER_PAGE, searchUrl, type SearchQuery } from './urls.ts';
+
+export interface SearchOptions extends SearchQuery {
+  /** Pages of 20 results. Each page costs a request and 10 seconds. */
+  maxPages?: number;
+}
+
+export interface SearchResult {
+  /** One record per publication number, most recently updated first. */
+  tenders: Tender[];
+  /** Number of results the site reports for the query. */
+  total: number;
+  pagesRead: number;
+  /**
+   * False when the search ended before the last page, or when the list changed while we read
+   * it, because a tender that moved between pages can be missed.
+   */
+  complete: boolean;
+  duplicatesRemoved: number;
+  /** What could not be read, and results that did not match the query. */
+  problems: string[];
+}
+
+export class MrGovIlSource {
+  readonly #fetcher: PoliteFetcher;
+
+  constructor(fetcher: PoliteFetcher) {
+    this.#fetcher = fetcher;
+  }
+
+  async searchTenders(options: SearchOptions = {}): Promise<SearchResult> {
+    const { maxPages = 5, ...query } = options;
+    if (!Number.isInteger(maxPages) || maxPages < 1) throw new Error('maxPages must be 1 or more');
+
+    const found: Tender[] = [];
+    const problems: string[] = [];
+    const totals = new Set<number>();
+    let firstPage = '';
+    let pagesRead = 0;
+    let reachedEnd = false;
+    while (pagesRead < maxPages && !reachedEnd) {
+      // Always fresh: saved pages from an earlier hour would not line up with new ones.
+      const page = await this.#fetcher.get(
+        searchUrl(query, pagesRead),
+        (html) => {
+          const parsed = parseSearchPage(html);
+          const numbers = parsed.tenders.map((t) => t.publicationNumber).join();
+          if (pagesRead === 0) {
+            firstPage = numbers;
+            if (parsed.total > 0 && parsed.tenders.length + parsed.problems.length === 0) {
+              throw new UnexpectedPageError(`No results on the page, but the site reports ${parsed.total}`);
+            }
+          } else if (numbers && numbers === firstPage) {
+            throw new UnexpectedPageError('The site ignored the page number and sent the first page again');
+          }
+          return parsed;
+        },
+        { fresh: true },
+      );
+      pagesRead += 1;
+      totals.add(page.total);
+      found.push(...page.tenders);
+      problems.push(...page.problems);
+      reachedEnd = page.tenders.length === 0 || pagesRead * RESULTS_PER_PAGE >= page.total;
+    }
+
+    const unique = dedupeTenders(found);
+    // Check the status here too, instead of trusting the filter of the site.
+    const { statuses } = query;
+    const tenders = statuses ? unique.filter((t) => statuses.includes(t.status)) : unique;
+    if (tenders.length < unique.length) {
+      problems.push(`${unique.length - tenders.length} results had a status that was not asked for`);
+    }
+    return {
+      tenders,
+      total: [...totals].at(-1) ?? 0,
+      pagesRead,
+      complete: reachedEnd && totals.size === 1,
+      duplicatesRemoved: found.length - unique.length,
+      problems,
+    };
+  }
+
+  async getTenderDetails(publicationNumber: string): Promise<TenderDetails> {
+    return this.#fetcher.get(detailUrl(publicationNumber), (html) => {
+      const details = parseDetailPage(html);
+      if (details.publicationNumber !== publicationNumber) {
+        throw new UnexpectedPageError(
+          `Asked for tender ${publicationNumber} and got ${details.publicationNumber}`,
+        );
+      }
+      return details;
+    });
+  }
+}

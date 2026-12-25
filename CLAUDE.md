@@ -12,6 +12,7 @@ Read the one your change touches, and update it in the same pull request when th
 
 - `pnpm install --frozen-lockfile`: install exactly what the lockfile lists. CI and the server use this command too.
 - `pnpm verify`: lint, typecheck and tests. Run it before every pull request (the `verify` skill explains how).
+- `pnpm tenders:fetch`: read open tenders from mr.gov.il and print JSON (`--text`, `--pages`, `--all`, `--detail <number>`). It works only from 04:00 to 08:45 UTC. Behind an HTTP proxy, set `NODE_USE_ENV_PROXY=1`.
 - Name a script that calls a paid model `paid:<name>`, and a script that sends anything outside the project `send:<name>`. The permission rules match on those prefixes.
 
 ## Rules
@@ -21,5 +22,6 @@ Read the one your change touches, and update it in the same pull request when th
 - One branch and one pull request per piece of work. Run `/code-review` before opening it.
 - Facts that decide whether a tender is shown (open status, deadline, duplicates) are checked in code, never by the model.
 - Every claim in a report links to its official page. Never state a threshold condition that was not read from a source.
+- Request pages from mr.gov.il only through `PoliteFetcher`, which keeps the limits of its robots.txt. Never use curl or a browser for it.
 - Tests use saved pages and fake models. The network is blocked in tests.
 - Check LangGraph features in the JavaScript docs. The Python docs describe a different API.
