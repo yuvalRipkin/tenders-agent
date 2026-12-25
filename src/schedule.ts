@@ -2,7 +2,7 @@ import type { Logger } from './log.ts';
 import { isVisitAllowed } from './source/polite-fetcher.ts';
 
 const MINUTE_MS = 60_000;
-/** A run that starts later than this before the site closes would pay and read too little. */
+/** A sync that starts later than this before the site closes would read too little. */
 const MIN_VISIT_MS = 30 * MINUTE_MS;
 
 /** Minutes after midnight, UTC. The visiting hours are in UTC too, so summer time changes nothing. */
@@ -17,15 +17,15 @@ export function parseRunTime(text: string): number {
 }
 
 /**
- * When to start the next run. At most one a day: a day that already has a run, also a failed one
- * or one that a person started, gets no other. When the host was off at the planned time, the run
+ * When to start the work of a day: the sync, and then the run. A day whose work is done, also when it
+ * failed, gets no more (see `TenderStore.isDayDone`). When the host was off at the planned time, the run
  * starts as soon as it is back, if the site is still open for long enough.
  */
-export function nextRunAt(now: Date, runMinute: number, ranToday: boolean): Date {
+export function nextRunAt(now: Date, runMinute: number, doneToday: boolean): Date {
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const planned = new Date(today + runMinute * MINUTE_MS);
   const tomorrow = new Date(planned.getTime() + 24 * 60 * 60_000);
-  if (ranToday) return tomorrow;
+  if (doneToday) return tomorrow;
   if (now <= planned) return planned;
   return hasTimeToVisit(now) ? now : tomorrow;
 }
@@ -38,20 +38,26 @@ export interface DailyRuns {
   runMinute: number;
   now: () => Date;
   sleep: (ms: number) => Promise<unknown>;
-  /** True when a run was saved on this day in UTC. A run is saved before its first paid call. */
-  ranOn: (day: Date) => boolean;
+  /** See `TenderStore.isDayDone`. A run is saved before its first paid call. */
+  isDone: (day: Date) => boolean;
   isOnline: () => Promise<boolean>;
+  /** True when the list was read on this day in UTC. */
+  isSynced: (day: Date) => boolean;
+  /** Reads mr.gov.il. Free. Gives null when it worked, or why it failed. */
+  sync: () => Promise<string | null>;
   /** Runs the agent once. Gives null when it worked, or why it failed. */
   run: () => Promise<string | null>;
   log: Pick<Logger, 'info' | 'warn' | 'error'>;
 }
 
 /** Starts the daily runs, and never returns. It pays for at most one run a day. */
-export async function runDaily({ runMinute, now, sleep, ranOn, isOnline, run, log }: DailyRuns): Promise<never> {
+export async function runDaily({ runMinute, now, sleep, isDone, isOnline, isSynced, sync, run, log }: DailyRuns): Promise<never> {
   let announced = 0;
   for (;;) {
     const at = now();
-    const next = nextRunAt(at, runMinute, ranOn(at));
+    const isDoneNow = isDone(at);
+    // After the sync the run needs no site, so the visiting hours no longer matter.
+    const next = isSynced(at) && !isDoneNow ? at : nextRunAt(at, runMinute, isDoneNow);
     if (next > at) {
       if (next.getTime() !== announced) log.info({ next: next.toISOString() }, 'waiting for the next run');
       announced = next.getTime();
@@ -65,14 +71,16 @@ export async function runDaily({ runMinute, now, sleep, ranOn, isOnline, run, lo
       await sleep(MINUTE_MS);
       continue;
     }
-    const failure = await run();
+    // A crash during the sync leaves the day open, and the next sync continues where it stopped.
+    const syncFailure = isSynced(at) ? null : await sync();
+    const failure = isSynced(at) ? await run() : (syncFailure ?? 'the sync saved nothing');
     if (failure === null) continue;
-    if (ranOn(at)) {
-      // Not tried again by itself: it may have been billed, so a person decides.
-      log.error({ failure }, 'the daily run failed, and DEPLOY.md says how to continue it');
+    if (isDone(at)) {
+      // Not tried again by itself: a run may have been billed, and a site that refused is not asked twice.
+      log.error({ failure }, 'the daily work failed, and DEPLOY.md says how to continue it');
     } else {
-      // Nothing was saved, so nothing was paid. Another run may be working.
-      log.warn({ failure }, 'the daily run could not begin, trying again in 10 minutes');
+      // No run was saved, so nothing was paid. Another sync or run may be working.
+      log.warn({ failure }, 'the daily work could not begin, trying again in 10 minutes');
       await sleep(10 * MINUTE_MS);
     }
   }

@@ -14,10 +14,9 @@ import { createLogger } from '../../src/log.ts';
 import { createAgentModels } from '../../src/models/agent-models.ts';
 import { loadProfile, type Profile } from '../../src/profile.ts';
 import { parseSearchPage } from '../../src/source/mr-gov-il/parse.ts';
-import { OutsideVisitWindowError, SourceBlockedError, UnexpectedPageError } from '../../src/source/polite-fetcher.ts';
-import type { Tender } from '../../src/source/tender.ts';
+import type { Tender, TenderDetails } from '../../src/source/tender.ts';
 import { openDatabase } from '../../src/store/database.ts';
-import { TenderStore } from '../../src/store/store.ts';
+import { TenderStore, type SyncMetrics } from '../../src/store/store.ts';
 import { details, NOW, tender } from '../helpers/tenders.ts';
 
 const profile: Profile = { id: 'p1', goal: 'מכרזי תוכנה', description: 'חברת תוכנה', exclusions: ['אספקת'] };
@@ -50,10 +49,15 @@ function openCheckpoints(): SqliteSaver {
   return saver;
 }
 
-/** An agent over the same two files each time, as a new process would open them. */
+const SYNC = { startedAt: NOW.toISOString(), error: null, metrics: { complete: true } as SyncMetrics };
+
+/**
+ * An agent over the same two files each time, as a new process would open them. `results` is what
+ * the site lists now, by the search that finds it. `pages` changes the saved pages, or leaves one out.
+ */
 function setUp(
   results: Record<string, Tender[]>,
-  options: { models?: Partial<AgentModels>; source?: Partial<AgentOptions['source']>; limits?: AgentOptions['limits']; now?: Date } = {},
+  options: { models?: Partial<AgentModels>; pages?: Record<string, Partial<TenderDetails> | null>; limits?: AgentOptions['limits']; now?: Date } = {},
 ) {
   const calls: string[] = [];
   const paid = <T>(name: string, value: T, costUsd = 0.01) => {
@@ -68,6 +72,16 @@ function setUp(
     ...options.models,
   };
   const store = openStore();
+  const listed = new Map(Object.values(results).flat().map((t) => [t.publicationNumber, t]));
+  if (listed.size > 0) store.saveList([...listed.values()], true, options.now ?? NOW);
+  for (const t of listed.values()) {
+    const page = options.pages?.[t.publicationNumber];
+    if (page !== null) store.savePage({ ...details(t.publicationNumber, t), ...page }, options.now ?? NOW);
+  }
+  vi.spyOn(store, 'searchTenders').mockImplementation((text) => {
+    calls.push(`search ${text}`);
+    return (results[text] ?? []).flatMap((t) => store.getTender(t.publicationNumber) ?? []);
+  });
   const agent = new TendersAgent({
     store,
     models,
@@ -76,17 +90,6 @@ function setUp(
     // The made-up costs are higher than real ones, so the budget is too.
     limits: { minMatches: 1, maxCostUsd: 0.5, ...options.limits },
     log: createLogger({ write: (line) => void lines.push(JSON.parse(line) as Record<string, unknown>) }),
-    source: {
-      searchTenders: ({ text = '' } = {}) => {
-        calls.push(`search ${text}`);
-        const tenders = results[text] ?? [];
-        return Promise.resolve({
-          tenders, total: tenders.length, pagesRead: 1, complete: true, failure: null, duplicatesRemoved: 0, problems: [],
-        });
-      },
-      getTenderDetails: (number) => Promise.resolve(details(number)),
-      ...options.source,
-    },
   });
   return { agent, store, calls };
 }
@@ -123,7 +126,7 @@ describe('a run', () => {
     expect(second.calls).toEqual(['plan', 'search תוכנה', 'refine', 'refine']);
     expect(state.report).toBeNull();
     expect(state.removed).toEqual({ already_decided: 2 });
-    expect(renderResult(state)).toBe('לא נמצאו מכרזים חדשים שמתאימים לפרופיל.');
+    expect(renderResult(state, SYNC)).toBe('לא נמצאו מכרזים חדשים שמתאימים לפרופיל.\n\nהמכרזים נקראו מהאתר ב-26.12.2026, 07:00.');
   });
 
   it('looks into an unclear tender before it decides', async () => {
@@ -207,25 +210,23 @@ describe('a run', () => {
       'refine_search: the model refused',
     ]);
     expect(state.costUsd).toBeCloseTo(0.31);
-    expect(renderResult(state)).toBe('ההרצה לא הושלמה: 2 מכרזים לא הוכרעו וייבדקו שוב בהרצה הבאה.');
+    expect(renderResult(state, SYNC)).toMatch(/^ההרצה לא הושלמה: 2 מכרזים לא הוכרעו וייבדקו שוב בהרצה הבאה/);
     expect(state.report).toBeNull();
     expect(store.decidedNumbers(profile).size).toBe(0);
   });
 
-  it('leaves an unclear tender undecided when its page is missing or shows it as closed', async () => {
+  it('leaves an unclear tender undecided when its page is not saved or shows it as closed', async () => {
     const { agent, store, calls } = setUp(
       { 'תוכנה': [tender('1'), tender('2')] },
       {
-        models: { evaluate: () => Promise.resolve({ value: [judge('1', 'unclear'), judge('2', 'unclear')], costUsd: 0 }) },
-        source: {
-          getTenderDetails: (n) =>
-            n === '1' ? Promise.reject(new Error('answered 404')) : Promise.resolve(details(n, { status: 'cancelled' })),
-        },
+        models: { evaluate: () => Promise.resolve({ value: [judge('1', 'unclear')], costUsd: 0 }) },
+        pages: { 1: null, 2: { status: 'cancelled' } },
       },
     );
     const state = await agent.start(profile);
-    expect(state.investigated).toEqual(['1', '2']);
-    expect(calls).not.toContain('investigate 2');
+    expect(state.investigated).toEqual(['1']);
+    expect(state.problems).toEqual(['investigate: the page of 1 was not saved yet']);
+    expect(calls).toEqual(['plan', 'search תוכנה', 'refine', 'refine']);
     expect(store.decidedNumbers(profile).size).toBe(0);
   });
 });
@@ -270,158 +271,72 @@ describe('two profiles over the same real page and one database', () => {
   });
 });
 
-describe('a tender page that is newer than the search result', () => {
-  it('decides the deadline that is reported', async () => {
-    const deadline = '2027-01-05T10:00:00.000Z';
-    const { agent } = setUp(
-      { 'תוכנה': [tender('1')] },
-      {
-        models: { evaluate: () => Promise.resolve({ value: [judge('1', 'unclear')], costUsd: 0 }) },
-        source: { getTenderDetails: (n) => Promise.resolve(details(n, { deadline })) },
-      },
-    );
-    const state = await agent.start(profile);
-    expect(state.fetched).toEqual([tender('1', { deadline })]);
-    expect(state.report).toContain('05.01.2027, 12:00');
+describe('a tender that changed after it was decided', () => {
+  const verdict = (v: Judgment['verdict']): Partial<AgentModels> => ({
+    evaluate: (_, ts) => Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, v)), costUsd: 0 }),
+  });
+  const evaluated = (calls: string[]) => calls.filter((c) => c.startsWith('evaluate'));
+
+  it('is judged again after a rejection only when the model would see something new', async () => {
+    await setUp({ 'תוכנה': [tender('1'), tender('2')] }, { models: verdict('reject') }).agent.start(profile);
+    const extended = tender('1', { deadline: '2027-02-28T10:00:00.000Z', updatedOn: '2026-12-26' });
+    const renamed = tender('2', { title: 'פיתוח אתר' });
+    const second = setUp({ 'תוכנה': [extended, renamed] });
+    expect(reported(await second.agent.start(profile))).toEqual(['2']);
+    expect(evaluated(second.calls)).toEqual(['evaluate 2']);
+  });
+
+  it('is judged again after a closer look when its page lists another document', async () => {
+    const results = { 'תוכנה': [tender('1')] };
+    const reject: Partial<AgentModels> = {
+      ...verdict('unclear'),
+      investigate: () => Promise.resolve({ value: judge('1', 'reject'), costUsd: 0 }),
+    };
+    await setUp(results, { models: reject }).agent.start(profile);
+    const same = setUp(results, { models: reject });
+    expect((await same.agent.start(profile)).evaluated).toEqual([]);
+    const document = { name: 'מפרט', description: null, publishedAt: null, url: 'https://mr.gov.il/x' };
+    const changed = setUp(results, { models: reject, pages: { 1: { documents: [document] } } });
+    expect((await changed.agent.start(profile)).investigated).toEqual(['1']);
+  });
+
+  it('is reported once more with its new deadline, without a model', async () => {
+    await setUp({ 'תוכנה': [tender('1')] }).agent.start(profile);
+    const results = { 'תוכנה': [tender('1', { deadline: '2027-02-28T10:00:00.000Z' })] };
+    const second = setUp(results);
+    const state = await second.agent.start(profile, 'r2');
+    expect(evaluated(second.calls)).toEqual([]);
+    expect(state.report).toMatch(/^## עדכונים במכרזים שכבר דווחו \(1\)/);
+    expect(state.report).toContain('- מועד אחרון להגשה: 28.02.2027, 12:00 (קודם: 31.01.2027, 12:00)');
+    expect(second.store.getRun('r2')?.report).toBe(state.report);
+    expect((await setUp(results).agent.start(profile)).report).toBeNull();
+  });
+
+  it('is reported once when it left the list before its deadline, and not after it', async () => {
+    const soon = tender('2', { deadline: '2026-12-27T10:00:00.000Z' });
+    await setUp({ 'תוכנה': [tender('1'), soon] }).agent.start(profile);
+    const later = new Date('2026-12-28T05:00:00Z');
+    const results = { 'תוכנה': [tender('3', { status: 'closed' })] };
+    const state = await setUp(results, { now: later }).agent.start(profile);
+    expect(reported(state)).toEqual(['1']);
+    expect(state.report).toContain('אינו מופיע עוד כפתוח להגשה, אף שהמועד האחרון שדווח היה 31.01.2027, 12:00');
+    expect((await setUp(results, { now: later }).agent.start(profile)).report).toBeNull();
   });
 });
 
-describe('when the source fails', () => {
-  const blocked = () => Promise.reject(new SourceBlockedError('403'));
-
-  it('reports what it has, and leaves unclear tenders for the next run', async () => {
-    const { agent, store } = setUp(
-      { 'תוכנה': [tender('1'), tender('2'), tender('3')] },
-      {
-        models: { evaluate: () => Promise.resolve({ value: [judge('1'), judge('2', 'unclear'), judge('3', 'unclear')], costUsd: 0 }) },
-        source: { getTenderDetails: blocked },
-      },
-    );
-    const state = await agent.start(profile);
-    expect(state.sourceFailure).toMatch(/403/);
-    expect(renderResult(state)).toMatch(/^ההרצה לא הושלמה: הקריאה מהאתר נקטעה/);
-    expect(reported(state)).toEqual(['1']);
-    expect(store.decidedNumbers(profile)).toEqual(new Set(['1']));
-  });
-
-  it('judges the pages that a cut-short search did read, and searches no more', async () => {
-    const searches: (string | undefined)[] = [];
-    const { agent, store } = setUp(
-      {},
-      {
-        limits: { minMatches: 5 },
-        models: { planSearch: () => Promise.resolve({ value: ['א', 'ב'], costUsd: 0 }) },
-        source: {
-          searchTenders: ({ text } = {}) => {
-            searches.push(text);
-            return Promise.resolve({
-              tenders: [tender('1')], total: 60, pagesRead: 2, complete: false, failure: 'SourceUnreachableError: x', duplicatesRemoved: 0, problems: [],
-            });
-          },
-        },
-      },
-    );
-    const state = await agent.start(profile, 'r1');
-    expect(store.getRun('r1')).toMatchObject({ status: 'completed', error: 'SourceUnreachableError: x' });
-    expect(searches).toEqual(['א']);
-    expect(reported(state)).toEqual(['1']);
-    expect(state.sourceFailure).toBe('SourceUnreachableError: x');
-    expect(state.problems).toEqual(['search "א": read 2 pages of 60 results']);
-  });
-
-  it('fails when a cut-short search read no tender that can be used', async () => {
-    const { agent } = setUp({}, {
-      source: {
-        searchTenders: () => Promise.resolve({
-          tenders: [], total: 60, pagesRead: 1, complete: false, failure: 'SourceBlockedError: 403', duplicatesRemoved: 0, problems: [],
-        }),
-      },
-    });
-    await expect(agent.start(profile)).rejects.toThrow('403');
-  });
-
-  it('searches the rest when the run is resumed later', async () => {
-    const plan = () => Promise.resolve({ value: ['א', 'ב'], costUsd: 0 });
-    const first = setUp({}, {
-      models: { planSearch: plan, evaluate: () => Promise.reject(new Error('model is down')) },
-      source: {
-        searchTenders: () => Promise.resolve({
-          tenders: [tender('1')], total: 60, pagesRead: 1, complete: false, failure: 'OutsideVisitWindowError: x', duplicatesRemoved: 0, problems: [],
-        }),
-      },
-    });
-    await expect(first.agent.start(profile, 'r1')).rejects.toThrow('model is down');
-
-    const second = setUp({ 'א': [tender('1'), tender('2')], 'ב': [tender('3')] });
-    const state = await second.agent.resume('r1');
-    expect(second.calls).toEqual(['evaluate 1', 'search א', 'search ב', 'evaluate 2,3']);
-    expect(reported(state)).toEqual(['1', '2', '3']);
-    expect(second.store.getRun('r1')).toMatchObject({ status: 'completed', error: null });
-  });
-
-  it('reads a tender page that failed after the others, in the next run', async () => {
-    const results = { 'תוכנה': [tender('1'), tender('2'), tender('3')] };
-    const models = {
-      evaluate: (_: Profile, ts: readonly Tender[]) =>
-        Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, 'unclear')), costUsd: 0 }),
-    };
-    let broken = true;
-    const source = {
-      getTenderDetails: (n: string) =>
-        n === '1' && broken ? Promise.reject(new UnexpectedPageError('no details')) : Promise.resolve(details(n)),
-    };
-    expect(reported(await setUp(results, { models, source }).agent.start(profile))).toEqual([]);
-    const second = setUp(results, { models, source });
-    const state = await second.agent.start(profile);
-    expect(reported(state)).toEqual(['2', '3']);
-    expect(state.sourceFailure).toMatch('no details');
-    expect(second.store.unreadableNumbers()).toEqual(['1']);
-
-    broken = false;
-    const third = setUp(results, { models, source });
-    expect(reported(await third.agent.start(profile))).toEqual(['1']);
-    expect(third.store.unreadableNumbers()).toEqual([]);
-  });
-
-  it('widens the search before it asks again for a page that failed, and takes turns between such pages', async () => {
-    const results = { 'תוכנה': [tender('1'), tender('2')], 'מערכות': [] };
-    const asked: string[] = [];
-    const run = () => {
-      const { agent, calls } = setUp(results, {
-        models: {
-          evaluate: (_, ts) => Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, 'unclear')), costUsd: 0 }),
-          refineSearch: () => Promise.resolve({ value: ['מערכות'], costUsd: 0 }),
-        },
-        source: {
-          getTenderDetails: (n) => {
-            asked.push(n);
-            return Promise.reject(new UnexpectedPageError('no details'));
-          },
-        },
-        now: new Date(NOW.getTime() + asked.length * 60_000),
-      });
-      return agent.start(profile).then(() => calls);
-    };
-    expect(await run()).not.toContain('search מערכות');
-    await run();
-    expect(await run()).toContain('search מערכות');
-    await run();
-    expect(asked).toEqual(['1', '2', '1', '2']);
-  });
-
-  it('does not blame a page for the closing time of the site', async () => {
+describe('a sync during a run', () => {
+  it('decides the deadline that the report shows', async () => {
+    const deadline = '2027-01-05T10:00:00.000Z';
     const { agent, store } = setUp({ 'תוכנה': [tender('1')] }, {
-      models: { evaluate: () => Promise.resolve({ value: [judge('1', 'unclear')], costUsd: 0 }) },
-      source: { getTenderDetails: () => Promise.reject(new OutsideVisitWindowError('closed')) },
+      models: {
+        evaluate: () => {
+          store.saveList([tender('1', { deadline })], true, NOW);
+          return Promise.resolve({ value: [judge('1')], costUsd: 0 });
+        },
+      },
     });
-    await agent.start(profile);
-    expect(store.unreadableNumbers()).toEqual([]);
-  });
-
-  it('fails when nothing was read, so that the run can be resumed', async () => {
-    const { agent, store } = setUp({}, { source: { searchTenders: blocked } });
-    await expect(agent.start(profile, 'r1')).rejects.toThrow('403');
-    expect(store.getRun('r1')).toMatchObject({ status: 'failed', error: 'SourceBlockedError: 403' });
+    expect((await agent.start(profile)).report).toContain('05.01.2027, 12:00');
+    expect(store.changedSinceReported(profile, NOW)).toEqual([]);
   });
 });
 

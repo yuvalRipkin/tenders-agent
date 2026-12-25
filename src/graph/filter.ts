@@ -40,7 +40,7 @@ export function filterTenders(tenders: readonly Tender[], rules: FilterRules): F
 }
 
 function removalReason(tender: Tender, rules: FilterRules): RemovalReason | null {
-  if (!BIDDABLE_STATUSES.some((status) => status === tender.status)) return 'not_open';
+  if (!isBiddable(tender)) return 'not_open';
   if (tender.deadline === null) return 'no_deadline';
   if (!isBeforeDeadline(tender, rules.now)) return 'deadline_passed';
   if (rules.decided.has(tender.publicationNumber)) return 'already_decided';
@@ -49,8 +49,12 @@ function removalReason(tender: Tender, rules: FilterRules): RemovalReason | null
   return null;
 }
 
+export function isBiddable(tender: Pick<Tender, 'status'>): boolean {
+  return BIDDABLE_STATUSES.some((status) => status === tender.status);
+}
+
 /** False for a missing or unreadable deadline. */
-export function isBeforeDeadline(tender: Tender, now: Date): boolean {
+export function isBeforeDeadline(tender: Pick<Tender, 'deadline'>, now: Date): boolean {
   return tender.deadline !== null && Date.parse(tender.deadline) > now.getTime();
 }
 

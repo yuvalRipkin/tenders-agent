@@ -65,6 +65,36 @@ const MIGRATIONS = [
     created_at TEXT NOT NULL
   ) STRICT;
   `,
+  `
+  -- The fields of the last list that showed the tender, to notice when the list shows a change.
+  ALTER TABLE tenders ADD COLUMN listed TEXT;
+  -- When a whole list no longer showed it. Null while it is listed.
+  ALTER TABLE tenders ADD COLUMN delisted_at TEXT;
+  -- What the model was shown. See fingerprint(). A decision from before this column is made again.
+  ALTER TABLE matches ADD COLUMN seen TEXT NOT NULL DEFAULT '';
+
+  -- What only the page of a tender shows.
+  CREATE TABLE tender_details (
+    publication_number TEXT PRIMARY KEY REFERENCES tenders,
+    submission_opens_at TEXT,
+    topics TEXT NOT NULL,
+    documents TEXT NOT NULL,
+    problems TEXT NOT NULL,
+    -- What the list showed when the page was read.
+    listed TEXT NOT NULL,
+    read_at TEXT NOT NULL
+  ) STRICT;
+
+  CREATE TABLE syncs (
+    id INTEGER PRIMARY KEY,
+    -- completed: the list was read, maybe not to its end. failed: nothing was read.
+    status TEXT NOT NULL CHECK (status IN ('running', 'completed', 'failed')),
+    started_at TEXT NOT NULL,
+    finished_at TEXT,
+    error TEXT,
+    metrics TEXT
+  ) STRICT;
+  `,
 ];
 
 /** Opens the database, creates it when missing, and brings its tables up to date. */

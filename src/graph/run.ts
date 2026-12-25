@@ -64,8 +64,7 @@ export class TendersAgent {
       const saved = (await this.#graph.getState(configOf(runId))).values as Partial<AgentStateValue>;
       const limits = saved.limits ?? this.#limits;
       this.#deps.store.reopenRun(runId);
-      // The source may answer again, so searches that it cut short can continue.
-      return this.#invoke(runId, new Command<unknown, typeof AgentState.Update, never>({ update: { sourceFailure: null, limits } }), limits);
+      return this.#invoke(runId, new Command<unknown, typeof AgentState.Update, never>({ update: { limits } }), limits);
     });
   }
 

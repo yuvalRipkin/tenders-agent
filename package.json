@@ -11,6 +11,7 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "tenders:sync": "node src/cli/sync-tenders.ts",
     "tenders:fetch": "node src/cli/fetch-tenders.ts",
     "paid:run": "node --env-file-if-exists=.env src/cli/run-agent.ts",
     "paid:schedule": "node --env-file-if-exists=.env src/cli/schedule.ts",

@@ -13,6 +13,8 @@ export interface SearchPage {
   tenders: Tender[];
   /** What we could not read, so that it is reported instead of silently dropped. */
   problems: string[];
+  /** Publication numbers of the results we could not read. Null for one that has no link either. */
+  unreadable: (string | null)[];
 }
 
 const DEADLINE_LABEL = 'מועד אחרון להגשה';
@@ -72,6 +74,7 @@ export function parseSearchPage(html: string): SearchPage {
 
   const tenders: Tender[] = [];
   const problems: string[] = [];
+  const unreadable: SearchPage['unreadable'] = [];
   const results = findAll(page, '.result-container');
   for (const result of results) {
     const link = findFirst(result, 'a[href*="/p/"]');
@@ -103,9 +106,10 @@ export function parseSearchPage(html: string): SearchPage {
       if (!fields.has(DEADLINE_LABEL)) problems.push(`${href}: no deadline field`);
     } catch (error) {
       problems.push(`${href || 'result without a link'}: ${(error as Error).message}`);
+      unreadable.push(/\/p\/(\d+)$/.exec(href)?.[1] ?? null);
     }
   }
-  return { total, results: results.length, tenders, problems };
+  return { total, results: results.length, tenders, problems, unreadable };
 }
 
 /**

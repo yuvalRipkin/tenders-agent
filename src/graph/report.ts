@@ -1,4 +1,6 @@
 import type { Tender } from '../source/tender.ts';
+import type { ReportedChange, SyncRecord } from '../store/store.ts';
+import { isBiddable } from './filter.ts';
 import { finalDecisions, type AgentStateValue, type Decision } from './state.ts';
 
 export interface ReportEntry {
@@ -6,7 +8,7 @@ export interface ReportEntry {
   decision: Decision;
 }
 
-const DEADLINE = new Intl.DateTimeFormat('he-IL', {
+const ISRAEL_TIME = new Intl.DateTimeFormat('he-IL', {
   timeZone: 'Asia/Jerusalem',
   day: '2-digit',
   month: '2-digit',
@@ -30,37 +32,59 @@ function plain(text: string): string {
 
 /**
  * Written by code and never by a model, so that no date, score or link can be made up.
- * Tenders that fit first, then the ones a person has to check, each by score.
+ * Tenders that fit first, then the ones a person has to check, each by score. Then what changed in
+ * tenders that an earlier report showed.
  */
-export function renderReport(entries: readonly ReportEntry[]): string {
+export function renderReport(entries: readonly ReportEntry[], changes: readonly ReportedChange[] = []): string {
   const section = (title: string, verdict: ReportEntry['decision']['verdict']) => {
     const chosen = entries
       .filter((e) => e.decision.verdict === verdict)
       .sort((a, b) => b.decision.score - a.decision.score);
     return chosen.length === 0 ? [] : [`## ${title} (${chosen.length})`, ...chosen.map(renderEntry)];
   };
-  return [...section('מכרזים מתאימים', 'match'), ...section('כדאי לבדוק', 'unclear')].join('\n\n');
+  return [
+    ...section('מכרזים מתאימים', 'match'),
+    ...section('כדאי לבדוק', 'unclear'),
+    ...(changes.length === 0 ? [] : [`## עדכונים במכרזים שכבר דווחו (${changes.length})`, ...changes.map(renderChange)]),
+  ].join('\n\n');
 }
 
 /** What to tell the person after a run, also when it could not judge everything. */
-export function renderResult(state: AgentStateValue): string {
+export function renderResult(state: AgentStateValue, sync: Pick<SyncRecord, 'startedAt' | 'error' | 'metrics'>): string {
   const decided = new Set(finalDecisions(state).map((d) => d.publicationNumber));
   const left = state.candidates.filter((t) => !decided.has(t.publicationNumber)).length;
   const lines = [];
   if (state.searched.length === 0) lines.push('ההרצה לא הושלמה: לא בוצע אף חיפוש.');
-  if (state.sourceFailure) lines.push('ההרצה לא הושלמה: הקריאה מהאתר נקטעה, וייתכן שחסרים מכרזים.');
   if (left > 0) lines.push(`ההרצה לא הושלמה: ${left} מכרזים לא הוכרעו וייבדקו שוב בהרצה הבאה.`);
   if (state.report) lines.push(state.report);
   else if (lines.length === 0) lines.push('לא נמצאו מכרזים חדשים שמתאימים לפרופיל.');
+  if (sync.error || !sync.metrics?.complete) {
+    lines.push('הקריאה האחרונה מהאתר לא הושלמה, וייתכן שחסרים מכרזים או עדכונים.');
+  }
+  lines.push(`המכרזים נקראו מהאתר ב-${ISRAEL_TIME.format(new Date(sync.startedAt))}.`);
   return lines.join('\n\n');
 }
 
+const deadlineOf = ({ deadline }: Pick<Tender, 'deadline'>) =>
+  deadline ? ISRAEL_TIME.format(new Date(deadline)) : 'לא צוין';
+
+function renderChange({ tender, before }: ReportedChange): string {
+  const lines = [`### ${plain(tender.title)}`, `- מפרסם: ${plain(tender.publisher)}`];
+  if (!isBiddable(tender)) {
+    lines.push(`- אינו מופיע עוד כפתוח להגשה, אף שהמועד האחרון שדווח היה ${deadlineOf(before)}`);
+  } else {
+    if (!isBiddable(before)) lines.push('- נפתח שוב להגשה');
+    const changed = tender.deadline !== before.deadline;
+    lines.push(`- מועד אחרון להגשה: ${deadlineOf(tender)}${changed ? ` (קודם: ${deadlineOf(before)})` : ''}`);
+  }
+  return [...lines, `- [לעמוד הרשמי](${tender.url})`].join('\n');
+}
+
 function renderEntry({ tender, decision }: ReportEntry): string {
-  const deadline = tender.deadline ? DEADLINE.format(new Date(tender.deadline)) : 'לא צוין';
   return [
     `### ${plain(tender.title)}`,
     `- מפרסם: ${plain(tender.publisher)}`,
-    `- מועד אחרון להגשה: ${deadline}`,
+    `- מועד אחרון להגשה: ${deadlineOf(tender)}`,
     `- התאמה: ${decision.score} מתוך 100`,
     `- הערכת המודל, לא מתוך מסמכי המכרז: ${plain(decision.reason)}`,
     `- [לעמוד הרשמי](${tender.url})`,

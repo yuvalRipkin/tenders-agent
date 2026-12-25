@@ -1,5 +1,5 @@
-// Runs the agent on live tenders and prints the report. PAID: it calls a model, up to the budget
-// of the run. It reads mr.gov.il, so it works only inside the visiting hours.
+// Runs the agent on the saved tenders and prints the report. PAID: it calls a model, up to the
+// budget of the run. It never asks mr.gov.il, so it works at any hour. Run `pnpm tenders:sync` first.
 // The report goes to stdout, and the log of the run to stderr (see DESIGN.md).
 //
 //   pnpm paid:run --profile profiles/software.json
@@ -16,8 +16,6 @@ import { createLogger } from '../log.ts';
 import { createAgentModels } from '../models/agent-models.ts';
 import { modelFromEnvironment } from '../models/provider.ts';
 import { loadProfile } from '../profile.ts';
-import { MrGovIlSource } from '../source/mr-gov-il/source.ts';
-import { isVisitAllowed, PoliteFetcher } from '../source/polite-fetcher.ts';
 import { openDatabase } from '../store/database.ts';
 import { TenderStore } from '../store/store.ts';
 
@@ -33,18 +31,15 @@ const limits = values.resume ? {} : { maxCostUsd: readMaxCost(values['max-cost']
 // Everything that can stop the run is checked before the first paid call.
 const profile = values.profile ? loadProfile(values.profile) : null;
 const models = createAgentModels(modelFromEnvironment());
-// A resumed run may need no more pages. If it does, it reports what it has.
-if (profile && !isVisitAllowed(new Date())) {
-  throw new Error('mr.gov.il allows visits only from 04:00 to 08:45 UTC. Nothing was paid.');
-}
 
 const db = openDatabase('data/agent.sqlite');
 const checkpointer = SqliteSaver.fromConnString('data/checkpoints.sqlite');
 const store = new TenderStore(db);
+const sync = store.lastSync();
+if (!sync) throw new Error('No tenders are saved yet. Run `pnpm tenders:sync` first. Nothing was paid.');
 const log = createLogger();
 const agent = new TendersAgent({
   store,
-  source: new MrGovIlSource(new PoliteFetcher({ cacheDir: 'data/mr-gov-il' })),
   models,
   checkpointer,
   limits,
@@ -64,4 +59,4 @@ try {
   checkpointer.db.close();
   db.close();
 }
-if (state) console.log(renderResult(state));
+if (state) console.log(renderResult(state, sync));

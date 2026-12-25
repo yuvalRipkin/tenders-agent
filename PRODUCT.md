@@ -6,18 +6,30 @@ Small businesses miss government tenders that suit them, because nobody has time
 
 ## What it does
 
-You give the agent a goal and a business profile in free language. It searches the official source, removes what cannot fit, looks closer at the unclear cases, and returns a short report. Each entry has the submission deadline, a fit score, a short reason and a link to the official page.
+You give the agent a goal and a business profile in free language. Every morning it copies the open tenders from the official source. It searches that copy, removes what cannot fit, looks closer at the unclear cases, and returns a short report. Each entry has the submission deadline, a fit score, a short reason and a link to the official page.
 
-It remembers what it has seen, so a second run never alerts twice about the same tender. It does report a changed status or deadline, and a deadline that is getting close.
+It remembers what it has seen, so a second run never alerts twice about the same tender. It does report once when a tender it reported gets another deadline or closes early. Reminding of a deadline that is getting close is not built yet.
 
 It is an agent and not a bot: it has no commands or buttons, and it chooses its next step from what it finds. A delivery channel only carries the report.
+
+### At any hour
+
+The official site allows automated visits only in the morning. Because the agent works from its own copy, it can run at any hour. A tender that is published at noon reaches it the next morning, so each result says when the site was last read.
+
+Planned, asked for by Yuval on 2026-12-25 and not built yet:
+
+- **Work with the agent 24/7:** ask questions such as which cyber tenders close this month, change the profile, and give feedback
+- **Connect other agents** to the saved tenders and matches
+
+How each one will work is still a proposal. See [DESIGN.md](DESIGN.md).
 
 ## Scope of the first version
 
 In scope:
 
 - One official source, mr.gov.il
-- One demo profile. Proposed: a small software and automation company (development, information systems, AI, integrations), excluding hardware supply and manpower
+- A daily copy of all open tenders: their fields, topics, and the names and links of their documents. Not the documents themselves
+- One demo profile: a small software and automation company (development, information systems, AI, integrations, cyber services), excluding hardware supply and manpower
 - Discovery, filtering, investigation of unclear tenders, and a reasoned report
 - Memory, duplicate prevention and deadline reminders
 - Accuracy evaluation and run metrics
@@ -40,5 +52,5 @@ The project is not described as finished work, on a CV or elsewhere, until sched
 
 ## Open decisions
 
-- The final demo profile
-- How the report is delivered
+- How a person talks with the agent. Proposed: Telegram, which was chosen for the report
+- How other agents connect. Proposed: an MCP server

@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import type { AgentModels, Paid } from '../graph/models.ts';
+import { shownToEvaluate, shownToInvestigate } from '../graph/shown.ts';
 import { quote, quoteNumber } from '../log.ts';
 import type { Profile } from '../profile.ts';
-import type { Tender, TenderDetails } from '../source/tender.ts';
 import type { Answer, AskModel } from './ask.ts';
 import { statesCondition } from './conditions.ts';
 
@@ -75,17 +75,8 @@ the reason what is not known about the work.
 
 ${DATA_RULE}`;
 
-/** Enough to recognise the work. Some tenders list a new file for every update. */
-const MAX_DOCUMENTS = 40;
-
 /** Only what the model needs. `exclusions` stay out: code applies them (see `profileVersion`). */
 const business = ({ goal, description }: Profile) => ({ goal, description });
-const basics = ({ publicationNumber, title, type, publisher }: Tender) => ({
-  publicationNumber,
-  title,
-  type,
-  publisher,
-});
 
 /** Keeps the cost of an answer that cannot be used, so that the budget counts it. */
 function orElse<T, F>({ value, ...rest }: Answer<T>, fallback: F): Paid<T | F> {
@@ -138,7 +129,7 @@ export function createAgentModels(ask: AskModel): AgentModels {
       const answer = await ask({
         tier: 'cheap',
         instructions: EVALUATE,
-        input: JSON.stringify({ business: business(profile), tenders: tenders.map(basics) }),
+        input: JSON.stringify({ business: business(profile), tenders: tenders.map(shownToEvaluate) }),
         name: 'judgments',
         schema: Judgments,
         maxOutputTokens: 16_000,
@@ -149,18 +140,11 @@ export function createAgentModels(ask: AskModel): AgentModels {
       return { ...paid, value: checked.map((c) => c.judgment), ...(problem ? { problem } : {}) };
     },
 
-    async investigate(profile, tender: TenderDetails) {
-      const shown = {
-        ...basics(tender),
-        topics: tender.topics,
-        documents: tender.documents
-          .slice(0, MAX_DOCUMENTS)
-          .map(({ name, description }) => ({ name, description })),
-      };
+    async investigate(profile, tender) {
       const answer = await ask({
         tier: 'strong',
         instructions: INVESTIGATE,
-        input: JSON.stringify({ business: business(profile), tender: shown }),
+        input: JSON.stringify({ business: business(profile), tender: shownToInvestigate(tender) }),
         name: 'judgment',
         schema: Judgment,
         maxOutputTokens: 8_000,
