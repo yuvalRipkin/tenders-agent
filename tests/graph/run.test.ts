@@ -1,0 +1,308 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { Command, END, interrupt, START, StateGraph, StateSchema } from '@langchain/langgraph';
+import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
+import type Database from 'better-sqlite3';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+import type { AgentModels, ReportEntry } from '../../src/graph/models.ts';
+import { TendersAgent, type AgentOptions } from '../../src/graph/run.ts';
+import type { Judgment, Profile } from '../../src/graph/state.ts';
+import { SourceBlockedError } from '../../src/source/polite-fetcher.ts';
+import type { Tender } from '../../src/source/tender.ts';
+import { openDatabase } from '../../src/store/database.ts';
+import { TenderStore } from '../../src/store/store.ts';
+import { details, NOW, tender } from '../helpers/tenders.ts';
+
+const profile: Profile = { id: 'p1', goal: 'מכרזי תוכנה', description: 'חברת תוכנה', exclusions: ['אספקת'] };
+const judge = (publicationNumber: string, verdict: Judgment['verdict'] = 'match'): Judgment => ({
+  publicationNumber, verdict, score: 70, confidence: 0.8, reason: 'סיבה',
+});
+
+let dir: string;
+let open: Database.Database[];
+beforeEach(() => {
+  dir = mkdtempSync(path.join(tmpdir(), 'run-'));
+  open = [];
+});
+afterEach(() => {
+  open.forEach((db) => db.close());
+  rmSync(dir, { recursive: true });
+});
+
+function openStore(): TenderStore {
+  const db = openDatabase(path.join(dir, 'agent.sqlite'));
+  open.push(db);
+  return new TenderStore(db);
+}
+
+function openCheckpoints(): SqliteSaver {
+  const saver = SqliteSaver.fromConnString(path.join(dir, 'checkpoints.sqlite'));
+  open.push(saver.db);
+  return saver;
+}
+
+/** An agent over the same two files each time, as a new process would open them. */
+function setUp(
+  results: Record<string, Tender[]>,
+  options: { models?: Partial<AgentModels>; source?: Partial<AgentOptions['source']>; limits?: AgentOptions['limits']; now?: Date } = {},
+) {
+  const calls: string[] = [];
+  const reported: ReportEntry[] = [];
+  const paid = <T>(name: string, value: T, costUsd = 0.01) => {
+    calls.push(name);
+    return Promise.resolve({ value, costUsd });
+  };
+  const models: AgentModels = {
+    planSearch: () => paid('plan', ['תוכנה']),
+    evaluate: (_, tenders) => paid(`evaluate ${tenders.map((t) => t.publicationNumber).join()}`, tenders.map((t) => judge(t.publicationNumber))),
+    investigate: (_, t) => paid(`investigate ${t.publicationNumber}`, judge(t.publicationNumber)),
+    refineSearch: () => paid('refine', []),
+    composeReport: (_, entries) => {
+      reported.push(...entries);
+      return paid('report', entries.map((e) => e.tender.url).join('\n'));
+    },
+    ...options.models,
+  };
+  const store = openStore();
+  const agent = new TendersAgent({
+    store,
+    models,
+    checkpointer: openCheckpoints(),
+    now: () => options.now ?? NOW,
+    limits: { minMatches: 1, ...options.limits },
+    source: {
+      searchTenders: ({ text = '' } = {}) => {
+        calls.push(`search ${text}`);
+        const tenders = results[text] ?? [];
+        return Promise.resolve({
+          tenders, total: tenders.length, pagesRead: 1, complete: true, duplicatesRemoved: 0, problems: [],
+        });
+      },
+      getTenderDetails: (number) => Promise.resolve(details(number)),
+      ...options.source,
+    },
+  });
+  return { agent, store, calls, reported, numbers: () => reported.map((e) => e.tender.publicationNumber) };
+}
+
+describe('a run', () => {
+  it('shows the model only tenders that passed the filter, and records what was removed', async () => {
+    const { agent, store, calls } = setUp({
+      'תוכנה': [tender('1'), tender('2', { status: 'closed' }), tender('3', { title: 'אספקת מסכים' })],
+    });
+    await agent.start(profile, 'r1');
+    expect(calls).toEqual(['plan', 'search תוכנה', 'evaluate 1', 'report']);
+    expect(store.getRun('r1')).toMatchObject({
+      status: 'completed',
+      report: tender('1').url,
+      metrics: { fetched: 3, removed: { not_open: 1, excluded: 1 }, evaluated: 1, matched: 1, steps: 6 },
+    });
+    expect(store.getRun('r1')?.metrics?.costUsd).toBeCloseTo(0.03);
+  });
+
+  it('does not judge or report the same tender in a second run', async () => {
+    const results = { 'תוכנה': [tender('1'), tender('2')] };
+    const models = { evaluate: (_: Profile, ts: readonly Tender[]) =>
+      Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, t.publicationNumber === '1' ? 'match' : 'reject')), costUsd: 0 }) };
+    const first = setUp(results, { models });
+    await first.agent.start(profile);
+    expect(first.numbers()).toEqual(['1']);
+
+    const second = setUp(results);
+    const state = await second.agent.start(profile);
+    expect(second.calls).toEqual(['plan', 'search תוכנה', 'refine', 'refine']);
+    expect(state.report).toBeNull();
+    expect(state.removed).toEqual({ already_decided: 2 });
+  });
+
+  it('looks into an unclear tender before it decides', async () => {
+    const { agent, calls, numbers } = setUp(
+      { 'תוכנה': [tender('1'), tender('2')] },
+      { models: { evaluate: () => Promise.resolve({ value: [judge('1', 'unclear'), judge('2', 'reject')], costUsd: 0 }) } },
+    );
+    await agent.start(profile);
+    expect(calls).toEqual(['plan', 'search תוכנה', 'investigate 1', 'report']);
+    expect(numbers()).toEqual(['1']);
+  });
+
+  it('refines the search when there are too few matches, and judges each tender once', async () => {
+    const { agent, calls, numbers } = setUp(
+      { 'תוכנה': [tender('1')], 'מערכות מידע': [tender('1'), tender('2')] },
+      { limits: { minMatches: 2 }, models: { refineSearch: () => Promise.resolve({ value: ['תוכנה', ' ', 'מערכות:  מידע'], costUsd: 0 }) } },
+    );
+    await agent.start(profile);
+    expect(calls).toEqual(['plan', 'search תוכנה', 'evaluate 1', 'search מערכות מידע', 'evaluate 2', 'report']);
+    expect(numbers()).toEqual(['1', '2']);
+  });
+
+  it.each([{ maxCostUsd: 0.02 }, { maxSteps: 4 }])(
+    'stops looking when %o runs out, and leaves the rest for the next run',
+    async (limit) => {
+      const { agent, store, calls } = setUp(
+        { 'תוכנה': [tender('1'), tender('2'), tender('3')] },
+        { limits: { evaluateBatch: 1, ...limit } },
+      );
+      await agent.start(profile);
+      expect(calls).toEqual(['plan', 'search תוכנה', 'evaluate 1', 'report']);
+      expect(store.decidedNumbers('p1')).toEqual(new Set(['1']));
+    },
+  );
+
+  it('ignores answers that are invalid or about another tender, and asks again in the next run', async () => {
+    const { agent, store } = setUp(
+      { 'תוכנה': [tender('1'), tender('2')] },
+      { models: { evaluate: () => Promise.resolve({ value: [judge('9'), null as unknown as Judgment, { ...judge('1'), score: 700 }], costUsd: 0 }) } },
+    );
+    const state = await agent.start(profile);
+    expect(state.report).toBeNull();
+    expect(state.problems.join('\n')).toMatch(/9, which was not asked[^]*invalid answer null[^]*invalid answer .*700[^]*no answer about 2/);
+    expect(store.decidedNumbers('p1').size).toBe(0);
+  });
+
+  it('leaves an unclear tender undecided when its page is missing or shows it as closed', async () => {
+    const { agent, store, calls } = setUp(
+      { 'תוכנה': [tender('1'), tender('2')] },
+      {
+        models: { evaluate: () => Promise.resolve({ value: [judge('1', 'unclear'), judge('2', 'unclear')], costUsd: 0 }) },
+        source: {
+          getTenderDetails: (n) =>
+            n === '1' ? Promise.reject(new Error('answered 404')) : Promise.resolve(details(n, { status: 'cancelled' })),
+        },
+      },
+    );
+    const state = await agent.start(profile);
+    expect(state.investigated).toEqual(['1', '2']);
+    expect(calls).not.toContain('investigate 2');
+    expect(store.decidedNumbers('p1').size).toBe(0);
+  });
+});
+
+describe('a tender page that is newer than the search result', () => {
+  it('decides the deadline that is reported and saved', async () => {
+    const deadline = '2027-01-05T10:00:00.000Z';
+    const { agent, reported } = setUp(
+      { 'תוכנה': [tender('1')] },
+      {
+        models: { evaluate: () => Promise.resolve({ value: [judge('1', 'unclear')], costUsd: 0 }) },
+        source: { getTenderDetails: (n) => Promise.resolve(details(n, { deadline })) },
+      },
+    );
+    await agent.start(profile);
+    expect(reported.map((e) => e.tender)).toEqual([tender('1', { deadline })]);
+  });
+});
+
+describe('when the source fails', () => {
+  const blocked = () => Promise.reject(new SourceBlockedError('403'));
+
+  it('reports what it has, and leaves unclear tenders for the next run', async () => {
+    const { agent, store, numbers } = setUp(
+      { 'תוכנה': [tender('1'), tender('2'), tender('3')] },
+      {
+        models: { evaluate: () => Promise.resolve({ value: [judge('1'), judge('2', 'unclear'), judge('3', 'unclear')], costUsd: 0 }) },
+        source: { getTenderDetails: blocked },
+      },
+    );
+    const state = await agent.start(profile);
+    expect(state.sourceFailure).toMatch(/403/);
+    expect(numbers()).toEqual(['1']);
+    expect(store.decidedNumbers('p1')).toEqual(new Set(['1']));
+  });
+
+  it('fails when nothing was read, so that the run can be resumed', async () => {
+    const { agent, store } = setUp({}, { source: { searchTenders: blocked } });
+    await expect(agent.start(profile, 'r1')).rejects.toThrow('403');
+    expect(store.getRun('r1')).toMatchObject({ status: 'failed', error: 'SourceBlockedError: 403' });
+  });
+});
+
+describe('a run that failed', () => {
+  const results = { 'תוכנה': [tender('1'), tender('2')] };
+  /** Judges tender 1 and then fails on tender 2. */
+  async function failHalfway() {
+    let batches = 0;
+    const first = setUp(results, {
+      limits: { evaluateBatch: 1 },
+      models: {
+        evaluate: () => {
+          batches += 1;
+          return batches === 1 ? Promise.resolve({ value: [judge('1')], costUsd: 0.2 }) : Promise.reject(new Error('model is down'));
+        },
+      },
+    });
+    await expect(first.agent.start(profile, 'r1')).rejects.toThrow('model is down');
+    return first;
+  }
+
+  it('continues from the last finished step after the files are opened again', async () => {
+    const { store } = await failHalfway();
+    expect(store.getRun('r1')).toMatchObject({ status: 'failed', error: 'Error: model is down' });
+    expect(store.getRun('r1')?.metrics?.costUsd).toBeCloseTo(0.21);
+
+    const second = setUp(results);
+    await second.agent.resume('r1');
+    expect(second.calls).toEqual(['evaluate 2', 'report']);
+    expect(second.numbers()).toEqual(['1', '2']);
+    expect(store.getRun('r1')).toMatchObject({ status: 'completed', error: null });
+    await expect(second.agent.resume('r1')).rejects.toThrow(/No failed run/);
+  });
+
+  it('does not repeat what another run reported meanwhile', async () => {
+    await failHalfway();
+    const other = setUp(results);
+    await other.agent.start(profile, 'r2');
+    expect(other.numbers()).toEqual(['1', '2']);
+
+    const resumed = setUp(results);
+    await resumed.agent.resume('r1');
+    expect(resumed.calls.filter((c) => /evaluate|report/.test(c))).toEqual([]);
+    expect(resumed.numbers()).toEqual([]);
+  });
+
+  it('neither judges nor reports a tender whose deadline passed, and does not mark it as seen', async () => {
+    await failHalfway();
+    const late = setUp(results, { now: new Date('2027-03-01T05:00:00Z') });
+    await late.agent.resume('r1');
+    expect(late.calls.filter((c) => /evaluate|report/.test(c))).toEqual([]);
+    expect(late.store.decidedNumbers('p1').size).toBe(0);
+  });
+});
+
+describe('tracing', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(['LANGSMITH_TRACING', 'LANGSMITH_TRACING_V2', 'LANGCHAIN_TRACING', 'LANGCHAIN_TRACING_V2'])(
+    'keeps the agent from starting when %s is on',
+    (name) => {
+      vi.stubEnv(name, 'true');
+      expect(() => setUp({})).toThrow(name);
+    },
+  );
+});
+
+describe('interrupt() with the SQLite checkpointer', () => {
+  it('waits for approval across processes, and does the approved step once', async () => {
+    let sent = 0;
+    const build = () =>
+      new StateGraph(new StateSchema({ sent: z.boolean().default(false) }))
+        .addNode('approve', () => new Command({ goto: interrupt<string, boolean>('send?') ? 'send' : END }), { ends: ['send', END] })
+        .addNode('send', () => {
+          sent += 1;
+          return { sent: true };
+        })
+        .addEdge(START, 'approve')
+        .addEdge('send', END)
+        .compile({ checkpointer: openCheckpoints() });
+    const config = (id: string) => ({ configurable: { thread_id: id } });
+
+    await build().invoke({}, config('yes'));
+    await build().invoke({}, config('no'));
+    expect(sent).toBe(0);
+    expect(await build().invoke(new Command({ resume: false }), config('no'))).toMatchObject({ sent: false });
+    expect(sent).toBe(0);
+    expect(await build().invoke(new Command({ resume: true }), config('yes'))).toMatchObject({ sent: true });
+    expect(sent).toBe(1);
+  });
+});

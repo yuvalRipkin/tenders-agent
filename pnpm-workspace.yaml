@@ -7,3 +7,9 @@ minimumReleaseAgeStrict: true
 # Dependencies may not run install scripts. An unreviewed script fails the install.
 strictDepBuilds: true
 allowBuilds: {}
+
+# The checkpointer asks for better-sqlite3 12, which downloads a binary in an install script.
+# Version 13 carries its binaries inside the package, so no script has to be approved.
+# tests/graph/run.test.ts checks that the two work together.
+overrides:
+  better-sqlite3: ^13.2.0

@@ -7,6 +7,7 @@ import {
   OutsideVisitWindowError,
   PoliteFetcher,
   SourceBlockedError,
+  SourceUnreachableError,
   UnexpectedPageError,
 } from '../../src/source/polite-fetcher.ts';
 
@@ -30,7 +31,7 @@ function create(respond: () => Response = () => new Response('page')) {
   const fetchPage = vi.fn((...args: Parameters<typeof fetch>) => {
     void args;
     requestTimes.push(clock);
-    return Promise.resolve(respond());
+    return new Promise<Response>((resolve) => resolve(respond()));
   });
   const fetcher = new PoliteFetcher({
     cacheDir,
@@ -110,6 +111,13 @@ describe('PoliteFetcher', () => {
     await expect(fetcher.get(page(1), parse)).rejects.toThrow();
     await fetcher.get(page(2), echo).catch(() => undefined);
     expect(fetchPage).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a broken connection as a failure of the source', async () => {
+    const { fetcher } = create(() => {
+      throw new TypeError('fetch failed');
+    });
+    await expect(fetcher.get(page(1), echo)).rejects.toThrow(SourceUnreachableError);
   });
 
   it('does not follow a redirect', async () => {

@@ -1,0 +1,242 @@
+import { END, START, StateGraph, type BaseCheckpointSaver } from '@langchain/langgraph';
+import { isSourceFailure } from '../source/polite-fetcher.ts';
+import type { MrGovIlSource } from '../source/mr-gov-il/source.ts';
+import { dedupeTenders, type Tender, type TenderDetails } from '../source/tender.ts';
+import type { TenderStore } from '../store/store.ts';
+import { BIDDABLE_STATUSES, filterTenders } from './filter.ts';
+import type { AgentModels } from './models.ts';
+import {
+  AgentState,
+  finalDecisions,
+  JudgmentSchema,
+  matches,
+  runMetrics,
+  type AgentStateValue,
+  type Decision,
+} from './state.ts';
+
+export interface Limits {
+  /** After this many steps the run stops looking and reports what it has. */
+  maxSteps: number;
+  /** Checked between steps, so the last paid step and the report can go over it. */
+  maxCostUsd: number;
+  /** Fewer matches than this ask for a refined search. */
+  minMatches: number;
+  maxRefinements: number;
+  /** Tenders per `evaluate` step. Each step is saved, so a crash loses at most one batch. */
+  evaluateBatch: number;
+  /** Queries kept from one answer of `plan_search` or `refine_search`. */
+  maxQueries: number;
+  pagesPerQuery: number;
+}
+
+export const DEFAULT_LIMITS: Limits = {
+  maxSteps: 100,
+  maxCostUsd: 0.5,
+  minMatches: 3,
+  maxRefinements: 2,
+  evaluateBatch: 10,
+  maxQueries: 5,
+  pagesPerQuery: 3,
+};
+
+export interface GraphDeps {
+  source: Pick<MrGovIlSource, 'searchTenders' | 'getTenderDetails'>;
+  store: TenderStore;
+  models: AgentModels;
+  limits: Limits;
+  now: () => Date;
+}
+
+function waiting(state: AgentStateValue): Tender[] {
+  const asked = new Set(state.evaluated);
+  return state.candidates.filter((t) => !asked.has(t.publicationNumber));
+}
+
+function nextUnclear(state: AgentStateValue): string | undefined {
+  const asked = new Set(state.investigated);
+  return Object.values(state.decisions).find(
+    (d) => d.verdict === 'unclear' && !asked.has(d.publicationNumber),
+  )?.publicationNumber;
+}
+
+export type NextStep = 'evaluate' | 'investigate' | 'refine_search' | 'compose_report';
+
+/** Chooses the next step from what the run has found so far. */
+export function chooseNext(state: AgentStateValue, limits: Limits): NextStep {
+  if (state.steps >= limits.maxSteps || state.costUsd >= limits.maxCostUsd) return 'compose_report';
+  if (waiting(state).length > 0) return 'evaluate';
+  if (state.sourceFailure) return 'compose_report';
+  if (nextUnclear(state)) return 'investigate';
+  if (matches(state).length < limits.minMatches && state.refinements < limits.maxRefinements) {
+    return 'refine_search';
+  }
+  return 'compose_report';
+}
+
+/** Keeps one answer for each tender we asked about, and reports the rest. */
+function accept(
+  asked: readonly string[],
+  answers: readonly unknown[],
+  decidedBy: Decision['decidedBy'],
+): { decisions: Record<string, Decision>; problems: string[] } {
+  const decisions: Record<string, Decision> = {};
+  const problems: string[] = [];
+  for (const answer of answers) {
+    // An invalid answer would otherwise fail the run when it is saved, after it was paid for.
+    const checked = JudgmentSchema.safeParse(answer);
+    if (!checked.success) {
+      problems.push(`${decidedBy}: invalid answer ${JSON.stringify(answer)}: ${checked.error.message}`);
+      continue;
+    }
+    const number = checked.data.publicationNumber;
+    if (asked.includes(number)) decisions[number] = { ...checked.data, decidedBy };
+    else problems.push(`${decidedBy}: answer about ${number}, which was not asked`);
+  }
+  for (const number of asked) {
+    if (!decisions[number]) problems.push(`${decidedBy}: no answer about ${number}`);
+  }
+  return { decisions, problems };
+}
+
+/** Drops the fields that only a tender page has. */
+function toTender(details: TenderDetails): Tender {
+  const tender: Partial<TenderDetails> = { ...details };
+  delete tender.submissionOpensAt;
+  delete tender.topics;
+  delete tender.documents;
+  delete tender.problems;
+  return tender as Tender;
+}
+
+export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
+  const { source, store, models, limits, now } = deps;
+  const next = (state: AgentStateValue) => chooseNext(state, limits);
+  const nextSteps: NextStep[] = ['evaluate', 'investigate', 'refine_search', 'compose_report'];
+  // A resumed run can reach a step days after the last one, when deadlines have passed and another
+  // run has decided on the same tenders. So the steps that depend on these facts check them again.
+  const check = (tenders: readonly Tender[], exclusions: readonly string[], profileId: string) =>
+    filterTenders(tenders, { now: now(), exclusions, decided: store.decidedNumbers(profileId) });
+  // An empty query would search the whole site.
+  const newQueries = (answer: readonly string[], searched: readonly string[]) =>
+    [...new Set(answer.map((q) => q.replace(/[:\s]+/g, ' ').trim()))]
+      .filter((q) => q && !searched.includes(q))
+      .slice(0, limits.maxQueries);
+
+  return new StateGraph(AgentState)
+    .addNode('plan_search', async (state) => {
+      const { value, costUsd } = await models.planSearch(state.profile);
+      return { queries: newQueries(value, state.searched), costUsd, steps: 1 };
+    })
+    .addNode('fetch', async (state) => {
+      const [text, ...queries] = state.queries;
+      if (text === undefined) return { steps: 1 };
+      let result;
+      try {
+        result = await source.searchTenders({
+          text,
+          statuses: BIDDABLE_STATUSES,
+          maxPages: limits.pagesPerQuery,
+        });
+      } catch (error) {
+        // With nothing read yet there is nothing to report, so fail and let the run be resumed.
+        if (state.fetched.length === 0 || !isSourceFailure(error)) throw error;
+        return { queries: [], sourceFailure: `${error.name}: ${error.message}`, steps: 1 };
+      }
+      const problems = [...result.problems];
+      if (!result.complete) {
+        problems.push(`search ${JSON.stringify(text)}: read ${result.pagesRead} pages of ${result.total} results`);
+      }
+      return {
+        fetched: dedupeTenders([...state.fetched, ...result.tenders]),
+        queries,
+        searched: [text],
+        problems,
+        steps: 1,
+      };
+    })
+    .addNode('filter', (state) => {
+      const { kept, removed } = check(state.fetched, state.profile.exclusions, state.profile.id);
+      return { candidates: kept, removed, steps: 1 };
+    })
+    .addNode('evaluate', async (state) => {
+      const { kept, removed } = check(state.fetched, state.profile.exclusions, state.profile.id);
+      const batch = waiting({ ...state, candidates: kept }).slice(0, limits.evaluateBatch);
+      if (batch.length === 0) return { candidates: kept, removed, steps: 1 };
+      const { value, costUsd } = await models.evaluate(state.profile, batch);
+      const asked = batch.map((t) => t.publicationNumber);
+      return {
+        ...accept(asked, value, 'evaluate'),
+        candidates: kept,
+        removed,
+        evaluated: asked,
+        costUsd,
+        steps: 1,
+      };
+    })
+    .addNode('investigate', async (state) => {
+      const number = nextUnclear(state);
+      if (!number) throw new Error('investigate was reached with no unclear tender');
+      let details: TenderDetails;
+      try {
+        details = await source.getTenderDetails(number);
+      } catch (error) {
+        const problem = `investigate: cannot read ${number}: ${(error as Error).message}`;
+        // Report what was found. The tenders that are still unclear wait for the next run.
+        if (isSourceFailure(error)) {
+          return { sourceFailure: `${error.name}: ${error.message}`, problems: [problem], steps: 1 };
+        }
+        return { investigated: [number], problems: [problem], steps: 1 };
+      }
+      // The page is newer than the search result, so the report and the database use it.
+      const tender = toTender(details);
+      const fetched = state.fetched.map((t) => (t.publicationNumber === number ? tender : t));
+      const read = { fetched, investigated: [number], steps: 1 };
+      if (check([tender], [], state.profile.id).kept.length === 0) {
+        return { ...read, problems: [`investigate: ${number} cannot be bid on any more, or was already decided`] };
+      }
+      const { value, costUsd } = await models.investigate(state.profile, details);
+      return { ...read, ...accept([number], [value], 'investigate'), costUsd };
+    })
+    .addNode('refine_search', async (state) => {
+      const { value, costUsd } = await models.refineSearch(state.profile, state.searched);
+      return { queries: newQueries(value, state.searched), refinements: 1, costUsd, steps: 1 };
+    })
+    .addNode('compose_report', async (state) => {
+      const entries = check(state.fetched, [], state.profile.id).kept.flatMap((tender) => {
+        const decision = state.decisions[tender.publicationNumber];
+        const show =
+          decision?.verdict === 'match' ||
+          (decision?.verdict === 'unclear' && decision.decidedBy === 'investigate');
+        return show ? [{ tender, decision }] : [];
+      });
+      if (entries.length === 0) return { reported: [], report: null, steps: 1 };
+      const { value, costUsd } = await models.composeReport(state.profile, entries);
+      const reported = entries.map((e) => e.tender.publicationNumber);
+      return { reported, report: value, costUsd, steps: 1 };
+    })
+    .addNode('persist', (state) => {
+      // The step that is running now is not in the state yet.
+      const metrics = runMetrics(state);
+      store.completeRun({
+        runId: state.runId,
+        profileId: state.profile.id,
+        at: now(),
+        tenders: state.fetched,
+        decisions: finalDecisions(state),
+        metrics: { ...metrics, steps: metrics.steps + 1 },
+        report: state.report,
+      });
+      return { steps: 1 };
+    })
+    .addEdge(START, 'plan_search')
+    .addEdge('plan_search', 'fetch')
+    .addConditionalEdges('fetch', (state) => (state.queries.length > 0 ? 'fetch' : 'filter'), ['fetch', 'filter'])
+    .addConditionalEdges('filter', next, nextSteps)
+    .addConditionalEdges('evaluate', next, nextSteps)
+    .addConditionalEdges('investigate', next, nextSteps)
+    .addEdge('refine_search', 'fetch')
+    .addEdge('compose_report', 'persist')
+    .addEdge('persist', END)
+    .compile({ checkpointer });
+}

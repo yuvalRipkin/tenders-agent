@@ -27,6 +27,21 @@ export class UnexpectedPageError extends Error {
   override name = 'UnexpectedPageError';
 }
 
+/** The site did not answer: a timeout or a broken connection. */
+export class SourceUnreachableError extends Error {
+  override name = 'SourceUnreachableError';
+}
+
+/** True when asking for another page is pointless or not allowed. Other errors concern one page. */
+export function isSourceFailure(error: unknown): error is Error {
+  return (
+    error instanceof OutsideVisitWindowError ||
+    error instanceof SourceBlockedError ||
+    error instanceof UnexpectedPageError ||
+    error instanceof SourceUnreachableError
+  );
+}
+
 export function isVisitAllowed(at: Date): boolean {
   const minute = at.getUTCHours() * 60 + at.getUTCMinutes();
   return minute >= OPENS_AT_UTC_MINUTE && minute < CLOSES_AT_UTC_MINUTE;
@@ -118,11 +133,14 @@ export class PoliteFetcher {
     }
     await this.#write(stateFile, { at: this.#now() });
     this.requests += 1;
+    const unreachable = (cause: unknown): never => {
+      throw new SourceUnreachableError(`mr.gov.il did not answer for ${url}`, { cause });
+    };
     const response = await this.#fetch(url, {
       headers: { 'user-agent': USER_AGENT, accept: 'text/html' },
       redirect: 'manual',
       signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    }).catch(unreachable);
     if (response.status !== 200) {
       const target = response.headers.get('location');
       const answer = `mr.gov.il answered ${response.status}${target ? ` (to ${target})` : ''} for ${url}`;
@@ -131,7 +149,7 @@ export class PoliteFetcher {
       this.#stopped = new SourceBlockedError(answer);
       throw this.#stopped;
     }
-    return response.text();
+    return response.text().catch(unreachable);
   }
 
   async #write(file: string, value: unknown): Promise<void> {
