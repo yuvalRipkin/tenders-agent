@@ -12,15 +12,17 @@ const [input, output] = process.argv.slice(2);
 if (!input || !output) throw new Error('Usage: node scripts/clean-page.ts <raw.html> <fixture.html>');
 
 const page = parseHtml(readFileSync(input, 'utf8'));
-const dropped = 'script, style, img, form, input, button, iframe, noscript, .bid-contact-wrapper, .bid-srm-button';
+// Searches do not look inside a template, so it cannot be cleaned.
+const dropped = 'template, script, style, img, form, input, button, iframe, noscript, .bid-contact-wrapper, .bid-srm-button';
 for (const element of findAll(page, dropped)) removeElement(element);
 for (const element of findAll(page, '*')) {
   for (const name of Object.keys(element.attribs)) {
     if (!['class', 'id', 'href'].includes(name)) delete element.attribs[name];
   }
-  // Links can carry a session id or a token after the path.
+  // Links can carry a session id or a token after the path, or be a contact detail themselves.
   const { href } = element.attribs;
-  if (href) element.attribs['href'] = href.replace(/[;?].*$/, '');
+  if (href && /^\s*(mailto|tel):/i.test(href)) delete element.attribs['href'];
+  else if (href) element.attribs['href'] = href.replace(/[;?#].*$/, '');
   for (const child of element.children.filter(isComment)) removeElement(child);
 }
 
