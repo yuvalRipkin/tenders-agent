@@ -203,6 +203,30 @@ describe('a run', () => {
     expect(second.store.lastAsked(profile.id).size).toBe(0);
   });
 
+  it('works through a backlog over several days, also when new tenders keep coming', async () => {
+    const backlog = Array.from({ length: 60 }, (_, i) => tender(String(1000 + i)));
+    const asked: string[] = [];
+    for (let day = 0; day < 5; day += 1) {
+      // The new ones are updated last, so they come first in the list.
+      const fresh = Array.from({ length: 5 * day }, (_, i) => tender(String(2000 + i), { updatedOn: '2026-12-26' }));
+      const { agent } = setUp([...backlog, ...fresh], {
+        limits: { maxCostUsd: 0.02 },
+        now: new Date(NOW.getTime() + day * 24 * 60 * 60_000),
+        models: {
+          evaluate: (_, ts) => {
+            asked.push(...ts.map((t) => t.publicationNumber));
+            return Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, 'reject')), costUsd: 0.01 });
+          },
+        },
+      });
+      const state = await agent.start(profile);
+      expect(state.costUsd).toBeCloseTo(day < 4 ? 0.02 : 0.01);
+      if (day === 0) expect(renderResult(state, runMetrics(state), SYNC)).toContain('40 מכרזים לא הוכרעו');
+    }
+    expect(asked).toHaveLength(80);
+    expect(new Set(asked).size).toBe(80);
+  });
+
   it('looks into the most promising unclear tender first, and into the others in the next run', async () => {
     const listed = [tender('1'), tender('2'), tender('3')];
     const scores: Record<string, number> = { 1: 40, 2: 90, 3: 60 };
