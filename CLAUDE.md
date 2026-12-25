@@ -10,11 +10,14 @@ Read the one your change touches, and update it in the same pull request when th
 
 ## Commands
 
-- `npm run verify`: lint, typecheck and tests. Run it before every pull request (the `verify` skill explains how).
+- `pnpm install --frozen-lockfile`: install exactly what the lockfile lists. CI and the server use this command too.
+- `pnpm verify`: lint, typecheck and tests. Run it before every pull request (the `verify` skill explains how).
 - Name a script that calls a paid model `paid:<name>`, and a script that sends anything outside the project `send:<name>`. The permission rules match on those prefixes.
 
 ## Rules
 
+- Review any change to `.claude/` or `CLAUDE.md` in a pull request like code. These files tell an agent what to do and can run commands when the folder is opened.
+- Use pnpm, not npm or yarn. Do not lower the release delay or allow an install script without Yuval's approval (see SECURITY.md).
 - One branch and one pull request per piece of work. Run `/code-review` before opening it.
 - Facts that decide whether a tender is shown (open status, deadline, duplicates) are checked in code, never by the model.
 - Every claim in a report links to its official page. Never state a threshold condition that was not read from a source.

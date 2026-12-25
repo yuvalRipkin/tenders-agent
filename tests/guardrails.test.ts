@@ -12,12 +12,14 @@ const settings = JSON.parse(readFileSync('.claude/settings.json', 'utf8')) as {
 };
 
 describe('Claude Code permission rules', () => {
-  it.each(['Read(.env)', 'Read(.env.*)', 'Bash(npm run send*)'])('denies %s', (rule) => {
+  it.each(['Read(.env)', 'Read(.env.*)', 'Bash(pnpm send*)', 'Bash(pnpm run send*)'])('denies %s', (rule) => {
     expect(settings.permissions.deny).toContain(rule);
   });
 
   it('asks a person before a paid run', () => {
-    expect(settings.permissions.ask).toContain('Bash(npm run paid*)');
+    expect(settings.permissions.ask).toEqual(
+      expect.arrayContaining(['Bash(pnpm paid*)', 'Bash(pnpm run paid*)']),
+    );
   });
 });
 
@@ -31,7 +33,29 @@ describe('CI workflows', () => {
   it.each(workflows)('%s uses no secrets and makes no paid or sending run', (file) => {
     const text = readFileSync(file, 'utf8');
     expect(text).not.toMatch(/\bsecrets\b/);
-    expect(text).not.toMatch(/npm run (paid|send)/);
+    expect(text).not.toMatch(/\bp?npm (run )?(paid|send)/);
+  });
+});
+
+describe('dependency installs', () => {
+  const pnpmSettings = readFileSync('pnpm-workspace.yaml', 'utf8');
+
+  it('wait 7 days before using a new release', () => {
+    expect(pnpmSettings).toMatch(/^minimumReleaseAge: 10080$/m);
+    expect(pnpmSettings).toMatch(/^minimumReleaseAgeStrict: true$/m);
+  });
+
+  it('run no unapproved install scripts', () => {
+    expect(pnpmSettings).toMatch(/^strictDepBuilds: true$/m);
+    expect(pnpmSettings).not.toContain('dangerouslyAllowAllBuilds');
+  });
+
+  it('use one committed lockfile, frozen in CI', () => {
+    expect(trackedFiles).toContain('pnpm-lock.yaml');
+    expect(trackedFiles).not.toContain('package-lock.json');
+    const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+    const installs = ci.match(/\bp?npm (install|i|ci|add)\b.*/g);
+    expect(installs).toEqual(['pnpm install --frozen-lockfile']);
   });
 });
 

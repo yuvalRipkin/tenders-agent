@@ -11,6 +11,20 @@
 
 The rules are in `.claude/settings.json`, and the checks are in `tests/guardrails.test.ts` and `tests/setup/no-network.ts`. Changing any of them needs Yuval's approval.
 
+## Dependencies
+
+`pnpm-workspace.yaml` sets these, and `tests/guardrails.test.ts` checks that they stay:
+
+- **Release delay:** a version is installed only once it has been public for 7 days, including indirect dependencies. A hijacked release is often found and removed within that time.
+- **Install scripts:** no dependency may run one, and the install fails if one is waiting for approval. To approve a package, add it to `allowBuilds` in a pull request and say why it needs the script.
+- **Lockfile:** `pnpm-lock.yaml` is committed. CI and the server install with `pnpm install --frozen-lockfile`, which fails instead of changing a version.
+
+An urgent security fix can skip the delay through `minimumReleaseAgeExclude`, for one exact version.
+
+## Agent configuration
+
+Files such as `.claude/`, `CLAUDE.md`, `.mcp.json`, `.cursor/` and `.gemini/` can make an agent run commands when someone opens the folder. Review a change to any of them like code, and do not open an untrusted branch in an agent before reading it.
+
 ## What these do not cover
 
 - Permission rules match the text of a command. The same action written another way, such as inside a script or through a connector, can pass. They catch mistakes and are not a sandbox.

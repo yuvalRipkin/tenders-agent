@@ -1,0 +1,9 @@
+# Supply-chain safeguards. SECURITY.md explains them, and tests/guardrails.test.ts checks them.
+
+# Install a version only once it has been public for 7 days (in minutes).
+minimumReleaseAge: 10080
+minimumReleaseAgeStrict: true
+
+# Dependencies may not run install scripts. An unreviewed script fails the install.
+strictDepBuilds: true
+allowBuilds: {}
