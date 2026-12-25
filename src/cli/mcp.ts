@@ -8,10 +8,10 @@ import { createLogger } from '../log.ts';
 import { createMcpServer } from '../mcp/server.ts';
 import { openDatabase, openForReading } from '../store/database.ts';
 import { TenderStore } from '../store/store.ts';
+import { DATABASE_FILE } from './files.ts';
 
-const FILE = 'data/agent.sqlite';
 const log = createLogger();
-const store = new TenderStore(openForReading(FILE));
+const store = new TenderStore(openForReading(DATABASE_FILE));
 
 serveStdio(
   () =>
@@ -20,7 +20,7 @@ serveStdio(
       log,
       // The right to write exists only while feedback is saved.
       saveFeedback: (feedback, at) => {
-        const db = openDatabase(FILE);
+        const db = openDatabase(DATABASE_FILE);
         try {
           new TenderStore(db).addFeedback(feedback, at);
         } finally {

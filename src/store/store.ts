@@ -1,15 +1,28 @@
 import type Database from 'better-sqlite3';
-import { profileVersion, type Profile } from '../profile.ts';
-import { BIDDABLE_STATUSES, isBeforeDeadline, isBiddable } from '../tender/filter.ts';
-import { fingerprint, shownToEvaluate, shownToInvestigate } from '../tender/shown.ts';
-import type { DayCheck } from '../daily/day-check.ts';
-import type { Decision, RunMetrics } from '../graph/state.ts';
 import { israelDate } from '../israel-time.ts';
+import { profileVersion, type Profile } from '../profile.ts';
+import { BIDDABLE_STATUSES, isBeforeDeadline, isBiddable, canBid, type RemovalReason } from '../tender/filter.ts';
+import type { Decision } from '../tender/judgment.ts';
+import { fingerprint, shownToEvaluate, shownToInvestigate } from '../tender/shown.ts';
 import type { Tender, TenderDetails, TenderDocument } from '../tender/tender.ts';
-import type { TraceEvent } from '../graph/trace.ts';
 import { isRunWorking, isSyncWorking, lockRuns, lockSync } from './run-lock.ts';
 
 export type RunStatus = 'running' | 'completed' | 'failed';
+
+export interface RunMetrics {
+  /** Tenders that the database holds as open. */
+  fetched: number;
+  /** Tenders removed before a model saw them, by reason. */
+  removed: Partial<Record<RemovalReason, number>>;
+  /** Tenders a model was asked about. */
+  evaluated: number;
+  investigated: number;
+  matched: number;
+  /** Tenders that the run did not get to decide. The next run judges them. Missing in runs from before it was recorded. */
+  undecided?: number;
+  steps: number;
+  costUsd: number;
+}
 
 export interface RunRecord {
   id: string;
@@ -134,6 +147,37 @@ export interface ReminderBatch {
   closedAt: string | null;
 }
 
+/** How the daily work of one day ended. Everything except `ok` needs an alert. */
+export type DayResult = 'ok' | 'missed' | 'sync_failed' | 'not_started' | 'run_failed' | 'stopped';
+
+export interface DayCheck {
+  /** In UTC, such as 2026-12-26. */
+  day: string;
+  result: DayResult;
+}
+
+/**
+ * - `step`: a node of the graph
+ * - `model`: one question to a model
+ * - `tool`: one use of the saved tenders and the memory
+ * - `choice`: which step the agent chose next, and the facts it chose by
+ */
+export type TraceKind = 'step' | 'model' | 'tool' | 'choice';
+
+export interface TraceEvent {
+  id: number;
+  /** The step that made this call. Null for a step and for a choice. */
+  stepId: number | null;
+  kind: TraceKind;
+  name: string;
+  startedAt: string;
+  /** Null when it never ended, because the process was killed. */
+  ms: number | null;
+  costUsd: number;
+  error: string | null;
+  data: Record<string, unknown>;
+}
+
 interface DailyRun {
   id: string;
   status: RunStatus;
@@ -149,8 +193,6 @@ const TENDER_COLUMNS = `t.publication_number AS publicationNumber, t.title, t.ty
   t.updated_on AS updatedOn, t.deadline, t.url`;
 const SYNC_COLUMNS = 'id, status, started_at AS startedAt, finished_at AS finishedAt, error, metrics';
 const BIDDABLE = BIDDABLE_STATUSES.map((status) => `'${status}'`).join(', ');
-
-const canBid = (tender: Pick<Tender, 'status' | 'deadline'>, now: Date) => isBiddable(tender) && isBeforeDeadline(tender, now);
 
 /** Every field the list shows, so that any change in it is noticed. */
 const listedFields = (t: Tender): string =>

@@ -1,14 +1,14 @@
 import { MemorySaver } from '@langchain/langgraph';
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { AgentModels } from '../../src/graph/models.ts';
 import { TendersAgent } from '../../src/graph/run.ts';
-import type { Judgment } from '../../src/graph/state.ts';
+import { renderRuns, renderTrace, runNumbers } from '../../src/graph/trace-view.ts';
 import { createLogger } from '../../src/log.ts';
+import type { AgentModels } from '../../src/models/agent-models.ts';
 import type { Profile } from '../../src/profile.ts';
 import { openDatabase } from '../../src/store/database.ts';
 import { TenderStore } from '../../src/store/store.ts';
-import { renderRuns, renderTrace, runNumbers } from '../../src/graph/trace-view.ts';
+import type { Judgment } from '../../src/tender/judgment.ts';
 import { details, NOW, tender } from '../helpers/tenders.ts';
 
 const profile: Profile = { id: 'p1', goal: 'מטרה סודית', description: 'תיאור סודי', exclusions: ['אספקת'] };

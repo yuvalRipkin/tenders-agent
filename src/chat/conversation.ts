@@ -1,18 +1,18 @@
-import { filterTenders, isBeforeDeadline, isBiddable } from '../tender/filter.ts';
+import { israelDate, formatIsraelTime } from '../israel-time.ts';
 import type { Logger } from '../log.ts';
 import type { Answer, AskModel } from '../models/ask.ts';
 import { statesCondition } from '../models/conditions.ts';
-import { statesTime } from './dates.ts';
 import type { OnRequest } from '../models/provider.ts';
 import { ProfileSchema, type Profile } from '../profile.ts';
-import { israelDate } from '../israel-time.ts';
-import type { Tender } from '../tender/tender.ts';
 import { DELIVERED, SpendLimitError, type ChatStore, type Reply, type SpendLimits, type Turn } from '../store/chat-store.ts';
 import { titleMatches } from '../store/search.ts';
 import type { SavedMatch, SyncRecord, TenderStore } from '../store/store.ts';
+import { filterTenders, isBeforeDeadline, canBid, mayBeOpen } from '../tender/filter.ts';
+import type { Tender } from '../tender/tender.ts';
 import { outsideText, plain } from '../text.ts';
+import { statesTime } from './dates.ts';
 import { askAnswer, askPlan, type Plan } from './questions.ts';
-import { languageOf, renderFreshness, renderProposal, renderTender, TEXTS, formatTime, type Language } from './text.ts';
+import { languageOf, renderFreshness, renderProposal, renderTender, TEXTS, type Language } from './text.ts';
 
 /**
  * What the conversation may spend, apart from the daily run. A request that could pass a limit is not
@@ -274,7 +274,7 @@ export class Conversation {
   }
 
   #matches(profile: Profile): SavedMatch[] {
-    return this.#deps.store.listMatches().filter((m) => m.profileId === profile.id && m.verdict !== 'reject');
+    return [...this.#judged(profile).values()].filter((m) => m.verdict !== 'reject');
   }
 
   /** Saves the proposal, but not the profile: that needs `answerProposal`. */
@@ -320,7 +320,7 @@ export class Conversation {
     const answer = this.#usable(await askAnswer(this.#ask, {
       question,
       language: language === 'he' ? 'Hebrew' : 'English',
-      now: formatTime(now().toISOString(), 'en'),
+      now: formatIsraelTime(now().toISOString(), 'en'),
       profile,
       facts: this.#facts(sync, [...matches.values()]),
       tenders: rows,
@@ -374,11 +374,11 @@ export class Conversation {
     const { store, now } = this.#deps;
     const lastRun = store.recentRuns(1)[0];
     return {
-      site_last_read: formatTime(sync.startedAt, 'en'),
+      site_last_read: formatIsraelTime(sync.startedAt, 'en'),
       open_tenders: store.openTenders().filter((tender) => isBeforeDeadline(tender, now())).length,
       judged_suitable: matches.filter((m) => m.verdict === 'match').length,
       judged_not_suitable: matches.filter((m) => m.verdict === 'reject').length,
-      ...(lastRun ? { last_run: { started: formatTime(lastRun.startedAt, 'en'), status: lastRun.status, judged: lastRun.metrics?.evaluated } } : {}),
+      ...(lastRun ? { last_run: { started: formatIsraelTime(lastRun.startedAt, 'en'), status: lastRun.status, judged: lastRun.metrics?.evaluated } } : {}),
     };
   }
 
@@ -406,9 +406,9 @@ export class Conversation {
           publisher: outsideText(tender.publisher, 100),
           type: outsideText(tender.type ?? '', 100),
           status: outsideText(tender.statusText, 100),
-          open_for_bids: isBiddable(tender) && isBeforeDeadline(tender, now()),
+          open_for_bids: canBid(tender, now()),
           published: tender.publishedOn,
-          closes: tender.deadline && formatTime(tender.deadline, 'en'),
+          closes: tender.deadline && formatIsraelTime(tender.deadline, 'en'),
           fit: fitOf(tender.publicationNumber),
           reason: matches.get(tender.publicationNumber)?.reason ?? null,
           topics: details?.topics.slice(0, 20).map((topic) => outsideText(topic, 100)) ?? 'page not read yet',
@@ -428,7 +428,7 @@ export class Conversation {
     };
     const candidates = plan.look_in === 'matches' ? this.#matches(profile).map((m) => m.tender) : store.openTenders();
     const open = candidates
-      .filter((tender) => isBiddable(tender) && (tender.deadline === null || isBeforeDeadline(tender, now())) && isInRange(tender))
+      .filter((tender) => mayBeOpen(tender, now()) && isInRange(tender))
       .sort((a, b) => (a.deadline ?? '9').localeCompare(b.deadline ?? '9'));
     const tenders: Tender[] = [];
     const rows: (string | null)[][] = [];

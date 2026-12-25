@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { renderReport, type ReportEntry } from '../../src/graph/report.ts';
-import type { Decision } from '../../src/graph/state.ts';
+import type { Decision } from '../../src/tender/judgment.ts';
 import { tender } from '../helpers/tenders.ts';
 
 const entry = (number: string, decision: Partial<Decision>, title = `מכרז ${number}`): ReportEntry => ({

@@ -1,22 +1,16 @@
 import { END, START, StateGraph, type BaseCheckpointSaver } from '@langchain/langgraph';
 import { quote, quoteNumber, type Logger } from '../log.ts';
+import type { AgentModels } from '../models/agent-models.ts';
+import { isRefused } from '../models/ask.ts';
 import type { Profile } from '../profile.ts';
-import type { Tender } from '../tender/tender.ts';
 import type { Opinion, TenderStore } from '../store/store.ts';
-import { traceModels, Tracer } from './trace.ts';
 import { filterTenders } from '../tender/filter.ts';
-import type { AgentModels } from './models.ts';
-import { renderReport } from './report.ts';
+import { JudgmentSchema, type Decision } from '../tender/judgment.ts';
 import { fingerprint, shownToEvaluate, shownToInvestigate } from '../tender/shown.ts';
-import {
-  AgentState,
-  finalDecisions,
-  JudgmentSchema,
-  runMetrics,
-  type AgentStateValue,
-  type Decision,
-  type Limits,
-} from './state.ts';
+import type { Tender } from '../tender/tender.ts';
+import { renderReport } from './report.ts';
+import { AgentState, finalDecisions, runMetrics, type AgentStateValue, type Limits } from './state.ts';
+import { traceModels, Tracer } from './trace.ts';
 
 export const DEFAULT_LIMITS: Limits = {
   maxSteps: 100,
@@ -78,9 +72,6 @@ export function chooseNext(state: AgentStateValue): NextStep {
 }
 
 const problemOf = (step: string, { problem }: { problem?: string }) => (problem ? [`${step}: ${problem}`] : []);
-
-/** The provider would not take the request as it is. The text of a tender can cause it, and so can a wrong setting. */
-export const isRefused = (error: unknown) => (error as { status?: number }).status === 400;
 
 /** Keeps one answer for each tender we asked about, and reports the rest. */
 function accept(

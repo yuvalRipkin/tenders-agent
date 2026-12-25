@@ -36,6 +36,15 @@ export function israelDate(at: Date): string {
   return ISRAEL_DATE.format(at);
 }
 
+const forPeople = (locale: string) =>
+  new Intl.DateTimeFormat(locale, {
+    timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+const FOR_PEOPLE = { he: forPeople('he-IL'), en: forPeople('en-GB') };
+
+/** A UTC instant as a date and time in Israel, for a person to read. */
+export const formatIsraelTime = (instant: string, language: 'he' | 'en') => FOR_PEOPLE[language].format(new Date(instant));
+
 /** The hour on the clock in Israel at this instant, 0 to 23. */
 export function israelHour(at: Date): number {
   return Number(ISRAEL_CLOCK.formatToParts(at).find((p) => p.type === 'hour')?.value);

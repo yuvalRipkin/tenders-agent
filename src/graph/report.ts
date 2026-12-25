@@ -1,22 +1,15 @@
-import type { Tender } from '../tender/tender.ts';
-import type { ReportedChange, SyncRecord } from '../store/store.ts';
+import { formatIsraelTime } from '../israel-time.ts';
+import type { ReportedChange, SyncRecord, RunMetrics } from '../store/store.ts';
 import { isBiddable } from '../tender/filter.ts';
-import { plain } from '../text.ts';
-import type { AgentStateValue, Decision, RunMetrics } from './state.ts';
+import type { Decision } from '../tender/judgment.ts';
+import type { Tender } from '../tender/tender.ts';
+import { plain, shorten } from '../text.ts';
+import type { AgentStateValue } from './state.ts';
 
 export interface ReportEntry {
   tender: Tender;
   decision: Decision;
 }
-
-const ISRAEL_TIME = new Intl.DateTimeFormat('he-IL', {
-  timeZone: 'Asia/Jerusalem',
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-});
 
 /**
  * Written by code and never by a model, so that no date, score or link can be made up.
@@ -56,12 +49,12 @@ function renderSync(sync: SyncState): string {
   if (sync.error || !sync.metrics?.complete) {
     lines.push('הקריאה האחרונה מהאתר לא הושלמה, וייתכן שחסרים מכרזים או עדכונים.');
   }
-  lines.push(`המכרזים נקראו מהאתר ב-${ISRAEL_TIME.format(new Date(sync.startedAt))}.`);
+  lines.push(`המכרזים נקראו מהאתר ב-${formatIsraelTime(sync.startedAt, 'he')}.`);
   return lines.join('\n\n');
 }
 
 const deadlineOf = ({ deadline }: Pick<Tender, 'deadline'>) =>
-  deadline ? ISRAEL_TIME.format(new Date(deadline)) : 'לא צוין';
+  deadline ? formatIsraelTime(deadline, 'he') : 'לא צוין';
 
 function renderChange({ tender, before }: ReportedChange): string {
   const lines = [`### ${plain(tender.title)}`, `- מפרסם: ${plain(tender.publisher)}`];
@@ -108,11 +101,6 @@ export function renderReminder(entries: readonly ReminderEntry[], sync: SyncStat
 
 function inDays(days: number): string {
   return ['היום', 'מחר', 'בעוד יומיים'][days] ?? `בעוד ${days} ימים`;
-}
-
-function shorten(text: string, length: number): string {
-  const characters = Array.from(text);
-  return characters.length <= length ? text : `${characters.slice(0, length - 1).join('')}…`;
 }
 
 function renderEntry({ tender, decision }: ReportEntry): string {

@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { dayResult, DayWatch, type DayCheck } from '../../src/daily/day-check.ts';
+import { dayResult, DayWatch } from '../../src/daily/day-check.ts';
 import { openDatabase } from '../../src/store/database.ts';
-import { TenderStore } from '../../src/store/store.ts';
+import { TenderStore, type DayCheck } from '../../src/store/store.ts';
 
 const at = (text: string) => new Date(`${text}:00Z`);
 const DAY = '2026-12-26';

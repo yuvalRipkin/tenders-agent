@@ -43,6 +43,9 @@ function describe(error: unknown): unknown {
   };
 }
 
+/** One line about an error, to save with what failed. */
+export const errorText = (error: unknown) => (error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+
 function stderr(): DestinationStream {
   // Written at once, so that the last line is there also when the process is killed.
   const stream = destination({ dest: 2, sync: true });

@@ -3,12 +3,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { fingerprint, shownToEvaluate } from '../../src/tender/shown.ts';
-import type { Decision, RunMetrics } from '../../src/graph/state.ts';
 import type { Profile } from '../../src/profile.ts';
-import type { Tender } from '../../src/tender/tender.ts';
 import { openDatabase } from '../../src/store/database.ts';
-import { TenderStore, type RunResult } from '../../src/store/store.ts';
+import { TenderStore, type RunMetrics, type RunResult } from '../../src/store/store.ts';
+import type { Decision } from '../../src/tender/judgment.ts';
+import { fingerprint, shownToEvaluate } from '../../src/tender/shown.ts';
+import type { Tender } from '../../src/tender/tender.ts';
 import { NOW, tender } from '../helpers/tenders.ts';
 
 const profile: Profile = { id: 'p1', goal: 'מטרה', description: 'תיאור', exclusions: [] };

@@ -1,33 +1,12 @@
-import type { AgentModels, Paid } from './models.ts';
-import type { Judgment } from './state.ts';
-import { clean, type Logger } from '../log.ts';
-import type { TenderStore } from '../store/store.ts';
-
-/**
- * - `step`: a node of the graph
- * - `model`: one question to a model
- * - `tool`: one use of the saved tenders and the memory
- * - `choice`: which step the agent chose next, and the facts it chose by
- */
-export type TraceKind = 'step' | 'model' | 'tool' | 'choice';
-
-export interface TraceEvent {
-  id: number;
-  /** The step that made this call. Null for a step and for a choice. */
-  stepId: number | null;
-  kind: TraceKind;
-  name: string;
-  startedAt: string;
-  /** Null when it never ended, because the process was killed. */
-  ms: number | null;
-  costUsd: number;
-  error: string | null;
-  data: Record<string, unknown>;
-}
+import { clean, errorText, type Logger } from '../log.ts';
+import type { AgentModels } from '../models/agent-models.ts';
+import type { Paid } from '../models/ask.ts';
+import type { TenderStore, TraceEvent, TraceKind } from '../store/store.ts';
+import type { Judgment } from '../tender/judgment.ts';
 
 type Data = TraceEvent['data'];
 
-const describeError = (error: unknown) => (error instanceof Error ? `${error.name}: ${error.message}` : 'not an Error object');
+const describeError = (error: unknown) => (error instanceof Error ? errorText(error) : 'not an Error object');
 
 interface Result {
   costUsd?: number;

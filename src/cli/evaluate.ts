@@ -13,19 +13,20 @@ import { DEFAULT_LIMITS } from '../graph/graph.ts';
 import { createAgentModels } from '../models/agent-models.ts';
 import { modelFromEnvironment } from '../models/provider.ts';
 import { loadProfile } from '../profile.ts';
+import { DEFAULT_PROFILE } from './files.ts';
+import { parseDollars } from './settings.ts';
 
 const { values } = parseArgs({
   options: {
-    profile: { type: 'string', default: 'profiles/software.json' },
+    profile: { type: 'string', default: DEFAULT_PROFILE },
     sample: { type: 'string', default: 'evals/software' },
     passes: { type: 'string', default: '3' },
     'max-cost': { type: 'string', default: '0.05' },
   },
 });
 const passes = Number(values.passes);
-const maxCostUsd = Number(values['max-cost']);
+const maxCostUsd = parseDollars(values['max-cost'], '--max-cost');
 if (!Number.isInteger(passes) || passes < 1) throw new Error('--passes must be a whole number above 0');
-if (!(maxCostUsd > 0 && maxCostUsd < Infinity)) throw new Error('--max-cost must be a number of dollars above 0');
 
 // Everything that can stop the evaluation is checked before the first paid call.
 const read = <T>(file: string, schema: z.ZodType<T>) =>

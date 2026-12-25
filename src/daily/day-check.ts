@@ -1,15 +1,6 @@
-import { nextRunAt, parseRunTime } from './schedule.ts';
 import { isVisitAllowed } from '../source/polite-fetcher.ts';
-import type { RunStatus, TenderStore } from '../store/store.ts';
-
-/** How the daily work of one day ended. Everything except `ok` needs an alert. */
-export type DayResult = 'ok' | 'missed' | 'sync_failed' | 'not_started' | 'run_failed' | 'stopped';
-
-export interface DayCheck {
-  /** In UTC, such as 2026-12-26. */
-  day: string;
-  result: DayResult;
-}
+import type { RunStatus, TenderStore, DayCheck, DayResult } from '../store/store.ts';
+import { nextRunAt, parseRunTime } from './schedule.ts';
 
 const DAY_MS = 24 * 60 * 60_000;
 

@@ -1,13 +1,13 @@
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Decision, RunMetrics } from '../../src/graph/state.ts';
 import { createLogger } from '../../src/log.ts';
 import { loadProfile } from '../../src/profile.ts';
-import type { Tender } from '../../src/tender/tender.ts';
 import { openDatabase } from '../../src/store/database.ts';
-import { TenderStore } from '../../src/store/store.ts';
+import { TenderStore, type RunMetrics } from '../../src/store/store.ts';
 import { TelegramBot } from '../../src/telegram/bot.ts';
 import { DeadlineReminders, readReminderMode, type ReminderMode } from '../../src/telegram/reminders.ts';
+import type { Decision } from '../../src/tender/judgment.ts';
+import type { Tender } from '../../src/tender/tender.ts';
 import { FakeTelegram } from '../helpers/telegram.ts';
 import { tender } from '../helpers/tenders.ts';
 

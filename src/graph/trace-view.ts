@@ -1,5 +1,4 @@
-import type { RunRecord } from '../store/store.ts';
-import type { TraceEvent } from './trace.ts';
+import type { RunRecord, TraceEvent } from '../store/store.ts';
 
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
 const some = (items: readonly string[], most = 8) =>

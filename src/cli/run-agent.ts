@@ -10,17 +10,18 @@
 //                                      about $0.05.
 import { parseArgs } from 'node:util';
 import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
-import { readMaxCost } from './settings.ts';
-import { TendersAgent } from '../graph/run.ts';
 import { renderResult } from '../graph/report.ts';
+import { TendersAgent } from '../graph/run.ts';
 import { runMetrics } from '../graph/state.ts';
 import { createLogger } from '../log.ts';
 import { createAgentModels } from '../models/agent-models.ts';
 import { modelFromEnvironment } from '../models/provider.ts';
 import { loadProfile } from '../profile.ts';
-import { openDatabase } from '../store/database.ts';
 import { ChatStore } from '../store/chat-store.ts';
+import { openDatabase } from '../store/database.ts';
 import { TenderStore } from '../store/store.ts';
+import { DATABASE_FILE, CHECKPOINT_FILE } from './files.ts';
+import { readMaxCost } from './settings.ts';
 
 const { values } = parseArgs({
   options: { profile: { type: 'string' }, resume: { type: 'string' }, 'max-cost': { type: 'string' }, automatic: { type: 'boolean', default: false } },
@@ -38,8 +39,8 @@ const models = createAgentModels(
   modelFromEnvironment(process.env, undefined, undefined, (usd) => store.setPendingCost(runId, usd)),
 );
 
-const db = openDatabase('data/agent.sqlite');
-const checkpointer = SqliteSaver.fromConnString('data/checkpoints.sqlite');
+const db = openDatabase(DATABASE_FILE);
+const checkpointer = SqliteSaver.fromConnString(CHECKPOINT_FILE);
 const store = new TenderStore(db);
 const sync = store.lastSync();
 if (!sync) throw new Error('No tenders are saved yet. Run `pnpm tenders:sync` first. Nothing was paid.');

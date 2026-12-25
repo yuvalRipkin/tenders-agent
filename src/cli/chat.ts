@@ -12,11 +12,12 @@ import { ChatStore } from '../store/chat-store.ts';
 import { openDatabase } from '../store/database.ts';
 import { TenderStore } from '../store/store.ts';
 import { unescapeMarkdown } from '../text.ts';
+import { DEFAULT_PROFILE, DATABASE_FILE } from './files.ts';
 
-const { values } = parseArgs({ options: { profile: { type: 'string', default: 'profiles/software.json' } } });
+const { values } = parseArgs({ options: { profile: { type: 'string', default: DEFAULT_PROFILE } } });
 const profile = loadProfile(values.profile);
 modelFromEnvironment();
-const db = openDatabase('data/agent.sqlite');
+const db = openDatabase(DATABASE_FILE);
 // The lines about each message would be in the way here.
 const log = createLogger();
 log.level = 'warn';

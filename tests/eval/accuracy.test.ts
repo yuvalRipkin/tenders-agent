@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { hardLimit, judgeSample, OverBudgetError, renderAccuracy, SampleSchema, scorePass, type Labels, type Outcome, type SampleTender, type Verdict } from '../../src/eval/accuracy.ts';
-import type { AgentModels } from '../../src/graph/models.ts';
-import type { Judgment } from '../../src/graph/state.ts';
+import type { AgentModels } from '../../src/models/agent-models.ts';
 import type { Profile } from '../../src/profile.ts';
+import type { Judgment } from '../../src/tender/judgment.ts';
 
 const profile: Profile = { id: 'p', goal: 'תוכנה', description: 'חברת תוכנה', exclusions: ['מחשבים ניידים'] };
 const item = (publicationNumber: string, title = `פיתוח ${publicationNumber}`): SampleTender => ({

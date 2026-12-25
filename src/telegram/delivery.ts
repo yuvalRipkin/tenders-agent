@@ -4,13 +4,11 @@ import { renderResult } from '../graph/report.ts';
 import { deliveryThread, KEEP_FINISHED_MS, refuseTracing } from '../graph/run.ts';
 import type { Logger } from '../log.ts';
 import type { TenderStore } from '../store/store.ts';
-import type { TelegramBot, Update } from './bot.ts';
+import { BETWEEN_MESSAGES_MS, type TelegramBot, type Update } from './bot.ts';
 import { readyNotice, toMessages } from './text.ts';
 
 /** An older report is not announced, for example when Telegram is set up later. */
 const ANNOUNCE_WITHIN_MS = 2 * 24 * 60 * 60_000;
-/** Telegram asks for at most one message a second in a chat. */
-export const BETWEEN_MESSAGES_MS = 1_100;
 
 const DeliveryState = new StateSchema({
   runId: z.string(),

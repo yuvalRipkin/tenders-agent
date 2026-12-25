@@ -1,10 +1,10 @@
-import { BIDDABLE_STATUSES } from '../tender/filter.ts';
-import type { Logger } from '../log.ts';
 import { israelDate } from '../israel-time.ts';
+import { errorText, type Logger } from '../log.ts';
 import type { MrGovIlSource, SearchResult } from '../source/mr-gov-il/source.ts';
 import { isSourceFailure, isVisitAllowed, OutsideVisitWindowError } from '../source/polite-fetcher.ts';
-import type { TenderDetails, Tender } from '../tender/tender.ts';
 import type { SyncMetrics, SyncRecord, TenderStore } from '../store/store.ts';
+import { BIDDABLE_STATUSES } from '../tender/filter.ts';
+import type { TenderDetails, Tender } from '../tender/tender.ts';
 
 /** 2,000 tenders. The open list had 22 pages on 2026-12-25. */
 const MAX_LIST_PAGES = 100;
@@ -37,7 +37,7 @@ export async function syncTenders({ source, store, now, log }: SyncDeps): Promis
       list = await source.searchTenders({ statuses: BIDDABLE_STATUSES, maxPages: MAX_LIST_PAGES });
       if (list.tenders.length === 0) throw new Error('The list of open tenders is empty');
     } catch (err) {
-      store.finishSync(id, { status: 'failed', error: describe(err), metrics: null }, now());
+      store.finishSync(id, { status: 'failed', error: errorText(err), metrics: null }, now());
       log.error({ err }, 'sync failed');
       throw err;
     }
@@ -85,7 +85,7 @@ async function readPages({ source, store, now, log }: SyncDeps, list: SearchResu
       }
       log.warn({ publicationNumber: number, err }, 'a page was not read');
       if (!isSourceFailure(err)) continue;
-      failure = describe(err);
+      failure = errorText(err);
       break;
     }
     store.savePage(details, now());
@@ -114,5 +114,3 @@ function hiddenChange(page: TenderDetails, listed: Tender | undefined): string |
   const differs = (['statusText', 'updatedOn', 'deadline'] as const).filter((field) => listed && page[field] !== listed[field]);
   return differs.length > 0 ? `the page and the list differ in ${differs.join(', ')}` : null;
 }
-
-const describe = (error: unknown) => (error instanceof Error ? `${error.name}: ${error.message}` : String(error));

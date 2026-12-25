@@ -17,9 +17,13 @@ export function withoutAddresses(text: string): string {
  */
 export function outsideText(text: string, maxLength: number): string {
   // Spaces first, so that a line break separates words instead of joining them.
-  const clean = withoutAddresses(text.replace(/\s+/g, ' ').replace(INVISIBLE, ''));
-  const characters = [...clean];
-  return characters.length <= maxLength ? clean : `${characters.slice(0, maxLength - 1).join('')}…`;
+  return shorten(withoutAddresses(text.replace(/\s+/g, ' ').replace(INVISIBLE, '')), maxLength);
+}
+
+/** Counts code points, so that no character is cut in half. */
+export function shorten(text: string, maxLength: number): string {
+  const characters = [...text];
+  return characters.length <= maxLength ? text : `${characters.slice(0, maxLength - 1).join('')}…`;
 }
 
 /**

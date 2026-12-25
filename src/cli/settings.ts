@@ -2,9 +2,12 @@ import { DEFAULT_LIMITS } from '../graph/graph.ts';
 
 /** The budget of a new run: the `--max-cost` flag, then `MAX_COST_USD`, then the one default. */
 export function readMaxCost(flag?: string, env: Record<string, string | undefined> = process.env): number {
-  const maxCostUsd = Number(flag ?? (env['MAX_COST_USD'] || DEFAULT_LIMITS.maxCostUsd));
-  if (!(maxCostUsd > 0 && maxCostUsd < Infinity)) {
-    throw new Error('--max-cost or MAX_COST_USD must be a number of dollars above 0');
-  }
-  return maxCostUsd;
+  return parseDollars(flag ?? (env['MAX_COST_USD'] || DEFAULT_LIMITS.maxCostUsd), '--max-cost or MAX_COST_USD');
+}
+
+/** `name` says in the error which setting is wrong. */
+export function parseDollars(value: string | number, name: string): number {
+  const usd = Number(value);
+  if (!(usd > 0 && usd < Infinity)) throw new Error(`${name} must be a number of dollars above 0`);
+  return usd;
 }

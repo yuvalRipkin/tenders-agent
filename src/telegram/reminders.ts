@@ -1,7 +1,7 @@
-import { MOST_REMINDERS, renderReminder } from '../graph/report.ts';
 import { dueReminders, isTimeToRemind, reminderEntries } from '../daily/reminders.ts';
-import { TelegramError, type Update } from './bot.ts';
-import { BETWEEN_MESSAGES_MS, type DeliveryDeps } from './delivery.ts';
+import { MOST_REMINDERS, renderReminder } from '../graph/report.ts';
+import { TelegramError, BETWEEN_MESSAGES_MS, type Update } from './bot.ts';
+import type { DeliveryDeps } from './delivery.ts';
 import { reminderNotice, toMessages } from './text.ts';
 
 /** `ask`: a person approves each reminder. `automatic`: it goes out by itself. See SECURITY.md. */

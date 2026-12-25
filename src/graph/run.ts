@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Command, type BaseCheckpointSaver } from '@langchain/langgraph';
-import { createLogger, type Logger } from '../log.ts';
+import { createLogger, errorText, type Logger } from '../log.ts';
 import { ProfileSchema, type Profile } from '../profile.ts';
 import { buildGraph, DEFAULT_LIMITS, type GraphDeps } from './graph.ts';
 import { runMetrics, type AgentState, type AgentStateValue, type Limits } from './state.ts';
@@ -155,8 +155,7 @@ export class TendersAgent {
       } catch {
         // The saved state may be what failed. The first error is the one to report.
       }
-      const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-      store.failRun(runId, message, metrics, now());
+      store.failRun(runId, errorText(error), metrics, now());
       throw error;
     }
   }

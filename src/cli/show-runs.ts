@@ -6,14 +6,15 @@
 //   pnpm runs:show <run id> --trace    every step, model call and tool call, and why each tender
 //                                      was removed or matched
 import { parseArgs } from 'node:util';
+import { renderRuns, renderTrace, runNumbers } from '../graph/trace-view.ts';
 import { openDatabase } from '../store/database.ts';
 import { TenderStore } from '../store/store.ts';
-import { renderRuns, renderTrace, runNumbers } from '../graph/trace-view.ts';
+import { DATABASE_FILE } from './files.ts';
 
 const { values, positionals } = parseArgs({ options: { trace: { type: 'boolean', default: false } }, allowPositionals: true });
 const id = positionals[0];
 if (values.trace && !id) throw new Error('Use --trace with the id of a run');
-const db = openDatabase('data/agent.sqlite');
+const db = openDatabase(DATABASE_FILE);
 try {
   const store = new TenderStore(db);
   if (id) {

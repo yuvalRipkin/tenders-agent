@@ -1,10 +1,10 @@
 // Compares what the agent's first look (`evaluate`) says about tenders with what a person said.
 import { z } from 'zod';
-import { filterTenders } from '../tender/filter.ts';
-import { isRefused } from '../graph/graph.ts';
-import type { AgentModels } from '../graph/models.ts';
-import { JudgmentSchema, type Judgment } from '../graph/state.ts';
+import type { AgentModels } from '../models/agent-models.ts';
+import { isRefused } from '../models/ask.ts';
 import type { Profile } from '../profile.ts';
+import { filterTenders } from '../tender/filter.ts';
+import { JudgmentSchema, type Judgment } from '../tender/judgment.ts';
 import type { Tender } from '../tender/tender.ts';
 
 const SampleTender = z.strictObject({

@@ -7,20 +7,21 @@ import { once } from 'node:events';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
-import { readMaxCost } from './settings.ts';
 import { Conversation } from '../chat/conversation.ts';
+import { parseRunTime, runDaily } from '../daily/schedule.ts';
 import { createLogger } from '../log.ts';
 import { connectChatModel, modelFromEnvironment } from '../models/provider.ts';
 import { loadProfile } from '../profile.ts';
-import { parseRunTime, runDaily } from '../daily/schedule.ts';
-import { openDatabase } from '../store/database.ts';
 import { ChatStore } from '../store/chat-store.ts';
+import { openDatabase } from '../store/database.ts';
 import { TenderStore } from '../store/store.ts';
 import { TelegramBot, telegramFromEnvironment, type TelegramSettings } from '../telegram/bot.ts';
 import { runMessenger } from '../telegram/messenger.ts';
 import { readReminderMode } from '../telegram/reminders.ts';
+import { DEFAULT_PROFILE, DATABASE_FILE, CHECKPOINT_FILE } from './files.ts';
+import { readMaxCost } from './settings.ts';
 
-const profile = process.env['PROFILE'] || 'profiles/software.json';
+const profile = process.env['PROFILE'] || DEFAULT_PROFILE;
 const runMinute = parseRunTime(process.env['RUN_AT_UTC'] || '04:15');
 
 // A wrong setting should show now, not at the first run.
@@ -40,7 +41,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
 }
 
 function fromStore<T>(read: (store: TenderStore) => T): T {
-  const db = openDatabase('data/agent.sqlite');
+  const db = openDatabase(DATABASE_FILE);
   try {
     return read(new TenderStore(db));
   } finally {
@@ -66,7 +67,7 @@ async function runScript(name: string, ...args: string[]): Promise<string | null
 
 /** Sends alerts, approved reports and reminders, and answers messages. A failure here must not stop the daily runs. */
 async function startMessenger(settings: TelegramSettings): Promise<void> {
-  const db = openDatabase('data/agent.sqlite');
+  const db = openDatabase(DATABASE_FILE);
   const store = new TenderStore(db);
   await runMessenger({
     bot: new TelegramBot(settings),
@@ -79,7 +80,7 @@ async function startMessenger(settings: TelegramSettings): Promise<void> {
       now: () => new Date(),
       log,
     }),
-    checkpointer: SqliteSaver.fromConnString('data/checkpoints.sqlite'),
+    checkpointer: SqliteSaver.fromConnString(CHECKPOINT_FILE),
     now: () => new Date(),
     sleep,
     log,
