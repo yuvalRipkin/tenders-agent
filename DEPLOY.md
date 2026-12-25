@@ -7,13 +7,13 @@ The agent runs as one Docker container. Every day it copies the open tenders fro
 ## What the host needs
 
 - Docker with the Compose plugin, set to start with the machine
-- read access to this repository, which is private. A read-only [deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) for each host is enough
+- `git`. This repository is public, so the host needs no GitHub account or key
 - a disk that stays when the container is replaced. A network drive can break the SQLite locks, so use a local or attached disk
 - to be on all day if you want answers in Telegram at any hour. For the daily run it is enough to be on at some point between 04:15 and 08:15 UTC (in Israel 06:15 to 10:15 in winter, 07:15 to 11:15 in summer)
 
 ## Prepare an Ubuntu laptop
 
-For the home server, `lanovo-lab`. A cloud machine needs only the last three checks.
+For a home server. A cloud machine needs only the last three checks.
 
 1. Keep it awake when the lid is closed. Create `/etc/systemd/logind.conf.d/lid.conf` with these lines, then restart the laptop:
 
@@ -33,7 +33,7 @@ If the laptop was off or asleep at 04:15 UTC, the work starts when it is back an
 ## Start
 
 ```sh
-git clone git@github.com:yuvalRipkin/tenders-agent.git
+git clone https://github.com/yuvalRipkin/tenders-agent.git
 cd tenders-agent
 cp env.example .env
 chmod 600 .env      # then fill in the key, in an editor
@@ -133,7 +133,7 @@ On the host itself, or from a computer that can already reach it with an SSH key
 
 ```sh
 claude mcp add tenders -- docker compose -f ~/tenders-agent/compose.yaml run --rm -T mcp                         # on the host
-claude mcp add tenders -- ssh lanovo-lab docker compose -f tenders-agent/compose.yaml run --rm -T mcp            # from another computer
+claude mcp add tenders -- ssh <server> docker compose -f tenders-agent/compose.yaml run --rm -T mcp              # from another computer
 ```
 
 Other clients take the same command in their own settings. It finds tenders after the first sync. After an update, start the `agent` container first, because it updates the database.
