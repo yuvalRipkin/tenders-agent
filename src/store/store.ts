@@ -24,6 +24,9 @@ export interface RunResult {
   at: Date;
   /** Every tender that was read, including the ones the filter removed. */
   tenders: readonly Tender[];
+  /** Publication numbers whose page this run asked for: the ones it is done with, and the rest. */
+  pagesRead: readonly string[];
+  pagesFailed: readonly string[];
   /** Each one must be about a tender in `tenders`. */
   decisions: readonly Decision[];
   metrics: RunMetrics;
@@ -68,6 +71,22 @@ export class TenderStore {
       .pluck()
       .all(profile.id, profileVersion(profile), runId) as string[];
     return new Set(rows);
+  }
+
+  /** Tenders whose page failed the last time it was asked for, oldest failure first. */
+  unreadableNumbers(): string[] {
+    return this.#db
+      .prepare('SELECT publication_number FROM tenders WHERE page_failed_at IS NOT NULL ORDER BY page_failed_at')
+      .pluck()
+      .all() as string[];
+  }
+
+  /** Runs that were completed before this time. Their saved graph state is no longer needed. */
+  completedBefore(time: Date): string[] {
+    return this.#db
+      .prepare(`SELECT id FROM runs WHERE status = 'completed' AND finished_at < ?`)
+      .pluck()
+      .all(time.toISOString()) as string[];
   }
 
   startRun(id: string, profileId: string, at: Date): void {
@@ -115,6 +134,7 @@ export class TenderStore {
         last_seen_at = excluded.last_seen_at
       -- A resumed run can hold an older record than the one a later run saved.
       WHERE coalesce(excluded.updated_on, '') >= coalesce(tenders.updated_on, '')`);
+    const savePageFailed = this.#db.prepare('UPDATE tenders SET page_failed_at = ? WHERE publication_number = ?');
     // A reported tender keeps its decision. A rejection is replaced only by one
     // from a changed profile, and never by a resumed run that started before it.
     const saveDecision = this.#db.prepare(`
@@ -140,6 +160,8 @@ export class TenderStore {
           byNumber.set(tender.publicationNumber, tender);
           saveTender.run({ ...tender, at });
         }
+        for (const number of result.pagesRead) savePageFailed.run(null, number);
+        for (const number of result.pagesFailed) savePageFailed.run(at, number);
         for (const decision of result.decisions) {
           const tender = byNumber.get(decision.publicationNumber);
           if (!tender) throw new Error(`Decision about an unknown tender ${decision.publicationNumber}`);

@@ -31,6 +31,8 @@ const MIGRATIONS = [
     updated_on TEXT,
     deadline TEXT,
     url TEXT NOT NULL,
+    -- When reading its page failed. Null when it was read since, or never failed.
+    page_failed_at TEXT,
     first_seen_at TEXT NOT NULL,
     last_seen_at TEXT NOT NULL
   ) STRICT;
