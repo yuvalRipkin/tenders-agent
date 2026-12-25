@@ -107,6 +107,7 @@ export async function getUpdates(
 export class TelegramBot {
   readonly #token: string;
   readonly #fetch: typeof fetch;
+  #beforeSend: () => void = () => undefined;
   readonly chatId: number;
   /** The number of the bot. It is public, unlike the rest of the token. */
   readonly id: string;
@@ -118,14 +119,21 @@ export class TelegramBot {
     this.#fetch = fetcher;
   }
 
-  /** `html` is at most 4,096 characters without its tags. */
-  async send(html: string, buttons: readonly Button[] = []): Promise<void> {
-    await this.#call('sendMessage', {
+  /** Calls `listener` before each new message, whichever part of the program sends it. */
+  onSend(listener: () => void): void {
+    this.#beforeSend = listener;
+  }
+
+  /** `html` is at most 4,096 characters without its tags. Gives the time of the message by Telegram's clock, in whole seconds. */
+  async send(html: string, buttons: readonly Button[] = []): Promise<Date> {
+    this.#beforeSend();
+    const message = await this.#call('sendMessage', {
       ...this.#text(html),
       ...(buttons.length === 0
         ? {}
         : { reply_markup: { inline_keyboard: [buttons.map((b) => ({ text: b.text, callback_data: b.data }))] } }),
     });
+    return new Date((message as { date: number }).date * 1000);
   }
 
   /** Replaces a message, and removes its buttons. */

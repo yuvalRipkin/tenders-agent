@@ -32,6 +32,7 @@ interface Texts {
   noData: string;
   noConditions: string;
   noDates: string;
+  nonePicked: string;
   found: (all: number, shown: number) => string;
   rest: (all: number, shown: number) => string;
   noRest: string;
@@ -76,7 +77,8 @@ export const TEXTS: Record<Language, Texts> = {
     dayLimit: 'הגעתי למגבלת ההוצאה היומית על שיחה. אפשר להמשיך מחר.',
     noData: 'עוד לא נקראו מכרזים מהאתר, ולכן אין לי ממה לענות.',
     noConditions: 'אני לא קורא את מסמכי המכרז, ולכן לא אומר דבר על תנאים להגשה. הם נמצאים במסמכים שבעמוד הרשמי.',
-    noDates: 'השמטתי את הניסוח של המודל, כי היה בו תאריך. התאריכים כאן מגיעים רק מהנתונים השמורים.',
+    noDates: 'השמטתי את הניסוח של המודל, כי היה בו תאריך או מועד. מועדים כאן מגיעים רק מהנתונים השמורים.',
+    nonePicked: 'לא נבחר אף מכרז כתשובה לשאלה הזו.',
     found: (all, shown) => (all > shown ? `נמצאו ${all} מכרזים. אלה ${shown} הראשונים, ואפשר לבקש את השאר:` : all === 1 ? 'נמצא מכרז אחד:' : `נמצאו ${all} מכרזים:`),
     rest: (all, shown) => (all > shown ? `עוד ${shown} מתוך ${all} שנשארו, ואפשר לבקש את השאר:` : 'אלה המכרזים שנשארו:'),
     noRest: 'הצגתי כבר את כל הרשימה האחרונה.',
@@ -118,7 +120,8 @@ export const TEXTS: Record<Language, Texts> = {
     dayLimit: 'I reached the daily spending limit for conversation. We can go on tomorrow.',
     noData: 'No tenders were read from the site yet, so I have nothing to answer from.',
     noConditions: 'I do not read the tender documents, so I say nothing about conditions for bidding. They are in the documents on the official page.',
-    noDates: 'I left out the wording of the model, because it had a date in it. Dates here come only from the saved data.',
+    noDates: 'I left out the wording of the model, because it had a date or a time in it. Here these come only from the saved data.',
+    nonePicked: 'No tender was picked as an answer to this question.',
     found: (all, shown) => (all > shown ? `Found ${all} tenders. These are the first ${shown}, and you can ask for the rest:` : all === 1 ? 'Found one tender:' : `Found ${all} tenders:`),
     rest: (all, shown) => (all > shown ? `The next ${shown} of the ${all} that were left, and you can ask for the rest:` : 'These are the ones that were left:'),
     noRest: 'I already showed all of the last list.',

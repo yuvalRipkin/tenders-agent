@@ -21,13 +21,15 @@ let telegram: FakeTelegram;
 let model: FakeModel;
 let store: ChatStore;
 let chat: TelegramChat;
+let bot: TelegramBot;
 beforeEach(() => {
   db = openDatabase(':memory:');
   telegram = new FakeTelegram();
   model = new FakeModel();
   store = new ChatStore(db);
+  bot = new TelegramBot({ token: FakeTelegram.token, chatId: ME }, telegram.fetch);
   chat = new TelegramChat({
-    bot: new TelegramBot({ token: FakeTelegram.token, chatId: ME }, telegram.fetch),
+    bot,
     conversation: new Conversation({ store: new TenderStore(db), chat: store, connect: model.connect, profile, now: () => NOW, log }),
     sleep: () => Promise.resolve(), log,
   });
@@ -74,6 +76,39 @@ describe('TelegramChat', () => {
     expect(goal()).toBe('חדשה');
     const edits = telegram.calls.filter((c) => c.method === 'editMessageText');
     expect(edits[0]?.text).toMatch(/אחרי השינוי: חדשה[\s\S]*השינוי נשמר/);
+  });
+
+  it('takes a typed yes only for a change that was the last thing in the chat', async () => {
+    model.answers.push(change('חדשה'));
+    await chat.receive(telegram.write('שנה', ME));
+    // Another part of the program asks something, and the yes is for that.
+    telegram.now += 60;
+    await bot.send('לשלוח את הדוח?');
+    telegram.now += 60;
+    await chat.receive(telegram.write('כן', ME));
+    expect(goal()).toBe('מטרה');
+    expect(telegram.texts.at(-1)).toContain('לשמור את השינוי?');
+    telegram.now += 60;
+    await chat.receive(telegram.write('כן', ME));
+    expect(goal()).toBe('חדשה');
+  });
+
+  it('does not take a yes that was written before the change arrived', async () => {
+    model.answers.push(change('חדשה'));
+    telegram.failures.push(null, FakeTelegram.refusal(500));
+    await chat.receive(telegram.write('שנה', ME));
+    telegram.now += 30;
+    const early = telegram.write('ok', ME);
+    telegram.now += 30;
+    await chat.advance();
+    await chat.receive(early);
+    expect(goal()).toBe('מטרה');
+    // In the same second nobody has read it yet.
+    await chat.receive(telegram.write('ok', ME));
+    expect(goal()).toBe('מטרה');
+    telegram.now += 1;
+    await chat.receive(telegram.write('ok', ME));
+    expect(goal()).toBe('חדשה');
   });
 
   it('sends an answer again only when it did not arrive', async () => {

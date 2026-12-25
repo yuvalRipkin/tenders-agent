@@ -5,7 +5,6 @@ import { TelegramError, type TelegramBot, type Update } from './bot.ts';
 import { BETWEEN_MESSAGES_MS } from './delivery.ts';
 import { toMessages } from './text.ts';
 
-
 export interface TelegramChatDeps {
   bot: TelegramBot;
   conversation: Conversation;
@@ -25,6 +24,8 @@ export class TelegramChat {
   constructor(deps: TelegramChatDeps) {
     this.#deps = deps;
     this.#channel = `telegram:${deps.bot.id}:${deps.bot.chatId}`;
+    // Alerts, reports and reminders use the same chat, and a "yes" may be meant for one of those.
+    deps.bot.onSend(() => { deps.conversation.willSend(this.#channel); });
   }
 
   /** Handles a message or a press on one of our buttons, and ignores any other update. */
@@ -58,8 +59,7 @@ export class TelegramChat {
       messageId: String(id),
       // Someone else wrote a forwarded message, so it cannot tell the agent what to do.
       text: forwarded ? null : (text ?? null),
-      // Telegram gives whole seconds, so take the end of it.
-      sentAt: new Date(date * 1000 + 999),
+      sentAt: new Date(date * 1000),
     });
     await this.advance();
   }
@@ -89,10 +89,11 @@ export class TelegramChat {
       if (i > delivered) await sleep(BETWEEN_MESSAGES_MS);
       const isLast = i === messages.length - 1;
       const { proposalId } = reply;
-      await bot.send(html, isLast && proposalId !== undefined
+      const sentAt = await bot.send(html, isLast && proposalId !== undefined
         ? [{ text: 'כן · Yes', data: `profile:yes:${proposalId}` }, { text: 'לא · No', data: `profile:no:${proposalId}` }]
         : []);
-      conversation.delivered(id, isLast ? DELIVERED : i + 1);
+      // Telegram gives whole seconds. Take the end of it, so that a message of the same second came before.
+      conversation.delivered(id, isLast ? DELIVERED : i + 1, new Date(sentAt.getTime() + 999));
     }
   }
 }

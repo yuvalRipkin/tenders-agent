@@ -7,7 +7,7 @@
 | Nothing is sent outside the project without a person's approval, except the messages below | An `interrupt()` before the sending step in `src/telegram/delivery.ts`. A test that no other code sends. `deny` rules for `send:*` scripts, mail commands and direct Telegram calls |
 | A conversation spends at most $0.02 for a message and $0.10 for a day, on top of the daily run | `CHAT_LIMITS` in `src/chat/conversation.ts`, checked in `ChatStore.reserve` before each request is sent |
 | Text of a tender cannot change the profile, save feedback or cause a paid call | Only the question that sees no such text can lead to these. See Conversation |
-| A change of the profile needs a yes from the person | `ChatStore.answerProposal`. Code recognises the yes, never a model |
+| A change of the profile needs a yes from the person | `ChatStore.answerProposal`. Code recognises the yes, never a model, and only for the last thing that was shown (see DESIGN.md) |
 | No traces go to LangSmith, whose client comes with LangGraph | `TendersAgent` refuses to start when an environment variable turns tracing on |
 | No paid model calls in CI | Workflows may not use secrets. Tests fail if CI holds a model key. Tests block the network |
 | A person approves each paid run that Claude starts | `ask` rule for `paid:*` scripts |
@@ -39,7 +39,7 @@ An answer to a message of Yuval is not a report going out: Yuval asked for it, a
 
 - **Who:** only a message in the private chat `TELEGRAM_CHAT_ID`, written by that person. Everything else is dropped before it is saved or paid for. A forwarded message is not read, because someone else wrote it. In the terminal, whoever can use Docker on the host can talk with the agent.
 - **Two questions, kept apart:** `plan` sees what the person wrote, the profile and publication numbers. It never sees a title, a reason or an earlier answer. Only its result can save feedback or propose a change of the profile. `answer` sees tenders, and its result is only shown. The number of requests is fixed in code. `tests/chat/conversation.test.ts` checks this.
-- **What stays possible:** a title can still influence the words of an answer or which tenders it picks. The facts and links beside them come from the database. Text that Yuval copies from elsewhere into a message counts as Yuval's own.
+- **What stays possible:** a title can still influence the words of an answer or which tenders it picks. The facts and links beside them come from the database. Words that seem to state a date, a time or a condition for bidding are left out, but only in forms the code knows. Text that Yuval copies from elsewhere into a message counts as Yuval's own.
 - **Saved text:** messages and answers are saved in the database, and never logged. Messages, the profile and feedback go to the model provider.
 
 ## Dependencies

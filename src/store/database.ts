@@ -191,6 +191,9 @@ const MIGRATIONS = [
     rest TEXT NOT NULL DEFAULT '[]',
     -- How many parts of the reply reached the person. -1 when all did, -2 when it was given up.
     delivered INTEGER NOT NULL DEFAULT 0,
+    delivered_at TEXT,
+    -- 1 once something else was sent in the channel after the reply, such as a question about a report.
+    followed INTEGER NOT NULL DEFAULT 0 CHECK (followed IN (0, 1)),
     UNIQUE (channel, message_id)
   ) STRICT;
 

@@ -12,13 +12,16 @@ export interface Turn {
   id: number;
   message: string;
   reply: Reply | null;
-  repliedAt: string | null;
   /** Publication numbers in the order the reply shows them. */
   shown: string[];
   /** More numbers that answer the question and were not shown yet. */
   rest: string[];
   /** Parts of the reply that reached the person, or `DELIVERED` or `GIVEN_UP`. */
   delivered: number;
+  /** When the last of those parts did. */
+  deliveredAt: string | null;
+  /** Something else was sent in the channel after the reply. */
+  followed: boolean;
 }
 
 /** The whole reply reached the person. Only then can they have read all of a proposal. */
@@ -49,18 +52,20 @@ export class SpendLimitError extends Error {
   }
 }
 
-interface TurnRow extends Omit<Turn, 'reply' | 'shown' | 'rest'> {
+interface TurnRow extends Omit<Turn, 'reply' | 'shown' | 'rest' | 'followed'> {
   reply: string | null;
   shown: string;
   rest: string;
+  followed: number;
 }
 
-const TURN_COLUMNS = 'id, message, reply, replied_at AS repliedAt, shown, rest, delivered';
+const TURN_COLUMNS = 'id, message, reply, shown, rest, delivered, delivered_at AS deliveredAt, followed';
 const toTurn = (row: TurnRow): Turn => ({
   ...row,
   reply: row.reply === null ? null : (JSON.parse(row.reply) as Reply),
   shown: JSON.parse(row.shown) as string[],
   rest: JSON.parse(row.rest) as string[],
+  followed: row.followed === 1,
 });
 
 /** The conversation with the person, what it cost, and the changes of the profile that came from it. */
@@ -93,12 +98,15 @@ export class ChatStore {
     return row ? toTurn(row as TurnRow) : null;
   }
 
-  /** The last answered turns about the same profile before this one, oldest first. */
+  /**
+   * The last answered turns before this one, in the same channel and about the same profile. Oldest first.
+   * What another channel showed is not on the screen here, so "yes" or "the second one" cannot mean it.
+   */
   turnsBefore(id: number, since: Date, count: number): Turn[] {
     const rows = this.#db
       .prepare(
         `SELECT ${TURN_COLUMNS} FROM chat_turns
-         WHERE id < ? AND profile_id = (SELECT profile_id FROM chat_turns WHERE id = ?) AND asked_at >= ? AND reply IS NOT NULL ORDER BY id DESC LIMIT ?`,
+         WHERE id < ? AND (channel, profile_id) = (SELECT channel, profile_id FROM chat_turns WHERE id = ?) AND asked_at >= ? AND reply IS NOT NULL ORDER BY id DESC LIMIT ?`,
       )
       .all(id, id, since.toISOString(), count) as TurnRow[];
     return rows.map(toTurn).reverse();
@@ -113,8 +121,13 @@ export class ChatStore {
   }
 
   /** `parts` is how many arrived so far, or `DELIVERED` or `GIVEN_UP`. */
-  setDelivered(turnId: number, parts: number): void {
-    this.#db.prepare('UPDATE chat_turns SET delivered = ? WHERE id = ?').run(parts, turnId);
+  setDelivered(turnId: number, parts: number, at: Date): void {
+    this.#db.prepare('UPDATE chat_turns SET delivered = ?, delivered_at = ? WHERE id = ?').run(parts, at.toISOString(), turnId);
+  }
+
+  /** Something is about to be sent in this channel, so no earlier reply is the last thing the person sees there. */
+  setFollowed(channel: string): void {
+    this.#db.prepare('UPDATE chat_turns SET followed = 1 WHERE channel = ? AND delivered = ? AND followed = 0').run(channel, DELIVERED);
   }
 
   /**

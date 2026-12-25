@@ -103,12 +103,18 @@ describe('a question', () => {
   it.each([
     ['נדרש ניסיון של 5 שנים.', 'אני לא קורא את מסמכי המכרז'],
     ['המועד הוא 31/12/2026.', 'השמטתי את הניסוח של המודל'],
+    ['נסגר ב-31/12.', 'השמטתי את הניסוח של המודל'],
   ])('never shows a condition or a date in the words of the model: %s', async (text, instead) => {
     model.answers.push(plan({ question: 'q', look_in: 'open_tenders' }), { text, tender_numbers: ['11'] });
     const reply = await say('מה התנאים?');
     expect(reply).not.toContain(text);
     expect(reply).toContain(instead);
     expect(reply).toContain('/p/11');
+  });
+
+  it('says that nothing was picked, when the words of the model are left out', async () => {
+    model.answers.push(plan({ question: 'q', look_in: 'open_tenders' }), { text: 'Nothing closes tomorrow.', tender_numbers: [] });
+    expect(await say('what closes tomorrow?')).toContain('No tender was picked');
   });
 
   it('shows no link and no formatting that a model wrote', async () => {
@@ -262,6 +268,30 @@ describe('a change of the profile', () => {
     await say('מה השעה?');
     expect(await say('כן')).toBe('כן מה?');
     expect(current()).toEqual(profile);
+  });
+
+  it('is not saved by a yes in a channel that did not show it', async () => {
+    model.answers.push(change({ goal: 'א1' }), change({ goal: 'ב1' }), plan({ ask_back: 'מה?' }));
+    await say('שנה');
+    await say('שנה', { channel: 'terminal' });
+    expect(await say('כן', { channel: 'third' })).toBe('מה?');
+    expect(current()).toEqual(profile);
+    // Each yes is about what its own channel showed.
+    expect(await say('כן')).toContain('השינוי נשמר');
+    expect(current().goal).toBe('א1');
+    expect(await say('כן', { channel: 'terminal' })).toContain('השתנה מאז');
+    expect(current().goal).toBe('א1');
+  });
+
+  it('is shown again when something else was sent after it', async () => {
+    model.answers.push(change({ goal: 'אחר' }));
+    await say('שנה');
+    open().willSend('other');
+    open().willSend('test');
+    expect(await say('כן')).toContain('לשמור את השינוי?');
+    expect(current()).toEqual(profile);
+    await say('כן');
+    expect(current().goal).toBe('אחר');
   });
 
   it.each(['כן, שמור', 'yes please', 'בסדר תודה', 'OK, save it!'])('is saved after %s', async (yes) => {

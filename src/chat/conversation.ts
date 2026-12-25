@@ -2,6 +2,7 @@ import { filterTenders, isBeforeDeadline, isBiddable } from '../graph/filter.ts'
 import type { Logger } from '../log.ts';
 import type { Answer, AskModel } from '../models/ask.ts';
 import { statesCondition } from '../models/conditions.ts';
+import { statesTime } from './dates.ts';
 import type { OnRequest } from '../models/provider.ts';
 import { ProfileSchema, type Profile } from '../profile.ts';
 import { israelDate } from '../source/israel-time.ts';
@@ -35,8 +36,6 @@ const YES_WORDS = "כן|בסדר|אוקיי|אוקי|או קיי|סבבה|מצו
 const YES = ofWords(YES_WORDS, `${YES_WORDS}|בבקשה|תודה|את זה|את השינוי|please|thanks|thank you|it|the change`);
 const NO = ofWords("לא|לא לשמור|אל תשמור|אל תשמרי|בטל|בטלי|ביטול|תבטל|תבטלי|עזוב|עזבי|no|nope|cancel|don'?t(?: save)?", "לשמור|לבטל|תודה|בבקשה|את זה|את השינוי|thanks|thank you|please|it|the change");
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-/** A full date in the words of a model. Dates come only from the database. */
-const STATES_DATE = /\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{2,4}/;
 
 export interface ConversationDeps {
   store: TenderStore;
@@ -146,9 +145,14 @@ export class Conversation {
     });
   }
 
-  /** See `ChatStore.setDelivered`. */
-  delivered(turnId: number, parts = DELIVERED): void {
-    this.#deps.chat.setDelivered(turnId, parts);
+  /** See `ChatStore.setDelivered`. `at` is by the same clock as `Incoming.sentAt`. */
+  delivered(turnId: number, parts = DELIVERED, at = this.#deps.now()): void {
+    this.#deps.chat.setDelivered(turnId, parts, at);
+  }
+
+  /** The channel must call this before it sends anything, also when it is not part of the conversation. */
+  willSend(channel: string): void {
+    this.#deps.chat.setFollowed(channel);
   }
 
   /** Saves a yes or no to a proposed change. Gives what to tell the person, and the reply that asked. */
@@ -161,7 +165,7 @@ export class Conversation {
     return { text: TEXTS[languageOf(asked?.message ?? '')].answered[result], asked };
   }
 
-  /** The change that the last reply proposed, while nobody answered it. */
+  /** The change that the last reply in this channel proposed, while nobody answered it. */
   #openProposal(turnId: number) {
     const { chat, now } = this.#deps;
     const last = chat.turnsBefore(turnId, new Date(now().getTime() - REMEMBER_MS), 1)[0];
@@ -175,9 +179,12 @@ export class Conversation {
     const isYes = YES.test(words);
     if (!isYes && !NO.test(words)) return null;
     const open = this.#openProposal(turnId);
-    if (!open?.last.reply || !open.last.repliedAt) return null;
-    // It was sent before the person could see the change, so ask again.
-    if (open.last.delivered !== DELIVERED || sentAt.getTime() < Date.parse(open.last.repliedAt)) return { reply: open.last.reply };
+    if (!open?.last.reply) return null;
+    const { reply, delivered, deliveredAt, followed } = open.last;
+    // Counts only when the change was the last thing the person could see. Otherwise it may answer
+    // something else, such as whether to send a report, so show the change again.
+    const wasSeen = delivered === DELIVERED && deliveredAt !== null && sentAt.getTime() >= Date.parse(deliveredAt);
+    if (!wasSeen || followed) return { reply };
     this.answerProposal(open.proposal.id, isYes);
     const { accepted } = this.#deps.chat.proposal(open.proposal.id) ?? {};
     return { reply: { text: TEXTS[language].answered[accepted ? 'saved' : isYes ? 'outdated' : 'declined'] } };
@@ -323,9 +330,12 @@ export class Conversation {
     // Someone who asks about certain tenders gets their facts and links, whatever the model says.
     const picked = chosen.length === 0 && plan.look_in === 'these_tenders' ? tenders : chosen;
     const shown = picked.slice(0, MOST_SHOWN);
+    const words = outsideText(answer.text, 1_000);
+    const withheld = statesCondition(words) ? t.noConditions : statesTime(words) ? t.noDates : null;
     return {
       text: [
-        statesCondition(answer.text) ? t.noConditions : STATES_DATE.test(answer.text) ? t.noDates : plain(outsideText(answer.text, 1_000)),
+        withheld ?? plain(words),
+        ...(withheld && picked.length === 0 && plan.look_in !== 'nothing' ? [t.nonePicked] : []),
         ...(picked.length > 0 ? [t.found(picked.length, shown.length)] : []),
         ...this.#render(shown, matches, language),
         ...notes,
