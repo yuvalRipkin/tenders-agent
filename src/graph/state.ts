@@ -1,9 +1,9 @@
 import { ReducedValue, StateSchema } from '@langchain/langgraph';
 import { z } from 'zod';
 import { ProfileSchema } from '../profile.ts';
-import type { Tender } from '../tender/tender.ts';
-import type { ReportedChange, RunMetrics } from '../store/store.ts';
+import type { ReportedChange, RunMetrics } from '../store/runs.ts';
 import { DecisionSchema, type Decision } from '../tender/judgment.ts';
+import type { Tender } from '../tender/tender.ts';
 
 export const LimitsSchema = z.object({
   /** After this many steps the run stops looking and reports what it has. */

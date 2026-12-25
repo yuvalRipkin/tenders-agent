@@ -4,9 +4,11 @@ import type { Answer, AskModel } from '../models/ask.ts';
 import { statesCondition } from '../models/conditions.ts';
 import type { OnRequest } from '../models/provider.ts';
 import { ProfileSchema, type Profile } from '../profile.ts';
-import { DELIVERED, SpendLimitError, type ChatStore, type Reply, type SpendLimits, type Turn } from '../store/chat-store.ts';
+import { DELIVERED, SpendLimitError, type Reply, type SpendLimits, type Turn } from '../store/chat.ts';
+import type { SavedMatch } from '../store/matches.ts';
 import { titleMatches } from '../store/search.ts';
-import type { SavedMatch, SyncRecord, TenderStore } from '../store/store.ts';
+import type { Store } from '../store/store.ts';
+import type { SyncRecord } from '../store/tenders.ts';
 import { filterTenders, isBeforeDeadline, canBid, mayBeOpen } from '../tender/filter.ts';
 import type { Tender } from '../tender/tender.ts';
 import { outsideText, plain } from '../text.ts';
@@ -38,8 +40,7 @@ const NO = ofWords("לא|לא לשמור|אל תשמור|אל תשמרי|בטל|
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export interface ConversationDeps {
-  store: TenderStore;
-  chat: ChatStore;
+  store: Store;
   /** Connects a model that calls `onRequest` before each request, and sends nothing when it throws. */
   connect: (onRequest: OnRequest) => AskModel;
   /** The profile of the file. A change that the person accepted counts before it. */
@@ -100,23 +101,23 @@ export class Conversation {
     this.#limits = deps.limits ?? CHAT_LIMITS;
     const ask = deps.connect((usd) => {
       if (this.#turnId === null) throw new Error('A request outside a question');
-      deps.chat.reserve(this.#turnId, usd, this.#limits);
+      deps.store.chat.reserve(this.#turnId, usd, this.#limits);
     });
     this.#ask = async (question) => {
       const answer = await ask(question);
-      if (this.#turnId !== null) deps.chat.settle(this.#turnId, answer.costUsd);
+      if (this.#turnId !== null) deps.store.chat.settle(this.#turnId, answer.costUsd);
       return answer;
     };
   }
 
   /** Answers one message, and saves the answer. Null when the message was saved before. One at a time. */
   async say({ channel, messageId, text, sentAt }: Incoming): Promise<Turn | null> {
-    const { chat, now, log } = this.#deps;
+    const { store, now, log } = this.#deps;
     if (this.#turnId !== null) throw new Error('Still answering another message');
     const at = now();
     const message = (text ?? '').trim();
     const isTooLong = [...message].length > MAX_MESSAGE;
-    const id = chat.startTurn({ channel, profileId: this.#deps.profile.id, messageId: messageId ?? null, day: israelDate(at), message: isTooLong ? '' : message }, at);
+    const id = store.chat.startTurn({ channel, profileId: this.#deps.profile.id, messageId: messageId ?? null, day: israelDate(at), message: isTooLong ? '' : message }, at);
     if (id === null) return null;
     this.#turnId = id;
     try {
@@ -126,50 +127,50 @@ export class Conversation {
       else if (isTooLong) response = { reply: { text: TEXTS[language].tooLong(MAX_MESSAGE) } };
       else if (/^\/?(?:start|help|עזרה)$/i.test(message)) response = { reply: { text: `${TEXTS.he.help}\n\n${TEXTS.en.help}` } };
       else response = this.#answerOpenProposal(id, message, sentAt ?? at, language) ?? (await this.#respond(id, message, language));
-      chat.saveReply(id, response.reply, response, now());
+      store.chat.saveReply(id, response.reply, response, now());
     } finally {
       this.#turnId = null;
     }
-    log.info({ turn: id, spentToday: chat.spentOn(israelDate(at)) }, 'a message was answered');
-    return chat.getTurn(id);
+    log.info({ turn: id, spentToday: store.chat.spentOn(israelDate(at)) }, 'a message was answered');
+    return store.chat.getTurn(id);
   }
 
   /** Turns of a channel whose reply did not fully arrive. One that was stopped before its reply gets one that says so. */
   undelivered(channel: string): Turn[] {
-    const { chat, now } = this.#deps;
-    return chat.openTurns(channel).map((turn) => {
+    const { store, now } = this.#deps;
+    return store.chat.openTurns(channel).map((turn) => {
       if (turn.reply || turn.id === this.#turnId) return turn;
       const reply = { text: TEXTS[languageOf(turn.message)].interrupted };
-      chat.saveReply(turn.id, reply, {}, now());
+      store.chat.saveReply(turn.id, reply, {}, now());
       return { ...turn, reply };
     });
   }
 
   /** See `ChatStore.setDelivered`. `at` is by the same clock as `Incoming.sentAt`. */
   delivered(turnId: number, parts = DELIVERED, at = this.#deps.now()): void {
-    this.#deps.chat.setDelivered(turnId, parts, at);
+    this.#deps.store.chat.setDelivered(turnId, parts, at);
   }
 
   /** The channel must call this before it sends anything, also when it is not part of the conversation. */
   willSend(channel: string): void {
-    this.#deps.chat.setFollowed(channel);
+    this.#deps.store.chat.setFollowed(channel);
   }
 
   /** Saves a yes or no to a proposed change. Gives what to tell the person, and the reply that asked. */
   answerProposal(proposalId: number, accept: boolean): { text: string; asked: Turn | null } {
-    const { chat, profile, now, log } = this.#deps;
-    const proposal = chat.proposal(proposalId);
-    const asked = proposal && chat.getTurn(proposal.turnId);
-    const result = chat.answerProposal(proposalId, accept, profile, now());
+    const { store, profile, now, log } = this.#deps;
+    const proposal = store.chat.proposal(proposalId);
+    const asked = proposal && store.chat.getTurn(proposal.turnId);
+    const result = store.chat.answerProposal(proposalId, accept, profile, now());
     log.info({ proposalId, result }, 'a change of the profile was answered');
     return { text: TEXTS[languageOf(asked?.message ?? '')].answered[result], asked };
   }
 
   /** The change that the last reply in this channel proposed, while nobody answered it. */
   #openProposal(turnId: number) {
-    const { chat, now } = this.#deps;
-    const last = chat.turnsBefore(turnId, new Date(now().getTime() - REMEMBER_MS), 1)[0];
-    const proposal = last?.reply?.proposalId === undefined ? null : chat.proposal(last.reply.proposalId);
+    const { store, now } = this.#deps;
+    const last = store.chat.turnsBefore(turnId, new Date(now().getTime() - REMEMBER_MS), 1)[0];
+    const proposal = last?.reply?.proposalId === undefined ? null : store.chat.proposal(last.reply.proposalId);
     return last && proposal?.accepted === null ? { proposal, last } : null;
   }
 
@@ -186,17 +187,17 @@ export class Conversation {
     const wasSeen = delivered === DELIVERED && deliveredAt !== null && sentAt.getTime() >= Date.parse(deliveredAt);
     if (!wasSeen || followed) return { reply };
     this.answerProposal(open.proposal.id, isYes);
-    const { accepted } = this.#deps.chat.proposal(open.proposal.id) ?? {};
+    const { accepted } = this.#deps.store.chat.proposal(open.proposal.id) ?? {};
     return { reply: { text: TEXTS[language].answered[accepted ? 'saved' : isYes ? 'outdated' : 'declined'] } };
   }
 
   /** Works out what the person wants and does it. When a part fails, the parts before it still count. */
   async #respond(turnId: number, message: string, language: Language): Promise<Response> {
-    const { chat, store, now, log } = this.#deps;
+    const { store, now, log } = this.#deps;
     const t = TEXTS[language];
     const profile = this.#profile();
-    const earlier = chat.turnsBefore(turnId, new Date(now().getTime() - REMEMBER_MS), EARLIER_TURNS);
-    const lastReport = shownIn(store.lastSentReport(profile.id));
+    const earlier = store.chat.turnsBefore(turnId, new Date(now().getTime() - REMEMBER_MS), EARLIER_TURNS);
+    const lastReport = shownIn(store.runs.lastSentReport(profile.id));
     const texts: string[] = [];
     const open = this.#openProposal(turnId);
     let part: Part = { text: '' };
@@ -238,7 +239,7 @@ export class Conversation {
   }
 
   #profile(): Profile {
-    return this.#deps.chat.currentProfile(this.#deps.profile).profile;
+    return this.#deps.store.chat.currentProfile(this.#deps.profile).profile;
   }
 
   #usable<T>({ value, problem }: Answer<T>): T {
@@ -255,17 +256,17 @@ export class Conversation {
     for (const { tender_number: number, title_words: words, relevant } of opinions) {
       // A number counts only when the person wrote it or was shown it.
       const isNamed = number !== null && /^\d+$/.test(number) && (known.includes(number) || message.includes(number));
-      let found = isNamed ? [store.getTender(number)].filter((tender) => tender !== null) : [];
+      let found = isNamed ? [store.tenders.getTender(number)].filter((tender) => tender !== null) : [];
       if (!isNamed && words) {
         const fits = (tenders: readonly Tender[]) => tenders.filter((tender) => titleMatches(tender.title, words));
-        found = fits(known.flatMap((n) => store.getTender(n) ?? []));
+        found = fits(known.flatMap((n) => store.tenders.getTender(n) ?? []));
         if (found.length === 0) found = fits(this.#matches(profile).map((m) => m.tender));
       }
       const [tender, ...others] = found;
       if (!tender) texts.push(t.whichTender);
       else if (others.length > 0) texts.push(t.whichOfThese(found.slice(0, MOST_SHOWN).map((f) => ({ title: f.title, number: f.publicationNumber }))));
       else {
-        store.addPersonOpinion({ publicationNumber: tender.publicationNumber, profileId: profile.id, relevant, note: message }, now());
+        store.feedback.addPersonOpinion({ publicationNumber: tender.publicationNumber, profileId: profile.id, relevant, note: message }, now());
         texts.push(t.opinion(relevant, tender.title));
         isSaved = true;
       }
@@ -279,7 +280,7 @@ export class Conversation {
 
   /** Saves the proposal, but not the profile: that needs `answerProposal`. */
   #propose(turnId: number, wanted: NonNullable<Plan['new_profile']>, before: Profile, language: Language): { text: string; proposalId?: number } {
-    const { chat, store, now, profile: file } = this.#deps;
+    const { store, now, profile: file } = this.#deps;
     const t = TEXTS[language];
     const { goal, description, exclusion, exclusions } = PROFILE_LIMITS;
     // Cleaned like it will be shown, so that the person accepts exactly what is saved. Parts that did not
@@ -301,11 +302,11 @@ export class Conversation {
     const isSame = after.goal === before.goal && after.description === before.description
       && after.exclusions.length === before.exclusions.length && after.exclusions.every((e) => before.exclusions.includes(e));
     if (isSame) return { text: t.noChange };
-    const kept = (rules: Profile) => filterTenders(store.openTenders(), { now: now(), exclusions: rules.exclusions, decided: new Set() }).kept.length;
+    const kept = (rules: Profile) => filterTenders(store.tenders.openTenders(), { now: now(), exclusions: rules.exclusions, decided: new Set() }).kept.length;
     const added = { ...before, exclusions: [...before.exclusions, ...after.exclusions] };
     return {
       text: renderProposal(before, after, kept(before) - kept(added), language),
-      proposalId: chat.propose(turnId, before, after, file),
+      proposalId: store.chat.propose(turnId, before, after, file),
     };
   }
 
@@ -313,7 +314,7 @@ export class Conversation {
   async #answer(plan: Plan, question: string, profile: Profile, language: Language): Promise<Part> {
     const { store, now } = this.#deps;
     const t = TEXTS[language];
-    const sync = store.lastSync();
+    const sync = store.tenders.lastSync();
     if (!sync) return { text: t.noData };
     const matches = this.#judged(profile);
     const { tenders, rows, notes } = this.#lookUp(plan, profile, matches, language);
@@ -350,8 +351,8 @@ export class Conversation {
   #showRest(left: readonly string[], profile: Profile, language: Language): Part {
     const { store } = this.#deps;
     const t = TEXTS[language];
-    const sync = store.lastSync();
-    const tenders = left.flatMap((number) => store.getTender(number) ?? []);
+    const sync = store.tenders.lastSync();
+    const tenders = left.flatMap((number) => store.tenders.getTender(number) ?? []);
     if (tenders.length === 0 || !sync) return { text: t.noRest };
     const shown = tenders.slice(0, MOST_SHOWN);
     return {
@@ -362,7 +363,7 @@ export class Conversation {
   }
 
   #judged(profile: Profile): Map<string, SavedMatch> {
-    const all = this.#deps.store.listMatches().filter((m) => m.profileId === profile.id);
+    const all = this.#deps.store.matches.listMatches().filter((m) => m.profileId === profile.id);
     return new Map(all.map((m) => [m.tender.publicationNumber, m]));
   }
 
@@ -372,10 +373,10 @@ export class Conversation {
 
   #facts(sync: SyncRecord, matches: readonly SavedMatch[]) {
     const { store, now } = this.#deps;
-    const lastRun = store.recentRuns(1)[0];
+    const lastRun = store.runs.recentRuns(1)[0];
     return {
       site_last_read: formatIsraelTime(sync.startedAt, 'en'),
-      open_tenders: store.openTenders().filter((tender) => isBeforeDeadline(tender, now())).length,
+      open_tenders: store.tenders.openTenders().filter((tender) => isBeforeDeadline(tender, now())).length,
       judged_suitable: matches.filter((m) => m.verdict === 'match').length,
       judged_not_suitable: matches.filter((m) => m.verdict === 'reject').length,
       ...(lastRun ? { last_run: { started: formatIsraelTime(lastRun.startedAt, 'en'), status: lastRun.status, judged: lastRun.metrics?.evaluated } } : {}),
@@ -386,7 +387,7 @@ export class Conversation {
     const { store, now } = this.#deps;
     const t = TEXTS[language];
     if (plan.look_in === 'nothing') return { tenders: [], rows: [], notes: [] };
-    const opinions = store.personOpinions(profile.id);
+    const opinions = store.feedback.personOpinions(profile.id);
     const fitOf = (number: string) => {
       const opinion = opinions.get(number);
       if (opinion !== undefined) return opinion ? 'the person called it relevant' : 'the person called it not relevant';
@@ -396,10 +397,10 @@ export class Conversation {
 
     if (plan.look_in === 'these_tenders') {
       const wanted = [...new Set(plan.tender_numbers)].filter((n) => /^\d{1,20}$/.test(n)).slice(0, MOST_IN_DETAIL);
-      const tenders = wanted.flatMap((number) => store.getTender(number) ?? []);
+      const tenders = wanted.flatMap((number) => store.tenders.getTender(number) ?? []);
       const missing = wanted.filter((number) => !tenders.some((tender) => tender.publicationNumber === number));
       const rows = tenders.map((tender) => {
-        const details = store.getTenderDetails(tender.publicationNumber);
+        const details = store.tenders.getTenderDetails(tender.publicationNumber);
         return {
           number: tender.publicationNumber,
           title: outsideText(tender.title, 300),
@@ -426,7 +427,7 @@ export class Conversation {
       if (closes === null) return !from && !until;
       return (!from || closes >= from) && (!until || closes <= until);
     };
-    const candidates = plan.look_in === 'matches' ? this.#matches(profile).map((m) => m.tender) : store.openTenders();
+    const candidates = plan.look_in === 'matches' ? this.#matches(profile).map((m) => m.tender) : store.tenders.openTenders();
     const open = candidates
       .filter((tender) => mayBeOpen(tender, now()) && isInRange(tender))
       .sort((a, b) => (a.deadline ?? '9').localeCompare(b.deadline ?? '9'));

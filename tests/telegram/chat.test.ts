@@ -3,9 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Conversation } from '../../src/chat/conversation.ts';
 import { createLogger } from '../../src/log.ts';
 import type { Profile } from '../../src/profile.ts';
-import { ChatStore } from '../../src/store/chat-store.ts';
 import { openDatabase } from '../../src/store/database.ts';
-import { TenderStore } from '../../src/store/store.ts';
+import { Store } from '../../src/store/store.ts';
 import { TelegramBot } from '../../src/telegram/bot.ts';
 import { TelegramChat } from '../../src/telegram/chat.ts';
 import { FakeModel, plan } from '../helpers/model.ts';
@@ -19,25 +18,25 @@ const log = createLogger({ write: () => undefined });
 let db: Database.Database;
 let telegram: FakeTelegram;
 let model: FakeModel;
-let store: ChatStore;
+let store: Store;
 let chat: TelegramChat;
 let bot: TelegramBot;
 beforeEach(() => {
   db = openDatabase(':memory:');
   telegram = new FakeTelegram();
   model = new FakeModel();
-  store = new ChatStore(db);
+  store = new Store(db);
   bot = new TelegramBot({ token: FakeTelegram.token, chatId: ME }, telegram.fetch);
   chat = new TelegramChat({
     bot,
-    conversation: new Conversation({ store: new TenderStore(db), chat: store, connect: model.connect, profile, now: () => NOW, log }),
+    conversation: new Conversation({ store, connect: model.connect, profile, now: () => NOW, log }),
     sleep: () => Promise.resolve(), log,
   });
 });
 afterEach(() => { db.close(); });
 
 const change = (goal: string) => plan({ new_profile: { goal, description: profile.description, exclusions: [] } });
-const goal = () => store.currentProfile(profile).profile.goal;
+const goal = () => store.chat.currentProfile(profile).profile.goal;
 
 describe('TelegramChat', () => {
   it('answers a message of the person, once', async () => {

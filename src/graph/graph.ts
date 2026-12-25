@@ -3,7 +3,8 @@ import { quote, quoteNumber, type Logger } from '../log.ts';
 import type { AgentModels } from '../models/agent-models.ts';
 import { isRefused } from '../models/ask.ts';
 import type { Profile } from '../profile.ts';
-import type { Opinion, TenderStore } from '../store/store.ts';
+import type { Opinion } from '../store/feedback.ts';
+import type { Store } from '../store/store.ts';
 import { filterTenders } from '../tender/filter.ts';
 import { JudgmentSchema, type Decision } from '../tender/judgment.ts';
 import { fingerprint, shownToEvaluate, shownToInvestigate } from '../tender/shown.ts';
@@ -25,8 +26,8 @@ const MAX_OPINIONS_INVESTIGATE = 10;
 
 export interface GraphDeps {
   /** The graph reads tenders only from here, and never from the site. See `syncTenders`. */
-  store: TenderStore;
-  /** Before each request they must save its highest cost with `store.setPendingCost`. See `OnRequest`. */
+  store: Store;
+  /** Before each request they must save its highest cost with `store.runs.setPendingCost`. See `OnRequest`. */
   models: AgentModels;
   now: () => Date;
   log: Logger;
@@ -49,8 +50,8 @@ const byTime = (a: string | null | undefined, b: string | null | undefined) => (
  * The most promising one, because the budget may not cover all of them. A tender whose closer look
  * already failed in an earlier run comes after the others, so that it cannot use up every budget.
  */
-function nextUnclear(state: AgentStateValue, store: TenderStore): string | undefined {
-  const last = store.lastAsked(state.profile.id);
+function nextUnclear(state: AgentStateValue, store: Store): string | undefined {
+  const last = store.matches.lastAsked(state.profile.id);
   const lookedAt = (d: Decision) => last.get(d.publicationNumber)?.investigatedAt;
   return unclear(state).sort((a, b) => byTime(lookedAt(a), lookedAt(b)) || b.score - a.score)[0]?.publicationNumber;
 }
@@ -124,7 +125,7 @@ function logged<T extends Update>({ log, store, trace }: GraphDeps & { trace: Tr
           return { steps: 1, ...(lost ? { investigated: [lost] } : {}) };
         }
         // The state that this step starts from is saved, and holds the cost of all earlier requests.
-        store.setPendingCost(state.runId, 0);
+        store.runs.setPendingCost(state.runId, 0);
         return node(state);
       });
     } catch (err) {
@@ -144,13 +145,13 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
   const traced = { ...deps, trace };
   const nextSteps: NextStep[] = ['evaluate', 'investigate', 'compose_report'];
   /** The tenders as they are saved now. */
-  const current = (numbers: readonly string[]) => numbers.flatMap((number) => store.getTender(number) ?? []);
+  const current = (numbers: readonly string[]) => numbers.flatMap((number) => store.tenders.getTender(number) ?? []);
   /**
    * Asks with the newest opinions of the person. The text of one of them can make the provider refuse
    * every request, so a refused one, which costs nothing, is asked again without them.
    */
   const withOpinions = async <T extends { problem?: string }>(profile: Profile, most: number, ask: (opinions: Opinion[]) => Promise<T>): Promise<T> => {
-    const opinions = store.recentOpinions(profile.id, most);
+    const opinions = store.feedback.recentOpinions(profile.id, most);
     try {
       return await ask(opinions);
     } catch (error) {
@@ -171,7 +172,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
   ) => trace.tool(
     'check_tenders',
     { checked: tenders.length },
-    () => filterTenders(tenders, { now: now(), exclusions, decided: store.decidedNumbers(profile, runId) }),
+    () => filterTenders(tenders, { now: now(), exclusions, decided: store.matches.decidedNumbers(profile, runId) }),
     ({ kept, removed, removedNumbers }) => ({ kept: kept.length, removed: named ? removedNumbers : removed }),
   );
   /**
@@ -179,9 +180,9 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
    * run asked about, newest update first, and then the ones that wait longest.
    */
   const look = (state: AgentStateValue, named = false) => {
-    const open = trace.tool('open_tenders', {}, () => store.openTenders(), (tenders) => ({ found: tenders.length }));
+    const open = trace.tool('open_tenders', {}, () => store.tenders.openTenders(), (tenders) => ({ found: tenders.length }));
     const { kept, removed } = check(open, state, state.profile.exclusions, named);
-    const last = store.lastAsked(state.profile.id);
+    const last = store.matches.lastAsked(state.profile.id);
     const askedAt = (t: Tender) => last.get(t.publicationNumber)?.evaluatedAt;
     kept.sort((a, b) => byTime(askedAt(a), askedAt(b)));
     return { kept, found: { fetched: open.length, candidates: kept.map((t) => t.publicationNumber), removed } };
@@ -219,7 +220,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         // One odd title must not stop every report. But when no tender gets through, it is not the title.
         const inARow = [...state.evaluated].reverse().findIndex((number) => !state.refused.includes(number));
         const allRefused = inARow === -1;
-        const isLastNew = left.length === 1 && !store.lastAsked(state.profile.id).has(first);
+        const isLastNew = left.length === 1 && !store.matches.lastAsked(state.profile.id).has(first);
         if ((allRefused ? state.evaluated.length : inARow) + 1 >= state.limits.evaluateBatch || (allRefused && isLastNew)) throw error;
         return {
           ...found,
@@ -247,7 +248,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       const details = trace.tool(
         'get_tender_details',
         { publicationNumber: number },
-        () => store.getTenderDetails(number),
+        () => store.tenders.getTenderDetails(number),
         (page) => ({ saved: page !== null }),
       );
       if (!details) return { ...read, problems: [`investigate: the page of ${number} was not saved yet`] };
@@ -282,7 +283,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       const changed = trace.tool(
         'check_history',
         {},
-        () => store.changedSinceReported(state.profile, now()),
+        () => store.matches.changedSinceReported(state.profile, now()),
         (changes) => ({ changed: changes.map((c) => c.tender.publicationNumber) }),
       );
       // A tender that the person called relevant after a rejection can be a new match too. Show it once.
@@ -296,7 +297,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       // The step that is running now is not in the state yet.
       const metrics = runMetrics(state);
       const decisions = finalDecisions(state);
-      const save = () => store.completeRun({
+      const save = () => store.runs.completeRun({
         runId: state.runId,
         profile: state.profile,
         at: now(),

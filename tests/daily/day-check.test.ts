@@ -5,18 +5,19 @@ import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { dayResult, DayWatch } from '../../src/daily/day-check.ts';
 import { openDatabase } from '../../src/store/database.ts';
-import { TenderStore, type DayCheck } from '../../src/store/store.ts';
+import type { DayCheck } from '../../src/store/days.ts';
+import { Store } from '../../src/store/store.ts';
 
 const at = (text: string) => new Date(`${text}:00Z`);
 const DAY = '2026-12-26';
 
 let dir: string;
 let db: Database.Database;
-let store: TenderStore;
+let store: Store;
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), 'day-'));
   db = openDatabase(path.join(dir, 'agent.sqlite'));
-  store = new TenderStore(db);
+  store = new Store(db);
 });
 afterEach(() => {
   db.close();
@@ -24,11 +25,11 @@ afterEach(() => {
 });
 
 function sync(start: string, status: 'completed' | 'failed' | 'running' = 'completed') {
-  const id = store.startSync(at(start));
-  if (status !== 'running') store.finishSync(id, { status, error: null, metrics: null }, at(start));
+  const id = store.tenders.startSync(at(start));
+  if (status !== 'running') store.tenders.finishSync(id, { status, error: null, metrics: null }, at(start));
 }
 function run(id: string, start: string, status: 'completed' | 'failed' | 'running') {
-  store.startRun(id, 'p', at(start));
+  store.runs.startRun(id, 'p', at(start));
   if (status !== 'running') db.prepare('UPDATE runs SET status = ? WHERE id = ?').run(status, id);
 }
 
@@ -71,7 +72,7 @@ describe('dayResult', () => {
   it('tells a run that works from one whose process is gone', () => {
     sync(`${DAY}T04:15`);
     run('a', `${DAY}T04:20`, 'running');
-    const release = store.lockRuns();
+    const release = store.runs.lockRuns();
     expect(now('04:30')).toBeNull();
     release();
     expect(now('04:30')).toBe('stopped');
@@ -81,7 +82,7 @@ describe('dayResult', () => {
     sync(`${DAY}T04:15`, 'running');
     expect(now('05:00')).toBeNull();
     expect(now('09:00')).toBe('stopped');
-    const release = store.lockSync();
+    const release = store.tenders.lockSync();
     expect(now('09:00')).toBeNull();
     release();
   });
@@ -89,7 +90,7 @@ describe('dayResult', () => {
   it('waits for a run that the schedule will try again, until the day is over', () => {
     sync(`${DAY}T04:15`);
     run('a', `${DAY}T04:20`, 'failed');
-    store.isDayDone = () => false;
+    store.days.isDayDone = () => false;
     expect(now('04:30')).toBeNull();
     expect(dayResult(store, DAY, at('2026-12-27T00:01'))).toBe('run_failed');
   });
@@ -143,15 +144,15 @@ describe('DayWatch', () => {
 
   it('does not repeat an alert when the day cannot be saved', async () => {
     await check(`${DAY}T03:00`);
-    const save = store.saveDayChecks.bind(store);
-    store.saveDayChecks = () => { throw new Error('disk full'); };
+    const save = store.days.saveDayChecks.bind(store.days);
+    store.days.saveDayChecks = () => { throw new Error('disk full'); };
     const same = watch();
     await expect(same.check(at(`${DAY}T09:00`))).rejects.toThrow('disk full');
     await expect(same.check(at(`${DAY}T09:01`))).rejects.toThrow('disk full');
-    store.saveDayChecks = save;
+    store.days.saveDayChecks = save;
     await same.check(at(`${DAY}T09:02`));
     expect(alerts).toHaveLength(1);
-    expect(store.checkedDays().map((c) => c.day)).toContain(DAY);
+    expect(store.days.checkedDays().map((c) => c.day)).toContain(DAY);
   });
 
   it('says nothing about good days', async () => {
@@ -160,6 +161,6 @@ describe('DayWatch', () => {
     run('a', `${DAY}T04:20`, 'completed');
     await check(`${DAY}T04:30`);
     expect(alerts).toEqual([]);
-    expect(store.checkedDays().map((c) => c.day)).toContain(DAY);
+    expect(store.days.checkedDays().map((c) => c.day)).toContain(DAY);
   });
 });

@@ -7,11 +7,11 @@ import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { createLogger } from '../log.ts';
 import { createMcpServer } from '../mcp/server.ts';
 import { openDatabase, openForReading } from '../store/database.ts';
-import { TenderStore } from '../store/store.ts';
+import { Store } from '../store/store.ts';
 import { DATABASE_FILE } from './files.ts';
 
 const log = createLogger();
-const store = new TenderStore(openForReading(DATABASE_FILE));
+const store = new Store(openForReading(DATABASE_FILE));
 
 serveStdio(
   () =>
@@ -22,7 +22,7 @@ serveStdio(
       saveFeedback: (feedback, at) => {
         const db = openDatabase(DATABASE_FILE);
         try {
-          new TenderStore(db).addFeedback(feedback, at);
+          new Store(db).feedback.addFeedback(feedback, at);
         } finally {
           db.close();
         }

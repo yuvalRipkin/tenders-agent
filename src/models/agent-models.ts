@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { quote, quoteNumber } from '../log.ts';
 import type { Profile } from '../profile.ts';
-import type { Opinion } from '../store/store.ts';
+import type { Opinion } from '../store/feedback.ts';
 import { shownToEvaluate, shownToInvestigate } from '../tender/shown.ts';
 import type { Tender, TenderDetails } from '../tender/tender.ts';
 import { outsideText } from '../text.ts';

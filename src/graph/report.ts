@@ -1,5 +1,6 @@
 import { formatIsraelTime } from '../israel-time.ts';
-import type { ReportedChange, SyncRecord, RunMetrics } from '../store/store.ts';
+import type { ReportedChange, RunMetrics } from '../store/runs.ts';
+import type { SyncRecord } from '../store/tenders.ts';
 import { isBiddable } from '../tender/filter.ts';
 import type { Decision } from '../tender/judgment.ts';
 import type { Tender } from '../tender/tender.ts';

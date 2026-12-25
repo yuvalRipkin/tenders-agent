@@ -8,9 +8,8 @@ import { Conversation } from '../chat/conversation.ts';
 import { createLogger } from '../log.ts';
 import { connectChatModel, modelFromEnvironment } from '../models/provider.ts';
 import { loadProfile } from '../profile.ts';
-import { ChatStore } from '../store/chat-store.ts';
 import { openDatabase } from '../store/database.ts';
-import { TenderStore } from '../store/store.ts';
+import { Store } from '../store/store.ts';
 import { unescapeMarkdown } from '../text.ts';
 import { DEFAULT_PROFILE, DATABASE_FILE } from './files.ts';
 
@@ -22,8 +21,7 @@ const db = openDatabase(DATABASE_FILE);
 const log = createLogger();
 log.level = 'warn';
 const conversation = new Conversation({
-  store: new TenderStore(db),
-  chat: new ChatStore(db),
+  store: new Store(db),
   connect: connectChatModel,
   profile,
   now: () => new Date(),

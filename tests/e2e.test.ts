@@ -16,7 +16,7 @@ import { loadProfile } from '../src/profile.ts';
 import { MrGovIlSource } from '../src/source/mr-gov-il/source.ts';
 import { PoliteFetcher } from '../src/source/polite-fetcher.ts';
 import { openDatabase } from '../src/store/database.ts';
-import { TenderStore } from '../src/store/store.ts';
+import { Store } from '../src/store/store.ts';
 import { syncTenders } from '../src/daily/sync.ts';
 
 const PAGES = 'tests/fixtures/mr-gov-il';
@@ -72,10 +72,10 @@ const ask: AskModel = (question) => {
   return Promise.resolve({ value: question.schema.parse(value), costUsd: 0.0001 });
 };
 
-async function withStore<T>(work: (store: TenderStore) => Promise<T>): Promise<T> {
+async function withStore<T>(work: (store: Store) => Promise<T>): Promise<T> {
   const db = openDatabase(path.join(dir, 'agent.sqlite'));
   try {
-    return await work(new TenderStore(db));
+    return await work(new Store(db));
   } finally {
     db.close();
   }
@@ -110,7 +110,7 @@ function run() {
     try {
       const agent = new TendersAgent({ store, checkpointer, log, now: () => new Date(clock), models: createAgentModels(ask) });
       const state = await agent.start(profile);
-      const text = renderResult(state, runMetrics(state), store.lastSync());
+      const text = renderResult(state, runMetrics(state), store.tenders.lastSync());
       const links = [...text.matchAll(/https:\/\/mr\.gov\.il\/ilgstorefront\/he\/p\/(\d+)/g)].map((m) => m[1]);
       return { text, links, state };
     } finally {

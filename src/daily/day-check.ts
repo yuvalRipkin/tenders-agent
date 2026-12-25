@@ -1,5 +1,7 @@
 import { isVisitAllowed } from '../source/polite-fetcher.ts';
-import type { RunStatus, TenderStore, DayCheck, DayResult } from '../store/store.ts';
+import type { DayCheck, DayResult } from '../store/days.ts';
+import type { RunStatus } from '../store/runs.ts';
+import type { Store } from '../store/store.ts';
 import { nextRunAt, parseRunTime } from './schedule.ts';
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -11,21 +13,21 @@ const dayOf = (at: Date) => at.toISOString().slice(0, 10);
 const canStillStart = (now: Date) => dayOf(nextRunAt(now, parseRunTime('04:00'), false)) === dayOf(now);
 
 /** Null while the work of the day is going on or can still start. */
-export function dayResult(store: TenderStore, day: string, now: Date): DayResult | null {
+export function dayResult(store: Store, day: string, now: Date): DayResult | null {
   const isToday = day === dayOf(now);
-  const synced = store.syncedOn(new Date(day));
+  const synced = store.days.syncedOn(new Date(day));
   if (synced) {
-    const statuses = settle(() => store.runStatusesOn(day, synced), () => store.isRunWorking());
+    const statuses = settle(() => store.days.runStatusesOn(day, synced), () => store.runs.isRunWorking());
     if (statuses.includes('completed')) return 'ok';
     if (statuses.includes('running')) return null;
     // The schedule may still try it again.
-    if (isToday && statuses.length > 0 && !store.isDayDone(now)) return null;
+    if (isToday && statuses.length > 0 && !store.days.isDayDone(now)) return null;
     if (statuses.includes('stopped')) return 'stopped';
     if (statuses.includes('failed')) return 'run_failed';
     // After a sync, the schedule tries to start the run until the day is over.
     return isToday ? null : 'not_started';
   }
-  const statuses = settle(() => store.syncStatusesOn(day), () => store.isSyncWorking());
+  const statuses = settle(() => store.days.syncStatusesOn(day), () => store.tenders.isSyncWorking());
   if (statuses.includes('running')) return null;
   if (statuses.includes('failed')) return 'sync_failed';
   // The schedule starts a sync that crashed again.
@@ -51,23 +53,23 @@ function settle(read: () => RunStatus[], isWorking: () => boolean): (RunStatus |
  * first check are not looked at.
  */
 export class DayWatch {
-  readonly #store: TenderStore;
+  readonly #store: Store;
   readonly #alert: (problems: DayCheck[]) => Promise<void>;
   /** A day that cannot be saved, for example on a full disk, must not be alerted again and again. */
   readonly #alerted = new Set<string>();
 
-  constructor(store: TenderStore, alert: (problems: DayCheck[]) => Promise<void>) {
+  constructor(store: Store, alert: (problems: DayCheck[]) => Promise<void>) {
     this.#store = store;
     this.#alert = alert;
   }
 
   async check(now: Date): Promise<void> {
-    const checked = this.#store.checkedDays();
+    const checked = this.#store.days.checkedDays();
     const first = checked[0]?.day;
     if (!first) {
       // A server that was set up too late for today did not miss today.
       const day = dayOf(canStillStart(now) ? new Date(now.getTime() - DAY_MS) : now);
-      this.#store.saveDayChecks([{ day, result: 'ok' }], now);
+      this.#store.days.saveDayChecks([{ day, result: 'ok' }], now);
       return;
     }
     const results: DayCheck[] = [];
@@ -75,7 +77,7 @@ export class DayWatch {
       const day = dayOf(new Date(at));
       const before = checked.find((c) => c.day === day)?.result;
       // A person can sync again by hand after a failed sync, and then the paid run of the day starts.
-      if (before && !(before === 'sync_failed' && this.#store.syncedOn(new Date(day)))) continue;
+      if (before && !(before === 'sync_failed' && this.#store.days.syncedOn(new Date(day)))) continue;
       const result = dayResult(this.#store, day, now);
       if (result) results.push({ day, result });
     }
@@ -84,6 +86,6 @@ export class DayWatch {
       await this.#alert(problems);
       problems.forEach((problem) => this.#alerted.add(key(problem)));
     }
-    if (results.length > 0) this.#store.saveDayChecks(results, now);
+    if (results.length > 0) this.#store.days.saveDayChecks(results, now);
   }
 }

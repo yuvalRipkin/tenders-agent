@@ -1,6 +1,7 @@
 import { formatIsraelTime } from '../israel-time.ts';
 import type { Profile } from '../profile.ts';
-import type { SavedMatch, SyncRecord } from '../store/store.ts';
+import type { SavedMatch } from '../store/matches.ts';
+import type { SyncRecord } from '../store/tenders.ts';
 import { mayBeOpen } from '../tender/filter.ts';
 import type { Tender } from '../tender/tender.ts';
 import { plain } from '../text.ts';

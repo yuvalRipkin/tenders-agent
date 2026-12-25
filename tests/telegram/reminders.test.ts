@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createLogger } from '../../src/log.ts';
 import { loadProfile } from '../../src/profile.ts';
 import { openDatabase } from '../../src/store/database.ts';
-import { TenderStore, type RunMetrics } from '../../src/store/store.ts';
+import type { RunMetrics } from '../../src/store/runs.ts';
+import { Store } from '../../src/store/store.ts';
 import { TelegramBot } from '../../src/telegram/bot.ts';
 import { DeadlineReminders, readReminderMode, type ReminderMode } from '../../src/telegram/reminders.ts';
 import type { Decision } from '../../src/tender/judgment.ts';
@@ -17,11 +18,11 @@ const PROFILE = loadProfile('profiles/software.json');
 const DEADLINE = '2027-01-10T10:00:00.000Z';
 
 let db: Database.Database;
-let store: TenderStore;
+let store: Store;
 let telegram: FakeTelegram;
 beforeEach(() => {
   db = openDatabase(':memory:');
-  store = new TenderStore(db);
+  store = new Store(db);
   telegram = new FakeTelegram();
 });
 afterEach(() => db.close());
@@ -29,9 +30,9 @@ afterEach(() => db.close());
 /** The morning sync of a day, which reads a whole list. */
 function sync(day: string, tenders: Tender[]) {
   const at = new Date(`${day}T04:15:00Z`);
-  const id = store.startSync(at);
-  store.saveList(tenders, true, at);
-  store.finishSync(id, { status: 'completed', error: null, metrics: { complete: true } as never }, new Date(`${day}T04:25:00Z`));
+  const id = store.tenders.startSync(at);
+  store.tenders.saveList(tenders, true, at);
+  store.tenders.finishSync(id, { status: 'completed', error: null, metrics: { complete: true } as never }, new Date(`${day}T04:25:00Z`));
 }
 
 /** A run on that day that decided on these tenders, and what the person answered about its report. */
@@ -39,14 +40,14 @@ function report(day: string, tenders: Tender[], options: { approved?: boolean | 
   const { approved = true, verdict = 'match', updates = [] } = options;
   const runId = `run-${day}`;
   const at = new Date(`${day}T04:30:00Z`);
-  store.startRun(runId, PROFILE.id, at);
-  store.completeRun({
+  store.runs.startRun(runId, PROFILE.id, at);
+  store.runs.completeRun({
     runId, profile: PROFILE, at, tenders, evaluated: [], investigated: [], updates: updates.map((t) => ({ tender: t, before: t })), metrics: {} as RunMetrics, report: 'דוח',
     decisions: tenders.map(({ publicationNumber }) => ({
       publicationNumber, verdict, score: 80, confidence: 0.9, reason: 'סיבה', decidedBy: 'evaluate', seen: 'x',
     })),
   });
-  if (approved !== null) store.saveReportAnswer(runId, approved, at);
+  if (approved !== null) store.runs.saveReportAnswer(runId, approved, at);
 }
 
 const reminders = (now: string, mode: ReminderMode = 'automatic', profileId = PROFILE.id) =>
@@ -107,9 +108,9 @@ describe('reminders that go out by themselves', () => {
     sync('2026-12-26', all);
     report('2026-12-26', all);
     const opinion = { profileId: PROFILE.id, note: null };
-    store.addFeedback({ ...opinion, publicationNumber: '1', relevant: true, source: 'person' }, new Date());
-    store.addFeedback({ ...opinion, publicationNumber: '1', relevant: false, source: 'person' }, new Date());
-    store.addFeedback({ ...opinion, publicationNumber: '2', relevant: false, source: 'agent' }, new Date());
+    store.feedback.addFeedback({ ...opinion, publicationNumber: '1', relevant: true, source: 'person' }, new Date());
+    store.feedback.addFeedback({ ...opinion, publicationNumber: '1', relevant: false, source: 'person' }, new Date());
+    store.feedback.addFeedback({ ...opinion, publicationNumber: '2', relevant: false, source: 'agent' }, new Date());
     await live(['2027-01-03'], all);
     expect(telegram.texts).toHaveLength(1);
     expect(telegram.texts[0]).toContain('מערכת 2');
@@ -159,7 +160,7 @@ describe('reminders that go out by themselves', () => {
     const running = reminders('2027-01-03T09:00:00Z');
     await running.advance();
     expect(telegram.texts).toEqual([]);
-    store.closeReminderBatch = () => { throw new Error('disk full'); };
+    store.reminders.closeReminderBatch = () => { throw new Error('disk full'); };
     await running.advance();
     await running.advance();
     expect(telegram.texts).toHaveLength(1);
