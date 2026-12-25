@@ -18,13 +18,13 @@ The rules are in `.claude/settings.json`, and the checks are in `tests/guardrail
 
 ## What is sent without approval
 
-Only to Yuval's private chat with the bot. Yuval approved the first two on 2026-12-25. The text of all three is written in `src/telegram/text.ts`, and never holds text from a page, a model or an error.
+Only to Yuval's private chat with the bot. Yuval approved all three on 2026-12-25. The text of all three is written in `src/telegram/text.ts`, and never holds text from a page, a model or an error.
 
 - **An alert** when a day has no finished run, normally at most one for a day (see DESIGN.md). It holds dates and a fixed sentence for each.
 - **The question** whether to send a new report. It holds the number of tenders and two buttons, and nothing else about the report.
 - **The question** whether to send a deadline reminder. It holds the number of tenders and two buttons.
 
-The reminder itself names tenders. With `TELEGRAM_REMINDERS=ask`, which is the default, it goes out only after a press. With `automatic` it goes out by itself. That is a lasting approval which only Yuval can give, by setting it on the host. In both modes it is only about tenders in a report that Yuval approved, and is written by code (`renderReminder`): the title and publisher from mr.gov.il, dates, and the official link.
+The reminder itself names tenders. With `TELEGRAM_REMINDERS=ask`, which is the default, it goes out only after a press. Yuval chose this on 2026-12-25. With `automatic` it would go out by itself. That is a lasting approval which only Yuval can give, and has not given. In both modes it is only about tenders in a report that Yuval approved, and is written by code (`renderReminder`): the title and publisher from mr.gov.il, dates, and the official link.
 
 A report goes out only after a press on the button, and what is sent is the text that was saved when the question was asked. The bot writes to one chat, `TELEGRAM_CHAT_ID`, which must be a private one, and ignores a press from any other. So whoever can use Yuval's Telegram account can approve a report, and can read it. Bot messages are not end-to-end encrypted, so Telegram can read them too.
 
