@@ -104,6 +104,21 @@ const MIGRATIONS = [
   -- The profile and limits it started with, for a run that failed before its state was saved.
   ALTER TABLE runs ADD COLUMN input TEXT;
   `,
+  `
+  -- Days in UTC whose daily work is settled, and whose alert was sent when it needed one. See checkDays().
+  CREATE TABLE day_checks (
+    day TEXT PRIMARY KEY,
+    result TEXT NOT NULL,
+    checked_at TEXT NOT NULL
+  ) STRICT;
+
+  -- What a person answered about sending the report of a run. The first answer counts.
+  CREATE TABLE report_answers (
+    run_id TEXT PRIMARY KEY REFERENCES runs,
+    approved INTEGER NOT NULL CHECK (approved IN (0, 1)),
+    answered_at TEXT NOT NULL
+  ) STRICT;
+  `,
 ];
 
 /** Opens the database, creates it when missing, and brings its tables up to date. */

@@ -1,7 +1,7 @@
 import type { Tender } from '../source/tender.ts';
 import type { ReportedChange, SyncRecord } from '../store/store.ts';
 import { isBiddable } from './filter.ts';
-import { finalDecisions, type AgentStateValue, type Decision } from './state.ts';
+import type { AgentStateValue, Decision, RunMetrics } from './state.ts';
 
 export interface ReportEntry {
   tender: Tender;
@@ -49,15 +49,23 @@ export function renderReport(entries: readonly ReportEntry[], changes: readonly 
   ].join('\n\n');
 }
 
+type SyncState = Pick<SyncRecord, 'startedAt' | 'error' | 'metrics'>;
+
 /** What to tell the person after a run, also when it could not judge everything. */
-export function renderResult(state: AgentStateValue, sync: Pick<SyncRecord, 'startedAt' | 'error' | 'metrics'>): string {
-  const decided = new Set(finalDecisions(state).map((d) => d.publicationNumber));
-  const left = state.candidates.filter((t) => !decided.has(t.publicationNumber)).length;
+export function renderResult(state: Pick<AgentStateValue, 'report'>, metrics: Pick<RunMetrics, 'searches' | 'undecided'>, sync: SyncState | null): string {
+  const { searches = 1, undecided = 0 } = metrics;
   const lines = [];
-  if (state.searched.length === 0) lines.push('ההרצה לא הושלמה: לא בוצע אף חיפוש.');
-  if (left > 0) lines.push(`ההרצה לא הושלמה: ${left} מכרזים לא הוכרעו וייבדקו שוב בהרצה הבאה.`);
+  if (searches === 0) lines.push('ההרצה לא הושלמה: לא בוצע אף חיפוש.');
+  if (undecided > 0) lines.push(`ההרצה לא הושלמה: ${undecided} מכרזים לא הוכרעו וייבדקו שוב בהרצה הבאה.`);
   if (state.report) lines.push(state.report);
   else if (lines.length === 0) lines.push('לא נמצאו מכרזים חדשים שמתאימים לפרופיל.');
+  if (sync) lines.push(renderSync(sync));
+  return lines.join('\n\n');
+}
+
+/** How fresh the tenders of a report are. */
+function renderSync(sync: SyncState): string {
+  const lines = [];
   if (sync.error || !sync.metrics?.complete) {
     lines.push('הקריאה האחרונה מהאתר לא הושלמה, וייתכן שחסרים מכרזים או עדכונים.');
   }

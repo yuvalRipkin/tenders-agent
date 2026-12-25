@@ -47,6 +47,10 @@ export interface RunMetrics {
   evaluated: number;
   investigated: number;
   matched: number;
+  /** Queries that were searched. Missing in runs from before it was recorded, like the next one. */
+  searches?: number;
+  /** Tenders that the run did not get to decide. The next run judges them. */
+  undecided?: number;
   steps: number;
   costUsd: number;
 }
@@ -105,12 +109,15 @@ export const AgentState = new StateSchema({
 export type AgentStateValue = typeof AgentState.State;
 
 export function runMetrics(state: AgentStateValue): RunMetrics {
+  const decided = new Set(finalDecisions(state).map((d) => d.publicationNumber));
   return {
     fetched: state.fetched.length,
     removed: state.removed,
     evaluated: state.evaluated.length,
     investigated: state.investigated.length,
     matched: matches(state).length,
+    searches: state.searched.length,
+    undecided: state.candidates.filter((t) => !decided.has(t.publicationNumber)).length,
     steps: state.steps,
     costUsd: state.costUsd,
   };

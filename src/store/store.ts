@@ -2,10 +2,11 @@ import type Database from 'better-sqlite3';
 import { profileVersion, type Profile } from '../profile.ts';
 import { BIDDABLE_STATUSES, isBeforeDeadline, isBiddable } from '../graph/filter.ts';
 import { fingerprint, shownToEvaluate, shownToInvestigate } from '../graph/shown.ts';
+import type { DayCheck } from '../day-check.ts';
 import type { Decision, RunMetrics } from '../graph/state.ts';
 import { israelDate } from '../source/israel-time.ts';
 import type { Tender, TenderDetails, TenderDocument } from '../source/tender.ts';
-import { lockRuns, lockSync } from './run-lock.ts';
+import { isRunWorking, isSyncWorking, lockRuns, lockSync } from './run-lock.ts';
 import { titleMatches } from './search.ts';
 
 export type RunStatus = 'running' | 'completed' | 'failed';
@@ -117,6 +118,15 @@ export class TenderStore {
     return lockSync(this.#db.name);
   }
 
+  /** True while a process holds the lock. A row that says `running` without it was left by a crash. */
+  isRunWorking(): boolean {
+    return isRunWorking(this.#db.name);
+  }
+
+  isSyncWorking(): boolean {
+    return isSyncWorking(this.#db.name);
+  }
+
   startSync(at: Date): number {
     const { lastInsertRowid } = this.#db
       .prepare(`INSERT INTO syncs (status, started_at) VALUES ('running', ?)`)
@@ -137,6 +147,11 @@ export class TenderStore {
   /** The last sync that read the list. The saved tenders are as they were then. */
   lastSync(): SyncRecord | null {
     return this.#sync(`WHERE status = 'completed' ORDER BY id DESC LIMIT 1`);
+  }
+
+  /** The last sync that ended before this time. */
+  lastSyncBefore(time: string): SyncRecord | null {
+    return this.#sync(`WHERE status = 'completed' AND finished_at <= ? ORDER BY id DESC LIMIT 1`, time);
   }
 
   #sync(where: string, ...values: unknown[]): SyncRecord | null {
@@ -421,6 +436,66 @@ export class TenderStore {
       .pluck()
       .get(day.toISOString().slice(0, 10)) as string | null;
     return finishedAt;
+  }
+
+  /** The statuses of the runs that started on this day in UTC, after its sync ended. */
+  runStatusesOn(day: string, synced: string): RunStatus[] {
+    return this.#db
+      .prepare('SELECT status FROM runs WHERE started_at >= ? AND substr(started_at, 1, 10) = ?')
+      .pluck()
+      .all(synced, day) as RunStatus[];
+  }
+
+  /** True when a completed run of this day searched for something. A model that refuses to plan leaves nothing to search. */
+  searchedOn(day: string, synced: string): boolean {
+    return (
+      this.#db
+        .prepare(
+          `SELECT 1 FROM runs WHERE status = 'completed' AND started_at >= ? AND substr(started_at, 1, 10) = ?
+             AND coalesce(json_extract(metrics, '$.searches'), 1) > 0`,
+        )
+        .get(synced, day) !== undefined
+    );
+  }
+
+  syncStatusesOn(day: string): RunStatus[] {
+    return this.#db.prepare('SELECT status FROM syncs WHERE substr(started_at, 1, 10) = ?').pluck().all(day) as RunStatus[];
+  }
+
+  /** What `saveDayChecks` saved, oldest first. */
+  checkedDays(): DayCheck[] {
+    return this.#db.prepare('SELECT day, result FROM day_checks ORDER BY day').all() as DayCheck[];
+  }
+
+  saveDayChecks(checks: readonly DayCheck[], at: Date): void {
+    const save = this.#db.prepare('INSERT OR REPLACE INTO day_checks (day, result, checked_at) VALUES (?, ?, ?)');
+    this.#db.transaction(() => checks.forEach(({ day, result }) => save.run(day, result, at.toISOString()))).immediate();
+  }
+
+  /** Runs that ended since this time and have something to tell: a report, or tenders left undecided. Oldest first. */
+  runsToReport(time: Date): (RunRecord & { finishedAt: string })[] {
+    const ids = this.#db
+      .prepare(`SELECT id FROM runs WHERE status = 'completed' AND finished_at >= ? ORDER BY finished_at`)
+      .pluck()
+      .all(time.toISOString()) as string[];
+    return ids.flatMap((id) => {
+      const run = this.getRun(id);
+      const isWorthTelling = run?.report || run?.metrics?.undecided;
+      return isWorthTelling && run.finishedAt ? [{ ...run, finishedAt: run.finishedAt }] : [];
+    });
+  }
+
+  /** Saves the answer of a person about sending a report. A later answer changes nothing. */
+  saveReportAnswer(runId: string, approved: boolean, at: Date): void {
+    this.#db
+      .prepare('INSERT OR IGNORE INTO report_answers (run_id, approved, answered_at) VALUES (?, ?, ?)')
+      .run(runId, approved ? 1 : 0, at.toISOString());
+  }
+
+  /** Null while nobody answered. */
+  reportAnswer(runId: string): boolean | null {
+    const approved = this.#db.prepare('SELECT approved FROM report_answers WHERE run_id = ?').pluck().get(runId);
+    return approved === undefined ? null : approved === 1;
   }
 
   /** The newest runs, newest first. */

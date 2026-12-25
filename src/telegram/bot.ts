@@ -1,0 +1,135 @@
+// The only code that sends anything to a person. It talks to one private chat, the one in
+// TELEGRAM_CHAT_ID. The API is plain HTTPS and JSON, so it needs no library.
+// https://core.telegram.org/bots/api, checked 2026-12-25.
+
+export interface TelegramSettings {
+  token: string;
+  chatId: number;
+}
+
+/** Null when Telegram is not set up. Never puts the token in an error. */
+export function telegramFromEnvironment(env: Record<string, string | undefined> = process.env): TelegramSettings | null {
+  const token = env['TELEGRAM_BOT_TOKEN'];
+  const chat = env['TELEGRAM_CHAT_ID'];
+  if (!token && !chat) return null;
+  if (!token || !chat) throw new Error('Set both TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID, or neither. See DEPLOY.md');
+  // The id of a group is negative. Everyone in a group could read a report and approve it.
+  if (!/^[1-9]\d*$/.test(chat)) throw new Error('TELEGRAM_CHAT_ID must be the number of a private chat. See DEPLOY.md');
+  return { token: checkToken(token), chatId: Number(chat) };
+}
+
+export function checkToken(token: string): string {
+  if (!/^\d+:[\w-]+$/.test(token)) throw new Error('TELEGRAM_BOT_TOKEN does not look like a bot token. See DEPLOY.md');
+  return token;
+}
+
+/** Telegram refused a request or did not answer. */
+export class TelegramError extends Error {
+  override name = 'TelegramError';
+  /** How long Telegram asked to wait, if it did. */
+  readonly retryAfterMs: number | null;
+
+  constructor(message: string, retryAfterMs: number | null = null) {
+    super(message);
+    this.retryAfterMs = retryAfterMs;
+  }
+}
+
+export interface Button {
+  text: string;
+  /** Comes back when it is pressed. At most 64 bytes. */
+  data: string;
+}
+
+/** The parts of an update that we read. */
+export interface Update {
+  update_id: number;
+  callback_query?: { id: string; data?: string; message?: { message_id: number; chat: { id: number } } };
+  message?: { chat: { id: number; type: string; first_name?: string } };
+}
+
+interface Reply {
+  ok: boolean;
+  result?: unknown;
+  description?: string;
+  error_code?: number;
+  parameters?: { retry_after?: number };
+}
+
+const TIMEOUT_MS = 30_000;
+
+/** One method of the Bot API. The token is part of the address, so no error may name the address. */
+async function call(token: string, fetcher: typeof fetch, method: string, body: object, timeoutMs = TIMEOUT_MS): Promise<unknown> {
+  let reply: Reply;
+  try {
+    const response = await fetcher(`https://api.telegram.org/bot${token}/${method}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      redirect: 'error',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    reply = (await response.json()) as Reply;
+  } catch (error) {
+    const { name, cause } = error as { name?: string; cause?: { code?: string } };
+    // Not kept as the cause: the original could name the address, which holds the token.
+    throw new TelegramError(`${method}: no usable answer (${cause?.code ?? name ?? 'unknown'})`);
+  }
+  if (!reply.ok) {
+    const wait = reply.parameters?.retry_after;
+    throw new TelegramError(`${method}: ${reply.error_code} ${reply.description}`, wait ? wait * 1000 : null);
+  }
+  return reply.result;
+}
+
+/** Waits up to `waitSeconds` for updates of one type. Asking with a higher offset forgets the earlier ones. */
+export async function getUpdates(
+  token: string, offset: number, type: 'callback_query' | 'message', waitSeconds: number, fetcher: typeof fetch = fetch,
+): Promise<Update[]> {
+  const body = { offset, timeout: waitSeconds, allowed_updates: [type] };
+  return (await call(token, fetcher, 'getUpdates', body, waitSeconds * 1000 + TIMEOUT_MS)) as Update[];
+}
+
+export class TelegramBot {
+  readonly #token: string;
+  readonly #fetch: typeof fetch;
+  readonly chatId: number;
+
+  constructor({ token, chatId }: TelegramSettings, fetcher: typeof fetch = fetch) {
+    this.#token = token;
+    this.chatId = chatId;
+    this.#fetch = fetcher;
+  }
+
+  /** `html` is at most 4,096 characters without its tags. */
+  async send(html: string, buttons: readonly Button[] = []): Promise<void> {
+    await this.#call('sendMessage', {
+      ...this.#text(html),
+      ...(buttons.length === 0
+        ? {}
+        : { reply_markup: { inline_keyboard: [buttons.map((b) => ({ text: b.text, callback_data: b.data }))] } }),
+    });
+  }
+
+  /** Replaces a message, and removes its buttons. */
+  async edit(messageId: number, html: string): Promise<void> {
+    await this.#call('editMessageText', { ...this.#text(html), message_id: messageId });
+  }
+
+  /** Tells the app that a press was received. */
+  async answerPress(id: string, text: string): Promise<void> {
+    await this.#call('answerCallbackQuery', { callback_query_id: id, text });
+  }
+
+  presses(offset: number, waitSeconds: number): Promise<Update[]> {
+    return getUpdates(this.#token, offset, 'callback_query', waitSeconds, this.#fetch);
+  }
+
+  #text(html: string) {
+    return { chat_id: this.chatId, text: html, parse_mode: 'HTML', link_preview_options: { is_disabled: true } };
+  }
+
+  #call(method: string, body: object): Promise<unknown> {
+    return call(this.#token, this.#fetch, method, body);
+  }
+}

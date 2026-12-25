@@ -13,6 +13,7 @@ import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 import { readMaxCost } from '../budget.ts';
 import { TendersAgent } from '../graph/run.ts';
 import { renderResult } from '../graph/report.ts';
+import { runMetrics } from '../graph/state.ts';
 import { createLogger } from '../log.ts';
 import { createAgentModels } from '../models/agent-models.ts';
 import { modelFromEnvironment } from '../models/provider.ts';
@@ -62,4 +63,4 @@ try {
   checkpointer.db.close();
   db.close();
 }
-if (state) console.log(renderResult(state, sync));
+if (state) console.log(renderResult(state, runMetrics(state), sync));

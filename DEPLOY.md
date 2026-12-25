@@ -56,8 +56,28 @@ All are in `.env`. After a change, run `docker compose up -d`.
 | `PROFILE` | A file in `profiles/` | `profiles/software.json` |
 | `RUN_AT_UTC` | Start of the daily sync, which the run follows, from 04:00 to 08:14 | `04:15` |
 | `MAX_COST_USD` | A run stops looking at this cost. The last step can add about $0.05 | `0.04` |
+| `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` | Where reports and alerts go. See the next section | none, so nothing is sent |
 
 Profiles are part of the image, so a changed profile needs an update.
+
+## Reports and alerts in Telegram
+
+Optional. The bot asks before it sends a report, and sends an alert by itself when a daily run failed or did not happen.
+
+1. In Telegram, open [@BotFather](https://t.me/BotFather), send `/newbot` and choose a name. It answers with a token. Use a new bot for this, because two programs cannot read the answers of one bot.
+2. On the host, in the project folder, open `.env` in an editor and put the token after `TELEGRAM_BOT_TOKEN=`. Never send the token to anyone, also not in a chat with an agent.
+3. Find the number of your chat. Run this, then open your new bot in Telegram, press Start and send it any message:
+
+   ```sh
+   docker compose build
+   docker compose run --rm agent node src/cli/send-telegram-test.ts
+   ```
+
+   It prints a line such as `TELEGRAM_CHAT_ID=123456789   (your name)`. Copy the number to `.env`.
+4. Run the second command again. A test message should arrive.
+5. `docker compose up -d`. This starts the paid daily runs too, if they are not running yet.
+
+The alert is sent by this server. When it is off, the alert about the missed days comes only once it is back.
 
 ## Update
 
@@ -70,7 +90,7 @@ Update when no sync or run is working, because replacing the container stops it.
 
 ## Reports and failed runs
 
-`docker compose logs` shows the reports, and a log line in JSON for each step, since the container was created. The database keeps all of them:
+`docker compose logs` shows the reports, and a log line in JSON for each step, since the container was created. The database keeps all of them, also a report you chose not to send:
 
 ```sh
 docker compose exec agent node src/cli/show-runs.ts            # the last runs, with their ids

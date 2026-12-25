@@ -140,12 +140,40 @@ The log is not a full trace. It does not show single model requests, page reques
 
 Yuval asked for both on 2026-12-25. Neither is built. They read the same database, so they work at any hour and cause no request to mr.gov.il.
 
-- **Working with the agent at any hour:** ask about open tenders, change the profile, give feedback on a match. An answer says when the site was last read. A Telegram conversation is proposed, not decided.
+- **Working with the agent at any hour:** ask about open tenders, change the profile, give feedback on a match. An answer says when the site was last read. A Telegram conversation is proposed, not decided. The bot and the loop that reads its updates exist (see Reports and alerts in Telegram).
 - **Connecting other agents:** search the saved tenders, read one with its deadline and official link, see which ones matched and why, and send feedback. An MCP server is proposed, not decided. It would run only on the home server, and have no tool that calls a paid model. Access from outside needs a login, and is a separate step.
 
-## Approval before sending
+## Reports and alerts in Telegram
+
+`src/telegram/messenger.ts` runs beside the daily schedule, in the same process, when the Telegram settings are set. About once a minute it checks the days, looks for new reports, and asks Telegram for presses on its buttons. A failure in it does not stop the daily runs. It needs no open port, because it asks Telegram and Telegram never calls it. The Bot API is plain HTTPS and JSON, so `src/telegram/bot.ts` uses `fetch` and no library.
+
+### Approval before sending
 
 Sending goes through LangGraph's `interrupt()`. The graph stops, its state is saved, and it continues only when a person approves.
+
+```mermaid
+flowchart LR
+  announce --> approve{approve: interrupt} -->|yes| send -->|more messages| send
+  approve -->|no| done([end])
+```
+
+- It is a small graph of its own (`src/telegram/delivery.ts`), so a run ends and releases its lock without waiting for a person. Its state is in the checkpoint file under `delivery:<run id>`.
+- The answer is saved in the database (`report_answers`) before the graph goes on, and the sending step checks it there. The first answer counts. LangGraph alone could repeat an older one after a failed save.
+- Every completed run with a report is announced, also one that a person started, if it ended in the last 2 days. So is a run that left tenders undecided, and its message says how many. A run that decided on everything and found nothing sends nothing.
+- A report can be approved for 7 days, until the state of its run is deleted. Telegram keeps a press for up to 24 hours. When the server was off for longer, press again.
+- A long report is split between tenders, and each message is a saved step. After a failure it goes on with the first message that is not saved as sent. If Telegram got a message but its answer was lost, that message arrives twice.
+
+### Alerts
+
+`src/day-check.ts` decides from the database how each day ended: a completed run after the sync is good, if it searched for anything. Anything else is not. It waits while the schedule may still try again, so there is at most one alert for a day. The exception is a failed sync that a person fixed by hand: a run that then fails gets its own alert. A missed day is known when the site closes, at 08:45 UTC. When the sync worked but no run could start, the schedule tries until the day is over in UTC, so that alert comes at night. A run whose process is gone is recognised by its free lock. An alert that could not be sent is tried again.
+
+**It runs on the same server as the agent, so it cannot tell when that server is off, offline or without Docker.** The alert about those days comes when the server is back. Nothing is sent either when the bot token is wrong or the database cannot be read. Only something outside the server can notice these at once, and that is not built.
+
+A completed run is good also when the site was read only in part. Its report says so.
+
+### Room for a conversation
+
+`runMessenger` is the one place that reads updates, because Telegram gives the updates of a bot to one program at a time. It asks only for button presses. A conversation would ask for messages there too, and check the chat in the same way.
 
 `tests/graph/run.test.ts` checks that a run paused by `interrupt()` can be resumed through a new checkpointer on the same SQLite file, and that the approved step runs once. The node that calls `interrupt()` starts again from its first line, so keep the sending in a separate node after it.
 

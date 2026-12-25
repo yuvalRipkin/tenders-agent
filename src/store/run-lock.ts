@@ -17,10 +17,24 @@ export function lockSync(databaseFile: string): () => void {
   return lock(databaseFile, 'sync-lock', 'Another sync is still working with this database');
 }
 
-function lock(databaseFile: string, name: string, busy: string): () => void {
+export const isRunWorking = (databaseFile: string) => isHeld(databaseFile, 'run-lock');
+export const isSyncWorking = (databaseFile: string) => isHeld(databaseFile, 'sync-lock');
+
+/** Takes the lock for a moment. So `lock` waits a little, or this could stop a run that starts just now. */
+function isHeld(databaseFile: string, name: string): boolean {
+  try {
+    lock(databaseFile, name, 'held', 0)();
+    return false;
+  } catch (error) {
+    if ((error as Error).message === 'held') return true;
+    throw error;
+  }
+}
+
+function lock(databaseFile: string, name: string, busy: string, waitMs = 300): () => void {
   // The real path, so that a run that opens the database through a link gets the same lock.
   const file = databaseFile === ':memory:' ? databaseFile : `${realpathSync(databaseFile)}.${name}`;
-  const held = new Database(file, { timeout: 0 });
+  const held = new Database(file, { timeout: waitMs });
   try {
     held.exec('BEGIN EXCLUSIVE');
   } catch (error) {
