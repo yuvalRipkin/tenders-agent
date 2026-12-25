@@ -46,8 +46,11 @@ function nextUnclear(state: AgentStateValue): string | undefined {
   const unclear = Object.values(state.decisions)
     .filter((d) => d.verdict === 'unclear' && !asked.has(d.publicationNumber))
     .map((d) => d.publicationNumber);
-  // One page that always fails must not keep the others from being read, in this run or the next.
-  return unclear.find((number) => !state.unreadable.includes(number)) ?? unclear[0];
+  // A page that always fails must not keep the others from being read, in this run or the next.
+  return (
+    unclear.find((number) => !state.unreadable.includes(number)) ??
+    state.unreadable.find((number) => unclear.includes(number))
+  );
 }
 
 export type NextStep = 'evaluate' | 'fetch' | 'investigate' | 'refine_search' | 'compose_report';
@@ -60,11 +63,13 @@ export function chooseNext(state: AgentStateValue): NextStep {
   if (state.sourceFailure) return 'compose_report';
   // Left over from before the run was resumed.
   if (state.queries.length > 0) return 'fetch';
-  if (nextUnclear(state)) return 'investigate';
+  const unclear = nextUnclear(state);
+  if (unclear && !state.unreadable.includes(unclear)) return 'investigate';
   if (matches(state).length < limits.minMatches && state.refinements < limits.maxRefinements) {
     return 'refine_search';
   }
-  return 'compose_report';
+  // A page that failed before comes last, because failing again ends the search.
+  return unclear ? 'investigate' : 'compose_report';
 }
 
 /** Keeps one answer for each tender we asked about, and reports the rest. */
@@ -144,7 +149,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       if (!result.complete) {
         const readAll = result.pagesRead * RESULTS_PER_PAGE >= result.total;
         const why = readAll
-          ? 'the list changed while reading, so a tender may be missing'
+          ? 'the list changed while reading, or a page did not show all its results, so a tender may be missing'
           : `read ${result.pagesRead} pages of ${result.total} results`;
         problems.push(`search ${JSON.stringify(text)}: ${why}`);
       }
@@ -160,11 +165,10 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
     })
     .addNode('filter', (state) => {
       const { kept, removed } = check(state.fetched, state);
-      const failedBefore = store.unreadableNumbers().filter((n) => !state.investigated.includes(n));
       return {
         candidates: kept,
         removed,
-        unreadable: [...new Set([...state.unreadable, ...failedBefore])],
+        unreadable: [...new Set([...store.unreadableNumbers(), ...state.unreadable])],
         steps: 1,
       };
     })
@@ -194,17 +198,21 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         // Report what was found. The tenders that are still unclear wait for the next run.
         if (isSourceFailure(error)) {
           // Closing time says nothing about this page.
-          const unreadable =
-            error instanceof OutsideVisitWindowError ? state.unreadable : [...new Set([...state.unreadable, number])];
-          return { sourceFailure: `${error.name}: ${error.message}`, unreadable, problems: [problem], steps: 1 };
+          const failed = error instanceof OutsideVisitWindowError ? [] : [number];
+          return {
+            sourceFailure: `${error.name}: ${error.message}`,
+            unreadable: [...state.unreadable.filter((n) => !failed.includes(n)), ...failed],
+            failedPages: failed,
+            problems: [problem],
+            steps: 1,
+          };
         }
         return { investigated: [number], problems: [problem], steps: 1 };
       }
       // The page is newer than the search result, so the report and the database use it.
       const tender = toTender(details);
       const fetched = state.fetched.map((t) => (t.publicationNumber === number ? tender : t));
-      const unreadable = state.unreadable.filter((n) => n !== number);
-      const read = { fetched, unreadable, investigated: [number], steps: 1 };
+      const read = { fetched, investigated: [number], steps: 1 };
       if (check([tender], state, []).kept.length === 0) {
         return { ...read, problems: [`investigate: ${number} cannot be bid on any more, or was already decided`] };
       }
@@ -235,7 +243,8 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         profile: state.profile,
         at: now(),
         tenders: state.fetched,
-        unreadable: state.unreadable,
+        pagesRead: state.investigated,
+        pagesFailed: state.failedPages.filter((n) => !state.investigated.includes(n)),
         decisions: finalDecisions(state),
         metrics: { ...metrics, steps: metrics.steps + 1 },
         report: state.report,

@@ -332,6 +332,32 @@ describe('when the source fails', () => {
     expect(third.store.unreadableNumbers()).toEqual([]);
   });
 
+  it('widens the search before it asks again for a page that failed, and takes turns between such pages', async () => {
+    const results = { 'תוכנה': [tender('1'), tender('2')], 'מערכות': [] };
+    const asked: string[] = [];
+    const run = () => {
+      const { agent, calls } = setUp(results, {
+        models: {
+          evaluate: (_, ts) => Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, 'unclear')), costUsd: 0 }),
+          refineSearch: () => Promise.resolve({ value: ['מערכות'], costUsd: 0 }),
+        },
+        source: {
+          getTenderDetails: (n) => {
+            asked.push(n);
+            return Promise.reject(new UnexpectedPageError('no details'));
+          },
+        },
+        now: new Date(NOW.getTime() + asked.length * 60_000),
+      });
+      return agent.start(profile).then(() => calls);
+    };
+    expect(await run()).not.toContain('search מערכות');
+    await run();
+    expect(await run()).toContain('search מערכות');
+    await run();
+    expect(asked).toEqual(['1', '2', '1', '2']);
+  });
+
   it('does not blame a page for the closing time of the site', async () => {
     const { agent, store } = setUp({ 'תוכנה': [tender('1')] }, {
       models: { evaluate: () => Promise.resolve({ value: [judge('1', 'unclear')], costUsd: 0 }) },

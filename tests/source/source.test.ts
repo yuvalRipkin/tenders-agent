@@ -114,9 +114,12 @@ describe('searchTenders', () => {
     expect(result.problems).toEqual(['/ilgstorefront/he/p/4000627052: missing סטטוס']);
   });
 
-  it('does not call the result complete when a page before the last is empty', async () => {
+  it.each([
+    ['before the last', '60'],
+    ['that is the last', '32'],
+  ])('does not call the result complete when a page %s shows no results', async (_, total) => {
     const { source, requested } = sourceServing((url) => {
-      const html = firstPage.replace('9,096', '60');
+      const html = firstPage.replace('9,096', total);
       return url.searchParams.has('page') ? html.slice(0, html.indexOf('<div class="result-container">')) : html;
     });
     const result = await source.searchTenders({ maxPages: 5 });

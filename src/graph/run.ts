@@ -58,10 +58,11 @@ export class TendersAgent {
   /** Continues a run that failed or whose process crashed. */
   async resume(runId: string): Promise<AgentStateValue> {
     return this.#alone(async () => {
-      this.#deps.store.reopenRun(runId);
       const saved = (await this.#graph.getState(configOf(runId))).values as Partial<AgentStateValue>;
+      const limits = saved.limits ?? this.#limits;
+      this.#deps.store.reopenRun(runId);
       // The source may answer again, so searches that it cut short can continue.
-      return this.#invoke(runId, new Command<unknown, typeof AgentState.Update, never>({ update: { sourceFailure: null } }), saved.limits ?? this.#limits);
+      return this.#invoke(runId, new Command<unknown, typeof AgentState.Update, never>({ update: { sourceFailure: null, limits } }), limits);
     });
   }
 

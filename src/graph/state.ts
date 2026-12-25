@@ -82,7 +82,9 @@ export const AgentState = new StateSchema({
   /** Publication numbers a model was asked about, also when it gave no usable answer. */
   evaluated: list(),
   investigated: list(),
-  /** Publication numbers whose page failed the last time. They are read after the others. */
+  /** Publication numbers whose page failed this run. */
+  failedPages: list(),
+  /** The same from this run and earlier ones, oldest failure first. They are read after the others. */
   unreadable: z.array(z.string()).default(() => []),
   /** The latest decision for each publication number. */
   decisions: new ReducedValue(

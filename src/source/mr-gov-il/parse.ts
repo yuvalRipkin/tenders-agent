@@ -7,6 +7,8 @@ import { detailUrl, ORIGIN, STATUS_BY_TEXT } from './urls.ts';
 export interface SearchPage {
   /** Number of results the site reports for the whole query. */
   total: number;
+  /** Number of results on this page, including those we could not read. */
+  results: number;
   tenders: Tender[];
   /** What we could not read, so that it is reported instead of silently dropped. */
   problems: string[];
@@ -69,7 +71,8 @@ export function parseSearchPage(html: string): SearchPage {
 
   const tenders: Tender[] = [];
   const problems: string[] = [];
-  $('.result-container').each((_, element) => {
+  const results = $('.result-container');
+  results.each((_, element) => {
     const result = $(element);
     const link = result.find('a[href*="/p/"]').first();
     const href = link.attr('href') ?? '';
@@ -102,7 +105,7 @@ export function parseSearchPage(html: string): SearchPage {
       problems.push(`${href || 'result without a link'}: ${(error as Error).message}`);
     }
   });
-  return { total, tenders, problems };
+  return { total, results: results.length, tenders, problems };
 }
 
 /**
