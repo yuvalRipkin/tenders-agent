@@ -104,6 +104,7 @@ Update when no sync or run is working, because replacing the container stops it.
 ```sh
 docker compose exec agent node src/cli/show-runs.ts            # the last runs, with their ids
 docker compose exec agent node src/cli/show-runs.ts <run id>   # the report of one
+docker compose exec agent node src/cli/show-runs.ts <run id> --trace   # what it did, and why
 ```
 
 There is at most one automatic run a day. A run that failed, or was stopped, is continued once by itself: 30 minutes after a failure, or when the container starts again on the same day. Both attempts share one budget. If that fails too, you can continue it by hand: use its id from the list above. This is a paid run. It keeps the budget it started with, and what it already spent counts, with the most that a failed request can have cost:

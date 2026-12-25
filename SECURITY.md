@@ -73,7 +73,7 @@ The Docker image holds no key: `.dockerignore` lets in only listed files, and `t
 
 A paid run sends the goal and description of the profile, the feedback of the person, and public tender details to the chosen model provider. A conversation also sends what the person wrote and the exclusions. Nothing else is sent.
 
-The run log removes text that looks like an OpenAI or Anthropic key, a Telegram bot token, a mail address or an Israeli phone number from every line, and takes only named fields from an error (`src/log.ts`). It cannot recognise a person's name. So wrap free text from a model or a page in `quote()`, which the log leaves out, and never log a page, a profile or a question to a model.
+The run log removes text that looks like an OpenAI or Anthropic key, a Telegram bot token, a mail address or an Israeli phone number from every line, and takes only named fields from an error (`src/log.ts`). It cannot recognise a person's name. So wrap free text from a model or a page in `quote()`, which the log leaves out, and never log a page, a profile or a question to a model. The trace of a run stays in the local database and holds the reasons of the models (see DESIGN.md). Before publishing one, such as in `docs/demo/`, check its titles and reasons for names.
 
 ## Untrusted content
 

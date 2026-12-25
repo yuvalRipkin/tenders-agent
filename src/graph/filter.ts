@@ -21,6 +21,8 @@ export interface FilterRules {
 export interface FilterResult {
   kept: Tender[];
   removed: Partial<Record<RemovalReason, number>>;
+  /** The publication numbers behind `removed`, for the trace. */
+  removedNumbers: Partial<Record<RemovalReason, string[]>>;
 }
 
 /**
@@ -31,12 +33,15 @@ export function filterTenders(tenders: readonly Tender[], rules: FilterRules): F
   const exclusions = rules.exclusions.map(normalize).filter(Boolean);
   const kept: Tender[] = [];
   const removed: FilterResult['removed'] = {};
+  const removedNumbers: FilterResult['removedNumbers'] = {};
   for (const tender of tenders) {
     const reason = removalReason(tender, { ...rules, exclusions });
-    if (reason) removed[reason] = (removed[reason] ?? 0) + 1;
-    else kept.push(tender);
+    if (reason) {
+      removed[reason] = (removed[reason] ?? 0) + 1;
+      (removedNumbers[reason] ??= []).push(tender.publicationNumber);
+    } else kept.push(tender);
   }
-  return { kept, removed };
+  return { kept, removed, removedNumbers };
 }
 
 function removalReason(tender: Tender, rules: FilterRules): RemovalReason | null {

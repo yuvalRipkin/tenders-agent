@@ -444,6 +444,30 @@ describe('feedback', () => {
     expect(report?.match(/\/p\/11\)/g)).toHaveLength(1);
   });
 
+  it('reaches both questions of a run, also through the trace', async () => {
+    store.savePage(details('11', TENDERS[0]), NOW);
+    store.addPersonOpinion({ publicationNumber: '13', profileId: 'p', relevant: false, note: 'לא מוכרים ציוד' }, NOW);
+    const seen: Record<string, readonly Opinion[] | undefined> = {};
+    const unclear = (publicationNumber: string) => ({ publicationNumber, verdict: 'unclear' as const, score: 50, confidence: 0.5, reason: 'x' });
+    const agent = new TendersAgent({
+      store, checkpointer: new MemorySaver(), log, now: () => NOW,
+      models: {
+        evaluate: (_, tenders, opinions) => {
+          seen['evaluate'] = opinions;
+          return Promise.resolve({ costUsd: 0, value: tenders.map((t) => unclear(t.publicationNumber)) });
+        },
+        investigate: (_, t, opinions) => {
+          seen['investigate'] = opinions;
+          return Promise.resolve({ costUsd: 0, value: unclear(t.publicationNumber) });
+        },
+      },
+    });
+    await agent.start(profile, 'traced');
+    const opinions = [{ title: 'קניית מדפסות', relevant: false, note: 'לא מוכרים ציוד' }];
+    expect(seen).toEqual({ evaluate: opinions, investigate: opinions });
+    expect(store.runEvents('traced').length).toBeGreaterThan(0);
+  });
+
   it('reaches the model in the next run, and keeps an unwanted tender out of it', async () => {
     store.addPersonOpinion({ publicationNumber: '13', profileId: 'p', relevant: false, note: 'לא מוכרים ציוד' }, NOW);
     store.addFeedback({ publicationNumber: '12', profileId: 'p', relevant: false, note: 'of an agent', source: 'agent' }, NOW);
