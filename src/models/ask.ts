@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { Paid } from '../graph/models.ts';
 
 /** `strong` is for the few questions that decide the most, `cheap` for the ones asked in bulk. */
 export type Tier = 'cheap' | 'strong';
@@ -18,12 +19,7 @@ export interface Question<T> {
 }
 
 /** What was paid is known also when there is no usable answer. */
-export interface Answer<T> {
-  value: T | null;
-  costUsd: number;
-  /** Set when `value` is null. */
-  problem?: string;
-}
+export type Answer<T> = Paid<T | null>;
 
 /** Asks one model of one provider. Throws when the request itself fails, such as on a wrong key. */
 export type AskModel = <T>(question: Question<T>) => Promise<Answer<T>>;
@@ -44,27 +40,28 @@ export interface TokenUse {
   output: number;
 }
 
-export function costUsd({ price }: ModelChoice, used: TokenUse): number {
-  return (
+/** What an answer cost, and what for. */
+export function payment({ model, price }: ModelChoice, used: TokenUse): Omit<Answer<never>, 'value'> {
+  const costUsd =
     (used.input * price.input +
       used.cachedInput * price.cachedInput +
       used.cacheWrite * price.cacheWrite +
       used.output * price.output) /
-    1_000_000
-  );
+    1_000_000;
+  return { costUsd, use: { model, inputTokens: used.input + used.cachedInput + used.cacheWrite, outputTokens: used.output } };
 }
 
 /** Reads the JSON text of an answer that the provider reported as finished. */
-export function readAnswer<T>(text: string, schema: z.ZodType<T>, cost: number): Answer<T> {
+export function readAnswer<T>(text: string, schema: z.ZodType<T>, paid: Omit<Answer<never>, 'value'>): Answer<T> {
   let json: unknown;
   try {
     json = JSON.parse(text);
   } catch {
-    return { value: null, problem: 'the answer is not JSON', costUsd: cost };
+    return { value: null, problem: 'the answer is not JSON', ...paid };
   }
   const checked = schema.safeParse(json);
-  if (checked.success) return { value: checked.data, costUsd: cost };
-  return { value: null, problem: `the answer has the wrong shape: ${checked.error.message}`, costUsd: cost };
+  if (checked.success) return { value: checked.data, ...paid };
+  return { value: null, problem: `the answer has the wrong shape: ${checked.error.message}`, ...paid };
 }
 
 const NOT_CONNECTED = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH']);

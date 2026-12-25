@@ -151,7 +151,7 @@ export function createAgentModels(ask: AskModel): AgentModels {
       });
       if (answer.value === null) return orElse(answer, null);
       const { judgment, problem } = checkReason(answer.value);
-      return { value: judgment, costUsd: answer.costUsd, ...(problem ? { problem } : {}) };
+      return { ...answer, value: judgment, ...(problem ? { problem } : {}) };
     },
   };
 }
