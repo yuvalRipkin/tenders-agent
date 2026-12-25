@@ -12,7 +12,7 @@ const settings = JSON.parse(readFileSync('.claude/settings.json', 'utf8')) as {
 };
 
 describe('Claude Code permission rules', () => {
-  it.each(['Read(.env)', 'Read(.env.local)', 'Bash(npm run send*)'])('denies %s', (rule) => {
+  it.each(['Read(.env)', 'Read(.env.*)', 'Bash(npm run send*)'])('denies %s', (rule) => {
     expect(settings.permissions.deny).toContain(rule);
   });
 
