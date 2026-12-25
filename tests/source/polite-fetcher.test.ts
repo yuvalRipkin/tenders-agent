@@ -4,7 +4,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  FileTooLargeError,
+  FileNotTakenError,
   isVisitAllowed,
   MAX_FILE_BYTES,
   OutsideVisitWindowError,
@@ -226,6 +226,9 @@ describe('download', () => {
 
   it.each([
     ['a web page', () => new Response('\n<!DOCTYPE html><html>challenge'), UnexpectedPageError],
+    ['a page without a doctype', () => new Response('<meta http-equiv="refresh" content="1">'), UnexpectedPageError],
+    ['an XHTML page', () => new Response('<?xml version="1.0"?><!DOCTYPE html>'), UnexpectedPageError],
+    ['a page of plain words', () => new Response('Access denied', { headers: { 'content-type': 'text/html' } }), UnexpectedPageError],
     ['a refusal', () => new Response(null, { status: 403 }), SourceBlockedError],
   ])('sends nothing more after %s', async (_, respond, error) => {
     const { fetcher, fetchPage } = create(respond);
@@ -237,8 +240,27 @@ describe('download', () => {
   it('gives up on a file that is too large, and goes on with the next', async () => {
     const answers = [new Response(new Uint8Array(MAX_FILE_BYTES + 1)), pdf()];
     const { fetcher } = create(() => answers.shift()!);
-    await expect(fetcher.download(document(1))).rejects.toThrow(FileTooLargeError);
+    await expect(fetcher.download(document(1))).rejects.toThrow(FileNotTakenError);
     await expect(fetcher.download(document(2))).resolves.toHaveLength(8);
+  });
+
+  const slow = () =>
+    new Response(new ReadableStream({ pull: (stream) => stream.error(new DOMException('too slow', 'TimeoutError')) }));
+
+  it.each([['empty', () => new Response('')], ['too slow', slow]])('gives up on a file that is %s, and goes on', async (_, bad) => {
+    const answers = [bad(), pdf()];
+    const { fetcher } = create(() => answers.shift()!);
+    await expect(fetcher.download(document(1))).rejects.toThrow(FileNotTakenError);
+    await expect(fetcher.download(document(2))).resolves.toHaveLength(8);
+  });
+
+  it('cuts off a file that is still on its way when the visiting hours end', async () => {
+    clock = Date.parse('2026-12-26T08:44:50Z');
+    const limit = vi.spyOn(AbortSignal, 'timeout');
+    const { fetcher } = create(slow);
+    await expect(fetcher.download(document(1))).rejects.toThrow(OutsideVisitWindowError);
+    expect(limit).toHaveBeenCalledWith(10_000);
+    limit.mockRestore();
   });
 
   it.each([page(1), 'https://example.com/ilgstorefront/he/p/attachment/00F/x', 'https://mr.gov.il/ilgstorefront/he/cart'])(

@@ -310,7 +310,7 @@ We also:
 `pnpm tenders:documents <number>` downloads the documents of a tender, for the triage of tender booklets. The sync and the runs do not use it. robots.txt does not disallow the addresses of documents (`/p/attachment/<id>/<name>`), and `PoliteFetcher.download` keeps the same table for them.
 
 - A document is asked for once. It is saved in `data/documents/<number>/` under the id from its address, and a file that is there is never asked for again. We assume that a new version gets a new id, as on the saved page.
-- The type comes from the first bytes, because the address does not show it. A file over 50 MB is given up.
+- The type comes from the first bytes, because the address does not show it. A file that is empty, over 50 MB or slower than 5 minutes is given up, and the next one is tried. One that is still on its way at 08:45 UTC is cut off.
 - A web page in place of a file may be a challenge, so it stops the reader.
 - Documents name contact people, and unlike pages they are saved whole. They stay in `data/`, which is not in git.
 

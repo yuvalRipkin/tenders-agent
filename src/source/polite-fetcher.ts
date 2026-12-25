@@ -39,9 +39,9 @@ export class SourceUnreachableError extends Error {
   override name = 'SourceUnreachableError';
 }
 
-/** The file is larger than we read. Concerns this file only. */
-export class FileTooLargeError extends Error {
-  override name = 'FileTooLargeError';
+/** The file is too large, too slow or empty. Concerns this file only. */
+export class FileNotTakenError extends Error {
+  override name = 'FileNotTakenError';
 }
 
 /** True when asking for another page is pointless or not allowed. Other errors concern one page. */
@@ -57,6 +57,10 @@ export function isSourceFailure(error: unknown): error is Error {
 export function isVisitAllowed(at: Date): boolean {
   const minute = at.getUTCHours() * 60 + at.getUTCMinutes();
   return minute >= OPENS_AT_UTC_MINUTE && minute < CLOSES_AT_UTC_MINUTE;
+}
+
+function msUntilClosing(at: Date): number {
+  return Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate(), 0, CLOSES_AT_UTC_MINUTE) - at.getTime();
 }
 
 export interface PoliteFetcherOptions {
@@ -115,8 +119,9 @@ export class PoliteFetcher {
   download(url: string): Promise<Uint8Array> {
     const result = this.#queue.then(async () => {
       if (!DOCUMENT.test(checkedPath(url))) throw new Error(`Not a document of a tender: ${url}`);
-      return this.#ask(url, FILE, (bytes) => {
-        if (looksLikePage(bytes)) throw new UnexpectedPageError(`A web page came in place of the file ${url}`);
+      return this.#ask(url, FILE, ({ bytes, type }) => {
+        if (bytes.length === 0) throw new FileNotTakenError(`The file is empty: ${url}`);
+        if (looksLikePage(bytes, type)) throw new UnexpectedPageError(`A web page came in place of the file ${url}`);
         return bytes;
       });
     });
@@ -175,7 +180,8 @@ export class PoliteFetcher {
     }
   }
 
-  async #request<Body>(url: string, { accept, timeoutMs, read }: Kind<Body>): Promise<Body> {
+  async #request<Body>(url: string, kind: Kind<Body>): Promise<Body> {
+    const { accept, timeoutMs, read } = kind;
     const stateFile = path.join(this.#cacheDir, 'last-request.json');
     const last = await readJson<{ at: number }>(stateFile);
     const wait = last ? last.at + MIN_GAP_MS - this.#now() : 0;
@@ -187,14 +193,17 @@ export class PoliteFetcher {
     }
     await this.#write(stateFile, { at: this.#now() });
     this.requests += 1;
+    // An answer that is still on its way when the window closes is cut off.
+    const untilClosing = msUntilClosing(new Date(this.#now()));
     const unreachable = (cause: unknown): never => {
-      if (cause instanceof FileTooLargeError) throw cause;
+      if (isTimeout(cause) && untilClosing < timeoutMs) throw new OutsideVisitWindowError('The visiting hours ended during an answer', { cause });
+      if (cause instanceof FileNotTakenError) throw cause;
       throw new SourceUnreachableError(`mr.gov.il did not answer for ${url}`, { cause });
     };
     const response = await this.#fetch(url, {
       headers: { 'user-agent': USER_AGENT, accept },
       redirect: 'manual',
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: AbortSignal.timeout(Math.min(timeoutMs, untilClosing)),
     }).catch(unreachable);
     if (response.status !== 200) {
       const target = response.headers.get('location');
@@ -204,7 +213,11 @@ export class PoliteFetcher {
       this.#stopped = new SourceBlockedError(answer);
       throw this.#stopped;
     }
-    return read(response).catch(unreachable);
+    return read(response).catch((error: unknown) => {
+      // It answered, so one slow file does not mean that the site is down.
+      if ((kind as Kind<unknown>) === FILE && isTimeout(error) && untilClosing >= timeoutMs) throw new FileNotTakenError(`The file did not arrive in time: ${url}`, { cause: error });
+      return unreachable(error);
+    });
   }
 
   async #write(file: string, value: unknown): Promise<void> {
@@ -222,24 +235,34 @@ interface Kind<Body> {
   read: (response: Response) => Promise<Body>;
 }
 const PAGE: Kind<string> = { accept: 'text/html', timeoutMs: PAGE_TIMEOUT_MS, read: (response) => response.text() };
-const FILE: Kind<Uint8Array> = { accept: '*/*', timeoutMs: FILE_TIMEOUT_MS, read: readFileBody };
+const FILE: Kind<FileBody> = { accept: '*/*', timeoutMs: FILE_TIMEOUT_MS, read: readFileBody };
+
+interface FileBody {
+  bytes: Uint8Array;
+  /** As the site states it. */
+  type: string;
+}
 
 /** Stops at the limit instead of trusting the size that the site states. */
-async function readFileBody(response: Response): Promise<Uint8Array> {
+async function readFileBody(response: Response): Promise<FileBody> {
   const parts: Uint8Array[] = [];
   let size = 0;
   for await (const part of response.body ?? []) {
     size += part.length;
-    if (size > MAX_FILE_BYTES) throw new FileTooLargeError(`The file is larger than ${MAX_FILE_BYTES} bytes`);
+    if (size > MAX_FILE_BYTES) throw new FileNotTakenError(`The file is larger than ${MAX_FILE_BYTES} bytes`);
     parts.push(part);
   }
-  return Buffer.concat(parts);
+  return { bytes: Buffer.concat(parts), type: response.headers.get('content-type') ?? '' };
 }
 
-/** By content, because the site may state any type for a file. */
-function looksLikePage(bytes: Uint8Array): boolean {
-  return /^\uFEFF?\s*<(?:!doctype|!--|html|head|body|script)/i.test(new TextDecoder().decode(bytes.subarray(0, 512)));
+/** First by content, because the site may state any type for a file. PDF, ZIP and old Office files are never a page. */
+function looksLikePage(bytes: Uint8Array, type: string): boolean {
+  const start = new TextDecoder('latin1').decode(bytes.subarray(0, 1024));
+  if (start.startsWith('PK') || start.startsWith('\xd0\xcf\x11\xe0') || start.includes('%PDF-')) return false;
+  return /html|json/i.test(type) || /^(?:\xef\xbb\xbf)?\s*(?:<[a-z!?]|\{)/i.test(start);
 }
+
+const isTimeout = (error: unknown) => error instanceof Error && error.name === 'TimeoutError';
 
 /** The path of an address that we may ask for. */
 function checkedPath(url: string): string {

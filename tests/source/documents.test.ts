@@ -15,6 +15,14 @@ afterEach(() => {
   rmSync(folder, { recursive: true });
 });
 
+/** Each file in it is a PDF or a Word file that was not compressed, as far as its first bytes tell. */
+function zip(...names: string[]): string {
+  const number = (value: number, bytes: number) => Array.from({ length: bytes }, (_, i) => String.fromCharCode((value >> (8 * i)) & 255)).join('');
+  const files = names.map((name) => `PK\x03\x04${'\0'.repeat(22)}${number(name.length, 2)}\0\0${name}%PDF- word/document.xml`).join('');
+  const list = names.map((name) => `PK\x01\x02${'\0'.repeat(24)}${number(name.length, 2)}${'\0'.repeat(16)}${name}`).join('');
+  return `${files}${list}PK\x05\x06${'\0'.repeat(8)}${number(list.length, 4)}${number(files.length, 4)}\0\0`;
+}
+
 const document = (id: string): TenderDocument => ({
   name: `booklet ${id}`,
   description: null,
@@ -31,12 +39,14 @@ const downloads = (...answers: (string | Error)[]) => ({
 describe('saveDocuments', () => {
   it.each([
     ['%PDF-1.7 text', 'pdf'],
-    ['PK\x03\x04 word/document.xml', 'docx'],
-    ['PK\x03\x04 xl/workbook.xml', 'xlsx'],
-    ['PK\x03\x04 other', 'zip'],
+    [zip('[Content_Types].xml', 'word/document.xml'), 'docx'],
+    [zip('xl/workbook.xml'), 'xlsx'],
+    [zip('xl/workbook.xml', 'xl/vbaProject.bin'), 'office-macros'],
+    [zip('booklet.pdf'), 'zip'],
+    ['PK\x03\x04 broken word/document.xml', 'zip'],
     ['\xd0\xcf\x11\xe0 old', 'office97'],
     ['text', 'unknown'],
-  ])('names a file by its content: %j is %s', async (content, type) => {
+  ])('names a file by its content, case %#: %s', async (content, type) => {
     const { saved } = await saveDocuments(downloads(content), [document('0A')], folder);
     expect(saved[0]?.file).toBe(path.join(folder, `0A.${type}`));
     expect(readFileSync(saved[0]!.file, 'latin1')).toBe(content);

@@ -87,17 +87,33 @@ export function documentId(url: string): string {
   return id.toUpperCase();
 }
 
-/** By the first bytes, because the address does not show the type. */
-function fileType(bytes: Uint8Array): string {
-  const start = Buffer.from(bytes.subarray(0, 1024));
-  if (start.includes('%PDF-')) return 'pdf';
-  // New Office files are ZIP files. The names of their parts are near the start or the end.
-  if (start.subarray(0, 4).equals(Buffer.from('PK\x03\x04'))) {
-    const all = Buffer.from(bytes);
-    if (all.includes('word/document')) return 'docx';
-    if (all.includes('xl/workbook')) return 'xlsx';
+/** By the content, because the address does not show the type. */
+function fileType(content: Uint8Array): string {
+  const bytes = Buffer.from(content);
+  // First, because a ZIP that holds a PDF can have the mark of a PDF near its start.
+  if (bytes.subarray(0, 4).equals(Buffer.from('PK\x03\x04'))) {
+    const names = zipNames(bytes);
+    // Other forms of Office files, such as those with macros, hold the same parts.
+    if (names.some((name) => /vbaProject\.bin$|^xl\/workbook\.bin$/.test(name))) return 'office-macros';
+    if (names.includes('word/document.xml')) return 'docx';
+    if (names.includes('xl/workbook.xml')) return 'xlsx';
     return 'zip';
   }
-  if (start.subarray(0, 4).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0]))) return 'office97';
+  if (bytes.subarray(0, 4).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0]))) return 'office97';
+  if (bytes.subarray(0, 1024).includes('%PDF-')) return 'pdf';
   return 'unknown';
+}
+
+/** The names in the list at the end of a ZIP file. What a file inside it holds is not looked at. */
+function zipNames(bytes: Buffer): string[] {
+  const names: string[] = [];
+  const end = bytes.lastIndexOf('PK\x05\x06');
+  if (end === -1 || end + 20 > bytes.length) return names;
+  let at = bytes.readUInt32LE(end + 16);
+  while (at + 46 <= end && bytes.readUInt32LE(at) === 0x02014b50) {
+    const length = bytes.readUInt16LE(at + 28);
+    names.push(bytes.toString('utf8', at + 46, at + 46 + length));
+    at += 46 + length + bytes.readUInt16LE(at + 30) + bytes.readUInt16LE(at + 32);
+  }
+  return names;
 }
