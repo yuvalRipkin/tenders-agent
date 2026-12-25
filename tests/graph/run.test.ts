@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import type { AgentModels } from '../../src/graph/models.ts';
 import { renderResult } from '../../src/graph/report.ts';
+import { DEFAULT_LIMITS } from '../../src/graph/graph.ts';
 import { TendersAgent, type AgentOptions } from '../../src/graph/run.ts';
 import { runMetrics, type Judgment } from '../../src/graph/state.ts';
 import { createLogger } from '../../src/log.ts';
@@ -52,11 +53,11 @@ function openCheckpoints(): SqliteSaver {
 const SYNC = { startedAt: NOW.toISOString(), error: null, metrics: { complete: true } as SyncMetrics };
 
 /**
- * An agent over the same two files each time, as a new process would open them. `results` is what
- * the site lists now, by the search that finds it. `pages` changes the saved pages, or leaves one out.
+ * An agent over the same two files each time, as a new process would open them. `listed` is what
+ * the site lists now. `pages` changes the saved pages, or leaves one out.
  */
 function setUp(
-  results: Record<string, Tender[]>,
+  listed: readonly Tender[],
   options: { models?: Partial<AgentModels>; pages?: Record<string, Partial<TenderDetails> | null>; limits?: AgentOptions['limits']; now?: Date } = {},
 ) {
   const calls: string[] = [];
@@ -65,30 +66,23 @@ function setUp(
     return Promise.resolve({ value, costUsd });
   };
   const models: AgentModels = {
-    planSearch: () => paid('plan', ['תוכנה']),
     evaluate: (_, tenders) => paid(`evaluate ${tenders.map((t) => t.publicationNumber).join()}`, tenders.map((t) => judge(t.publicationNumber))),
     investigate: (_, t) => paid(`investigate ${t.publicationNumber}`, judge(t.publicationNumber)),
-    refineSearch: () => paid('refine', []),
     ...options.models,
   };
   const store = openStore();
-  const listed = new Map(Object.values(results).flat().map((t) => [t.publicationNumber, t]));
-  if (listed.size > 0) store.saveList([...listed.values()], true, options.now ?? NOW);
-  for (const t of listed.values()) {
+  if (listed.length > 0) store.saveList(listed, true, options.now ?? NOW);
+  for (const t of listed) {
     const page = options.pages?.[t.publicationNumber];
     if (page !== null) store.savePage({ ...details(t.publicationNumber, t), ...page }, options.now ?? NOW);
   }
-  vi.spyOn(store, 'searchTenders').mockImplementation((text) => {
-    calls.push(`search ${text}`);
-    return (results[text] ?? []).flatMap((t) => store.getTender(t.publicationNumber) ?? []);
-  });
   const agent = new TendersAgent({
     store,
     models,
     checkpointer: openCheckpoints(),
     now: () => options.now ?? NOW,
     // The made-up costs are higher than real ones, so the budget is too.
-    limits: { minMatches: 1, maxCostUsd: 0.5, ...options.limits },
+    limits: { maxCostUsd: 0.5, ...options.limits },
     log: createLogger({ write: (line) => void lines.push(JSON.parse(line) as Record<string, unknown>) }),
   });
   return { agent, store, calls };
@@ -100,22 +94,20 @@ const reported = ({ report }: { report: string | null }) =>
 
 describe('a run', () => {
   it('shows the model only tenders that passed the filter, and records what was removed', async () => {
-    const { agent, store, calls } = setUp({
-      'תוכנה': [tender('1'), tender('2', { status: 'closed' }), tender('3', { title: 'אספקת מסכים' })],
-    });
+    const { agent, store, calls } = setUp([tender('1'), tender('2', { status: 'closed' }), tender('3', { title: 'אספקת מסכים' })]);
     const state = await agent.start(profile, 'r1');
-    expect(calls).toEqual(['plan', 'search תוכנה', 'evaluate 1']);
+    expect(calls).toEqual(['evaluate 1']);
     expect(reported(state)).toEqual(['1']);
     expect(store.getRun('r1')).toMatchObject({
       status: 'completed',
       report: state.report,
-      metrics: { fetched: 3, removed: { not_open: 1, excluded: 1 }, evaluated: 1, matched: 1, steps: 6 },
+      metrics: { fetched: 2, removed: { excluded: 1 }, evaluated: 1, matched: 1, steps: 4 },
     });
-    expect(store.getRun('r1')?.metrics?.costUsd).toBeCloseTo(0.02);
+    expect(store.getRun('r1')?.metrics?.costUsd).toBeCloseTo(0.01);
   });
 
   it('does not judge or report the same tender in a second run', async () => {
-    const results = { 'תוכנה': [tender('1'), tender('2')] };
+    const results = [tender('1'), tender('2')];
     const models = { evaluate: (_: Profile, ts: readonly Tender[]) =>
       Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, t.publicationNumber === '1' ? 'match' : 'reject')), costUsd: 0 }) };
     const first = setUp(results, { models });
@@ -123,7 +115,7 @@ describe('a run', () => {
 
     const second = setUp(results);
     const state = await second.agent.start(profile);
-    expect(second.calls).toEqual(['plan', 'search תוכנה', 'refine', 'refine']);
+    expect(second.calls).toEqual([]);
     expect(state.report).toBeNull();
     expect(state.removed).toEqual({ already_decided: 2 });
     expect(renderResult(state, runMetrics(state), SYNC)).toBe('לא נמצאו מכרזים חדשים שמתאימים לפרופיל.\n\nהמכרזים נקראו מהאתר ב-26.12.2026, 07:00.');
@@ -131,40 +123,104 @@ describe('a run', () => {
 
   it('looks into an unclear tender before it decides', async () => {
     const { agent, calls } = setUp(
-      { 'תוכנה': [tender('1'), tender('2')] },
+      [tender('1'), tender('2')],
       { models: { evaluate: () => Promise.resolve({ value: [judge('1', 'unclear'), judge('2', 'reject')], costUsd: 0 }) } },
     );
     const state = await agent.start(profile);
-    expect(calls).toEqual(['plan', 'search תוכנה', 'investigate 1']);
+    expect(calls).toEqual(['investigate 1']);
     expect(reported(state)).toEqual(['1']);
   });
 
-  it('refines the search when there are too few matches, and judges each tender once', async () => {
-    const { agent, calls } = setUp(
-      { 'תוכנה': [tender('1')], 'מערכות מידע': [tender('1'), tender('2')] },
-      { limits: { minMatches: 2 }, models: { refineSearch: () => Promise.resolve({ value: ['תוכנה', ' ', 'מערכות:  מידע'], costUsd: 0 }) } },
-    );
-    const state = await agent.start(profile);
-    expect(calls).toEqual(['plan', 'search תוכנה', 'evaluate 1', 'search מערכות מידע', 'evaluate 2']);
-    expect(reported(state)).toEqual(['1', '2']);
-  });
-
-  it.each([{ maxCostUsd: 0.02 }, { maxSteps: 4 }])(
-    'stops looking when %o runs out, and leaves the rest for the next run',
+  it.each([{ maxCostUsd: 0.01 }, { maxSteps: 2 }])(
+    'stops looking when %o runs out, and the next runs continue with the rest',
     async (limit) => {
-      const { agent, store, calls } = setUp(
-        { 'תוכנה': [tender('1'), tender('2'), tender('3')] },
-        { limits: { evaluateBatch: 1, ...limit } },
-      );
-      await agent.start(profile);
-      expect(calls).toEqual(['plan', 'search תוכנה', 'evaluate 1']);
-      expect(store.decidedNumbers(profile)).toEqual(new Set(['1']));
+      const listed = [tender('1'), tender('2'), tender('3')];
+      for (const number of ['3', '2', '1']) {
+        const { agent, calls } = setUp(listed, { limits: { evaluateBatch: 1, ...limit } });
+        const state = await agent.start(profile);
+        expect(calls).toEqual([`evaluate ${number}`]);
+        expect(reported(state)).toEqual([number]);
+        const left = Number(number) - 1;
+        if (left > 0) expect(renderResult(state, runMetrics(state), SYNC)).toContain(`${left} מכרזים לא הוכרעו וייבדקו שוב בהרצה הבאה`);
+      }
+      const { agent, calls } = setUp(listed);
+      expect((await agent.start(profile)).report).toBeNull();
+      expect(calls).toEqual([]);
     },
   );
 
+  it('judges every open tender of the site in one run with the default limits', async () => {
+    const listed = Array.from({ length: 440 }, (_, i) => tender(String(1000 + i)));
+    const { agent } = setUp(listed, {
+      limits: DEFAULT_LIMITS,
+      // $0.00006 a tender, as measured on 2026-12-25.
+      models: { evaluate: (_, ts) => Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, 'reject')), costUsd: 0.0006 }) },
+    });
+    const state = await agent.start(profile);
+    expect(new Set(state.evaluated).size).toBe(440);
+    expect(state.costUsd).toBeLessThan(DEFAULT_LIMITS.maxCostUsd);
+  });
+
+  it('starts with tenders that no run asked about, before those that stay undecided', async () => {
+    const listed = [tender('1'), tender('2'), tender('3')];
+    const options = { limits: { evaluateBatch: 1, maxCostUsd: 0.01 } };
+    const asked: string[] = [];
+    for (let run = 0; run < 4; run += 1) {
+      const { agent } = setUp(listed, {
+        ...options,
+        models: {
+          evaluate: (_, [t]) => {
+            asked.push(t?.publicationNumber ?? '');
+            return Promise.resolve({ value: [], costUsd: 0.01 });
+          },
+        },
+        now: new Date(NOW.getTime() + run * 60_000),
+      });
+      await agent.start(profile);
+    }
+    expect(asked).toEqual(['3', '2', '1', '3']);
+  });
+
+  it.each(['an unusable answer', 'a lost request'])('gives the others a closer look first after %s', async (how) => {
+    const listed = [tender('1'), tender('2')];
+    const evaluate: AgentModels['evaluate'] = (_, ts) =>
+      Promise.resolve({ value: ts.map((t) => ({ ...judge(t.publicationNumber, 'unclear'), score: t.publicationNumber === '2' ? 90 : 40 })), costUsd: 0 });
+    const first = setUp(listed, {
+      limits: { maxCostUsd: 0.01 },
+      models: {
+        evaluate,
+        investigate: () => {
+          first.store.setPendingCost('r1', 0.01);
+          return how === 'a lost request' ? Promise.reject(new Error('lost')) : Promise.resolve({ value: null, costUsd: 0.01 });
+        },
+      },
+    });
+    await first.agent.start(profile, 'r1').catch(() => setUp(listed).agent.resume('r1'));
+    expect(first.store.getRun('r1')?.status).toBe('completed');
+    const second = setUp(listed, { models: { evaluate } });
+    await second.agent.start(profile);
+    expect(second.calls).toEqual(['investigate 1', 'investigate 2']);
+    expect(second.store.lastAsked(profile.id).size).toBe(0);
+  });
+
+  it('looks into the most promising unclear tender first, and into the others in the next run', async () => {
+    const listed = [tender('1'), tender('2'), tender('3')];
+    const scores: Record<string, number> = { 1: 40, 2: 90, 3: 60 };
+    const models: Partial<AgentModels> = {
+      evaluate: (_, ts) =>
+        Promise.resolve({ value: ts.map((t) => ({ ...judge(t.publicationNumber, 'unclear'), score: scores[t.publicationNumber] ?? 0 })), costUsd: 0 }),
+    };
+    const first = setUp(listed, { limits: { maxCostUsd: 0.015 }, models });
+    await first.agent.start(profile);
+    expect(first.calls).toEqual(['investigate 2', 'investigate 3']);
+    const second = setUp(listed, { models });
+    await second.agent.start(profile);
+    expect(second.calls).toEqual(['investigate 1']);
+  });
+
   it('ignores answers that are invalid or about another tender, and asks again in the next run', async () => {
     const { agent, store } = setUp(
-      { 'תוכנה': [tender('1'), tender('2')] },
+      [tender('1'), tender('2')],
       { models: { evaluate: () => Promise.resolve({ value: [judge('9'), null as unknown as Judgment, { ...judge('1'), score: 700 }], costUsd: 0 }) } },
     );
     const state = await agent.start(profile);
@@ -173,31 +229,14 @@ describe('a run', () => {
     expect(store.decidedNumbers(profile).size).toBe(0);
   });
 
-  it('plans again when the first plan gave no usable answer, and counts both', async () => {
-    const { agent, calls } = setUp(
-      { 'תוכנה': [tender('1')] },
-      {
-        models: {
-          planSearch: () => Promise.resolve({ value: [], costUsd: 0.1, problem: 'cut short' }),
-          refineSearch: () => Promise.resolve({ value: ['תוכנה'], costUsd: 0.1 }),
-        },
-      },
-    );
-    const state = await agent.start(profile);
-    expect(calls).toEqual(['search תוכנה', 'evaluate 1']);
-    expect(state.problems).toEqual(['plan_search: cut short']);
-    expect(state.costUsd).toBeCloseTo(0.21);
-  });
-
   it('records why a model gave no answer, counts its cost, and leaves the tender for the next run', async () => {
     const lost = { costUsd: 0.1, problem: 'the model refused' };
     const { agent, store } = setUp(
-      { 'תוכנה': [tender('1'), tender('2')] },
+      [tender('1'), tender('2')],
       {
         models: {
           evaluate: () => Promise.resolve({ value: [judge('1', 'unclear')], costUsd: 0 }),
           investigate: () => Promise.resolve({ value: null, ...lost }),
-          refineSearch: () => Promise.resolve({ value: [], ...lost }),
         },
       },
     );
@@ -206,10 +245,8 @@ describe('a run', () => {
       'evaluate: no answer about 2',
       'investigate: the model refused',
       'investigate: no answer about 1',
-      'refine_search: the model refused',
-      'refine_search: the model refused',
     ]);
-    expect(state.costUsd).toBeCloseTo(0.31);
+    expect(state.costUsd).toBeCloseTo(0.1);
     expect(renderResult(state, runMetrics(state), SYNC)).toMatch(/^ההרצה לא הושלמה: 2 מכרזים לא הוכרעו וייבדקו שוב בהרצה הבאה/);
     expect(state.report).toBeNull();
     expect(store.decidedNumbers(profile).size).toBe(0);
@@ -217,7 +254,7 @@ describe('a run', () => {
 
   it('leaves an unclear tender undecided when its page is not saved or shows it as closed', async () => {
     const { agent, store, calls } = setUp(
-      { 'תוכנה': [tender('1'), tender('2')] },
+      [tender('1'), tender('2')],
       {
         models: { evaluate: () => Promise.resolve({ value: [judge('1', 'unclear')], costUsd: 0 }) },
         pages: { 1: null, 2: { status: 'cancelled' } },
@@ -226,7 +263,7 @@ describe('a run', () => {
     const state = await agent.start(profile);
     expect(state.investigated).toEqual(['1']);
     expect(state.problems).toEqual(['investigate: the page of 1 was not saved yet']);
-    expect(calls).toEqual(['plan', 'search תוכנה', 'refine', 'refine']);
+    expect(calls).toEqual([]);
     expect(store.decidedNumbers(profile).size).toBe(0);
   });
 });
@@ -239,13 +276,9 @@ describe('two profiles over the same real page and one database', () => {
     for (const name of ['software', 'medical-supplies']) {
       const loaded = loadProfile(`profiles/${name}.json`);
       const { agent } = setUp(
-        { 'חיפוש': page },
+        page,
         {
           models: {
-            planSearch: (given) => {
-              expect(given).toEqual(loaded);
-              return Promise.resolve({ value: ['חיפוש'], costUsd: 0 });
-            },
             evaluate: (given, tenders) => {
               expect(given).toEqual(loaded);
               (seen[name] ??= []).push(...tenders.map((t) => t.publicationNumber));
@@ -278,16 +311,16 @@ describe('a tender that changed after it was decided', () => {
   const evaluated = (calls: string[]) => calls.filter((c) => c.startsWith('evaluate'));
 
   it('is judged again after a rejection only when the model would see something new', async () => {
-    await setUp({ 'תוכנה': [tender('1'), tender('2')] }, { models: verdict('reject') }).agent.start(profile);
+    await setUp([tender('1'), tender('2')], { models: verdict('reject') }).agent.start(profile);
     const extended = tender('1', { deadline: '2027-02-28T10:00:00.000Z', updatedOn: '2026-12-26' });
     const renamed = tender('2', { title: 'פיתוח אתר' });
-    const second = setUp({ 'תוכנה': [extended, renamed] });
+    const second = setUp([extended, renamed]);
     expect(reported(await second.agent.start(profile))).toEqual(['2']);
     expect(evaluated(second.calls)).toEqual(['evaluate 2']);
   });
 
   it('is judged again after a closer look when its page lists another document', async () => {
-    const results = { 'תוכנה': [tender('1')] };
+    const results = [tender('1')];
     const reject: Partial<AgentModels> = {
       ...verdict('unclear'),
       investigate: () => Promise.resolve({ value: judge('1', 'reject'), costUsd: 0 }),
@@ -301,8 +334,8 @@ describe('a tender that changed after it was decided', () => {
   });
 
   it('is reported once more with its new deadline, without a model', async () => {
-    await setUp({ 'תוכנה': [tender('1')] }).agent.start(profile);
-    const results = { 'תוכנה': [tender('1', { deadline: '2027-02-28T10:00:00.000Z' })] };
+    await setUp([tender('1')]).agent.start(profile);
+    const results = [tender('1', { deadline: '2027-02-28T10:00:00.000Z' })];
     const second = setUp(results);
     const state = await second.agent.start(profile, 'r2');
     expect(evaluated(second.calls)).toEqual([]);
@@ -314,9 +347,9 @@ describe('a tender that changed after it was decided', () => {
 
   it('is reported once when it left the list before its deadline, and not after it', async () => {
     const soon = tender('2', { deadline: '2026-12-27T10:00:00.000Z' });
-    await setUp({ 'תוכנה': [tender('1'), soon] }).agent.start(profile);
+    await setUp([tender('1'), soon]).agent.start(profile);
     const later = new Date('2026-12-28T05:00:00Z');
-    const results = { 'תוכנה': [tender('3', { status: 'closed' })] };
+    const results = [tender('3', { status: 'closed' })];
     const state = await setUp(results, { now: later }).agent.start(profile);
     expect(reported(state)).toEqual(['1']);
     expect(state.report).toContain('אינו מופיע עוד כפתוח להגשה, אף שהמועד האחרון שדווח היה 31.01.2027, 12:00');
@@ -327,7 +360,7 @@ describe('a tender that changed after it was decided', () => {
 describe('a sync during a run', () => {
   it('decides the deadline that the report shows', async () => {
     const deadline = '2027-01-05T10:00:00.000Z';
-    const { agent, store } = setUp({ 'תוכנה': [tender('1')] }, {
+    const { agent, store } = setUp([tender('1')], {
       models: {
         evaluate: () => {
           store.saveList([tender('1', { deadline })], true, NOW);
@@ -341,8 +374,8 @@ describe('a sync during a run', () => {
 });
 
 describe('a run that failed', () => {
-  const results = { 'תוכנה': [tender('1'), tender('2')] };
-  /** Judges tender 1 and then fails on tender 2. */
+  const results = [tender('1'), tender('2')];
+  /** Judges tender 2 and then fails on tender 1. */
   async function failHalfway() {
     let batches = 0;
     const first = setUp(results, {
@@ -350,7 +383,7 @@ describe('a run that failed', () => {
       models: {
         evaluate: () => {
           batches += 1;
-          return batches === 1 ? Promise.resolve({ value: [judge('1')], costUsd: 0.2 }) : Promise.reject(new Error('model is down'));
+          return batches === 1 ? Promise.resolve({ value: [judge('2')], costUsd: 0.2 }) : Promise.reject(new Error('model is down'));
         },
       },
     });
@@ -361,22 +394,22 @@ describe('a run that failed', () => {
   it('continues from the last finished step after the files are opened again', async () => {
     const { store } = await failHalfway();
     expect(store.getRun('r1')).toMatchObject({ status: 'failed', error: 'Error: model is down' });
-    expect(store.getRun('r1')?.metrics?.costUsd).toBeCloseTo(0.21);
+    expect(store.getRun('r1')?.metrics?.costUsd).toBeCloseTo(0.2);
 
     const second = setUp(results);
     const state = await second.agent.resume('r1');
-    expect(second.calls).toEqual(['evaluate 2']);
+    expect(second.calls).toEqual(['evaluate 1']);
     expect(reported(state)).toEqual(['1', '2']);
     expect(store.getRun('r1')).toMatchObject({ status: 'completed', error: null });
     await expect(second.agent.resume('r1')).rejects.toThrow(/No unfinished run/);
   });
 
   describe('with a budget of $0.10', () => {
-    const tenders = { 'תוכנה': [tender('1'), tender('2'), tender('3'), tender('4')] };
+    const tenders = [tender('1'), tender('2'), tender('3'), tender('4')];
     const judged = (_: Profile, ts: readonly Tender[]) =>
       Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber)), costUsd: 0.02 });
 
-    /** Pays $0.01 for the plan and $0.02 for tender 1, and loses a request about tender 2. Then resumes. */
+    /** Pays $0.02 for tender 4, and loses a request about tender 3. Then resumes. */
     async function loseAndResume(highestCostUsd: number) {
       let batches = 0;
       const first = setUp(tenders, {
@@ -397,20 +430,20 @@ describe('a run that failed', () => {
     it('keeps that budget when it is resumed, and counts nothing for a request that cost nothing', async () => {
       const state = await loseAndResume(0);
       expect(state.limits.maxCostUsd).toBe(0.1);
-      expect(state.evaluated).toEqual(['1', '2', '3', '4']);
-      expect(state.costUsd).toBeCloseTo(0.09);
+      expect(state.evaluated).toEqual(['4', '3', '2', '1']);
+      expect(state.costUsd).toBeCloseTo(0.08);
     });
 
     it('counts the most that a lost request can have cost', async () => {
-      const state = await loseAndResume(0.05);
-      expect(state.evaluated).toEqual(['1', '2']);
+      const state = await loseAndResume(0.06);
+      expect(state.evaluated).toEqual(['4', '3']);
       expect(state.costUsd).toBeCloseTo(0.1);
     });
 
     it('pays for nothing more when the lost request can have used the budget, and reports what it has', async () => {
       const state = await loseAndResume(0.08);
-      expect(state.evaluated).toEqual(['1']);
-      expect(reported(state)).toEqual(['1']);
+      expect(state.evaluated).toEqual(['4']);
+      expect(reported(state)).toEqual(['4']);
       expect(renderResult(state, runMetrics(state), SYNC)).toContain('3 מכרזים לא הוכרעו');
     });
 
@@ -432,11 +465,11 @@ describe('a run that failed', () => {
       expect(reported(state)).toEqual(['1', '2', '3', '4']);
     });
 
-    it('fails when the plan can have used the budget, because nothing was searched', async () => {
+    it('fails when the first request can have used the budget, because nothing was judged', async () => {
       const first = setUp(tenders, {
         limits: { maxCostUsd: 0.04 },
         models: {
-          planSearch: () => {
+          evaluate: () => {
             first.store.setPendingCost('r1', 0.05);
             return Promise.reject(new Error('lost'));
           },
@@ -485,9 +518,9 @@ describe('the log of a run', () => {
   const brief = () => lines.map((l) => [l['step'], l['msg']].filter(Boolean).join(': '));
 
   it('says when each step started, how long it took and what it cost', async () => {
-    const { agent } = setUp({ 'תוכנה': [tender('1')] });
+    const { agent } = setUp([tender('1')]);
     await agent.start(profile, 'r1');
-    const steps = ['plan_search', 'fetch', 'filter', 'evaluate', 'compose_report', 'persist'];
+    const steps = ['filter', 'evaluate', 'compose_report', 'persist'];
     expect(brief()).toEqual([
       'run started',
       ...steps.flatMap((step) => [`${step}: step started`, `${step}: step finished`]),
@@ -498,17 +531,17 @@ describe('the log of a run', () => {
       level: 'info', time: expect.stringMatching(/^\d{4}-.*Z$/) as string, runId: 'r1', step: 'evaluate',
       ms: expect.any(Number) as number, costUsd: 0.01, msg: 'step finished',
     });
-    expect(lines.at(-1)).toMatchObject({ matched: 1, steps: 6, costUsd: 0.02, searched: ['תוכנה'] });
+    expect(lines.at(-1)).toMatchObject({ matched: 1, steps: 4, costUsd: 0.01 });
   });
 
   it('ends at the step that hangs', async () => {
-    const { agent } = setUp({ 'תוכנה': [tender('1')] }, { models: { evaluate: () => new Promise(() => {}) } });
+    const { agent } = setUp([tender('1')], { models: { evaluate: () => new Promise(() => {}) } });
     void agent.start(profile);
     await vi.waitFor(() => expect(brief().at(-1)).toBe('evaluate: step started'));
   });
 
   it('names the step that failed, and why', async () => {
-    const { agent } = setUp({ 'תוכנה': [tender('1')] }, { models: { evaluate: () => Promise.reject(new Error('model is down')) } });
+    const { agent } = setUp([tender('1')], { models: { evaluate: () => Promise.reject(new Error('model is down')) } });
     await expect(agent.start(profile)).rejects.toThrow('model is down');
     expect(brief().slice(-3)).toEqual(['evaluate: step started', 'evaluate: step failed', 'run failed']);
     expect(lines.at(-2)).toMatchObject({ level: 'error', err: { type: 'Error', message: 'model is down' } });
@@ -520,7 +553,7 @@ describe('the log of a run', () => {
     // Through the real questions too, because they write problems of their own.
     const real = createAgentModels(<T>() =>
       Promise.resolve({ value: { judgments: [{ ...judge('דנה כהן'), reason }, ...answers] } as T, costUsd: 0 }));
-    const { agent } = setUp({ 'תוכנה': [tender('1')] }, { models: { evaluate: (p, ts) => real.evaluate(p, ts) } });
+    const { agent } = setUp([tender('1')], { models: { evaluate: (p, ts) => real.evaluate(p, ts) } });
     const state = await agent.start(profile);
     expect(state.problems.join()).toContain('דנה כהן');
     expect(JSON.stringify(lines)).toMatch(/«…»: withheld[^]*answer about «…», which was not asked/);
@@ -528,7 +561,7 @@ describe('the log of a run', () => {
   });
 
   it('warns about a problem that did not stop the run', async () => {
-    const { agent } = setUp({ 'תוכנה': [tender('1')] }, { models: { evaluate: () => Promise.resolve({ value: [], costUsd: 0 }) } });
+    const { agent } = setUp([tender('1')], { models: { evaluate: () => Promise.resolve({ value: [], costUsd: 0 }) } });
     await agent.start(profile);
     expect(lines.filter((l) => l['level'] === 'warn')).toMatchObject([{ step: 'evaluate', problem: 'evaluate: no answer about 1' }]);
   });
@@ -537,13 +570,13 @@ describe('the log of a run', () => {
 describe('the saved state of runs', () => {
   it('is deleted a week after a run finished, and kept for a run that can be resumed', async () => {
     const at = (day: string) => new Date(`2026-12-${day}T05:00:00Z`);
-    const results = { 'תוכנה': [tender('1')] };
+    const results = [tender('1')];
     await setUp(results, { now: at('10') }).agent.start(profile, 'old');
     await expect(
-      setUp({ 'תוכנה': [tender('2')] }, { now: at('10'), models: { evaluate: () => Promise.reject(new Error('x')) } }).agent.start(profile, 'failed'),
+      setUp([tender('2')], { now: at('10'), models: { evaluate: () => Promise.reject(new Error('x')) } }).agent.start(profile, 'failed'),
     ).rejects.toThrow('x');
     await setUp(results, { now: at('15') }).agent.start(profile, 'recent');
-    const { store } = setUp({});
+    const { store } = setUp([]);
     const last = setUp(results, { now: at('18') });
     await last.agent.start(profile, 'last');
 
@@ -555,12 +588,12 @@ describe('the saved state of runs', () => {
 });
 
 describe('two runs at the same time', () => {
-  it('refuses the second one before it pays or searches, and allows it after the first ended', async () => {
-    const results = { 'תוכנה': [tender('1')] };
-    let finishPlan = () => {};
-    const planning = new Promise<void>((resolve) => (finishPlan = resolve));
+  it('refuses the second one before it pays, and allows it after the first ended', async () => {
+    const results = [tender('1')];
+    let finishFirst = () => {};
+    const judging = new Promise<void>((resolve) => (finishFirst = resolve));
     const first = setUp(results, {
-      models: { planSearch: () => planning.then(() => ({ value: ['תוכנה'], costUsd: 0 })) },
+      models: { evaluate: () => judging.then(() => ({ value: [judge('1')], costUsd: 0 })) },
     });
     const second = setUp(results);
     const running = first.agent.start(profile, 'r1');
@@ -569,17 +602,17 @@ describe('two runs at the same time', () => {
     expect(second.calls).toEqual([]);
     expect(second.store.getRun('r2')).toBeNull();
 
-    finishPlan();
+    finishFirst();
     expect(reported(await running)).toEqual(['1']);
     expect((await second.agent.start(profile, 'r2')).report).toBeNull();
   });
 
   it('can resume a run whose process crashed', async () => {
-    const { agent, store } = setUp({ 'תוכנה': [tender('1')] }, { models: { planSearch: () => Promise.reject(new Error('x')) } });
+    const { agent, store } = setUp([tender('1')], { models: { evaluate: () => Promise.reject(new Error('x')) } });
     await expect(agent.start(profile, 'r1')).rejects.toThrow('x');
     store.reopenRun('r1');
     expect(store.getRun('r1')?.status).toBe('running');
-    expect(reported(await setUp({ 'תוכנה': [tender('1')] }).agent.resume('r1'))).toEqual(['1']);
+    expect(reported(await setUp([tender('1')]).agent.resume('r1'))).toEqual(['1']);
   });
 });
 
@@ -590,7 +623,7 @@ describe('tracing', () => {
     'keeps the agent from starting when %s is on',
     (name) => {
       vi.stubEnv(name, 'true');
-      expect(() => setUp({})).toThrow(name);
+      expect(() => setUp([])).toThrow(name);
     },
   );
 });

@@ -142,7 +142,7 @@ describe('ReportDelivery', () => {
   it('says when tenders were left undecided, also when there is no report', async () => {
     finishRun('r1', REPORT);
     finishRun('r2', null);
-    db.prepare(`UPDATE runs SET metrics = '{"searches":1,"undecided":30}'`).run();
+    db.prepare(`UPDATE runs SET metrics = '{"undecided":30}'`).run();
     await delivery().advance();
     await delivery().press(telegram.press('send:r1', ME));
     await delivery().press(telegram.press('send:r2', ME));

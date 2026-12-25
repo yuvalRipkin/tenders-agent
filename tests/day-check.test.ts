@@ -68,13 +68,6 @@ describe('dayResult', () => {
     expect(dayResult(store, DAY, at('2026-12-27T00:01'))).toBe('not_started');
   });
 
-  it('notices a completed run that searched for nothing', () => {
-    sync(`${DAY}T04:15`);
-    run('a', `${DAY}T04:20`, 'completed');
-    db.prepare(`UPDATE runs SET metrics = '{"searches":0}'`).run();
-    expect(now('05:00')).toBe('no_search');
-  });
-
   it('tells a run that works from one whose process is gone', () => {
     sync(`${DAY}T04:15`);
     run('a', `${DAY}T04:20`, 'running');

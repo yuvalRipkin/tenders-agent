@@ -106,8 +106,7 @@ export class TendersAgent {
       } finally {
         release();
       }
-      const { searched, problems } = state;
-      log.info({ ms: ms(), ...runMetrics(state), searched, problems: problems.length }, 'run finished');
+      log.info({ ms: ms(), ...runMetrics(state), problems: state.problems.length }, 'run finished');
       return state;
     } catch (err) {
       log.error({ ms: ms(), err }, 'run failed');
@@ -143,16 +142,16 @@ export class TendersAgent {
         ...config,
         // Save each step before the next one starts, so that a crash does not repeat a paid step.
         durability: 'sync',
-        // Only a safety net: `chooseNext` ends the run at maxSteps. A search that began just before
-        // that, the report and the saving still follow.
-        recursionLimit: limits.maxSteps + limits.maxQueries + 10,
+        // Only a safety net: `chooseNext` ends the run at maxSteps. The report and the saving still
+        // follow.
+        recursionLimit: limits.maxSteps + 10,
       });
     } catch (error) {
       const { store, now } = this.#deps;
       let metrics = null;
       try {
         const saved = (await this.#graph.getState(config)).values as Partial<AgentStateValue>;
-        if (saved.fetched) metrics = runMetrics(saved as AgentStateValue);
+        if (saved.fetched !== undefined) metrics = runMetrics(saved as AgentStateValue);
       } catch {
         // The saved state may be what failed. The first error is the one to report.
       }

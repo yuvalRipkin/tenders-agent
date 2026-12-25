@@ -15,11 +15,7 @@ export interface Paid<T> {
  * where this is implemented, and tests use a fake.
  */
 export interface AgentModels {
-  /** With no queries, the graph goes on to `refineSearch`. */
-  planSearch(profile: Profile): Promise<Paid<string[]>>;
   evaluate(profile: Profile, tenders: readonly Tender[]): Promise<Paid<Judgment[]>>;
   /** Null when the model gave no usable answer. */
   investigate(profile: Profile, tender: TenderDetails): Promise<Paid<Judgment | null>>;
-  /** Called when the searches so far gave too few matches. */
-  refineSearch(profile: Profile, searched: readonly string[]): Promise<Paid<string[]>>;
 }

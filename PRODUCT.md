@@ -6,7 +6,7 @@ Small businesses miss government tenders that suit them, because nobody has time
 
 ## What it does
 
-You give the agent a goal and a business profile in free language. Every morning it copies the open tenders from the official source. It searches that copy, removes what cannot fit, looks closer at the unclear cases, and returns a short report. Each entry has the submission deadline, a fit score, a short reason and a link to the official page.
+You give the agent a goal and a business profile in free language. Every morning it copies the open tenders from the official source. It goes over every open tender in that copy, removes what cannot fit, looks closer at the unclear cases, and returns a short report. Each entry has the submission deadline, a fit score, a short reason and a link to the official page.
 
 It remembers what it has seen, so a second run never alerts twice about the same tender. It does report once when a tender it reported gets another deadline or closes early. Reminding of a deadline that is getting close is not built yet.
 
