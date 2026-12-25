@@ -1,6 +1,6 @@
 import OpenAI, { type ClientOptions } from 'openai';
 import { zodTextFormat } from 'openai/helpers/zod';
-import { payment, readAnswer, type AskModel, type ModelChoice, type Tier } from './ask.ts';
+import { highestCost, payment, readAnswer, type AskModel, type ModelChoice, type Tier } from './ask.ts';
 
 export function askOpenAI(choices: Record<Tier, ModelChoice>, options: ClientOptions): AskModel {
   const client = new OpenAI(options);
@@ -18,10 +18,11 @@ export function askOpenAI(choices: Record<Tier, ModelChoice>, options: ClientOpt
     });
     const { usage, status } = response;
     const why = response.incomplete_details?.reason ?? response.error?.message ?? 'no reason given';
-    // A response that failed on their side may have no usage. One that finished always has it.
+    // A response that failed on their side may have no usage. It may be billed, so count the most
+    // it can cost. One that finished always has usage.
     if (!usage) {
       if (status === 'completed') throw new Error('OpenAI reported no token usage, so the cost is unknown');
-      return { value: null, problem: `the answer is ${status}: ${why}`, costUsd: 0 };
+      return { value: null, problem: `the answer is ${status}: ${why}`, costUsd: highestCost(choice, question) };
     }
     const { cached_tokens: cachedInput = 0, cache_write_tokens: cacheWrite = 0 } =
       usage.input_tokens_details;

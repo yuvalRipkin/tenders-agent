@@ -202,11 +202,13 @@ describe('what a request can cost, before it is sent', () => {
     });
 });
 
-it('says why OpenAI failed when it reports no usage', async () => {
+it('says why OpenAI failed when it reports no usage, and counts the most it can have cost', async () => {
   const failed = openai('', { status: 'failed', output: [], usage: null, error: { code: 'server_error', message: 'try later' } });
-  expect(await connect({ OPENAI_API_KEY: 'k' }, failed).ask(question)).toEqual({
-    value: null, problem: 'the answer is failed: try later', costUsd: 0,
-  });
+  const answer = await connect({ OPENAI_API_KEY: 'k' }, failed).ask(question);
+  expect(answer).toMatchObject({ value: null, problem: 'the answer is failed: try later' });
+  // At most 500 output tokens at $0.50 for a million, and a little input.
+  expect(answer.costUsd).toBeGreaterThan(0.00025);
+  expect(answer.costUsd).toBeLessThan(0.001);
 });
 
 describe('an answer that was paid for but cannot be used', () => {
