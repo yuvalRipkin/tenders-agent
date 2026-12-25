@@ -4,11 +4,12 @@
 //
 //   pnpm paid:run --profile profiles/software.json
 //   pnpm paid:run --resume <run id>    after a run that failed or was killed
-//   --max-cost 0.05                    stops looking at this many dollars, instead of the default.
-//                                      The step that passes it can add up to about $0.05.
+//   --max-cost 0.04                    stops looking at this many dollars, instead of MAX_COST_USD
+//                                      or the default. The step that passes it can add up to
+//                                      about $0.05.
 import { parseArgs } from 'node:util';
 import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
-import { DEFAULT_LIMITS } from '../graph/graph.ts';
+import { readMaxCost } from '../budget.ts';
 import { TendersAgent } from '../graph/run.ts';
 import { renderResult } from '../graph/report.ts';
 import { createLogger } from '../log.ts';
@@ -26,8 +27,8 @@ const { values } = parseArgs({
 if (!values.profile === !values.resume) throw new Error('Use --profile <file> or --resume <run id>');
 if (values.resume && values['max-cost']) throw new Error('A resumed run keeps the budget it started with, so leave out --max-cost');
 
-const maxCostUsd = Number(values['max-cost'] ?? DEFAULT_LIMITS.maxCostUsd);
-if (!(maxCostUsd > 0)) throw new Error('--max-cost must be a number of dollars above 0');
+// A resumed run ignores the limits given here, so a wrong MAX_COST_USD must not stop it.
+const limits = values.resume ? {} : { maxCostUsd: readMaxCost(values['max-cost']) };
 
 // Everything that can stop the run is checked before the first paid call.
 const profile = values.profile ? loadProfile(values.profile) : null;
@@ -46,7 +47,7 @@ const agent = new TendersAgent({
   source: new MrGovIlSource(new PoliteFetcher({ cacheDir: 'data/mr-gov-il' })),
   models,
   checkpointer,
-  limits: { maxCostUsd },
+  limits,
   log,
 });
 

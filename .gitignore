@@ -158,5 +158,6 @@ vite.config.ts.timestamp-*
 
 # Local agent data
 /data/
+data-backup.tgz
 *.sqlite
 *.sqlite-*

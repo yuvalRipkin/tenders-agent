@@ -22,7 +22,7 @@ import {
 
 export const DEFAULT_LIMITS: Limits = {
   maxSteps: 100,
-  maxCostUsd: 0.5,
+  maxCostUsd: 0.04,
   minMatches: 3,
   maxRefinements: 2,
   evaluateBatch: 10,

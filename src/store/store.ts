@@ -95,6 +95,18 @@ export class TenderStore {
       .run(id, profileId, at.toISOString());
   }
 
+  /** True when a run started on this day in UTC, for any profile, whether it succeeded or not. */
+  hasRunOn(day: Date): boolean {
+    const date = day.toISOString().slice(0, 10);
+    return this.#db.prepare('SELECT 1 FROM runs WHERE substr(started_at, 1, 10) = ?').get(date) !== undefined;
+  }
+
+  /** The newest runs, newest first. */
+  recentRuns(count: number): RunRecord[] {
+    const ids = this.#db.prepare('SELECT id FROM runs ORDER BY started_at DESC LIMIT ?').pluck().all(count) as string[];
+    return ids.flatMap((id) => this.getRun(id) ?? []);
+  }
+
   /**
    * Marks a run as running again, after it failed or its process crashed. A crash leaves the run
    * as `running`, so hold the run lock: it proves that no process still works on the run.

@@ -35,6 +35,27 @@ afterEach(() => {
   rmSync(dir, { recursive: true });
 });
 
+describe('hasRunOn', () => {
+  it('counts any run of that UTC day, also a failed one, and no run of another day', () => {
+    expect(store.hasRunOn(NOW)).toBe(false);
+    const nextMonth = new Date(NOW.getTime() + 30 * 24 * 60 * 60_000);
+    store.startRun('future', 'p2', nextMonth);
+    expect(store.hasRunOn(NOW)).toBe(false);
+    store.startRun('r1', 'p1', NOW);
+    store.failRun('r1', 'stopped', null, NOW);
+    expect(store.hasRunOn(NOW)).toBe(true);
+  });
+});
+
+describe('recentRuns', () => {
+  it('lists the newest first', () => {
+    store.startRun('r1', 'p1', NOW);
+    store.startRun('r2', 'p1', new Date(NOW.getTime() + 1));
+    store.startRun('r3', 'p1', new Date(NOW.getTime() + 2));
+    expect(store.recentRuns(2).map((run) => run.id)).toEqual(['r3', 'r2']);
+  });
+});
+
 describe('openDatabase', () => {
   it('keeps the data when the file is opened again', () => {
     store.startRun('r1', 'p1', NOW);

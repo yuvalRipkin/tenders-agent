@@ -5,6 +5,7 @@ An agent that finds Israeli government tenders on mr.gov.il, judges how well eac
 - [PRODUCT.md](PRODUCT.md): who it is for, what is in scope, and how success is measured
 - [DESIGN.md](DESIGN.md): the graph, the state, and the rules for reading mr.gov.il
 - [SECURITY.md](SECURITY.md): hard limits and what enforces each one
+- [DEPLOY.md](DEPLOY.md): how to run it every day with Docker, on any host
 
 Read the one your change touches, and update it in the same pull request when the change makes it wrong.
 

@@ -73,7 +73,8 @@ function setUp(
     models,
     checkpointer: openCheckpoints(),
     now: () => options.now ?? NOW,
-    limits: { minMatches: 1, ...options.limits },
+    // The made-up costs are higher than real ones, so the budget is too.
+    limits: { minMatches: 1, maxCostUsd: 0.5, ...options.limits },
     log: createLogger({ write: (line) => void lines.push(JSON.parse(line) as Record<string, unknown>) }),
     source: {
       searchTenders: ({ text = '' } = {}) => {
