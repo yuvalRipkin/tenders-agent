@@ -24,8 +24,10 @@ const { values } = parseArgs({
   options: { profile: { type: 'string' }, resume: { type: 'string' }, 'max-cost': { type: 'string' } },
 });
 if (!values.profile === !values.resume) throw new Error('Use --profile <file> or --resume <run id>');
+if (values.resume && values['max-cost']) throw new Error('A resumed run keeps the budget it started with, so leave out --max-cost');
 
-const maxCostUsd = readMaxCost(values['max-cost']);
+// A resumed run ignores the limits given here, so a wrong MAX_COST_USD must not stop it.
+const limits = values.resume ? {} : { maxCostUsd: readMaxCost(values['max-cost']) };
 
 // Everything that can stop the run is checked before the first paid call.
 const profile = values.profile ? loadProfile(values.profile) : null;
@@ -43,7 +45,7 @@ const agent = new TendersAgent({
   source: new MrGovIlSource(new PoliteFetcher({ cacheDir: 'data/mr-gov-il' })),
   models,
   checkpointer,
-  limits: { maxCostUsd },
+  limits,
 });
 
 const runId = values.resume ?? crypto.randomUUID();

@@ -77,7 +77,7 @@ docker compose exec agent node src/cli/show-runs.ts            # the last runs, 
 docker compose exec agent node src/cli/show-runs.ts <run id>   # the report of one
 ```
 
-There is at most one automatic run a day. A run that failed, or was stopped, is not repeated by itself, because it may have been billed. To continue it, use its id from the list above. This is a paid run, with the budget from `.env`:
+There is at most one automatic run a day. A run that failed, or was stopped, is not repeated by itself, because it may have been billed. To continue it, use its id from the list above. This is a paid run. It keeps the budget it started with, and what it already spent counts:
 
 ```sh
 docker compose exec agent node src/cli/run-agent.ts --resume <run id>

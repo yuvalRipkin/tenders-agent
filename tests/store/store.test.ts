@@ -17,7 +17,7 @@ const decision = (publicationNumber: string, overrides: Partial<Decision> = {}):
   publicationNumber, verdict: 'match', score: 80, confidence: 0.9, reason: 'מתאים', decidedBy: 'evaluate', ...overrides,
 });
 const result = (overrides: Partial<RunResult> = {}): RunResult => ({
-  runId: 'r1', profile, at: NOW, tenders: [tender('1')], decisions: [decision('1')], metrics, report: 'דוח', sourceFailure: null, ...overrides,
+  runId: 'r1', profile, at: NOW, tenders: [tender('1')], decisions: [decision('1')], metrics, report: 'דוח', sourceFailure: null, pagesRead: [], pagesFailed: [], ...overrides,
 });
 
 let dir: string;
@@ -111,6 +111,19 @@ describe('TenderStore', () => {
       store.completeRun(result({ at: later, decisions: reject }));
       expect(db.prepare('SELECT run_id FROM matches').pluck().get()).toBe(runId);
     }
+  });
+
+  it('lists pages that failed, oldest failure first, until they are read', () => {
+    const tenders = [tender('1'), tender('2'), tender('3')];
+    const save = (day: string, pages: Partial<RunResult>) =>
+      store.completeRun(result({ tenders, at: new Date(`2026-12-${day}T05:00:00Z`), ...pages }));
+    save('26', { pagesFailed: ['1'] });
+    save('27', { pagesFailed: ['2'] });
+    expect(store.unreadableNumbers()).toEqual(['1', '2']);
+    save('28', { pagesFailed: ['1'], pagesRead: ['3'] });
+    expect(store.unreadableNumbers()).toEqual(['2', '1']);
+    save('29', { pagesRead: ['2'] });
+    expect(store.unreadableNumbers()).toEqual(['1']);
   });
 
   it('updates a tender but keeps when it was first seen and what the decision was based on', () => {
