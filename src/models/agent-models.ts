@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { renderReport } from '../graph/report.ts';
 import type { AgentModels, Paid } from '../graph/models.ts';
 import type { Profile } from '../profile.ts';
 import type { Tender, TenderDetails } from '../source/tender.ts';
@@ -169,9 +168,5 @@ export function createAgentModels(ask: AskModel): AgentModels {
       const { judgment, problem } = checkReason(answer.value, shown);
       return { value: judgment, costUsd: answer.costUsd, ...(problem ? { problem } : {}) };
     },
-
-    // Written by code, so that no date, score or link in it can be made up.
-    composeReport: (_profile, entries) =>
-      Promise.resolve({ value: renderReport(entries), costUsd: 0 }),
   };
 }

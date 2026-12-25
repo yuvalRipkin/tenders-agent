@@ -1,5 +1,10 @@
-import type { ReportEntry } from './models.ts';
-import { finalDecisions, type AgentStateValue } from './state.ts';
+import type { Tender } from '../source/tender.ts';
+import { finalDecisions, type AgentStateValue, type Decision } from './state.ts';
+
+export interface ReportEntry {
+  tender: Tender;
+  decision: Decision;
+}
 
 const DEADLINE = new Intl.DateTimeFormat('he-IL', {
   timeZone: 'Asia/Jerusalem',
@@ -23,7 +28,10 @@ function plain(text: string): string {
     .replace(/[\\`*_[\]<>]/g, '\\$&');
 }
 
-/** Tenders that fit first, then the ones a person has to check, each by score. */
+/**
+ * Written by code and never by a model, so that no date, score or link can be made up.
+ * Tenders that fit first, then the ones a person has to check, each by score.
+ */
 export function renderReport(entries: readonly ReportEntry[]): string {
   const section = (title: string, verdict: ReportEntry['decision']['verdict']) => {
     const chosen = entries

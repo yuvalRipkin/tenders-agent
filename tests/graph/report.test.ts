@@ -1,6 +1,5 @@
 import { expect, it } from 'vitest';
-import type { ReportEntry } from '../../src/graph/models.ts';
-import { renderReport } from '../../src/graph/report.ts';
+import { renderReport, type ReportEntry } from '../../src/graph/report.ts';
 import type { Decision } from '../../src/graph/state.ts';
 import { tender } from '../helpers/tenders.ts';
 
