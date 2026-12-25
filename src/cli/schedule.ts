@@ -18,6 +18,7 @@ import { ChatStore } from '../store/chat-store.ts';
 import { TenderStore } from '../store/store.ts';
 import { TelegramBot, telegramFromEnvironment, type TelegramSettings } from '../telegram/bot.ts';
 import { runMessenger } from '../telegram/messenger.ts';
+import { readReminderMode } from '../telegram/reminders.ts';
 
 const profile = process.env['PROFILE'] || 'profiles/software.json';
 const runMinute = parseRunTime(process.env['RUN_AT_UTC'] || '04:15');
@@ -27,6 +28,7 @@ const profileOfFile = loadProfile(profile);
 modelFromEnvironment();
 readMaxCost();
 const telegram = telegramFromEnvironment();
+const reminders = { mode: readReminderMode(), profileId: profileOfFile.id };
 const log = createLogger();
 
 let child: ChildProcess | null = null;
@@ -62,7 +64,7 @@ async function runScript(name: string, ...args: string[]): Promise<string | null
   return code === 0 ? null : `${name}: ${signal ?? `exit code ${code}`}`;
 }
 
-/** Sends alerts and approved reports, and answers messages. A failure here must not stop the daily runs. */
+/** Sends alerts, approved reports and reminders, and answers messages. A failure here must not stop the daily runs. */
 async function startMessenger(settings: TelegramSettings): Promise<void> {
   const db = openDatabase('data/agent.sqlite');
   const store = new TenderStore(db);
@@ -81,6 +83,7 @@ async function startMessenger(settings: TelegramSettings): Promise<void> {
     now: () => new Date(),
     sleep,
     log,
+    reminders,
   });
 }
 

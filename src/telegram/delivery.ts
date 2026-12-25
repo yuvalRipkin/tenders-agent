@@ -10,7 +10,7 @@ import { readyNotice, toMessages } from './text.ts';
 /** An older report is not announced, for example when Telegram is set up later. */
 const ANNOUNCE_WITHIN_MS = 2 * 24 * 60 * 60_000;
 /** Telegram asks for at most one message a second in a chat. */
-const BETWEEN_MESSAGES_MS = 1_100;
+export const BETWEEN_MESSAGES_MS = 1_100;
 
 const DeliveryState = new StateSchema({
   runId: z.string(),

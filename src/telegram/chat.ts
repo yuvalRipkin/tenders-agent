@@ -2,11 +2,10 @@ import type { Conversation } from '../chat/conversation.ts';
 import type { Logger } from '../log.ts';
 import type { Turn } from '../store/chat-store.ts';
 import { TelegramError, type TelegramBot, type Update } from './bot.ts';
+import { BETWEEN_MESSAGES_MS } from './delivery.ts';
 import { toMessages } from './text.ts';
 
 const CHANNEL = 'telegram';
-/** Telegram asks for at most one message a second in a chat. */
-const BETWEEN_MESSAGES_MS = 1_100;
 
 export interface TelegramChatDeps {
   bot: TelegramBot;

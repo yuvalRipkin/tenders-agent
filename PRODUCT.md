@@ -8,9 +8,9 @@ Small businesses miss government tenders that suit them, because nobody has time
 
 You give the agent a goal and a business profile in free language. Every morning it copies the open tenders from the official source. It goes over every open tender in that copy, removes what cannot fit, looks closer at the unclear cases, and returns a short report. Each entry has the submission deadline, a fit score, a short reason and a link to the official page.
 
-It remembers what it has seen, so a second run never alerts twice about the same tender. It does report once when a tender it reported gets another deadline or closes early. Reminding of a deadline that is getting close is not built yet.
+It remembers what it has seen, so a second run never alerts twice about the same tender. It does report once when a tender it reported gets another deadline or closes early. And it reminds of a tender from an approved report 7 and 2 days before the deadline.
 
-It is an agent and not a bot: it has no commands or buttons, and it chooses its next step from what it finds. A delivery channel only carries the report. It is Telegram, where one button approves each report before it is sent.
+It is an agent and not a bot: it has no commands or buttons, and it chooses its next step from what it finds. A delivery channel only carries the report. It is Telegram, where one button approves each report before it is sent. Reminders ask first too, unless they are set to go out by themselves.
 
 ### At any hour
 

@@ -36,6 +36,16 @@ export function israelDate(at: Date): string {
   return ISRAEL_DATE.format(at);
 }
 
+/** The hour on the clock in Israel at this instant, 0 to 23. */
+export function israelHour(at: Date): number {
+  return Number(ISRAEL_CLOCK.formatToParts(at).find((p) => p.type === 'hour')?.value);
+}
+
+/** How many times midnight passes in Israel between two instants. A day there can have 23 or 25 hours. */
+export function israelDaysBetween(from: Date, to: Date): number {
+  return (Date.parse(israelDate(to)) - Date.parse(israelDate(from))) / (24 * 60 * 60_000);
+}
+
 /** `24/12/2026` to `2026-12-24`. Null when the text is not a real date. */
 export function parseIsraelDate(text: string): string | null {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text.trim());
