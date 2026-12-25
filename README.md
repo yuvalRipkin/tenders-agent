@@ -2,7 +2,7 @@
 
 An AI agent that reads Israeli government tenders, decides which ones fit a small business, and writes a short report with a link to each official page.
 
-The government publishes tenders on [mr.gov.il](https://mr.gov.il). On 2026-12-25 it listed about 440 that could still be bid on. A small business has no time to go through them every day, so it misses the ones that suit it. You describe the business once, in plain language. The agent then goes over every open tender, removes in code what cannot fit, asks a cheap model about the rest, looks closer at the unclear ones with a stronger model, and never reports the same tender twice.
+The government publishes tenders on [mr.gov.il](https://mr.gov.il). On 2026-12-25 it listed about 440 that could still be bid on. A small business has no time to go through them every day, so it misses the ones that suit it. You describe the business once, in plain language. The agent then goes over every open tender, removes in code what cannot fit, asks a cheap model about the rest, looks closer at the unclear ones with a stronger model, and never reports the same tender twice, unless its deadline changes or it closes early.
 
 Built with TypeScript, [LangGraph.js](https://docs.langchain.com/oss/javascript/langgraph/overview), SQLite, and OpenAI or Claude models.
 
@@ -86,7 +86,7 @@ The full files, in the original Hebrew: [trace](docs/demo/run-1-trace.txt) and [
 | Claim | State |
 | --- | --- |
 | Judges real tenders and explains each decision | Shown in the runs above |
-| Reports nothing twice | Shown in the runs above, and tested in CI on every change |
+| Does not repeat a tender, unless its deadline changes or it closes early | No repeats in the runs above. Both are tested in CI on every change |
 | Resumes a failed run without paying again for finished steps | Tested with fake models |
 | Collects tenders from the live site by itself | Built and tested on saved pages. Not run on the live site yet |
 | Closer look at unclear tenders | Built, and tried with a real model on one saved page. Not part of the runs above |
