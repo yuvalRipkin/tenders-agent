@@ -84,6 +84,46 @@ describe('searchTenders', () => {
     expect(result.duplicatesRemoved).toBe(1);
   });
 
+  it('says that the result may miss tenders when one moved between pages and the total did not change', async () => {
+    const { source } = sourceServing((url) =>
+      (url.searchParams.has('page') ? shifted(1).replaceAll('4001625614', '4000627052') : firstPage).replace('9,096', '40'),
+    );
+    const result = await source.searchTenders({ maxPages: 5 });
+    expect(result).toMatchObject({ pagesRead: 2, total: 40, duplicatesRemoved: 1, complete: false });
+  });
+
+  it('keeps the pages it read when a later page fails', async () => {
+    const { source } = sourceServing((url) =>
+      url.searchParams.has('page') ? shifted(1).replaceAll('סטטוס', 'מצב') : firstPage,
+    );
+    const result = await source.searchTenders({ maxPages: 5 });
+    expect(result.tenders).toHaveLength(20);
+    expect(result).toMatchObject({ pagesRead: 1, complete: false });
+    expect(result.failure).toMatch(/^UnexpectedPageError: No result on the page can be read/);
+  });
+
+  it('keeps the other pages when the only result on the last page cannot be read', async () => {
+    const { source } = sourceServing((url) => {
+      const html = firstPage.replace('9,096', '21');
+      if (!url.searchParams.has('page')) return html;
+      const head = html.slice(0, html.indexOf('<div class="result-container">'));
+      return head + html.slice(html.lastIndexOf('<div class="result-container">')).replaceAll('סטטוס', 'מצב');
+    });
+    const result = await source.searchTenders({ maxPages: 5 });
+    expect(result.tenders).toHaveLength(20);
+    expect(result.problems).toEqual(['/ilgstorefront/he/p/4000627052: missing סטטוס']);
+  });
+
+  it('does not call the result complete when a page before the last is empty', async () => {
+    const { source, requested } = sourceServing((url) => {
+      const html = firstPage.replace('9,096', '60');
+      return url.searchParams.has('page') ? html.slice(0, html.indexOf('<div class="result-container">')) : html;
+    });
+    const result = await source.searchTenders({ maxPages: 5 });
+    expect(requested).toHaveLength(2);
+    expect(result).toMatchObject({ pagesRead: 2, complete: false });
+  });
+
   it('says that the result may miss tenders when the list changed while reading', async () => {
     const { source } = sourceServing((url) =>
       url.searchParams.has('page')
@@ -102,7 +142,7 @@ describe('searchTenders', () => {
       return html.slice(0, html.indexOf('<div class="result-container">')) + html.slice(start);
     });
     const result = await source.searchTenders({ maxPages: 5 });
-    expect(result).toMatchObject({ pagesRead: 2, duplicatesRemoved: 1, complete: true });
+    expect(result).toMatchObject({ pagesRead: 2, duplicatesRemoved: 1, complete: false });
   });
 
   it('drops results with a status that was not asked for', async () => {
@@ -112,9 +152,16 @@ describe('searchTenders', () => {
     expect(result.problems).toEqual(['1 results had a status that was not asked for']);
   });
 
-  it('fails when the site ignores the page number', async () => {
+  it('throws when the first page fails', async () => {
+    const { source } = sourceServing(() => 'challenge');
+    await expect(source.searchTenders({ maxPages: 2 })).rejects.toThrow('No result count');
+  });
+
+  it('reports a failure when the site ignores the page number', async () => {
     const { source } = sourceServing(() => firstPage);
-    await expect(source.searchTenders({ maxPages: 2 })).rejects.toThrow('ignored the page number');
+    const result = await source.searchTenders({ maxPages: 2 });
+    expect(result.failure).toMatch('ignored the page number');
+    expect(result.tenders).toHaveLength(20);
   });
 });
 

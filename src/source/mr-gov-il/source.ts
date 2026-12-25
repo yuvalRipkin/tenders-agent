@@ -1,5 +1,5 @@
 import { dedupeTenders, type Tender, type TenderDetails } from '../tender.ts';
-import { UnexpectedPageError, type PoliteFetcher } from '../polite-fetcher.ts';
+import { isSourceFailure, UnexpectedPageError, type PoliteFetcher } from '../polite-fetcher.ts';
 import { parseDetailPage, parseSearchPage } from './parse.ts';
 import { detailUrl, RESULTS_PER_PAGE, searchUrl, type SearchQuery } from './urls.ts';
 
@@ -15,10 +15,16 @@ export interface SearchResult {
   total: number;
   pagesRead: number;
   /**
-   * False when the search ended before the last page, or when the list changed while we read
-   * it, because a tender that moved between pages can be missed.
+   * False when the search ended before the last page, or when the list moved while we read it,
+   * because a tender that moved to a page we already read is missed. The list moved when the
+   * total changed or the same tender appeared twice.
    */
   complete: boolean;
+  /**
+   * Why the source stopped answering after some pages were read. Then this result holds those
+   * pages. A failure on the first page throws instead.
+   */
+  failure: string | null;
   duplicatesRemoved: number;
   /** What could not be read, and results that did not match the query. */
   problems: string[];
@@ -40,10 +46,12 @@ export class MrGovIlSource {
     const totals = new Set<number>();
     let firstPage = '';
     let pagesRead = 0;
-    let reachedEnd = false;
-    while (pagesRead < maxPages && !reachedEnd) {
+    let ended = false;
+    let readLastPage = false;
+    let failure: string | null = null;
+    while (pagesRead < maxPages && !ended) {
       // Always fresh: saved pages from an earlier hour would not line up with new ones.
-      const page = await this.#fetcher.get(
+      const request = this.#fetcher.get(
         searchUrl(query, pagesRead),
         (html) => {
           const parsed = parseSearchPage(html);
@@ -56,18 +64,32 @@ export class MrGovIlSource {
           } else if (numbers && numbers === firstPage) {
             throw new UnexpectedPageError('The site ignored the page number and sent the first page again');
           }
+          // One bad result is reported. A page of them means that the layout changed.
+          if (parsed.tenders.length === 0 && parsed.problems.length > 1) {
+            throw new UnexpectedPageError(`No result on the page can be read: ${parsed.problems[0]}`);
+          }
           return parsed;
         },
         { fresh: true },
       );
+      let page;
+      try {
+        page = await request;
+      } catch (error) {
+        if (pagesRead === 0 || !isSourceFailure(error)) throw error;
+        failure = `${error.name}: ${error.message}`;
+        break;
+      }
       pagesRead += 1;
       totals.add(page.total);
       found.push(...page.tenders);
       problems.push(...page.problems);
-      reachedEnd = page.tenders.length === 0 || pagesRead * RESULTS_PER_PAGE >= page.total;
+      readLastPage = pagesRead * RESULTS_PER_PAGE >= page.total;
+      ended = readLastPage || page.tenders.length + page.problems.length === 0;
     }
 
     const unique = dedupeTenders(found);
+    const duplicatesRemoved = found.length - unique.length;
     // Check the status here too, instead of trusting the filter of the site.
     const { statuses } = query;
     const tenders = statuses ? unique.filter((t) => statuses.includes(t.status)) : unique;
@@ -78,8 +100,9 @@ export class MrGovIlSource {
       tenders,
       total: [...totals].at(-1) ?? 0,
       pagesRead,
-      complete: reachedEnd && totals.size === 1,
-      duplicatesRemoved: found.length - unique.length,
+      complete: readLastPage && totals.size === 1 && duplicatesRemoved === 0,
+      failure,
+      duplicatesRemoved,
       problems,
     };
   }

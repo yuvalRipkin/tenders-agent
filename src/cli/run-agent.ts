@@ -2,8 +2,7 @@
 // of the run. It reads mr.gov.il, so it works only inside the visiting hours.
 //
 //   pnpm paid:run --profile profiles/software.json
-//   pnpm paid:run --resume <run id>            after a run that failed
-//   pnpm paid:run --resume <run id> --crashed  after a run that was killed and works no more
+//   pnpm paid:run --resume <run id>    after a run that failed or was killed
 import { parseArgs } from 'node:util';
 import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 import { TendersAgent } from '../graph/run.ts';
@@ -18,7 +17,7 @@ import { openDatabase } from '../store/database.ts';
 import { TenderStore } from '../store/store.ts';
 
 const { values } = parseArgs({
-  options: { profile: { type: 'string' }, resume: { type: 'string' }, crashed: { type: 'boolean', default: false } },
+  options: { profile: { type: 'string' }, resume: { type: 'string' } },
 });
 if (!values.profile === !values.resume) throw new Error('Use --profile <file> or --resume <run id>');
 
@@ -32,8 +31,9 @@ if (profile && !isVisitAllowed(new Date())) {
 
 const db = openDatabase('data/agent.sqlite');
 const checkpointer = SqliteSaver.fromConnString('data/checkpoints.sqlite');
+const store = new TenderStore(db);
 const agent = new TendersAgent({
-  store: new TenderStore(db),
+  store,
   source: new MrGovIlSource(new PoliteFetcher({ cacheDir: 'data/mr-gov-il' })),
   models,
   checkpointer,
@@ -42,13 +42,14 @@ const agent = new TendersAgent({
 const runId = values.resume ?? crypto.randomUUID();
 console.error(`Run ${runId}`);
 try {
-  const state = profile ? await agent.start(profile, runId) : await agent.resume(runId, { crashed: values.crashed });
+  const state = profile ? await agent.start(profile, runId) : await agent.resume(runId);
   console.log(renderResult(state));
   console.error(JSON.stringify({ ...runMetrics(state), searched: state.searched }, null, 2));
   if (state.sourceFailure) console.error(`The source failed: ${state.sourceFailure}`);
   if (state.problems.length > 0) console.error(`Problems:\n- ${state.problems.join('\n- ')}`);
 } catch (error) {
-  console.error(`To continue this run: pnpm paid:run --resume ${runId}`);
+  // A run that could not begin, because another one is working, has nothing to continue.
+  if (store.getRun(runId)) console.error(`To continue this run: pnpm paid:run --resume ${runId}`);
   throw error;
 } finally {
   checkpointer.db.close();

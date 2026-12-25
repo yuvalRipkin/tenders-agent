@@ -72,7 +72,7 @@ export const AgentState = new StateSchema({
     },
   ),
 
-  /** Why the source cannot be asked again in this run. Null while it can. */
+  /** Why the source cannot be asked again. Null while it can. Resuming the run clears it. */
   sourceFailure: z.string().nullable().default(null),
 
   /** Publication numbers that the report includes. */

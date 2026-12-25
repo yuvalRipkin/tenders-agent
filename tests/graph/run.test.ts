@@ -75,7 +75,7 @@ function setUp(
         calls.push(`search ${text}`);
         const tenders = results[text] ?? [];
         return Promise.resolve({
-          tenders, total: tenders.length, pagesRead: 1, complete: true, duplicatesRemoved: 0, problems: [],
+          tenders, total: tenders.length, pagesRead: 1, complete: true, failure: null, duplicatesRemoved: 0, problems: [],
         });
       },
       getTenderDetails: (number) => Promise.resolve(details(number)),
@@ -293,8 +293,64 @@ describe('when the source fails', () => {
     );
     const state = await agent.start(profile);
     expect(state.sourceFailure).toMatch(/403/);
+    expect(renderResult(state)).toMatch(/^ההרצה לא הושלמה: הקריאה מהאתר נקטעה/);
     expect(reported(state)).toEqual(['1']);
     expect(store.decidedNumbers(profile)).toEqual(new Set(['1']));
+  });
+
+  it('judges the pages that a cut-short search did read, and searches no more', async () => {
+    const searches: (string | undefined)[] = [];
+    const { agent, store } = setUp(
+      {},
+      {
+        limits: { minMatches: 5 },
+        models: { planSearch: () => Promise.resolve({ value: ['א', 'ב'], costUsd: 0 }) },
+        source: {
+          searchTenders: ({ text } = {}) => {
+            searches.push(text);
+            return Promise.resolve({
+              tenders: [tender('1')], total: 60, pagesRead: 2, complete: false, failure: 'SourceUnreachableError: x', duplicatesRemoved: 0, problems: [],
+            });
+          },
+        },
+      },
+    );
+    const state = await agent.start(profile, 'r1');
+    expect(store.getRun('r1')).toMatchObject({ status: 'completed', error: 'SourceUnreachableError: x' });
+    expect(searches).toEqual(['א']);
+    expect(reported(state)).toEqual(['1']);
+    expect(state.sourceFailure).toBe('SourceUnreachableError: x');
+    expect(state.problems).toEqual(['search "א": read 2 pages of 60 results']);
+  });
+
+  it('fails when a cut-short search read no tender that can be used', async () => {
+    const { agent } = setUp({}, {
+      source: {
+        searchTenders: () => Promise.resolve({
+          tenders: [], total: 60, pagesRead: 1, complete: false, failure: 'SourceBlockedError: 403', duplicatesRemoved: 0, problems: [],
+        }),
+      },
+    });
+    await expect(agent.start(profile)).rejects.toThrow('403');
+  });
+
+  it('searches the rest when the run is resumed later', async () => {
+    const plan = () => Promise.resolve({ value: ['א', 'ב'], costUsd: 0 });
+    const first = setUp({}, {
+      models: { planSearch: plan, evaluate: () => Promise.reject(new Error('model is down')) },
+      source: {
+        searchTenders: () => Promise.resolve({
+          tenders: [tender('1')], total: 60, pagesRead: 1, complete: false, failure: 'OutsideVisitWindowError: x', duplicatesRemoved: 0, problems: [],
+        }),
+      },
+    });
+    await expect(first.agent.start(profile, 'r1')).rejects.toThrow('model is down');
+
+    const second = setUp({ 'א': [tender('1'), tender('2')], 'ב': [tender('3')] });
+    const state = await second.agent.resume('r1');
+    expect(second.calls).toEqual(['evaluate 1', 'search א', 'search ב', 'evaluate 2,3']);
+    expect(reported(state)).toEqual(['1', '2', '3']);
+    expect(second.store.getRun('r1')).toMatchObject({ status: 'completed', error: null });
   });
 
   it('fails when nothing was read, so that the run can be resumed', async () => {
@@ -332,7 +388,7 @@ describe('a run that failed', () => {
     expect(second.calls).toEqual(['evaluate 2']);
     expect(reported(state)).toEqual(['1', '2']);
     expect(store.getRun('r1')).toMatchObject({ status: 'completed', error: null });
-    await expect(second.agent.resume('r1')).rejects.toThrow(/No failed run/);
+    await expect(second.agent.resume('r1')).rejects.toThrow(/No unfinished run/);
   });
 
   it('does not repeat what another run reported meanwhile', async () => {
@@ -353,6 +409,35 @@ describe('a run that failed', () => {
     expect(late.calls.filter((c) => c.startsWith('evaluate'))).toEqual([]);
     expect(state.report).toBeNull();
     expect(late.store.decidedNumbers(profile).size).toBe(0);
+  });
+});
+
+describe('two runs at the same time', () => {
+  it('refuses the second one before it pays or searches, and allows it after the first ended', async () => {
+    const results = { 'תוכנה': [tender('1')] };
+    let finishPlan = () => {};
+    const planning = new Promise<void>((resolve) => (finishPlan = resolve));
+    const first = setUp(results, {
+      models: { planSearch: () => planning.then(() => ({ value: ['תוכנה'], costUsd: 0 })) },
+    });
+    const second = setUp(results);
+    const running = first.agent.start(profile, 'r1');
+    await expect(second.agent.start(profile, 'r2')).rejects.toThrow(/Another run is still working/);
+    await expect(second.agent.resume('r1')).rejects.toThrow(/Another run is still working/);
+    expect(second.calls).toEqual([]);
+    expect(second.store.getRun('r2')).toBeNull();
+
+    finishPlan();
+    expect(reported(await running)).toEqual(['1']);
+    expect((await second.agent.start(profile, 'r2')).report).toBeNull();
+  });
+
+  it('can resume a run whose process crashed', async () => {
+    const { agent, store } = setUp({ 'תוכנה': [tender('1')] }, { models: { planSearch: () => Promise.reject(new Error('x')) } });
+    await expect(agent.start(profile, 'r1')).rejects.toThrow('x');
+    store.reopenRun('r1');
+    expect(store.getRun('r1')?.status).toBe('running');
+    expect(reported(await setUp({ 'תוכנה': [tender('1')] }).agent.resume('r1'))).toEqual(['1']);
   });
 });
 

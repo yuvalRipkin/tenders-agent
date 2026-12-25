@@ -48,6 +48,7 @@ export function renderResult(state: AgentStateValue): string {
   const left = state.candidates.filter((t) => !decided.has(t.publicationNumber)).length;
   const lines = [];
   if (state.searched.length === 0) lines.push('ההרצה לא הושלמה: לא בוצע אף חיפוש.');
+  if (state.sourceFailure) lines.push('ההרצה לא הושלמה: הקריאה מהאתר נקטעה, וייתכן שחסרים מכרזים.');
   if (left > 0) lines.push(`ההרצה לא הושלמה: ${left} מכרזים לא הוכרעו וייבדקו שוב בהרצה הבאה.`);
   if (state.report) lines.push(state.report);
   else if (lines.length === 0) lines.push('לא נמצאו מכרזים חדשים שמתאימים לפרופיל.');
