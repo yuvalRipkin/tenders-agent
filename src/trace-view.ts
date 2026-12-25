@@ -68,14 +68,17 @@ export function renderTrace(run: RunRecord, events: readonly TraceEvent[], title
   if (events.length === 0) lines.push('', 'No trace was recorded for this run.');
   for (const event of events) {
     if (event.kind === 'step') lines.push('', `${event.name}  ${ending(event)}`);
-    else if (event.kind === 'choice') lines.push(`  => next: ${event.name} (${facts(event.data)})`);
+    else if (event.kind === 'choice') lines.push(`  => next: ${event.name}  (${reason(event.data)})`);
     else lines.push(...renderCall(event, titleOf).map((text, i) => `${i === 0 ? '  ' : '      '}${text}`));
   }
   if (run.error) lines.push('', `Failed: ${line(run.error)}`);
   return lines.join('\n');
 }
 
-const facts = (data: TraceEvent['data']) => Object.entries(data).map(([name, value]) => `${name}: ${line(value)}`).join(', ');
+/** The facts that `chooseNext` chose by. */
+const reason = (data: TraceEvent['data']) =>
+  `${line(data['notJudged'])} not judged, ${line(data['unclear'])} unclear, ` +
+  `${dollars(Number(data['costUsd']))} of ${dollars(Number(data['maxCostUsd']))} used`;
 
 function ending({ ms, costUsd, error }: TraceEvent): string {
   if (ms === null) return 'did not end';
@@ -89,7 +92,8 @@ function renderCall(event: TraceEvent, titleOf: TitleOf): string[] {
   const removed = Object.entries((data['removed'] ?? {}) as Record<string, unknown>);
   return [
     `tool ${name}: ${toolResult(name, data)}${failed}`,
-    ...removed.map(([reason, numbers]) => `removed, ${reason}: ${Array.isArray(numbers) ? some(list(numbers)) : line(numbers)}`),
+    // Only the filter step names them. Later checks count the same ones again.
+    ...removed.flatMap(([why, numbers]) => (Array.isArray(numbers) ? [`removed, ${why} (${numbers.length}): ${some(list(numbers), 4)}`] : [])),
   ];
 }
 
@@ -122,6 +126,6 @@ function toolResult(name: string, data: TraceEvent['data']): string {
     case 'save_match':
       return `remembered ${some(list(data['saved'])) || 'none'}`;
     default:
-      return facts(data);
+      return line(data);
   }
 }

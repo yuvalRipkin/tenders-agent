@@ -76,7 +76,7 @@ describe('the trace of a run', () => {
     await agent().start(profile, 'r1');
     const text = view('r1');
     expect(text).toContain('3 tenders, 1 removed before the model, 2 judged, 1 looked into, 1 matched. $0.0500');
-    expect(text).toContain('removed, excluded: 3');
+    expect(text).toContain('removed, excluded (1): 3');
     expect(text).toContain('model fake-1, 120 tokens in, 30 out,');
     expect(text).toMatch(/1: unclear, score 70[^]*=> next: investigate[^]*1: match, score 70, confidence 0\.8\n +title: {2}פיתוח מערכת 1\n +reason: סיבה match/);
   });

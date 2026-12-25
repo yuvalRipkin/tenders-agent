@@ -1,0 +1,109 @@
+Run 9999931f-e188-499b-a13f-17b805cbd4e7, profile software: completed
+38 tenders, 17 removed before the model, 21 judged, 3 looked into, 3 matched. $0.0008, 11.0 s
+
+filter  3 ms
+  tool open_tenders: 38 saved tenders are listed as open
+  tool check_tenders: kept 21 of 38
+      removed, excluded (4): 4000626738, 4000624781, 4000624161, 4000623425
+      removed, deadline_passed (13): 4000616108, 4000601342, 4000601326, 4000608080 and 9 more
+  => next: evaluate  (21 not judged, 0 unclear, $0.0000 of $0.0400 used)
+
+evaluate  4.5 s  $0.0003
+  tool open_tenders: 38 saved tenders are listed as open
+  tool check_tenders: kept 21 of 38
+  model gpt-6-luna, 1104 tokens in, 651 out, 4.5 s  $0.0003
+      4000625236: match, score 96, confidence 0.99
+        title:  מכרז אתגר - פלטפורמת בינה מלאכותית לניתוח נתונים, שורות תקציב ומסדי נתונים בסביבה מסווגת ומנותקת
+        reason: המכרז עוסק בפלטפורמת בינה מלאכותית לניתוח נתונים ומסדי נתונים, תחום מרכזי בעבודת החברה בפיתוח תוכנה ופתרונות AI.
+      4000627052: reject, score 0, confidence 0.99
+        title:  למתן שירותי הדרכה והנחייה בתחומי האמנויות השונים
+        reason: מדובר בהדרכה והנחיה בתחומי האמנויות, ולא בפיתוח תוכנה, מערכות מידע, אינטגרציה או שירותי סייבר.
+      4000627050: match, score 100, confidence 1
+        title:  תיחור לקבלת שירותי תגובה לאירועי סייבר (INCIDENT RESPONSE – IR) ופורנזיקה דיגיטלית (DFIR)
+        reason: המכרז עוסק בתגובה לאירועי סייבר ובפורנזיקה דיגיטלית, שירותים שהחברה מציינת במפורש שהיא מספקת.
+      4000626993: reject, score 0, confidence 1
+        title:  מכרז 39/2026 לשירותי שליחויות, הובלות קלות וסבבי חלוקה עבור משרד החוץ
+        reason: מדובר בשירותי שליחויות, הובלות קלות וחלוקה, שאינם חלק משירותי התוכנה, האינטגרציה או הסייבר של החברה.
+      4000626992: reject, score 0, confidence 0.99
+        title:  למתן שירותי יעוץ לקידום הליכי הסדר קרקעות
+        reason: המכרז עוסק בייעוץ לקידום הסדרי קרקעות, ולא בעבודת תוכנה, מערכות מידע, אינטגרציה או סייבר.
+      4000626964: reject, score 0, confidence 1
+        title:  אספקת שירותי הצבת ארוניות לאחסון ציוד מבקרים ומכונות לפריטת כסף עבור ארוניות אלו במתקני שב"ס
+        reason: המכרז הוא לאספקת ארוניות אחסון ומכונות לפריטת כסף, כלומר ציוד שאינו מסופק על ידי החברה.
+      4000626315: reject, score 0, confidence 1
+        title:  אספקת מוליך קשיח לא הידרופילי 0.035
+        reason: מדובר באספקת מוליך רפואי, מוצר פיזי שאינו קשור לשירותי החברה ואינו ציוד שהיא מספקת.
+      4000626298: reject, score 0, confidence 1
+        title:  מכרז 107/2026 לרכש אוהלי שדה לחירום עבור משרד הבריאות
+        reason: המכרז עוסק ברכש אוהלי חירום, ציוד פיזי שאינו בתחום פעילות החברה.
+      4000626228: reject, score 10, confidence 0.87
+        title:  למתן שירותי התקנה, שירות ואחריות למערכות מתח נמוך ואבטחה במתקני משרד התיירות
+        reason: העבודה המתוארת היא התקנה, שירות ואחריות למערכות מתח נמוך ואבטחה; הכותרת אינה מבהירה שמדובר בשירותי סייבר או בפיתוח ואינטגרציה של מערכות מידע, והחברה אינה מספקת חומרה.
+      4000626018: reject, score 5, confidence 0.96
+        title:  אספקת שירותי טלפוניה נייחת עבור משרדי הממשלה יחידות הסמך #9543
+        reason: המכרז עוסק באספקת שירותי טלפוניה נייחת למשרדי ממשלה, ולא בפיתוח תוכנה, אינטגרציה או שירותי סייבר.
+  => next: evaluate  (11 not judged, 0 unclear, $0.0003 of $0.0400 used)
+
+evaluate  5.3 s  $0.0004
+  tool open_tenders: 38 saved tenders are listed as open
+  tool check_tenders: kept 21 of 38
+  model gpt-6-luna, 1069 tokens in, 680 out, 5.3 s  $0.0004
+      4000625614: reject, score 0, confidence 0.99
+        title:  לתכנון, ארגון, הפקה וליווי קבוצות אירוח מחו"ל
+        reason: המכרז עוסק בתכנון, ארגון והפקת אירוח לקבוצות מחו״ל, ולא בפיתוח תוכנה או בשירותי מערכות וסייבר.
+      4000625612: reject, score 5, confidence 0.91
+        title:  מכרז מסגרת עבור שירותי ייעוץ לאגף תקציבים
+        reason: מדובר בשירותי ייעוץ לאגף תקציבים; לא מצוין שהייעוץ עוסק בתוכנה, מערכות מידע, AI או סייבר.
+      4000625428: reject, score 0, confidence 0.99
+        title:  ביצוע עבודות הוספת נתיב במרכז הרפואי רמב"ם בחיפה
+        reason: המכרז הוא לעבודות הוספת נתיב במרכז רפואי, כלומר עבודות תשתית ולא שירותי תוכנה, מערכות מידע או סייבר.
+      4000624931: reject, score 10, confidence 0.95
+        title:  מכרז 94/2026- לאספקת שירותי גישה לאינטרנט (ISP) ושירותים נלווים עבור משרד המשפטים
+        reason: המכרז עוסק באספקת גישה לאינטרנט ושירותים נלווים. זהו שירות קישוריות, ולא פיתוח תוכנה, אינטגרציה או שירותי סייבר המתוארים בעסק.
+      4000624713: reject, score 0, confidence 0.99
+        title:  מכרז 4/2026 למתן שירותי חוות דעת רפואית או רפואית משפטית או שירותי ייעוץ לרשות לזכויות ניצולי השואה
+        reason: המכרז עוסק בחוות דעת ובייעוץ רפואיים או רפואיים־משפטיים, ולא בעבודת תוכנה, מערכות מידע או סייבר.
+      4000622313: reject, score 0, confidence 1
+        title:  רכש קרם הגנה לעור
+        reason: מדובר ברכש קרם הגנה לעור, מוצר שאינו קשור לשירותי התוכנה, המערכות או הסייבר של העסק.
+      4000621290: reject, score 0, confidence 0.98
+        title:  PRE-QUALIFICATION - BOT PROJECT - EMEK HEFER SWRO DESALINATION FACILITY
+        reason: המכרז עוסק בפרויקט מתקן התפלה בשיטת BOT, ולא בעבודת תוכנה או שירותי מערכות וסייבר.
+      4000626516: unclear, score 35, confidence 0.76
+        title:  מסכים דיגיטליים- INDOOR & OUTDOOR
+        reason: הכותרת מציינת מסכים דיגיטליים, אך אינה מפרטת אם נרכשת חומרה בלבד או שירותי תוכנה ואינטגרציה שהעסק עשוי לספק.
+      4000626416: match, score 78, confidence 0.87
+        title:  המכון הלאומי לבינה מלאכותית מונחית אימפקט (NIIA)- איתור שותף להאצת פתרונות מבוססי AI באשכול חברה והון אנושי
+        reason: המכרז מבקש לאתר שותף להאצת פתרונות מבוססי AI באשכול חברה והון אנושי, תחום התואם לפיתוח פתרונות בינה מלאכותית של העסק.
+      4000623439: unclear, score 45, confidence 0.72
+        title:  מכרז פומבי לאספקה, התקנה, הטמעה, רישוי ,תחזוקה ושירות של מערכותNETWORK PACKET BROKER (NPB)
+        reason: המכרז עוסק באספקה, התקנה, הטמעה, רישוי ותחזוקה של מערכות Network Packet Broker. הכותרת אינה מבהירה אם העבודה העיקרית היא אספקת ציוד או שירותי תוכנה ואינטגרציה, שהעסק עשוי לספק.
+  => next: evaluate  (1 not judged, 2 unclear, $0.0007 of $0.0400 used)
+
+evaluate  1.2 s  $0.0001
+  tool open_tenders: 38 saved tenders are listed as open
+  tool check_tenders: kept 21 of 38
+  model gpt-6-luna, 547 tokens in, 91 out, 1.2 s  $0.0001
+      4000624858: unclear, score 45, confidence 0.84
+        title:  לאיתור, בדיקה ואימות נתונים בנוגע למערכת החינוך
+        reason: המכרז עוסק באיתור, בדיקה ואימות נתונים בנוגע למערכת החינוך. לא ברור אם העבודה כוללת פיתוח תוכנה, מערכות מידע או אוטומציה, ולכן אין די מידע לקבוע התאמה.
+  => next: investigate  (0 not judged, 3 unclear, $0.0008 of $0.0400 used)
+
+investigate  1 ms
+  tool get_tender_details: 4000623439, its page is not saved yet
+  => next: investigate  (0 not judged, 2 unclear, $0.0008 of $0.0400 used)
+
+investigate  1 ms
+  tool get_tender_details: 4000624858, its page is not saved yet
+  => next: investigate  (0 not judged, 1 unclear, $0.0008 of $0.0400 used)
+
+investigate  0 ms
+  tool get_tender_details: 4000626516, its page is not saved yet
+  => next: compose_report  (0 not judged, 0 unclear, $0.0008 of $0.0400 used)
+
+compose_report  2 ms
+  tool check_tenders: kept 21 of 21
+  tool check_history: nothing changed in tenders reported before
+
+persist  1 ms
+  tool save_match: remembered 4000621290, 4000622313, 4000624713, 4000624931, 4000625236, 4000625428, 4000625612, 4000625614 and 10 more
