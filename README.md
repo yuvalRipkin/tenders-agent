@@ -108,6 +108,8 @@ On 2026-12-25 the owner labelled 40 real tenders as relevant (16), not relevant 
 
 The verdict on 7 of the 40 tenders changed between passes.
 
+These numbers use the labels given before the owner saw any result. The owner then corrected two labels, both in the agent's favour. With those, 93% to 100% of the alerts were relevant, all 10 of the highest scores were, and 1 or 2 relevant tenders were rejected.
+
 **What this does not show:** the sample was picked by hand from titles, to mix clear and borderline cases, and most of its tenders are closed. It covers only the first look, not the closer look at unclear tenders. So it does not predict how many real alerts will be relevant. [DESIGN.md](DESIGN.md) explains the method.
 
 ## Design choices
