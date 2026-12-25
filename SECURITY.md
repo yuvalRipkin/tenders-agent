@@ -40,6 +40,8 @@ Keep the model API key in the environment or in a local `.env` file. Never put i
 
 A paid run sends the goal and description of the profile, and public tender details, to the chosen model provider. Nothing else is sent.
 
+The run log removes text that looks like an OpenAI or Anthropic key, a mail address or an Israeli phone number from every line, and takes only named fields from an error (`src/log.ts`). It cannot recognise a person's name. So wrap free text from a model or a page in `quote()`, which the log leaves out, and never log a page, a profile or a question to a model. The search queries of a run are logged.
+
 ## Untrusted content
 
 Tender pages and documents are written by others. Treat their text as data:
