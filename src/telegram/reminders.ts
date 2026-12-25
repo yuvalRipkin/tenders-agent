@@ -77,7 +77,7 @@ export class DeadlineReminders {
     try {
       await bot.answerPress(query.id, isNew ? 'התקבל' : 'כבר טופל');
       if (isNew) {
-        const result = !approved ? 'לא תישלח תזכורת.' : count > 0 ? 'התזכורת אושרה לשליחה.' : 'אין כבר מה להזכיר: המכרזים נסגרו או השתנו.';
+        const result = !approved ? 'לא תישלח תזכורת.' : count > 0 ? 'התזכורת אושרה לשליחה.' : 'אין מה לשלוח: המכרזים נסגרו, השתנו, או נכללו בתזכורת חדשה יותר.';
         await bot.edit(query.message.message_id, result);
       }
     } catch (err) {
