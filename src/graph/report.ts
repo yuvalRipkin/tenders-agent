@@ -1,6 +1,7 @@
 import type { Tender } from '../source/tender.ts';
 import type { ReportedChange, SyncRecord } from '../store/store.ts';
 import { isBiddable } from './filter.ts';
+import { withoutAddresses } from '../text.ts';
 import type { AgentStateValue, Decision, RunMetrics } from './state.ts';
 
 export interface ReportEntry {
@@ -18,16 +19,11 @@ const ISRAEL_TIME = new Intl.DateTimeFormat('he-IL', {
 });
 
 /**
- * One line of plain text. The only link in an entry is the official page, so a web or mail address
- * that reached a title or a reason is dropped, and Markdown cannot turn text into a link. A bare
- * name such as `ASP.NET` stays, because it cannot be told apart from a domain.
+ * One line of plain text. The only link in an entry is the official page, so an address that reached
+ * a title or a reason is dropped, and Markdown cannot turn text into a link.
  */
 function plain(text: string): string {
-  return text
-    .replace(/[a-z][a-z\d+.-]*:\/\/\S*|www\.\S+|\S+@\S+/gi, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/[\\`*_[\]<>]/g, '\\$&');
+  return withoutAddresses(text).replace(/[\\`*_[\]<>]/g, '\\$&');
 }
 
 /**
@@ -52,10 +48,9 @@ export function renderReport(entries: readonly ReportEntry[], changes: readonly 
 type SyncState = Pick<SyncRecord, 'startedAt' | 'error' | 'metrics'>;
 
 /** What to tell the person after a run, also when it could not judge everything. */
-export function renderResult(state: Pick<AgentStateValue, 'report'>, metrics: Pick<RunMetrics, 'searches' | 'undecided'>, sync: SyncState | null): string {
-  const { searches = 1, undecided = 0 } = metrics;
+export function renderResult(state: Pick<AgentStateValue, 'report'>, metrics: Pick<RunMetrics, 'undecided'>, sync: SyncState | null): string {
+  const { undecided = 0 } = metrics;
   const lines = [];
-  if (searches === 0) lines.push('ההרצה לא הושלמה: לא בוצע אף חיפוש.');
   if (undecided > 0) lines.push(`ההרצה לא הושלמה: ${undecided} מכרזים לא הוכרעו וייבדקו שוב בהרצה הבאה.`);
   if (state.report) lines.push(state.report);
   else if (lines.length === 0) lines.push('לא נמצאו מכרזים חדשים שמתאימים לפרופיל.');

@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 
@@ -120,6 +120,24 @@ const MIGRATIONS = [
   ) STRICT;
   `,
   `
+  -- Who gave the feedback. Another agent is not Yuval: never mix the two when measuring accuracy.
+  ALTER TABLE feedback ADD COLUMN source TEXT NOT NULL DEFAULT 'person' CHECK (source IN ('person', 'agent'));
+
+  -- One opinion of an agent per tender and profile, so that repeating it cannot fill the disk.
+  CREATE UNIQUE INDEX feedback_of_agents ON feedback (publication_number, profile_id) WHERE source = 'agent';
+  `,
+  `
+  -- Tenders a model was asked about without a decision. The next run asks about the others first.
+  CREATE TABLE undecided (
+    publication_number TEXT NOT NULL REFERENCES tenders,
+    profile_id TEXT NOT NULL,
+    evaluated_at TEXT NOT NULL,
+    -- Null when it did not get a closer look yet.
+    investigated_at TEXT,
+    PRIMARY KEY (publication_number, profile_id)
+  ) STRICT;
+  `,
+  `
   -- The trace of each run. See src/trace.ts.
   CREATE TABLE run_events (
     id INTEGER PRIMARY KEY,
@@ -160,4 +178,21 @@ export function openDatabase(file: string): Database.Database {
     db.close();
     throw error;
   }
+}
+
+/**
+ * Opens an existing database without the right to change it. It creates no table, so it refuses a
+ * database that an older or newer version of this program wrote.
+ */
+export function openForReading(file: string): Database.Database {
+  if (!existsSync(file)) throw new Error(`There is no ${file} yet. Start the agent once, or sync`);
+  const db = new Database(file, { readonly: true });
+  const version = db.pragma('user_version', { simple: true }) as number;
+  if (version === MIGRATIONS.length) return db;
+  db.close();
+  throw new Error(
+    version > MIGRATIONS.length
+      ? `${file} was written by a newer version of this program`
+      : `${file} was written by an older version of this program. Start the agent once to update it`,
+  );
 }

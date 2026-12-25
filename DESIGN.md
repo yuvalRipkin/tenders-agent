@@ -1,6 +1,6 @@
 # Design
 
-Status: the reader for mr.gov.il (`src/source/`), the daily sync (`src/sync.ts`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. On 2026-12-25 the OpenAI models judged the saved pages for both profiles (`paid:sample`). No sync of the live site and no full run on live tenders was made yet.
+Status: the reader for mr.gov.il (`src/source/`), the daily sync (`src/sync.ts`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`), the connection for other agents (`src/mcp/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. On 2026-12-25 the OpenAI models judged the saved pages for both profiles (`paid:sample`). No sync of the live site and no full run on live tenders was made yet.
 
 ## Two parts: collecting and working
 
@@ -9,7 +9,7 @@ flowchart LR
   site[mr.gov.il] -->|sync, in the morning| db[(database)]
   db --> agent[agent, at any hour] --> report
   db -.planned.-> chat[questions and feedback]
-  db -.planned.-> others[other agents]
+  db -->|MCP server, at any hour| others[other agents]
 ```
 
 The site allows visits only in the morning. So the sync copies every open tender into the database, and everything else reads only the database. A run of the agent never asks the site. A tender that is published at noon is seen the next morning, and every result says when the site was last read.
@@ -34,37 +34,35 @@ The first sync reads every page, about 440 of them, which takes about 75 minutes
 
 ## Graph
 flowchart LR
-  plan_search --> fetch --> filter --> next{next step}
+  filter --> next{next step}
   next -->|tenders not judged yet| evaluate --> next
   next -->|unclear tender| investigate --> next
-  next -->|too few matches| refine_search --> fetch
-  next -->|enough, or budget used| compose_report --> persist
+  next -->|all judged, or budget used| compose_report --> persist
 ```
 
-`chooseNext` in `src/graph/graph.ts` makes the choice in code, from the state. Narrowing a search that finds too much is not built yet.
+`chooseNext` in `src/graph/graph.ts` makes the choice in code, from the state.
 
 | Node | Job | Uses a model |
 | --- | --- | --- |
-| `plan_search` | Turn the goal and profile into search queries | Yes, the stronger one |
-| `fetch` | Search the titles of the saved tenders | No |
-| `filter` | Keep open tenders with a valid deadline, apply exclusions, drop duplicates | No |
+| `filter` | Take all open tenders from the database. Keep those with a valid deadline that this profile has not decided on, and apply exclusions | No |
 | `evaluate` | Return a structured fit score, reason and confidence | Yes, the cheap one |
 | `investigate` | Read the details of an unclear tender before deciding | Yes, the stronger one |
-| `refine_search` | Widen or narrow the queries | Yes, the stronger one |
 | `compose_report` | Build the report, with a source link for each tender, and what changed in tenders that were reported before | No, so that no date or link can be made up |
 | `persist` | Save decisions and run metrics | No |
 
-State is explicit and typed (`src/graph/state.ts`): profile, queries, candidates, decisions, cost so far and step count.
+State is explicit and typed (`src/graph/state.ts`): profile, candidates, decisions, cost so far and step count.
 
-- **Budget:** the limits are saved with the run, and a resumed run keeps them. When a run reaches its step or cost budget it stops looking, reports what it has, and saves it. The budget is checked between steps, so the last paid step can go over it.
-- **Failed attempts count:** a request whose answer was lost may be billed all the same. So the most it can cost is saved before it is sent (`setPendingCost`), and a resumed run adds that to its cost. All attempts together stay in one budget. It adds nothing when the request was refused or never reached the provider. If that uses up the budget, the run pays for nothing more and reports what it has, or fails when nothing was searched yet. With the default budget this happens after a lost `investigate`, and with Claude also after a lost `plan_search`.
-- **Small steps:** `fetch` takes one query, `evaluate` 10 tenders and `investigate` one tender. Each step is saved before the next one starts, so a failed run resumes without repeating finished steps. Tenders, deadlines and earlier decisions are read from the database again at each step.
+- **Budget:** the limits are saved with the run, and a resumed run keeps them. When a run reaches its step or cost budget it stops looking, reports what it has, and saves it. What it did not judge stays undecided, and the next run continues with it. The budget is checked between steps, so the last paid step can go over it.
+- **Failed attempts count:** a request whose answer was lost may be billed all the same. So the most it can cost is saved before it is sent (`setPendingCost`), and a resumed run adds that to its cost. All attempts together stay in one budget. It adds nothing when the request was refused or never reached the provider. If that uses up the budget, the run pays for nothing more and reports what it has, or fails when nothing was judged yet. With the default budget this happens after a lost `investigate`.
+- **Small steps:** `evaluate` takes 10 tenders and `investigate` one tender. Each step is saved before the next one starts, so a failed run resumes without repeating finished steps. Tenders, deadlines and earlier decisions are read from the database again at each step.
 - **Page not saved yet:** an unclear tender whose page the sync did not read stays undecided, and is judged again in the next run.
 - **Model answers are checked:** an invalid answer, or one about a tender that was not asked about, is recorded as a problem. That tender stays undecided and is judged again in the next run. The same holds for a refusal or an answer that was cut short, and its cost still counts.
 
-- **Search:** every word of a query must be in the title. Hebrew prefixes and endings are ignored (`src/store/search.ts`), so it finds a little too much. The model rejects the rest once.
+- **No search:** the cheap model judges every open tender that passed the filter, once. Until 2026-12-25 the stronger model wrote search queries for the titles. On real tenders the queries cost 95% of the run, and an open tender that no query found was never judged. Judging cost about $0.00006 a tender, so the first run over about 440 costs about $0.03, and later runs pay only for new and changed ones.
+- **Closer looks** come after all tenders were judged, highest score first. The first run may not have budget for all of them. The next run judges the rest again, at the same low cost, and goes on.
+- **Taking turns:** a run starts with tenders that no run has asked about, so a tender that stays undecided cannot hold up the others. A tender whose closer look failed also goes after those that had none (`undecided` table).
 
-Tools: `search_tenders`, `get_tender_details`, `check_history`, `save_match`, `get_profile`. `fetch_tender_document` is added only for the threshold-condition stretch goal.
+Tools: `get_tender_details`, `check_history`, `save_match`, `get_profile`. `fetch_tender_document` is added only for the threshold-condition stretch goal.
 
 ## Models
 
@@ -93,7 +91,7 @@ Behind an HTTPS proxy, such as in a Claude Code cloud session, Node.js uses the 
 
 A profile is a JSON file in `profiles/`, and nothing about a business is written in code. To serve another business, add a file or edit one.
 
-- `goal` and `description` are free text. Only a model reads them, to choose the searches and to judge each tender. So what is irrelevant in free text has no effect before a model runs.
+- `goal` and `description` are free text. Only a model reads them, to judge each tender. So what is irrelevant in free text has no effect before a model runs.
 - `exclusions` are exact words or phrases. Code removes a tender whose title contains one, before any model.
 - `id` ties the memory to the profile (see Storage).
 
@@ -101,7 +99,7 @@ A profile is a JSON file in `profiles/`, and nothing about a business is written
 
 ## Storage
 
-SQLite holds `tenders`, `tender_details`, `syncs`, `matches`, `feedback` and `runs`. Only the sync writes the first three. The publication number (`מס' פרסום`) identifies a tender across runs. LangGraph's checkpointer stores graph state in a separate file, under the run id. The state of a completed run is deleted after 7 days. A failed run keeps its state, so that it can be resumed.
+SQLite holds `tenders`, `tender_details`, `syncs`, `matches`, `undecided`, `feedback` and `runs`. Only the sync writes the first three. The publication number (`מס' פרסום`) identifies a tender across runs. LangGraph's checkpointer stores graph state in a separate file, under the run id. The state of a completed run is deleted after 7 days. A failed run keeps its state, so that it can be resumed.
 
 - `matches` holds one decision per tender and profile id: rejections, and tenders that a report showed. A tender that was reported never reaches the model again for that profile. A rejected one does when `goal` or `description` changes, or when the model would be shown something new about the tender: another title, type or publisher, and after `investigate` also other topics or documents. A new deadline alone does not change whether the work fits, so it costs nothing. For a different business use a new id, which starts with an empty memory.
 - Each decision keeps the status and deadline that were reported. When a reported tender gets another deadline, or closes before it, the next report says so once. Code finds this, without a model. Reminders of a deadline that is close are not built yet.
@@ -136,12 +134,30 @@ A run writes a log with `pino` (`src/log.ts`): one JSON object per line, on stde
 
 The log is not a full trace. It does not show single model requests, page requests, or why a tender was decided.
 
-## Planned: working with the agent and connecting others
+## Other agents
 
-Yuval asked for both on 2026-12-25. Neither is built. They read the same database, so they work at any hour and cause no request to mr.gov.il.
+Another agent connects through an MCP server (`src/mcp/server.ts`). It reads the database, so it works at any hour, and it cannot request a page, call a model or start a run.
+
+| Tool | What it gives |
+| --- | --- |
+| `search_tenders` | Open tenders by words and deadline, the nearest deadline first |
+| `get_tender` | One tender, open or not, with its topics, document names and decisions |
+| `list_matches` | What was judged for a profile, with score and reason, the best first |
+| `send_feedback` | The only one that writes. One opinion per tender and profile, saved as the opinion of an agent |
+
+- **Every answer has `data_as_of`:** when the last sync read the list, and whether it saw all of it. A tender counts as open by the same code as in `filter`, at the time of the call.
+- **stdin and stdout, not HTTP:** the client starts the server, over SSH when it is on another computer. So there is no open port and no login to build, and SSH already decides who may connect. Access from outside without SSH is a separate step. It needs a login and the HTTP transport of the same package, and the tools stay as they are.
+- **Text from outside** is marked and cleaned. [SECURITY.md](SECURITY.md) says how, and what that does not solve.
+- **Package:** `@modelcontextprotocol/server`, the official one. It adds 3 packages, against more than 15 direct dependencies of the older `@modelcontextprotocol/sdk`, which brings a web server.
+- **Older database:** the server only reads, so it does not update the tables. After an update it refuses to start until the agent has started once.
+
+[DEPLOY.md](DEPLOY.md) shows how to connect. `tests/mcp/server.test.ts` starts the real command and talks to it.
+
+## Planned: working with the agent
+
+Yuval asked for this on 2026-12-25. It is not built. It reads the same database, so it works at any hour and causes no request to mr.gov.il.
 
 - **Working with the agent at any hour:** ask about open tenders, change the profile, give feedback on a match. An answer says when the site was last read. A Telegram conversation is proposed, not decided. The bot and the loop that reads its updates exist (see Reports and alerts in Telegram).
-- **Connecting other agents:** search the saved tenders, read one with its deadline and official link, see which ones matched and why, and send feedback. An MCP server is proposed, not decided. It would run only on the home server, and have no tool that calls a paid model. Access from outside needs a login, and is a separate step.
 
 ## Reports and alerts in Telegram
 
@@ -165,7 +181,7 @@ flowchart LR
 
 ### Alerts
 
-`src/day-check.ts` decides from the database how each day ended: a completed run after the sync is good, if it searched for anything. Anything else is not. It waits while the schedule may still try again, so there is at most one alert for a day. The exception is a failed sync that a person fixed by hand: a run that then fails gets its own alert. A missed day is known when the site closes, at 08:45 UTC. When the sync worked but no run could start, the schedule tries until the day is over in UTC, so that alert comes at night. A run whose process is gone is recognised by its free lock. An alert that could not be sent is tried again.
+`src/day-check.ts` decides from the database how each day ended: a completed run after the sync is good. Anything else is not. It waits while the schedule may still try again, so there is at most one alert for a day. The exception is a failed sync that a person fixed by hand: a run that then fails gets its own alert. A missed day is known when the site closes, at 08:45 UTC. When the sync worked but no run could start, the schedule tries until the day is over in UTC, so that alert comes at night. A run whose process is gone is recognised by its free lock. An alert that could not be sent is tried again.
 
 **It runs on the same server as the agent, so it cannot tell when that server is off, offline or without Docker.** The alert about those days comes when the server is back. Nothing is sent either when the bot token is wrong or the database cannot be read. Only something outside the server can notice these at once, and that is not built.
 

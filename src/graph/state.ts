@@ -28,18 +28,13 @@ export const LimitsSchema = z.object({
   maxSteps: z.number(),
   /** Checked between steps, so the last paid step can go over it. */
   maxCostUsd: z.number(),
-  /** Fewer matches than this ask for a refined search. */
-  minMatches: z.number(),
-  maxRefinements: z.number(),
   /** Tenders per `evaluate` step. Each step is saved, so a crash loses at most one batch. */
   evaluateBatch: z.number(),
-  /** Queries kept from one answer of `plan_search` or `refine_search`. */
-  maxQueries: z.number(),
 });
 export type Limits = z.output<typeof LimitsSchema>;
 
 export interface RunMetrics {
-  /** Different tenders the searches found. */
+  /** Tenders that the database holds as open. */
   fetched: number;
   /** Tenders removed before a model saw them, by reason. */
   removed: Partial<Record<RemovalReason, number>>;
@@ -47,9 +42,7 @@ export interface RunMetrics {
   evaluated: number;
   investigated: number;
   matched: number;
-  /** Queries that were searched. Missing in runs from before it was recorded, like the next one. */
-  searches?: number;
-  /** Tenders that the run did not get to decide. The next run judges them. */
+  /** Tenders that the run did not get to decide. The next run judges them. Missing in runs from before it was recorded. */
   undecided?: number;
   steps: number;
   costUsd: number;
@@ -73,16 +66,10 @@ export const AgentState = new StateSchema({
   /** Saved with the run, so that a resumed run keeps the budget it was started with. */
   limits: LimitsSchema,
 
-  /** Queries that wait to be searched. `fetch` takes one at a time. */
-  queries: z.array(z.string()).default(() => []),
-  /** Queries that were searched. */
-  searched: list(),
-  refinements: total(),
-
-  /** Every tender found in this run, once per publication number. */
-  fetched: z.array(z.custom<Tender>()).default(() => []),
-  /** The fetched tenders that a model may see. */
-  candidates: z.array(z.custom<Tender>()).default(() => []),
+  /** How many tenders the database holds as open. */
+  fetched: z.number().default(0),
+  /** Publication numbers of the open tenders that a model may see. Only numbers, because every step saves them. */
+  candidates: z.array(z.string()).default(() => []),
   removed: z.custom<RunMetrics['removed']>().default(() => ({})),
 
   /** Publication numbers a model was asked about, also when it gave no usable answer. */
@@ -96,6 +83,8 @@ export const AgentState = new StateSchema({
     },
   ),
 
+  /** The tenders with a decision, as they were when the report was written. */
+  decided: z.array(z.custom<Tender>()).default(() => []),
   /** Publication numbers that the report includes. */
   reported: z.array(z.string()).default(() => []),
   /** Changes in tenders reported by an earlier run. The report shows them. */
@@ -111,13 +100,12 @@ export type AgentStateValue = typeof AgentState.State;
 export function runMetrics(state: AgentStateValue): RunMetrics {
   const decided = new Set(finalDecisions(state).map((d) => d.publicationNumber));
   return {
-    fetched: state.fetched.length,
+    fetched: state.fetched,
     removed: state.removed,
     evaluated: state.evaluated.length,
     investigated: state.investigated.length,
     matched: matches(state).length,
-    searches: state.searched.length,
-    undecided: state.candidates.filter((t) => !decided.has(t.publicationNumber)).length,
+    undecided: state.candidates.filter((number) => !decided.has(number)).length,
     steps: state.steps,
     costUsd: state.costUsd,
   };

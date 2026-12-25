@@ -29,15 +29,14 @@ describe('the questions', () => {
   });
 
   it('carry the free text of the profile, but not the exclusions that code applies', async () => {
-    const { models, asked } = setUp({ queries: ['מערכת מידע'], judgments: [] });
-    await models.planSearch(profile);
-    await models.refineSearch(profile, ['תוכנה']);
+    const { models, asked } = setUp({ judgments: [], publicationNumber: '1', verdict: 'match', score: 80, confidence: 0.9, reason: 'סיבה' });
     await models.evaluate(profile, [tender('1')]);
+    await models.investigate(profile, details('1'));
     for (const { input } of asked) {
       expect(JSON.parse(input)).toMatchObject({ business: { goal: profile.goal, description: profile.description } });
       expect(input).not.toContain(profile.exclusions[0]);
     }
-    expect(JSON.parse(asked[1]?.input ?? '')).toMatchObject({ searched: ['תוכנה'] });
+    expect(asked).toHaveLength(2);
   });
 
   it('keep text from a tender page out of the instructions', async () => {
@@ -51,10 +50,8 @@ describe('the questions', () => {
     const judgment = { publicationNumber: '1', verdict: 'match', score: 80, confidence: 0.9, reason: 'סיבה' };
     const seen = [];
     for (const name of ['software', 'medical-supplies']) {
-      const { models, asked } = setUp({ queries: [], judgments: [], ...judgment });
+      const { models, asked } = setUp({ judgments: [], ...judgment });
       const other = loadProfile(`profiles/${name}.json`);
-      await models.planSearch(other);
-      await models.refineSearch(other, []);
       await models.evaluate(other, [tender('1')]);
       await models.investigate(other, details('1'));
       seen.push(asked.map((q) => q.instructions));
@@ -86,7 +83,5 @@ describe('an answer that cannot be used', () => {
     const lost = { costUsd: 0.02, problem: 'the model refused' };
     expect(await models.evaluate(profile, [tender('1')])).toEqual({ ...lost, value: [] });
     expect(await models.investigate(profile, details('1'))).toEqual({ ...lost, value: null });
-    expect(await models.planSearch(profile)).toEqual({ ...lost, value: [] });
-    expect(await models.refineSearch(profile, [])).toEqual({ ...lost, value: [] });
   });
 });

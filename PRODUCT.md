@@ -6,7 +6,7 @@ Small businesses miss government tenders that suit them, because nobody has time
 
 ## What it does
 
-You give the agent a goal and a business profile in free language. Every morning it copies the open tenders from the official source. It searches that copy, removes what cannot fit, looks closer at the unclear cases, and returns a short report. Each entry has the submission deadline, a fit score, a short reason and a link to the official page.
+You give the agent a goal and a business profile in free language. Every morning it copies the open tenders from the official source. It goes over every open tender in that copy, removes what cannot fit, looks closer at the unclear cases, and returns a short report. Each entry has the submission deadline, a fit score, a short reason and a link to the official page.
 
 It remembers what it has seen, so a second run never alerts twice about the same tender. It does report once when a tender it reported gets another deadline or closes early. Reminding of a deadline that is getting close is not built yet.
 
@@ -19,9 +19,12 @@ The official site allows automated visits only in the morning. Because the agent
 Planned, asked for by Yuval on 2026-12-25 and not built yet:
 
 - **Work with the agent 24/7:** ask questions such as which cyber tenders close this month, change the profile, and give feedback
-- **Connect other agents** to the saved tenders and matches
 
-How each one will work is still a proposal. See [DESIGN.md](DESIGN.md).
+How it will work is still a proposal. See [DESIGN.md](DESIGN.md).
+
+### For other agents
+
+Another agent can connect and search the saved tenders, read one, see which matched the profile and why, and send feedback on a match. Its feedback is kept apart from a person's.
 
 ## Scope of the first version
 
@@ -53,4 +56,4 @@ The project is not described as finished work, on a CV or elsewhere, until sched
 ## Open decisions
 
 - How a person talks with the agent. Proposed: Telegram, which was chosen for the report
-- How other agents connect. Proposed: an MCP server
+- Whether other agents may connect without SSH, which needs a login

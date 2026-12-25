@@ -36,11 +36,9 @@ function agent(models: Partial<AgentModels> = {}, checkpointer = new MemorySaver
     store,
     checkpointer,
     now: () => NOW,
-    limits: { minMatches: 1, maxCostUsd: 0.5 },
+    limits: { maxCostUsd: 0.5 },
     log: createLogger({ write: (line) => void (log += line) }),
     models: {
-      planSearch: () => Promise.resolve({ value: ['מערכת'], costUsd: 0.01, use }),
-      refineSearch: () => Promise.resolve({ value: [], costUsd: 0 }),
       evaluate: (_, ts) =>
         Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, t.publicationNumber === '1' ? 'unclear' : 'reject')), costUsd: 0.02, use }),
       investigate: (_, t) => Promise.resolve({ value: judge(t.publicationNumber, 'match'), costUsd: 0.03, use }),
@@ -61,10 +59,8 @@ describe('the trace of a run', () => {
     const events = store.runEvents('r1');
     const steps = events.filter((e) => e.kind === 'step');
     expect(steps.map((s) => [s.name, events.filter((e) => e.stepId === s.id).map((e) => `${e.kind} ${e.name}`)])).toEqual([
-      ['plan_search', ['model plan_search']],
-      ['fetch', ['tool search_tenders']],
-      ['filter', ['tool check_tenders']],
-      ['evaluate', ['tool check_tenders', 'model evaluate']],
+      ['filter', ['tool open_tenders', 'tool check_tenders']],
+      ['evaluate', ['tool open_tenders', 'tool check_tenders', 'model evaluate']],
       ['investigate', ['tool get_tender_details', 'tool check_tenders', 'model investigate']],
       ['compose_report', ['tool check_tenders', 'tool check_history']],
       ['persist', ['tool save_match']],
@@ -72,14 +68,14 @@ describe('the trace of a run', () => {
     expect(events.filter((e) => e.kind === 'choice').map((e) => e.name)).toEqual(['evaluate', 'investigate', 'compose_report']);
     expect(events.every((e) => e.ms !== null && e.error === null)).toBe(true);
     const costOf = (kind: string) => events.filter((e) => e.kind === kind).reduce((sum, e) => sum + e.costUsd, 0);
-    expect(costOf('step')).toBeCloseTo(0.06);
-    expect(costOf('model')).toBeCloseTo(0.06);
+    expect(costOf('step')).toBeCloseTo(0.05);
+    expect(costOf('model')).toBeCloseTo(0.05);
   });
 
   it('shows why each tender was removed, looked into or matched', async () => {
     await agent().start(profile, 'r1');
     const text = view('r1');
-    expect(text).toContain('3 tenders, 1 removed before the model, 2 judged, 1 looked into, 1 matched. $0.0600');
+    expect(text).toContain('3 tenders, 1 removed before the model, 2 judged, 1 looked into, 1 matched. $0.0500');
     expect(text).toContain('removed, excluded: 3');
     expect(text).toContain('model fake-1, 120 tokens in, 30 out,');
     expect(text).toMatch(/1: unclear, score 70[^]*=> next: investigate[^]*1: match, score 70, confidence 0\.8\n +title: {2}פיתוח מערכת 1\n +reason: סיבה match/);
@@ -101,7 +97,7 @@ describe('the trace of a run', () => {
 
     await agent({}, checkpointer).resume('r1');
     const names = store.runEvents('r1').filter((e) => e.kind === 'step').map((e) => e.name);
-    expect(names).toEqual(['plan_search', 'fetch', 'filter', 'evaluate', 'evaluate', 'investigate', 'compose_report', 'persist']);
+    expect(names).toEqual(['filter', 'evaluate', 'evaluate', 'investigate', 'compose_report', 'persist']);
   });
 
   it('shows a step that never ended, because the process was killed', () => {
@@ -134,8 +130,8 @@ describe('the numbers of a run', () => {
     if (!run) throw new Error('No run');
     const events = store.runEvents('r1').map((e) => ({ ...e, ms: 1_000 }));
     const numbers = runNumbers(run, events);
-    expect(numbers).toEqual({ fetched: 3, removed: 1, judged: 2, investigated: 1, matched: 1, costUsd: run.metrics?.costUsd, ms: 7_000 });
-    expect(renderRuns([{ run, numbers }]).split('\n')[2]).toBe('| 2026-12-26 05:00 | r1 | completed | 3 | 1 | 2 | 1 | 1 | $0.0600 | 7.0 s |');
+    expect(numbers).toEqual({ fetched: 3, removed: 1, judged: 2, investigated: 1, matched: 1, costUsd: run.metrics?.costUsd, ms: 5_000 });
+    expect(renderRuns([{ run, numbers }]).split('\n')[2]).toBe('| 2026-12-26 05:00 | r1 | completed | 3 | 1 | 2 | 1 | 1 | $0.0500 | 5.0 s |');
   });
 
   it('use the start and end of a run from before the trace', () => {

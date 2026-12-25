@@ -89,7 +89,7 @@ function renderCall(event: TraceEvent, titleOf: TitleOf): string[] {
   const removed = Object.entries((data['removed'] ?? {}) as Record<string, unknown>);
   return [
     `tool ${name}: ${toolResult(name, data)}${failed}`,
-    ...removed.map(([reason, numbers]) => `removed, ${reason}: ${some(list(numbers))}`),
+    ...removed.map(([reason, numbers]) => `removed, ${reason}: ${Array.isArray(numbers) ? some(list(numbers)) : line(numbers)}`),
   ];
 }
 
@@ -97,7 +97,6 @@ function renderModel(event: TraceEvent, titleOf: TitleOf): string[] {
   const { data } = event;
   const use = data['model'] ? ` ${line(data['model'])}, ${line(data['inputTokens'])} tokens in, ${line(data['outputTokens'])} out,` : '';
   const lines = [`model${use} ${ending(event)}`];
-  if (data['queries']) lines.push(`queries: ${some(list(data['queries']).map(line))}`);
   for (const answer of (data['judgments'] ?? []) as Record<string, unknown>[]) {
     const number = line(answer['publicationNumber']);
     lines.push(
@@ -112,10 +111,10 @@ function renderModel(event: TraceEvent, titleOf: TitleOf): string[] {
 
 function toolResult(name: string, data: TraceEvent['data']): string {
   switch (name) {
-    case 'search_tenders':
-      return `"${line(data['query'])}" found ${some(list(data['found'])) || 'nothing'}`;
+    case 'open_tenders':
+      return `${line(data['found'])} saved tenders are listed as open`;
     case 'check_tenders':
-      return `kept ${some(list(data['kept'])) || 'none'}`;
+      return `kept ${line(data['kept'])} of ${line(data['checked'])}`;
     case 'get_tender_details':
       return `${line(data['publicationNumber'])}, ${data['saved'] ? 'read its saved page' : 'its page is not saved yet'}`;
     case 'check_history':

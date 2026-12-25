@@ -8,7 +8,6 @@ import { israelDate } from '../source/israel-time.ts';
 import type { Tender, TenderDetails, TenderDocument } from '../source/tender.ts';
 import type { TraceEvent } from '../trace.ts';
 import { isRunWorking, isSyncWorking, lockRuns, lockSync } from './run-lock.ts';
-import { titleMatches } from './search.ts';
 
 export type RunStatus = 'running' | 'completed' | 'failed';
 
@@ -31,10 +30,19 @@ export interface RunResult {
   /** The tenders of the decisions, as they were when the report was written. */
   tenders: readonly Tender[];
   decisions: readonly Decision[];
+  /** Publication numbers a model was asked about. Those without a decision wait for a later run. */
+  evaluated: readonly string[];
+  investigated: readonly string[];
   /** Changes in tenders reported earlier, which this report shows. */
   updates: readonly ReportedChange[];
   metrics: RunMetrics;
   report: string | null;
+}
+
+/** Null for a closer look that did not happen yet. */
+export interface LastAsked {
+  evaluatedAt: string;
+  investigatedAt: string | null;
 }
 
 /** A tender that was reported, and what changed since. */
@@ -71,11 +79,24 @@ export interface SyncRecord {
   metrics: SyncMetrics | null;
 }
 
+/** What a run decided about a tender for one profile. */
+export interface SavedMatch extends Omit<Decision, 'publicationNumber' | 'seen'> {
+  profileId: string;
+  decidedAt: string;
+  /** What the last report said, or what a rejection was based on. The tender can have changed since. */
+  basedOn: Pick<Tender, 'status' | 'deadline'>;
+  tender: Tender;
+}
+
+/** Feedback of another agent is outside input. Never count it as the opinion of the person. */
+export type FeedbackSource = 'person' | 'agent';
+
 export interface Feedback {
   publicationNumber: string;
   profileId: string;
   relevant: boolean;
   note: string | null;
+  source: FeedbackSource;
   createdAt: string;
 }
 
@@ -296,11 +317,6 @@ export class TenderStore {
       .all() as Tender[];
   }
 
-  /** The open tenders whose title has the words of the query. See `titleMatches`. */
-  searchTenders(query: string): Tender[] {
-    return this.openTenders().filter((t) => titleMatches(t.title, query));
-  }
-
   getTender(publicationNumber: string): Tender | null {
     const row = this.#db
       .prepare(`SELECT ${TENDER_COLUMNS} FROM tenders t WHERE t.publication_number = ?`)
@@ -343,6 +359,17 @@ export class TenderStore {
       .all(runId, profile.id, profileVersion(profile)) as
       { number: string; decidedBy: Decision['decidedBy']; seen: string; final: number }[];
     return new Set(rows.filter((r) => r.final || r.seen === this.#shownNow(r.number, r.decidedBy)).map((r) => r.number));
+  }
+
+  /** When earlier runs asked a model about tenders that are still undecided, so that others get their turn. */
+  lastAsked(profileId: string): Map<string, LastAsked> {
+    const rows = this.#db
+      .prepare(
+        `SELECT publication_number AS number, evaluated_at AS evaluatedAt, investigated_at AS investigatedAt
+         FROM undecided WHERE profile_id = ?`,
+      )
+      .all(profileId) as (LastAsked & { number: string })[];
+    return new Map(rows.map(({ number, ...asked }) => [number, asked]));
   }
 
   /** What the model that decided would be shown today. */
@@ -445,18 +472,6 @@ export class TenderStore {
       .prepare('SELECT status FROM runs WHERE started_at >= ? AND substr(started_at, 1, 10) = ?')
       .pluck()
       .all(synced, day) as RunStatus[];
-  }
-
-  /** True when a completed run of this day searched for something. A model that refuses to plan leaves nothing to search. */
-  searchedOn(day: string, synced: string): boolean {
-    return (
-      this.#db
-        .prepare(
-          `SELECT 1 FROM runs WHERE status = 'completed' AND started_at >= ? AND substr(started_at, 1, 10) = ?
-             AND coalesce(json_extract(metrics, '$.searches'), 1) > 0`,
-        )
-        .get(synced, day) !== undefined
-    );
   }
 
   syncStatusesOn(day: string): RunStatus[] {
@@ -566,6 +581,13 @@ export class TenderStore {
       `UPDATE matches SET status = ?, deadline = ?
        WHERE publication_number = ? AND profile_id = ? AND status = ? AND deadline IS ?`,
     );
+    const forget = this.#db.prepare('DELETE FROM undecided WHERE publication_number = ? AND profile_id = ?');
+    const saveAsked = this.#db.prepare(`
+      INSERT INTO undecided (publication_number, profile_id, evaluated_at, investigated_at)
+      VALUES (@number, @profileId, @at, iif(@investigated, @at, NULL))
+      ON CONFLICT (publication_number, profile_id) DO UPDATE SET
+        evaluated_at = excluded.evaluated_at,
+        investigated_at = coalesce(excluded.investigated_at, investigated_at)`);
     const finish = this.#db.prepare(`
       UPDATE runs SET status = 'completed', finished_at = ?, error = NULL, metrics = ?, report = ?
       WHERE id = ?`);
@@ -585,6 +607,12 @@ export class TenderStore {
             deadline: tender.deadline,
             at,
           });
+        }
+        const decided = new Set(result.decisions.map((d) => d.publicationNumber));
+        const investigated = new Set(result.investigated);
+        for (const number of result.evaluated) {
+          if (decided.has(number)) forget.run(number, result.profile.id);
+          else saveAsked.run({ number, profileId: result.profile.id, at, investigated: investigated.has(number) ? 1 : 0 });
         }
         for (const { tender, before } of result.updates) {
           saveUpdate.run(
@@ -607,6 +635,25 @@ export class TenderStore {
       .get(id) as (Omit<RunRecord, 'metrics'> & { metrics: string | null }) | undefined;
     if (!row) return null;
     return { ...row, metrics: row.metrics ? (JSON.parse(row.metrics) as RunMetrics) : null };
+  }
+
+  /** The saved decisions of all profiles, or those about one tender. The best score comes first. */
+  listMatches(publicationNumber: string | null = null): SavedMatch[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT ${TENDER_COLUMNS}, m.profile_id AS profileId, m.verdict, m.score, m.confidence, m.reason,
+           m.decided_by AS decidedBy, m.decided_at AS decidedAt, m.status AS statusBefore, m.deadline AS deadlineBefore
+         FROM matches m JOIN tenders t USING (publication_number)
+         WHERE @number IS NULL OR m.publication_number = @number
+         ORDER BY m.score DESC, t.publication_number DESC, m.profile_id`,
+      )
+      .all({ number: publicationNumber }) as
+      (Tender & Omit<SavedMatch, 'basedOn' | 'tender'> & { statusBefore: Tender['status']; deadlineBefore: string | null })[];
+    return rows.map(({ profileId, verdict, score, confidence, reason, decidedBy, decidedAt, statusBefore, deadlineBefore, ...tender }) => ({
+      profileId, verdict, score, confidence, reason, decidedBy, decidedAt,
+      basedOn: { status: statusBefore, deadline: deadlineBefore },
+      tender,
+    }));
   }
 
   /** Saves the start of an event of the trace, and gives its id. */
@@ -634,19 +681,16 @@ export class TenderStore {
     return rows.map((row) => ({ ...row, data: JSON.parse(row.data) as TraceEvent['data'] }));
   }
 
+  /** An agent has one opinion per tender and profile: a new one replaces it. */
   addFeedback(feedback: Omit<Feedback, 'createdAt'>, at: Date): void {
     this.#db
       .prepare(
-        `INSERT INTO feedback (publication_number, profile_id, relevant, note, created_at)
-         VALUES (?, ?, ?, ?, ?)`,
+        `INSERT INTO feedback (publication_number, profile_id, relevant, note, source, created_at)
+         VALUES (@publicationNumber, @profileId, @relevant, @note, @source, @at)
+         ON CONFLICT (publication_number, profile_id) WHERE source = 'agent' DO UPDATE SET
+           relevant = excluded.relevant, note = excluded.note, created_at = excluded.created_at`,
       )
-      .run(
-        feedback.publicationNumber,
-        feedback.profileId,
-        feedback.relevant ? 1 : 0,
-        feedback.note,
-        at.toISOString(),
-      );
+      .run({ ...feedback, relevant: feedback.relevant ? 1 : 0, at: at.toISOString() });
   }
 
   /** Oldest first. */
@@ -654,7 +698,7 @@ export class TenderStore {
     const rows = this.#db
       .prepare(
         `SELECT publication_number AS publicationNumber, profile_id AS profileId, relevant, note,
-           created_at AS createdAt
+           source, created_at AS createdAt
          FROM feedback WHERE profile_id = ? ORDER BY id`,
       )
       .all(profileId) as (Omit<Feedback, 'relevant'> & { relevant: number })[];
