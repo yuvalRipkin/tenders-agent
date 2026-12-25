@@ -1,0 +1,68 @@
+import type { z } from 'zod';
+
+/** `strong` is for the few questions that decide the most, `cheap` for the ones asked in bulk. */
+export type Tier = 'cheap' | 'strong';
+
+export interface Question<T> {
+  tier: Tier;
+  /** Our instructions. Never put text from a tender page here. */
+  instructions: string;
+  /** What the question is about. May hold text that others wrote. */
+  input: string;
+  /** Names the answer format. Letters and underscores. */
+  name: string;
+  /** Use plain types only: providers reject or ignore rules such as a minimum. */
+  schema: z.ZodType<T>;
+  /** Limits the cost of one answer. Includes the tokens the model spends on reasoning. */
+  maxOutputTokens: number;
+}
+
+/** What was paid is known also when there is no usable answer. */
+export interface Answer<T> {
+  value: T | null;
+  costUsd: number;
+  /** Set when `value` is null. */
+  problem?: string;
+}
+
+/** Asks one model of one provider. Throws when the request itself fails, such as on a wrong key. */
+export type AskModel = <T>(question: Question<T>) => Promise<Answer<T>>;
+
+export interface ModelChoice {
+  model: string;
+  effort: 'low' | 'medium' | 'high';
+  /** US dollars for a million tokens. */
+  price: { input: number; cachedInput: number; cacheWrite: number; output: number };
+}
+
+export interface TokenUse {
+  /** Input tokens that were neither read from the cache nor written to it. */
+  input: number;
+  cachedInput: number;
+  cacheWrite: number;
+  /** Includes reasoning. */
+  output: number;
+}
+
+export function costUsd({ price }: ModelChoice, used: TokenUse): number {
+  return (
+    (used.input * price.input +
+      used.cachedInput * price.cachedInput +
+      used.cacheWrite * price.cacheWrite +
+      used.output * price.output) /
+    1_000_000
+  );
+}
+
+/** Reads the JSON text of an answer that the provider reported as finished. */
+export function readAnswer<T>(text: string, schema: z.ZodType<T>, cost: number): Answer<T> {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return { value: null, problem: 'the answer is not JSON', costUsd: cost };
+  }
+  const checked = schema.safeParse(json);
+  if (checked.success) return { value: checked.data, costUsd: cost };
+  return { value: null, problem: `the answer has the wrong shape: ${checked.error.message}`, costUsd: cost };
+}

@@ -7,6 +7,7 @@ import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import type { AgentModels, ReportEntry } from '../../src/graph/models.ts';
+import { renderResult } from '../../src/graph/report.ts';
 import { TendersAgent, type AgentOptions } from '../../src/graph/run.ts';
 import type { Judgment } from '../../src/graph/state.ts';
 import { loadProfile, type Profile } from '../../src/profile.ts';
@@ -117,6 +118,7 @@ describe('a run', () => {
     expect(second.calls).toEqual(['plan', 'search תוכנה', 'refine', 'refine']);
     expect(state.report).toBeNull();
     expect(state.removed).toEqual({ already_decided: 2 });
+    expect(renderResult(state)).toBe('לא נמצאו מכרזים חדשים שמתאימים לפרופיל.');
   });
 
   it('looks into an unclear tender before it decides', async () => {
@@ -160,6 +162,48 @@ describe('a run', () => {
     const state = await agent.start(profile);
     expect(state.report).toBeNull();
     expect(state.problems.join('\n')).toMatch(/9, which was not asked[^]*invalid answer null[^]*invalid answer .*700[^]*no answer about 2/);
+    expect(store.decidedNumbers(profile).size).toBe(0);
+  });
+
+  it('plans again when the first plan gave no usable answer, and counts both', async () => {
+    const { agent, calls } = setUp(
+      { 'תוכנה': [tender('1')] },
+      {
+        models: {
+          planSearch: () => Promise.resolve({ value: [], costUsd: 0.1, problem: 'cut short' }),
+          refineSearch: () => Promise.resolve({ value: ['תוכנה'], costUsd: 0.1 }),
+        },
+      },
+    );
+    const state = await agent.start(profile);
+    expect(calls).toEqual(['search תוכנה', 'evaluate 1', 'report']);
+    expect(state.problems).toEqual(['plan_search: cut short']);
+    expect(state.costUsd).toBeCloseTo(0.22);
+  });
+
+  it('records why a model gave no answer, counts its cost, and leaves the tender for the next run', async () => {
+    const lost = { costUsd: 0.1, problem: 'the model refused' };
+    const { agent, store } = setUp(
+      { 'תוכנה': [tender('1'), tender('2')] },
+      {
+        models: {
+          evaluate: () => Promise.resolve({ value: [judge('1', 'unclear')], costUsd: 0 }),
+          investigate: () => Promise.resolve({ value: null, ...lost }),
+          refineSearch: () => Promise.resolve({ value: [], ...lost }),
+        },
+      },
+    );
+    const state = await agent.start(profile);
+    expect(state.problems).toEqual([
+      'evaluate: no answer about 2',
+      'investigate: the model refused',
+      'investigate: no answer about 1',
+      'refine_search: the model refused',
+      'refine_search: the model refused',
+    ]);
+    expect(state.costUsd).toBeCloseTo(0.31);
+    expect(renderResult(state)).toBe('ההרצה לא הושלמה: 2 מכרזים לא הוכרעו וייבדקו שוב בהרצה הבאה.');
+    expect(state.report).toBeNull();
     expect(store.decidedNumbers(profile).size).toBe(0);
   });
 
