@@ -207,12 +207,11 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
           (decision?.verdict === 'unclear' && decision.decidedBy === 'investigate');
         return show ? [{ tender, decision }] : [];
       });
-      const changes = store.changedSinceReported(state.profile, now());
-      const updates = changes.map((c) => c.tender);
+      const updates = store.changedSinceReported(state.profile, now());
       const fetched = current(state.fetched);
-      if (entries.length === 0 && changes.length === 0) return { fetched, reported: [], updates, report: null, steps: 1 };
+      if (entries.length === 0 && updates.length === 0) return { fetched, reported: [], updates, report: null, steps: 1 };
       const reported = entries.map((e) => e.tender.publicationNumber);
-      return { fetched, reported, updates, report: renderReport(entries, changes), steps: 1 };
+      return { fetched, reported, updates, report: renderReport(entries, updates), steps: 1 };
     }))
     .addNode('persist', logged(log, 'persist', (state) => {
       // The step that is running now is not in the state yet.

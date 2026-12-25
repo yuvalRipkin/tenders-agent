@@ -2,6 +2,7 @@ import { ReducedValue, StateSchema } from '@langchain/langgraph';
 import { z } from 'zod';
 import { ProfileSchema } from '../profile.ts';
 import type { Tender } from '../source/tender.ts';
+import type { ReportedChange } from '../store/store.ts';
 import type { RemovalReason } from './filter.ts';
 
 /** What a model answers about one tender. */
@@ -93,8 +94,8 @@ export const AgentState = new StateSchema({
 
   /** Publication numbers that the report includes. */
   reported: z.array(z.string()).default(() => []),
-  /** Reported in an earlier run and changed since, as they are now. The report shows the change. */
-  updates: z.array(z.custom<Tender>()).default(() => []),
+  /** Changes in tenders reported by an earlier run. The report shows them. */
+  updates: z.array(z.custom<ReportedChange>()).default(() => []),
   report: z.string().nullable().default(null),
   /** What went wrong without stopping the run. */
   problems: list(),

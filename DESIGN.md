@@ -27,8 +27,8 @@ The first sync reads every page, about 440 of them, which takes about 75 minutes
 
 - **Why the whole list:** results are sorted by update date, so reading only the top would find new tenders too. But a cancelled tender just disappears from the open list, and only the whole list shows that.
 - **When a page is read again:** when any field of the list changed. The list shows an update date for each tender, without a time. So a page that was read on its update date is read once more on a later day, because more can change on the same day.
-- **When a tender is taken off:** only when the list was read to its end, did not move meanwhile, and every result in it could be read. Otherwise nothing is taken off that day. Its status becomes `unknown`, because the list does not say why it left. It opens again if it returns.
-- **Page against list:** a page is newer than the list, so its status and dates count until the list shows a change.
+- **When a tender is taken off:** only when the list was read to its end, and did not move meanwhile. Otherwise nothing is taken off that day. A tender whose result could not be read stays as it is. Its status becomes `unknown`, because the list does not say why it left. It opens again if it returns.
+- **Page against list:** a page is newer than the list, so its status and dates count until the list shows a change. What a page does not show stays as listed.
 - **Pages that fail** are read after the others from then on, and take turns, so one bad page cannot block them. A tender that cannot be bid on any more gets no request.
 - **Is the list enough?** The saved pages suggest it: the update date of tender 4000620575 (2026-12-01) is later than its newest document (2026-08-06), so it also moves for other changes. They cannot prove that it moves for every change. So each sync counts `hiddenChanges`: pages with a document newer than their update date, or that differ from the list. The first sync tests this on every open tender. If the number is not close to 0, also read each page again every few days.
 
@@ -116,7 +116,7 @@ The checkpointer package asks for `better-sqlite3` 12, which needs an install sc
 
 - The time is in UTC, like the visiting hours of the site, so it fits in winter and summer time.
 - At most one automatic run a day. Any run after the first sync of the day counts, also a failed one or one that a person started, so a restart never pays twice. An earlier run does not count, because it did not see the new tenders.
-- When the site refuses or does not answer at the start of the list, that day has no more syncs and no paid run. A sync that was cut short later is followed by the run, on what is saved. A sync that crashed is started again. `tests/schedule.test.ts` plays the loop on a fake clock.
+- When the site refuses or does not answer at the start of the list, that day has no more syncs and no paid run. A sync that was cut short later is followed by the run, on what is saved. A sync that crashed is started again. After a sync, the run can start at any hour of that day. `tests/schedule.test.ts` plays the loop on a fake clock.
 - When the host was off at the planned time, the work starts once it is back and online, if the site stays open for 30 more minutes.
 - A sync or run that could not begin, for example because a person started another one, cost nothing and is tried again after 10 minutes.
 - All state is in `/app/data`, on a volume: the database, the checkpoints, and the fetcher's lock and last request time.

@@ -49,7 +49,7 @@ function sync(
     source: {
       searchTenders: () =>
         Promise.resolve({
-          tenders, total: tenders.length, pagesRead: 1, complete: true, failure: null, duplicatesRemoved: 0, problems: [], ...options.list,
+          tenders, total: tenders.length, pagesRead: 1, complete: true, failure: null, duplicatesRemoved: 0, problems: [], unreadable: [], ...options.list,
         }),
       getTenderDetails: (number) => {
         asked.push(number);
@@ -106,7 +106,7 @@ describe('the daily sync', () => {
 
   it.each<[string, Partial<SearchResult>]>([
     ['the list moved', { complete: false }],
-    ['a result could not be read', { total: 2, problems: ['/p/2: missing title'] }],
+    ['a result without a link could not be read', { total: 2, unreadable: [null] }],
     ['the site stopped answering', { total: 2, complete: false, failure: 'SourceBlockedError: 403' }],
   ])('takes nothing off when %s', async (_, list) => {
     await sync(day(0), [tender('1'), tender('2')]);
@@ -114,6 +114,18 @@ describe('the daily sync', () => {
     expect(metrics).toMatchObject({ complete: false, delisted: 0 });
     expect(error).toBe(list.failure ?? null);
     expect(store.getTender('2')?.status).toBe('open');
+  });
+
+  it('keeps only the tender whose result could not be read, and takes the others off', async () => {
+    await sync(day(0), [tender('1'), tender('2'), tender('3')]);
+    const { metrics } = await sync(day(1), [tender('1')], { list: { total: 2, unreadable: ['2'] } });
+    expect(metrics).toMatchObject({ complete: true, delisted: 1 });
+    expect([store.getTender('2')?.status, store.getTender('3')?.status]).toEqual(['open', 'unknown']);
+  });
+
+  it('keeps the listed deadline and status when the page does not show them', async () => {
+    await sync(day(0), [tender('1')], { page: () => ({ status: 'unknown', statusText: 'חדש מאוד', deadline: null }) });
+    expect(store.getTender('1')).toEqual(tender('1'));
   });
 
   it('continues with the pages that are left after it was cut short', async () => {

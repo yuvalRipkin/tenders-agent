@@ -29,8 +29,8 @@ export interface RunResult {
   /** The tenders of the decisions, as they were when the report was written. */
   tenders: readonly Tender[];
   decisions: readonly Decision[];
-  /** Reported tenders whose change this report shows, as they are now. */
-  updates: readonly Tender[];
+  /** Changes in tenders reported earlier, which this report shows. */
+  updates: readonly ReportedChange[];
   metrics: RunMetrics;
   report: string | null;
 }
@@ -82,6 +82,8 @@ const TENDER_COLUMNS = `t.publication_number AS publicationNumber, t.title, t.ty
   t.updated_on AS updatedOn, t.deadline, t.url`;
 const SYNC_COLUMNS = 'id, status, started_at AS startedAt, finished_at AS finishedAt, error, metrics';
 const BIDDABLE = BIDDABLE_STATUSES.map((status) => `'${status}'`).join(', ');
+
+const canBid = (tender: Pick<Tender, 'status' | 'deadline'>, now: Date) => isBiddable(tender) && isBeforeDeadline(tender, now);
 
 /** Every field the list shows, so that any change in it is noticed. */
 const listedFields = (t: Tender): string =>
@@ -137,9 +139,10 @@ export class TenderStore {
   /**
    * Saves what the list shows now. A tender that is listed exactly as before keeps the status and
    * dates of its page, which was read after that record. With `whole`, a tender that is missing from it is no longer
-   * open. Without it nothing is taken off, because the tender may be on a part we did not read.
+   * open, except the `unreadable` ones. Without it nothing is taken off, because the tender may be on
+   * a part we did not read.
    */
-  saveList(tenders: readonly Tender[], whole: boolean, at: Date): Pick<SyncMetrics, 'added' | 'changed' | 'delisted'> {
+  saveList(tenders: readonly Tender[], whole: boolean, at: Date, unreadable: readonly string[] = []): Pick<SyncMetrics, 'added' | 'changed' | 'delisted'> {
     const before = this.#db.prepare('SELECT listed, delisted_at FROM tenders WHERE publication_number = ?');
     const save = this.#db.prepare(`
       INSERT INTO tenders (publication_number, title, type, publisher, status, status_text,
@@ -174,7 +177,7 @@ export class TenderStore {
                WHERE delisted_at IS NULL
                  AND publication_number NOT IN (SELECT value FROM json_each(@numbers))`,
             )
-            .run({ at: at.toISOString(), numbers: JSON.stringify(tenders.map((t) => t.publicationNumber)) }).changes;
+            .run({ at: at.toISOString(), numbers: JSON.stringify([...tenders.map((t) => t.publicationNumber), ...unreadable]) }).changes;
         }
         return counts;
       })
@@ -205,7 +208,8 @@ export class TenderStore {
 
   /**
    * Saves a page. It is newer than the list, so its status and dates count until the list shows a change. The
-   * title and the other fields stay as listed, so that two ways to write them are not a change.
+   * title and the other fields stay as listed, so that two ways to write them are not a change. So do
+   * a status or deadline that the page does not show or that we cannot read there.
    */
   savePage(details: TenderDetails, at: Date): void {
     const number = details.publicationNumber;
@@ -213,8 +217,11 @@ export class TenderStore {
       .transaction(() => {
         this.#db
           .prepare(
-            `UPDATE tenders SET status = @status, status_text = @statusText, updated_on = @updatedOn,
-               deadline = @deadline, page_failed_at = NULL
+            `UPDATE tenders SET
+               status = iif(@status = 'unknown', status, @status),
+               status_text = iif(@status = 'unknown', status_text, @statusText),
+               updated_on = coalesce(@updatedOn, updated_on), deadline = coalesce(@deadline, deadline),
+               page_failed_at = NULL
              WHERE publication_number = @publicationNumber`,
           )
           .run({
@@ -249,16 +256,23 @@ export class TenderStore {
       .run(at.toISOString(), publicationNumber);
   }
 
-  /** Listed tenders that accept bids and whose title has the words of the query, newest update first. */
-  searchTenders(query: string): Tender[] {
-    const open = this.#db
+  /**
+   * Listed tenders whose status accepts bids, newest update first. A deadline can pass between two
+   * syncs, so check it too: see `filterTenders`.
+   */
+  openTenders(): Tender[] {
+    return this.#db
       .prepare(
         `SELECT ${TENDER_COLUMNS} FROM tenders t
          WHERE t.delisted_at IS NULL AND t.status IN (${BIDDABLE})
          ORDER BY t.updated_on DESC, t.publication_number DESC`,
       )
       .all() as Tender[];
-    return open.filter((t) => titleMatches(t.title, query));
+  }
+
+  /** The open tenders whose title has the words of the query. See `titleMatches`. */
+  searchTenders(query: string): Tender[] {
+    return this.openTenders().filter((t) => titleMatches(t.title, query));
   }
 
   getTender(publicationNumber: string): Tender | null {
@@ -316,7 +330,8 @@ export class TenderStore {
   }
 
   /**
-   * Tenders that were reported to this profile and have a new deadline, or opened or closed since.
+   * Tenders that were reported to this profile and have a new deadline, or opened or closed since,
+   * also when the new deadline has already passed.
    * A tender that left the list after its deadline is not a change.
    */
   changedSinceReported(profile: Profile, now: Date): ReportedChange[] {
@@ -330,9 +345,9 @@ export class TenderStore {
       .all(profile.id) as (Tender & { statusBefore: Tender['status']; deadlineBefore: string | null })[];
     return rows.flatMap(({ statusBefore, deadlineBefore, ...tender }) => {
       const before = { status: statusBefore, deadline: deadlineBefore };
-      const changed = isBiddable(tender)
-        ? isBeforeDeadline(tender, now) && (!isBiddable(before) || tender.deadline !== before.deadline)
-        : isBiddable(before) && isBeforeDeadline(before, now);
+      const changed = canBid(tender, now)
+        ? !isBiddable(before) || tender.deadline !== before.deadline
+        : canBid(before, now);
       return changed ? [{ tender, before }] : [];
     });
   }
@@ -428,8 +443,10 @@ export class TenderStore {
       WHERE matches.verdict = 'reject'
         AND (matches.profile_version <> excluded.profile_version OR matches.seen <> excluded.seen)
         AND matches.decided_at <= (SELECT started_at FROM runs WHERE id = excluded.run_id)`);
+    // Only over what the report compared with, because a resumed run can be older than the last report.
     const saveUpdate = this.#db.prepare(
-      'UPDATE matches SET status = ?, deadline = ? WHERE publication_number = ? AND profile_id = ?',
+      `UPDATE matches SET status = ?, deadline = ?
+       WHERE publication_number = ? AND profile_id = ? AND status = ? AND deadline IS ?`,
     );
     const finish = this.#db.prepare(`
       UPDATE runs SET status = 'completed', finished_at = ?, error = NULL, metrics = ?, report = ?
@@ -451,8 +468,10 @@ export class TenderStore {
             at,
           });
         }
-        for (const { status, deadline, publicationNumber } of result.updates) {
-          saveUpdate.run(status, deadline, publicationNumber, result.profile.id);
+        for (const { tender, before } of result.updates) {
+          saveUpdate.run(
+            tender.status, tender.deadline, tender.publicationNumber, result.profile.id, before.status, before.deadline,
+          );
         }
         const { changes } = finish.run(at, JSON.stringify(result.metrics), result.report, result.runId);
         if (changes === 0) throw new Error(`Unknown run ${result.runId}`);

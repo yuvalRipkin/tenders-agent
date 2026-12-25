@@ -9,6 +9,12 @@ function stem(word: string): string {
   return plainLetters(word.replace(/^(.{3,}?)(?:ים|ות|יות|ית|ה|ת|י)$/u, '$1'));
 }
 
+/** The word, and the word without a joined `ו`, `ל` or `ב`. The other prefixes start too many words. */
+function variants(word: string): string[] {
+  const rest = [word.replace(/^ו/, ''), word.replace(/^ו?[לב]/, '')].filter((w) => w.length >= 4);
+  return [...new Set([word, ...rest])];
+}
+
 /**
  * True when every word of the query is in the title. Hebrew joins short words to the next one and
  * changes endings, so a Hebrew word also matches with up to three of those letters before it, and
@@ -22,7 +28,7 @@ export function titleMatches(title: string, query: string): boolean {
     wanted.length > 0 &&
     wanted.every((word) => {
       if (!/[א-ת]/.test(word)) return titleWords.includes(word);
-      const pattern = new RegExp(`^[והבלמשכ]{0,3}${stem(word)}`, 'u');
+      const pattern = new RegExp(`^[והבלמשכ]{0,3}(?:${variants(word).map(stem).join('|')})`, 'u');
       return titleWords.some((t) => pattern.test(t));
     })
   );

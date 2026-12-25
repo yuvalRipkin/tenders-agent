@@ -43,10 +43,11 @@ export async function syncTenders({ source, store, now, log }: SyncDeps): Promis
     }
     for (const problem of list.problems) log.warn({ problem }, 'problem');
 
-    // A result that could not be read is counted by the site, but its tender is missing here.
-    const complete = list.complete && list.tenders.length === list.total;
+    // A result that could not be read is still on the list, so its tender stays as it is.
+    const unreadable = list.unreadable.filter((number) => number !== null);
+    const complete = list.complete && unreadable.length === list.unreadable.length;
     if (!complete) log.warn({ read: list.tenders.length, total: list.total }, 'the list is not whole, so no tender was taken off');
-    const counts = store.saveList(list.tenders, complete, now());
+    const counts = store.saveList(list.tenders, complete, now(), unreadable);
     const pages = await readPages({ source, store, now, log }, list);
 
     const metrics: SyncMetrics = {

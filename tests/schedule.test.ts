@@ -109,11 +109,10 @@ describe('runDaily', () => {
     expect([...starts]).toEqual(['2026-12-26T04:15', '2026-12-26T04:26', '2026-12-26T04:37']);
   });
 
-  it('stops trying when the site is about to close', async () => {
-    const starts = await play({
-      from: '2026-12-26T08:00', until: '2026-12-27T04:00', outcome: () => ({ saved: false, failure: 'exit code 1' }),
-    });
-    expect([...starts]).toEqual(['2026-12-26T08:00', '2026-12-26T08:11']);
+  it('stops trying to sync when the site is about to close', async () => {
+    const starts = await play({ from: '2026-12-26T08:00', until: '2026-12-27T04:00', syncOutcome: () => 'crashed' });
+    expect(starts.syncs).toBe(2);
+    expect([...starts]).toEqual([]);
   });
 
   it('reads the site once a day, also when the run is tried again', async () => {
@@ -129,6 +128,15 @@ describe('runDaily', () => {
       from: '2026-12-26T04:00', until: '2026-12-27T04:00', syncOutcome: (sync) => (sync < 3 ? 'crashed' : 'read'),
     });
     expect([...starts]).toEqual(['2026-12-26T04:35']);
+  });
+
+  it('starts the run after the site closed, when the sync ended late', async () => {
+    const starts = await play({
+      from: '2026-12-26T08:14', until: '2026-12-27T04:00',
+      outcome: (run) => (run < 3 ? { saved: false, failure: 'exit code 1' } : { saved: true, failure: null }),
+    });
+    expect([...starts]).toEqual(['2026-12-26T08:14', '2026-12-26T08:25', '2026-12-26T08:36']);
+    expect(starts.syncs).toBe(1);
   });
 
   it('neither asks again nor pays on a day when the site refused', async () => {

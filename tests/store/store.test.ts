@@ -136,6 +136,28 @@ describe('TenderStore', () => {
     }
   });
 
+  it('reports a deadline that moved to a time that passed', () => {
+    store.completeRun(result());
+    const later = new Date('2026-12-28T05:00:00Z');
+    store.saveList([tender('1', { deadline: '2026-12-27T10:00:00.000Z' })], true, later);
+    expect(store.changedSinceReported(profile, later)).toMatchObject([{ before: { deadline: tender('1').deadline } }]);
+  });
+
+  it('does not let a resumed run undo a change that a later run reported', () => {
+    store.completeRun(result());
+    const move = (deadline: string) => {
+      store.saveList([tender('1', { deadline })], true, NOW);
+      return store.changedSinceReported(profile, NOW);
+    };
+    const older = move('2027-02-01T10:00:00.000Z');
+    const newer = move('2027-03-01T10:00:00.000Z');
+    for (const [runId, updates] of [['r3', newer], ['r2', older]] as const) {
+      store.startRun(runId, 'p1', NOW);
+      store.completeRun(result({ runId, tenders: [], decisions: [], updates }));
+    }
+    expect(store.changedSinceReported(profile, NOW)).toEqual([]);
+  });
+
   it('saves nothing when one decision cannot be saved', () => {
     expect(() => store.completeRun(result({ decisions: [decision('1'), decision('9')] }))).toThrow(/unknown tender 9/);
     expect(store.decidedNumbers(profile).size).toBe(0);

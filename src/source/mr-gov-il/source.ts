@@ -28,6 +28,8 @@ export interface SearchResult {
   duplicatesRemoved: number;
   /** What could not be read, and results that did not match the query. */
   problems: string[];
+  /** See `SearchPage`. */
+  unreadable: (string | null)[];
 }
 
 export class MrGovIlSource {
@@ -43,6 +45,7 @@ export class MrGovIlSource {
 
     const found: Tender[] = [];
     const problems: string[] = [];
+    const unreadable: SearchResult['unreadable'] = [];
     const totals = new Set<number>();
     let firstPage = '';
     let pagesRead = 0;
@@ -84,6 +87,7 @@ export class MrGovIlSource {
       totals.add(page.total);
       found.push(...page.tenders);
       problems.push(...page.problems);
+      unreadable.push(...page.unreadable);
       resultsRead += page.results;
       ended = page.results === 0 || pagesRead * RESULTS_PER_PAGE >= page.total;
     }
@@ -105,6 +109,7 @@ export class MrGovIlSource {
       failure,
       duplicatesRemoved,
       problems,
+      unreadable,
     };
   }
 

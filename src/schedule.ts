@@ -55,7 +55,9 @@ export async function runDaily({ runMinute, now, sleep, isDone, isOnline, isSync
   let announced = 0;
   for (;;) {
     const at = now();
-    const next = nextRunAt(at, runMinute, isDone(at));
+    const isDoneNow = isDone(at);
+    // After the sync the run needs no site, so the visiting hours no longer matter.
+    const next = isSynced(at) && !isDoneNow ? at : nextRunAt(at, runMinute, isDoneNow);
     if (next > at) {
       if (next.getTime() !== announced) log.info({ next: next.toISOString() }, 'waiting for the next run');
       announced = next.getTime();

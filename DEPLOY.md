@@ -89,7 +89,7 @@ To start another run at any hour, on the tenders that are saved. This is a paid 
 docker compose exec agent node src/cli/run-agent.ts --profile profiles/software.json
 ```
 
-When mr.gov.il refused or did not answer, the log says `sync failed`, and that day has no run. To try again by hand, between 04:00 and 08:45 UTC. This is free, but the schedule starts the paid run of the day after it, until 08:15 UTC:
+When mr.gov.il refused or did not answer, the log says `sync failed`, and that day has no run. To try again by hand, between 04:00 and 08:45 UTC. This is free, but the schedule then starts the paid run of the day:
 
 ```sh
 docker compose exec agent node src/cli/sync-tenders.ts
