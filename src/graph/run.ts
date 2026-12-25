@@ -32,6 +32,12 @@ function refuseTracing(): void {
   }
 }
 
+interface RunInput {
+  runId: string;
+  profile: Profile;
+  limits: Limits;
+}
+
 const configOf = (runId: string) => ({ configurable: { thread_id: runId } });
 
 /** Runs the graph and keeps the `runs` table in step with it. */
@@ -50,21 +56,33 @@ export class TendersAgent {
   }
 
   /** Starts a run. When it fails, `resume` with the same id continues from the last finished step. */
-  async start(profile: Profile, runId: string = randomUUID()): Promise<AgentStateValue> {
+  async start(profile: Profile, runId: string = randomUUID(), { automatic = false } = {}): Promise<AgentStateValue> {
     const checked = ProfileSchema.parse(profile);
     return this.#alone(runId, () => {
-      this.#deps.store.startRun(runId, checked.id, this.#deps.now());
-      return this.#invoke(runId, { runId, profile: checked, limits: this.#limits }, this.#limits);
+      const input = { runId, profile: checked, limits: this.#limits };
+      this.#deps.store.startRun(runId, checked.id, this.#deps.now(), { automatic, input: JSON.stringify(input) });
+      return this.#invoke(runId, input, this.#limits);
     });
   }
 
-  /** Continues a run that failed or whose process crashed. */
+  /**
+   * Continues a run that failed or whose process crashed. A request whose answer was lost counts at
+   * the most it can have cost, so that all attempts together stay within the budget of the run.
+   */
   async resume(runId: string): Promise<AgentStateValue> {
     return this.#alone(runId, async () => {
+      const { store } = this.#deps;
       const saved = (await this.#graph.getState(configOf(runId))).values as Partial<AgentStateValue>;
+      const { pendingUsd = 0, input = null } = store.resumeInfo(runId) ?? {};
+      store.reopenRun(runId);
+      if (!saved.profile) {
+        // It failed before its first step, so it starts over. Nothing was paid.
+        if (!input) throw new Error(`Nothing was saved to continue run ${runId}`);
+        const start = JSON.parse(input) as RunInput;
+        return this.#invoke(runId, start, start.limits);
+      }
       const limits = saved.limits ?? this.#limits;
-      this.#deps.store.reopenRun(runId);
-      return this.#invoke(runId, new Command<unknown, typeof AgentState.Update, never>({ update: { limits } }), limits);
+      return this.#invoke(runId, new Command<unknown, typeof AgentState.Update, never>({ update: { limits, costUsd: pendingUsd } }), limits);
     });
   }
 
@@ -109,7 +127,7 @@ export class TendersAgent {
 
   async #invoke(
     runId: string,
-    input: { runId: string; profile: Profile; limits: Limits } | Command<unknown, typeof AgentState.Update, never>,
+    input: RunInput | Command<unknown, typeof AgentState.Update, never>,
     limits: Limits,
   ): Promise<AgentStateValue> {
     const config = configOf(runId);
@@ -134,7 +152,8 @@ export class TendersAgent {
       } catch {
         // The saved state may be what failed. The first error is the one to report.
       }
-      store.failRun(runId, error instanceof Error ? `${error.name}: ${error.message}` : String(error), metrics, now());
+      const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+      store.failRun(runId, message, metrics, now());
       throw error;
     }
   }

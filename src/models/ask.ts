@@ -67,6 +67,31 @@ export function readAnswer<T>(text: string, schema: z.ZodType<T>, cost: number):
   return { value: null, problem: `the answer has the wrong shape: ${checked.error.message}`, costUsd: cost };
 }
 
+const NOT_CONNECTED = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH']);
+
+/** False only when it is sure that the provider did no work for a request that failed. */
+export function mayBeBilled(error: unknown): boolean {
+  const { status } = error as { status?: number };
+  // Refused as wrong, or not taken. 408 is a timeout.
+  if (status !== undefined) return !((status >= 400 && status < 500 && status !== 408) || NOT_TAKEN.has(status));
+  for (let cause = error; cause instanceof Error; cause = cause.cause) {
+    if (NOT_CONNECTED.has((cause as { code?: string }).code ?? '')) return false;
+  }
+  return true;
+}
+
+/**
+ * The most that one question can cost. A token is never shorter than a byte, so the bytes of the
+ * input are a safe limit. The answer format adds a little, which 2,000 tokens cover.
+ */
+export function highestCost(
+  { price }: ModelChoice,
+  { instructions, input, maxOutputTokens }: Pick<Question<unknown>, 'instructions' | 'input' | 'maxOutputTokens'>,
+): number {
+  const inputTokens = Buffer.byteLength(instructions) + Buffer.byteLength(input) + 2_000;
+  return (inputTokens * Math.max(price.input, price.cacheWrite) + maxOutputTokens * price.output) / 1_000_000;
+}
+
 /** Refusals to take a request at all: too many requests (429), or overloaded (529, from Claude). */
 const NOT_TAKEN = new Set([429, 529]);
 const WAITS_MS = [5_000, 20_000, 60_000];

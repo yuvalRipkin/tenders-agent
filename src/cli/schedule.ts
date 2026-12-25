@@ -59,7 +59,11 @@ await runDaily({
   isOnline,
   isSynced: (day) => fromStore((store) => store.syncedOn(day) !== null),
   sync: () => runScript('sync-tenders.ts'),
-  // It reads the budget from the environment by itself.
-  run: () => runScript('run-agent.ts', '--profile', profile),
+  willRetry: (day) => fromStore((store) => store.runToRetry(day) !== null),
+  // A new run reads its budget from the environment by itself. A retry keeps the one it had.
+  run: (day) => {
+    const failed = fromStore((store) => store.runToRetry(day));
+    return failed ? runScript('run-agent.ts', '--resume', failed) : runScript('run-agent.ts', '--profile', profile, '--automatic');
+  },
   log: createLogger(),
 });

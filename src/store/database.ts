@@ -95,6 +95,15 @@ const MIGRATIONS = [
     metrics TEXT
   ) STRICT;
   `,
+  `
+  -- 1 when the daily schedule started it. Only such a run is tried again by itself.
+  ALTER TABLE runs ADD COLUMN automatic INTEGER NOT NULL DEFAULT 0 CHECK (automatic IN (0, 1));
+  ALTER TABLE runs ADD COLUMN attempts INTEGER NOT NULL DEFAULT 1;
+  -- The most that the last request can have cost, until the saved state of the run counts it.
+  ALTER TABLE runs ADD COLUMN pending_usd REAL NOT NULL DEFAULT 0;
+  -- The profile and limits it started with, for a run that failed before its state was saved.
+  ALTER TABLE runs ADD COLUMN input TEXT;
+  `,
 ];
 
 /** Opens the database, creates it when missing, and brings its tables up to date. */

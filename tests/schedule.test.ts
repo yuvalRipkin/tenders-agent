@@ -43,6 +43,8 @@ describe('runDaily', () => {
     syncOutcome?: (sync: number) => 'read' | 'crashed' | 'refused';
     online?: (now: Date) => boolean;
     ranBefore?: string[];
+    /** The number of the run that failed and may be tried once more. */
+    retryAfter?: number;
   }) {
     let clock = at(options.from).getTime();
     const saved = new Set(options.ranBefore);
@@ -69,6 +71,7 @@ describe('runDaily', () => {
         if (outcome === 'refused') saved.add(day(now()));
         return Promise.resolve(outcome === 'read' ? null : 'exit code 1');
       },
+      willRetry: () => starts.length === options.retryAfter,
       isOnline: () => Promise.resolve(options.online?.(now()) ?? true),
       run: async () => {
         starts.push(now().toISOString().slice(0, 16));
@@ -94,6 +97,15 @@ describe('runDaily', () => {
       from: '2026-12-26T01:00', until: '2026-12-27T12:00', outcome: () => ({ saved: true, failure: 'exit code 1' }),
     });
     expect([...starts]).toEqual(['2026-12-26T04:15', '2026-12-27T04:15']);
+  });
+
+  it('tries a failed run once more after 30 minutes, without another sync', async () => {
+    const starts = await play({
+      from: '2026-12-26T08:10', until: '2026-12-27T04:00', retryAfter: 1,
+      outcome: (run) => ({ saved: run === 2, failure: 'exit code 1' }),
+    });
+    expect([...starts]).toEqual(['2026-12-26T08:10', '2026-12-26T08:41']);
+    expect(starts.syncs).toBe(1);
   });
 
   it('does not run again when it restarts after a run', async () => {

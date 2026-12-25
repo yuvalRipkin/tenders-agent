@@ -2,7 +2,7 @@
 
 The agent runs as one Docker container. Every day it copies the open tenders from mr.gov.il, which is free, and then starts a run. The home server and a cloud machine use the same files and the same commands. Only `.env` differs.
 
-**Starting it approves a paid run every day**, until it is stopped. With the default budget of $0.04, a run costs up to about $0.09, because the last step can go over the budget. Usually it should cost less. A request that times out may be billed without being counted, so also set a spending limit at the model provider.
+**Starting it approves a paid run every day**, until it is stopped. With the default budget of $0.04, a run costs up to about $0.09, because the last step can go over the budget. Usually it should cost less. As a second safeguard, also set a spending limit at the model provider.
 
 ## What the host needs
 
@@ -77,7 +77,7 @@ docker compose exec agent node src/cli/show-runs.ts            # the last runs, 
 docker compose exec agent node src/cli/show-runs.ts <run id>   # the report of one
 ```
 
-There is at most one automatic run a day. A run that failed, or was stopped, is not repeated by itself, because it may have been billed. To continue it, use its id from the list above. This is a paid run. It keeps the budget it started with, and what it already spent counts:
+There is at most one automatic run a day. A run that failed, or was stopped, is continued once by itself: 30 minutes after a failure, or when the container starts again on the same day. Both attempts share one budget. If that fails too, you can continue it by hand: use its id from the list above. This is a paid run. It keeps the budget it started with, and what it already spent counts, with the most that a failed request can have cost:
 
 ```sh
 docker compose exec agent node src/cli/run-agent.ts --resume <run id>
