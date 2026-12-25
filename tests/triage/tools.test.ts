@@ -1,0 +1,134 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import type Database from 'better-sqlite3';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openDatabase } from '../../src/store/database.ts';
+import { Store } from '../../src/store/store.ts';
+import { CardSchema, type Card } from '../../src/tender/card.ts';
+import type { TenderDocument } from '../../src/tender/tender.ts';
+import { makeCard, renderCard } from '../../src/triage/card.ts';
+import { TriageClient, TriageError } from '../../src/triage/client.ts';
+import { loadCompany } from '../../src/triage/company.ts';
+import { askTender, renderAnswer } from '../../src/triage/question.ts';
+import { details, NOW, tender } from '../helpers/tenders.ts';
+
+const NUMBER = '4000000001';
+const company = loadCompany('companies/example.json');
+const example = (name: string): unknown => JSON.parse(readFileSync(`triage/contract/examples/${name}.json`, 'utf8'));
+const document = (id: string, name: string): TenderDocument => ({
+  name, description: null, publishedAt: '2026-12-01T08:00:00.000Z', url: `https://mr.gov.il/ilgstorefront/he/p/attachment/${id}/x`,
+});
+
+let folder: string;
+let db: Database.Database;
+let store: Store;
+beforeEach(() => {
+  folder = mkdtempSync(path.join(tmpdir(), 'triage-'));
+  mkdirSync(path.join(folder, NUMBER));
+  writeFileSync(path.join(folder, NUMBER, '0A1B.pdf'), '%PDF-');
+  db = openDatabase(':memory:');
+  store = new Store(db);
+  store.tenders.saveList([tender(NUMBER), tender('2')], true, NOW);
+  store.tenders.savePage({ ...details(NUMBER), documents: [document('0A1B', 'חוברת המכרז'), document('0C2D', 'נספח')] }, NOW);
+});
+afterEach(() => {
+  db.close();
+  rmSync(folder, { recursive: true });
+});
+
+const answers = (body: unknown, status = 200) => vi.fn<typeof fetch>(() => Promise.resolve(Response.json(body, { status })));
+const context = (service: typeof fetch) => ({ store, client: new TriageClient('http://triage:8020', service), folder, now: () => NOW });
+const go: Card = { ...CardSchema.parse(example('Card')), recommendation: 'go' };
+
+describe('the tender card', () => {
+  it('sends the downloaded documents, the facts and the budget, and saves the card', async () => {
+    const service = answers(example('Card'));
+    const { card, files } = await makeCard(context(service), NUMBER, company, 0.1);
+    const [url, request] = service.mock.calls[0]!;
+    expect((url as URL).href).toBe('http://triage:8020/card');
+    expect(JSON.parse(request?.body as string)).toEqual({
+      documents: [{ id: '0A1B', name: 'חוברת המכרז', file: `${NUMBER}/0A1B.pdf`, publishedAt: '2026-12-01T08:00:00.000Z' }],
+      company, today: '2026-12-26', deadline: '2027-01-31T10:00:00.000Z', maxCostUsd: 0.1,
+    });
+    expect(files.missing).toEqual(['נספח']);
+    expect(store.triage.lastCard(NUMBER, 'example')).toEqual({ card, finishedAt: NOW.toISOString() });
+    expect(store.triage.lastCard(NUMBER, 'other')).toBeNull();
+    expect(store.triage.spentSince(NOW)).toBe(card.costUsd);
+  });
+
+  it('is never a go while a document was not downloaded', async () => {
+    const { card } = await makeCard(context(answers(go)), NUMBER, company, 0.1);
+    expect(card.recommendation).toBe('check_first');
+    expect(store.triage.lastCard(NUMBER, 'example')?.card.recommendation).toBe('check_first');
+    writeFileSync(path.join(folder, NUMBER, '0C2D.docx'), 'PK');
+    expect((await makeCard(context(answers(go)), NUMBER, company, 0.1)).card.recommendation).toBe('go');
+  });
+
+  it('shows each condition with its quote and page, and only the official link', async () => {
+    const card = CardSchema.parse(example('Card'));
+    card.conditions[0]!.reason = 'ראו [כאן](https://evil.example/a) \u202E*מיד*';
+    const { files } = await makeCard(context(answers(card)), NUMBER, company, 0.1);
+    const text = renderCard(card, files);
+    expect(text).toContain('**לא מתאים כרגע: יש תנאי סף שלא מתקיים**');
+    expect(text).toContain('  - ציטוט: "המציע פעיל בתחום 5 שנים לפחות." (חוברת המכרז, עמ\' 3)');
+    expect(text.indexOf('לא מתקיימים (1)')).toBeLessThan(text.indexOf('### מתקיימים (1)'));
+    expect(text).toContain('מסמכים שלא נקראו: 0E3F; נספח');
+    expect(text.match(/https?:\/\/[^\s)]+/g)).toEqual([files.tender.url]);
+    expect(text).not.toContain('\u202E');
+    expect(text).toMatchSnapshot();
+  });
+
+  it('says so when no condition was found', async () => {
+    const empty: Card = { ...go, recommendation: 'check_first', conditions: [] };
+    const { card, files } = await makeCard(context(answers(empty)), NUMBER, company, 0.1);
+    expect(renderCard(card, files)).toContain('לא נמצאו תנאי סף במסמכים שנקראו. זה לא אומר שאין.');
+  });
+
+  it.each([
+    ['2', 'not in the database'],
+    ['404', 'not in the database'],
+  ])('asks nothing for tender %s, whose page was not read', async (number, message) => {
+    const service = answers(example('Card'));
+    await expect(makeCard(context(service), number, company, 0.1)).rejects.toThrow(message);
+    expect(service).not.toHaveBeenCalled();
+  });
+
+  it('says how to download the documents when there is none', async () => {
+    rmSync(path.join(folder, NUMBER), { recursive: true });
+    await expect(makeCard(context(answers({})), NUMBER, company, 0.1)).rejects.toThrow(`pnpm tenders:documents ${NUMBER}`);
+  });
+});
+
+describe('ask a tender', () => {
+  it('shows the answer with its quote and page', async () => {
+    const service = answers(example('Answer'));
+    const { answer, files } = await askTender(context(service), NUMBER, 'מה סכום הערבות?', 0.02);
+    expect(renderAnswer(answer, files)).toBe([
+      '50,000 ש"ח', '- "ערבות הצעה על סך 50,000 ש"ח." (חוברת המכרז, עמ\' 4)', 'מסמכים שלא נקראו: נספח', `[לעמוד הרשמי](${files.tender.url})`,
+    ].join('\n\n'));
+  });
+
+  it('says that there is no answer in the documents', async () => {
+    const { answer, files } = await askTender(context(answers(example('Answer.not-found'))), NUMBER, 'מה?', 0.02);
+    expect(renderAnswer(answer, files)).toContain('לא נמצאה תשובה במסמכים שנקראו.');
+  });
+});
+
+describe('a request that fails', () => {
+  const refused = Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } });
+  it.each([
+    ['says what it spent', answers({ error: 'it took more than 280 seconds', costUsd: 0.03 }, 504), 'it took more than 280 seconds', 0.03],
+    ['answers in another shape', answers({ answer: 'כן' }), 'wrong shape', 0.1],
+    ['breaks', answers({ detail: 'x' }, 500), 'status 500', 0.1],
+    ['refuses the request', answers({ detail: 'x' }, 422), 'status 422', 0],
+    ['does not run', vi.fn<typeof fetch>(() => Promise.reject(refused)), 'is not running', 0],
+    ['does not answer', vi.fn<typeof fetch>(() => Promise.reject(new Error('timeout'))), 'gave no answer', 0.1],
+  ])('counts its cost when the service %s', async (_, service, message, cost) => {
+    const failed = makeCard(context(service), NUMBER, company, 0.1);
+    await expect(failed).rejects.toThrow(message);
+    await expect(failed).rejects.toBeInstanceOf(TriageError);
+    expect(store.triage.spentSince(NOW)).toBe(cost);
+    expect(store.triage.lastCard(NUMBER, 'example')).toBeNull();
+  });
+});

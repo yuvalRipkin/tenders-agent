@@ -1,0 +1,60 @@
+import asyncio
+import zipfile
+from pathlib import Path
+
+import pytest
+from conftest import BOOKLET, FIXTURES
+
+from triage.contract import Document, PageProblem
+from triage.documents import UnreadableError, read
+
+
+def read_file(file: str, folder: Path = FIXTURES) -> object:
+    return asyncio.run(read(Document(id="X", name="x", file=file, published_at=None), folder))
+
+
+def test_reads_a_hebrew_pdf_page_by_page_and_keeps_numbers_in_place() -> None:
+    parts = asyncio.run(read(BOOKLET, FIXTURES)).parts
+    assert [p.number for p in parts] == [1, 2, 3, 4, 5, 6, 7, 8]
+    assert "המציע פעיל בתחום פיתוח התוכנה במשך 5 שנים לפחות." in parts[2].text
+    assert "ועד 60 חודשים בסך הכול" in parts[1].text
+    assert "מחיר ההצעה 40%" in parts[4].text
+
+
+def test_a_scanned_page_is_a_problem_and_not_an_empty_page() -> None:
+    parts = asyncio.run(read(BOOKLET, FIXTURES)).parts
+    assert [(p.number, p.problem) for p in parts if p.problem] == [(6, PageProblem.NO_TEXT)]
+
+
+W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+
+
+def test_reads_a_word_file_by_its_headings(tmp_path: Path) -> None:
+    body = (
+        "<w:p><w:r><w:t>פתיחה</w:t></w:r></w:p>"
+        '<w:p><w:pPr><w:pStyle w:val="1"/></w:pPr><w:r><w:t>תנאי </w:t></w:r><w:r><w:t>סף</w:t></w:r></w:p>'
+        "<w:p><w:r><w:t>ניסיון של חמש שנים</w:t></w:r><w:del><w:r><w:delText>נמחק</w:delText></w:r></w:del></w:p>"
+    )
+    with zipfile.ZipFile(tmp_path / "a.docx", "w") as archive:
+        archive.writestr("word/document.xml", f"<w:document {W}><w:body>{body}</w:body></w:document>")
+    result = asyncio.run(read(Document(id="X", name="x", file="a.docx", published_at=None), tmp_path))
+    assert [(p.section, p.text) for p in result.parts] == [
+        ("תחילת המסמך", "פתיחה"),
+        ("תנאי סף", "תנאי סף\nניסיון של חמש שנים"),
+    ]
+    source = result.source(result.parts[1], "ניסיון של חמש שנים")
+    assert (source.page, source.section) == (None, "תנאי סף")
+
+
+@pytest.mark.parametrize("file", ["../conftest.py", "/etc/passwd", "missing.pdf", "booklet.html"])
+def test_refuses_files_outside_the_folder_missing_or_of_other_types(file: str) -> None:
+    with pytest.raises(UnreadableError):
+        read_file(file)
+
+
+def test_a_damaged_file_is_unreadable_and_does_not_stop_the_service(tmp_path: Path) -> None:
+    (tmp_path / "bad.pdf").write_bytes(b"%PDF-1.7 nothing")
+    (tmp_path / "bad.docx").write_bytes(b"PK\x03\x04 nothing")
+    for file in ("bad.pdf", "bad.docx"):
+        with pytest.raises(UnreadableError, match="damaged"):
+            read_file(file, tmp_path)

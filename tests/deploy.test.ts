@@ -9,7 +9,7 @@ describe('Docker image', () => {
   it('takes in only listed files', () => {
     const [first, ...allowed] = lines('.dockerignore');
     expect(first).toBe('*');
-    expect(allowed).toEqual(['!package.json', '!pnpm-lock.yaml', '!pnpm-workspace.yaml', '!src', '!profiles']);
+    expect(allowed).toEqual(['!package.json', '!pnpm-lock.yaml', '!pnpm-workspace.yaml', '!src', '!profiles', '!companies']);
   });
 
   it('installs from the lockfile, with the pnpm settings, on a pinned base', () => {
@@ -19,14 +19,32 @@ describe('Docker image', () => {
     expect(text).toMatch(/^FROM node:22-slim@sha256:[0-9a-f]{64} AS base$/m);
   });
 
-  it.each(['Dockerfile', 'compose.yaml'])('%s sets no key', (file) => {
-    expect(lines(file).join('\n')).not.toMatch(/API_KEY|TELEGRAM/);
+  it.each(['Dockerfile', 'compose.yaml', 'triage/Dockerfile'])('%s sets no key', (file) => {
+    // One line without a value: Compose passes on the key of the host.
+    const text = lines(file).filter((line) => line !== '      - OPENAI_API_KEY').join('\n');
+    expect(text).not.toMatch(/API_KEY|TELEGRAM/);
+  });
+
+  const service = (name: string) => lines('compose.yaml').join('\n').split(new RegExp(`^ {2}${name}:$`, 'm'))[1]?.split(/^ {0,2}\S/m)[0];
+
+  it('gives the triage service one key, the documents for reading only, and no port or database', () => {
+    const triage = service('triage');
+    expect(triage).toMatch(/^ {4}environment:\n {6}- OPENAI_API_KEY$/m);
+    expect(triage?.match(/^ {6}- \w+:\/.*$/gm)).toEqual(['      - documents:/documents:ro', '      - library:/library']);
+    expect(triage).not.toMatch(/env_file|ports|- data:/);
+    expect(service('agent')).not.toMatch(/ports/);
+  });
+
+  it('builds the triage service from listed files, on pinned bases', () => {
+    const [first, ...allowed] = lines('triage/.dockerignore');
+    expect([first, allowed]).toEqual(['*', ['!pyproject.toml', '!uv.lock', '!triage/*.py']]);
+    for (const from of lines('triage/Dockerfile').filter((line) => line.startsWith('FROM'))) expect(from).toMatch(/^FROM (base|\S+@sha256:[0-9a-f]{64})( |$)/);
   });
 
   it('gives the service for other agents no network and no settings', () => {
-    const service = lines('compose.yaml').join('\n').split(/^ {2}mcp:$/m)[1]?.split(/^\S/m)[0];
-    expect(service).toMatch(/^ {4}network_mode: none$/m);
-    expect(service).not.toMatch(/env_file|environment|ports/);
+    const mcp = service('mcp');
+    expect(mcp).toMatch(/^ {4}network_mode: none$/m);
+    expect(mcp).not.toMatch(/env_file|environment|ports/);
   });
 
   it('has an example of the settings without a key', () => {

@@ -6,6 +6,7 @@ import { MatchStore } from './matches.ts';
 import { ReminderStore } from './reminders.ts';
 import { RunStore } from './runs.ts';
 import { TenderStore } from './tenders.ts';
+import { TriageStore } from './triage.ts';
 
 /** Everything that is saved in the database, by subject. A new subject gets a file of its own. */
 export class Store {
@@ -16,6 +17,7 @@ export class Store {
   readonly days: DayStore;
   readonly reminders: ReminderStore;
   readonly chat: ChatStore;
+  readonly triage: TriageStore;
 
   constructor(db: Database.Database) {
     this.tenders = new TenderStore(db);
@@ -25,5 +27,6 @@ export class Store {
     this.days = new DayStore(db);
     this.reminders = new ReminderStore(db);
     this.chat = new ChatStore(db);
+    this.triage = new TriageStore(db);
   }
 }

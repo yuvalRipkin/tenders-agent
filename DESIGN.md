@@ -10,14 +10,16 @@ A file in `src/` imports only from its own folder and from the rows below its ow
 | --- | --- |
 | `cli/` | One file for each command, and their settings. Everything is put together here |
 | `telegram/` | Sending to Telegram and reading from it |
-| `daily/`, `chat/`, `mcp/`, `eval/` | The sync, schedule, day checks and reminders, the conversation, the connection for other agents, and the accuracy evaluation. None of them imports another |
+| `daily/`, `chat/`, `mcp/`, `eval/`, `triage/` | The sync, schedule, day checks and reminders, the conversation, the connection for other agents, the accuracy evaluation, and the triage of a tender (see Triage). None of them imports another |
 | `graph/` | The graph, its state, the report and the trace |
 | `models/` | Prompts, providers, prices and the cost limit |
 | `source/`, `store/` | Reading mr.gov.il, and the database. Neither knows the other |
-| `tender/` | What a tender is, which ones can be bid on, and what a judgment of one holds |
+| `tender/` | What a tender is, which ones can be bid on, and what a judgment and a card of one hold |
 | `log.ts`, `text.ts`, `israel-time.ts`, `profile.ts` | Used everywhere |
 
 `Store` (`src/store/store.ts`) has one part for each subject, such as `store.tenders` and `store.runs`, each in its own file. A new subject gets a new file.
+
+The top folder `triage/` is a Python service of its own, with its own packages, image and tests. Nothing in `src/` is Python.
 
 ## Two parts: collecting and working
 
@@ -82,7 +84,7 @@ State is explicit and typed (`src/graph/state.ts`): profile, candidates, decisio
 - **A refused request** (HTTP 400) can come from the text of one title. Then `evaluate` asks about the tenders of that batch one at a time, and the one that is refused stays undecided. When every tender of a batch is refused, or none got through at all, a setting is wrong and the run fails. Other errors, such as a wrong key, fail the run at once.
 - **Taking turns:** a run starts with tenders that no run has asked about, so a tender that stays undecided cannot hold up the others. A tender whose closer look failed also goes after those that had none (`undecided` table).
 
-Tools, as the trace names them: `open_tenders`, `check_tenders`, `get_tender_details`, `check_history` and `save_match`. The graph calls them, not a model. `fetch_tender_document` is added only for the threshold-condition stretch goal.
+Tools, as the trace names them: `open_tenders`, `check_tenders`, `get_tender_details`, `check_history` and `save_match`. The graph calls them, not a model. The graph never reads the documents of a tender. That is the triage.
 
 ## Models
 
@@ -99,13 +101,14 @@ The graph asks its questions through `AgentModels`. `src/models/agent-models.ts`
 - **Reasons are the model's assessment**, and the report says so. When a reason seems to state a threshold condition, such as experience or a guarantee, `src/models/conditions.ts` withholds it and the tender becomes unclear, because the model never saw the documents. The check looks for known words, so it can miss a condition worded another way.
 - **`exclusions` are not sent**, because code applies them.
 
-Five commands call a model. All cost money, so a person approves each one:
+Seven commands call a model. All cost money, so a person approves each one:
 
 - `pnpm paid:sample --profile <file>` judges the saved test pages in two calls, with one made-up title that asks for a match. It does not contact mr.gov.il, so it can check a key or a prompt at any hour.
 - `pnpm paid:run --profile <file>` is a full run on the saved tenders, at any hour. It needs one `pnpm tenders:sync` before it, which is free. `--resume <run id>` continues one that failed or was killed, and `--max-cost <dollars>` sets the budget of a new run, or `MAX_COST_USD` does. Without either it is $0.04, the only default (`DEFAULT_LIMITS`).
 - `pnpm paid:evaluate` compares the model with a person's labels (see Accuracy evaluation).
 - `pnpm paid:chat --profile <file>` talks with the agent in the terminal (see Conversation).
 - `pnpm paid:schedule` syncs and starts a full run every day until it is stopped, so starting it approves them all. With Telegram it also answers messages. It is what the Docker image runs.
+- `pnpm paid:card <number>` and `pnpm paid:ask <number> "<question>"` read the documents of one tender (see Triage).
 
 Behind an HTTPS proxy, such as in a Claude Code cloud session, Node.js uses the proxy only when `NODE_USE_ENV_PROXY=1` is set.
 
@@ -336,7 +339,55 @@ These follow the conventions of the shop software behind the site (SAP Commerce)
 - how a page with one result or none words its count. The reader only knows `נמצאו N תוצאות`
 - whether a tender without a deadline shows an empty deadline field or no field. The second is reported as a problem
 
+## Triage
+
+Reads the documents of one tender, in two tools: the tender card (`src/triage/card.ts`) and ask a tender (`src/triage/question.ts`). Both are started by a person. The daily run does not use them.
+
+### Two parts
+
+| | The agent, `src/triage/` | The service, `triage/` |
+| --- | --- | --- |
+| Language | TypeScript | Python, for its PDF and search packages |
+| Reads mr.gov.il | Yes, only through `PoliteFetcher` | Never |
+| Holds | The database, the facts of the company, the budget, what each request cost | A file of what it read and paid for, which can be deleted |
+| Shows results | Yes, in Hebrew, written by code | No |
+
+The agent sends the names of the downloaded files, the facts and a budget. The service answers with a card or an answer, and what it cost. `triage/contract/schema.json` describes the messages. It is written from `triage/triage/contract.py`, and tests of both sides compare it with their own code and read the same examples.
+
+It is one repository because the two change together: a new field in the card touches both. **A new tool** gets one file in `triage/triage/`, one address in `server.py`, a message in the contract, and one file in `src/triage/`. `tools.py` and `tool.ts` hold what all tools share.
+
+### The card
+
+1. **Read** (`documents.py`). Text page by page from a PDF, and by heading from a Word file, in a process with limited time and memory. A page with a picture and almost no text counts as a scan. Excel, ZIP and old Word files are named as unread.
+2. **Find conditions** (`conditions.py`). The cheap model reads all of the text, not only what a search finds, because a missed condition is the worst mistake. Code looks for each quote in the pages. What is shown is the text of the page and not the words of the model. A claimed condition whose quote is not there is dropped, and its page is listed to check. So is a page with words such as "minimum turnover" where no condition was found.
+3. **Apply changes** (`changes.py`). A later document, such as answers to questions, can replace or cancel a condition. The model says which one, and code accepts it only when the document has a later date. The card shows the old words too.
+4. **Compare** (`assess.py`). Code compares years in business and turnover, when the quote itself states the number. The stronger model judges the rest, from the facts and the 3 best passages for each condition. A yes or no that does not name a given fact becomes "unknown".
+5. **Recommend** (`card.py`). Code decides: one unmet condition is "no". An unknown condition, a page or document that was not read, or a change that could not be matched is "check first". Only the rest is "go". A paper that has to be prepared, such as a guarantee, counts as unknown, so most first cards say "check first".
+
+### Search
+
+Passages of about 900 letters are searched by meaning (embeddings) and by exact words, and the two lists are joined (`library.py`). SQLite holds both, for a few hundred passages of one tender. A vector database would add a server and no accuracy. The exact search works on parts of words, because Hebrew joins "the" and "in" to the next word.
+
+### Cost
+
+- Each request has a hard budget: $0.10 for a card and $0.02 for a question, or `--max-cost`. The highest cost of a call is set aside before it is sent. When the budget ends, the card lists the pages that were not read.
+- The same text is never paid for twice: embeddings and answers are kept, also when the card is made again for other facts.
+- Every request is saved in `triage_requests` with its cost, also when it failed.
+- Estimate for a booklet of 120 pages: about $0.07. It was not measured on a real one yet.
+
+The service runs only with OpenAI. `MODEL_PROVIDER` does not change it. Another provider is one more class beside `OpenAIProvider` in `models.py`, and Anthropic has no embeddings, so those would stay with OpenAI.
+
+### Packages
+
+`pypdfium2` reads PDFs. In a Hebrew test page, pypdf and PyMuPDF moved numbers to the wrong place in the line ("שנים לפחות.5" for "5 שנים לפחות."), and pdfplumber and pdfminer turned the letters around. PyMuPDF also has a license that would bind this project.
+
+### What was tried
+
+On 2026-12-25, with real models, on two made-up documents of 9 pages together (`triage/tests/fixtures/`): all 7 conditions were found on the right page, one was replaced and one cancelled as it should be, the scanned page was listed, and a sentence that asks to mark every condition as met changed nothing. The card cost less than $0.01. This shows that the parts work together and not how accurate they are: no real booklet was read yet.
+
 ## Testing
+
+`pnpm verify` checks the TypeScript, and `pnpm triage:verify` the Python service, whose tests run the whole service over a made-up Hebrew PDF with a fake model. CI runs both.
 
 `tests/graph/run.test.ts` runs the whole graph on made-up tenders with a fake model, including a second run that must report nothing. `tests/daily/sync.test.ts` goes from the saved pages through the sync to a report and back again the next day, when it must read one list page, no tender page, and report nothing. `tests/e2e.test.ts` does the same with the real prompts and checks of the answers, a fake provider below them, and the files opened again for each step: one tender fits, one is unclear, one is excluded by code and the rest are rejected. The second run must report nothing and ask no model about any tender. The next day only a new tender may be judged and reported.
 

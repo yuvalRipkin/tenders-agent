@@ -24,6 +24,15 @@ The person can write to it at any hour, in free language, in Hebrew or English:
 
 It answers in Telegram, or in a terminal. There are no commands to learn. See Conversation in [DESIGN.md](DESIGN.md).
 
+### Triage of a tender
+
+A tender page shows too little to decide by. The conditions are in its documents, often over a hundred pages. Two tools read them, when the person asks:
+
+- **Tender card:** every threshold condition with its quote and page, whether the company meets it, what is missing, how offers are scored, the main risks, and a recommendation: go, check first, or no
+- **Ask a tender:** a question in free language, answered with quotes and pages, or "not found in the documents"
+
+A condition is shown only with words that code found in the document. When a fact about the company is missing, the answer is "unknown" and not a guess. Pages that could not be read are listed. More tools of this kind can follow, such as dates and papers to hand in, and what changed since the last version.
+
 ### For other agents
 
 Another agent can connect and search the saved tenders, read one, see which matched the profile and why, and send feedback on a match. Its feedback is kept apart from a person's.
@@ -33,15 +42,16 @@ Another agent can connect and search the saved tenders, read one, see which matc
 In scope:
 
 - One official source, mr.gov.il
-- A daily copy of all open tenders: their fields, topics, and the names and links of their documents. Not the documents themselves
+- A daily copy of all open tenders: their fields, topics, and the names and links of their documents. Not the documents themselves, which are downloaded only for a triage
 - One demo profile: a small software and automation company (development, information systems, AI, integrations, cyber services), excluding hardware supply and manpower
 - Discovery, filtering, investigation of unclear tenders, and a reasoned report
 - Memory, duplicate prevention and deadline reminders
 - Accuracy evaluation and run metrics
+- Triage of one tender from its documents, on request, with made-up company facts
 
 Out of scope: municipalities and government companies, a web interface, multiple users, payments, OCR, and writing or submitting bids.
 
-Only if everything else is finished: threshold conditions from digital PDFs, each with a quote and page number, and no answer when unsure.
+Not approved yet: a triage of the best tenders every day, which costs money each time.
 
 ## Success
 
@@ -52,6 +62,10 @@ Only if everything else is finished: threshold conditions from digital PDFs, eac
 | Relevant tenders among the first 10 alerts, judged by Yuval | At least 7 |
 | Tenders removed before the model sees them | Recorded for every run |
 | Model cost | Recorded for every run |
+| Threshold conditions found in 5 real booklets, against a list made by hand | All |
+| Quotes that are on the page the card names | 100% |
+| Conditions shown as met that are not | 0 |
+| Questions whose answer is in the passages that the search finds | At least 9 of 10 |
 
 The project is not described as finished work, on a CV or elsewhere, until scheduled runs produce real reports.
 

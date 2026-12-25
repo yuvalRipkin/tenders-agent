@@ -1,0 +1,56 @@
+import type Database from 'better-sqlite3';
+import { CardSchema, type Card } from '../tender/card.ts';
+
+export type TriageRequestKind = 'card' | 'question';
+
+export interface TriageRequest {
+  publicationNumber: string;
+  kind: TriageRequestKind;
+  /** Whose facts a card compares with. Null for a question. */
+  companyId: string | null;
+  question: string | null;
+}
+
+/** What was asked about the documents of tenders, what came back, and what it cost. */
+export class TriageStore {
+  readonly #db: Database.Database;
+
+  constructor(db: Database.Database) {
+    this.#db = db;
+  }
+
+  /** `maxCostUsd` counts as the cost until the request ends. */
+  start(request: TriageRequest, maxCostUsd: number, at: Date): number {
+    const { lastInsertRowid } = this.#db
+      .prepare(
+        `INSERT INTO triage_requests (publication_number, kind, company_id, question, cost_usd, started_at)
+         VALUES (@publicationNumber, @kind, @companyId, @question, @maxCostUsd, @at)`,
+      )
+      .run({ ...request, maxCostUsd, at: at.toISOString() });
+    return Number(lastInsertRowid);
+  }
+
+  finish(id: number, { result, error, costUsd }: { result: object | null; error: string | null; costUsd: number }, at: Date): void {
+    this.#db
+      .prepare('UPDATE triage_requests SET result = ?, error = ?, cost_usd = ?, finished_at = ? WHERE id = ?')
+      .run(result && JSON.stringify(result), error, costUsd, at.toISOString(), id);
+  }
+
+  /** The newest card of a tender for a company. */
+  lastCard(publicationNumber: string, companyId: string): { card: Card; finishedAt: string } | null {
+    const row = this.#db
+      .prepare(
+        `SELECT result, finished_at AS finishedAt FROM triage_requests
+         WHERE publication_number = ? AND company_id = ? AND kind = 'card' AND result IS NOT NULL
+         ORDER BY id DESC LIMIT 1`,
+      )
+      .get(publicationNumber, companyId) as { result: string; finishedAt: string } | undefined;
+    return row ? { card: CardSchema.parse(JSON.parse(row.result)), finishedAt: row.finishedAt } : null;
+  }
+
+  /** Includes requests that did not end, at their highest cost. */
+  spentSince(time: Date): number {
+    const row = this.#db.prepare('SELECT total(cost_usd) AS usd FROM triage_requests WHERE started_at >= ?').get(time.toISOString());
+    return (row as { usd: number }).usd;
+  }
+}

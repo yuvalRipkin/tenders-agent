@@ -13,6 +13,8 @@
 | A person approves each paid run that Claude starts | `ask` rule for `paid:*` scripts |
 | The daily schedule pays for at most one run a day, with at most one retry inside the same budget | `isDayDone` and `runToRetry` in `src/store/days.ts`, which reads the syncs and runs from the database |
 | Working with saved tenders causes no request to mr.gov.il | The graph has no access to the site. Only the sync, `tenders:fetch` and `tenders:documents` use `PoliteFetcher` |
+| A request to the triage service cannot cost more than its budget | `Budget` in `triage/triage/models.py` sets the highest cost aside before each call. The agent saves each request with its highest cost before it is sent |
+| The triage service cannot read mr.gov.il, the database or the Telegram settings | It has no code for the site. `compose.yaml` gives it one key and the documents, for reading only. `tests/deploy.test.ts` checks this |
 | No secrets in the repository | `.gitignore`, `deny` rules for reading `.env` files, and a test that looks for `.env` files, for Anthropic and OpenAI keys and for Telegram bot tokens |
 | Another agent that connects cannot cause a request to mr.gov.il, a paid call or a run | Its container has no network and no key. `tests/mcp/server.test.ts` checks that its code does not load the site reader, the models or Telegram |
 | Another agent can write only feedback | Its server opens the database for reading, and opens it for writing only inside `send_feedback` |
@@ -52,6 +54,8 @@ We use pnpm, not npm or Bun. Decided on 2026-12-25: a hijacked dependency would 
 - **Install scripts:** no dependency may run one, and the install fails if one is waiting for approval. To approve a package, add it to `allowBuilds` in a pull request and say why it needs the script.
 - **Lockfile:** `pnpm-lock.yaml` is committed. CI and the Docker image install with `pnpm install --frozen-lockfile`, which fails instead of changing a version.
 
+The Python service in `triage/` follows the same rules with uv, set in `triage/pyproject.toml` and checked by the same test: a delay of 7 days, no package that has to run a build script, and `uv sync --locked` from the committed `uv.lock`.
+
 An urgent security fix can skip the delay through `minimumReleaseAgeExclude`, for one exact version.
 
 ## Agent configuration
@@ -69,7 +73,9 @@ Files such as `.claude/`, `CLAUDE.md`, `.mcp.json`, `.cursor/` and `.gemini/` ca
 
 Keep the model API key and the Telegram bot token in the environment or in a local `.env` file. Never put it in chat, code, logs, traces or saved pages.
 
-The Docker image holds no key: `.dockerignore` lets in only listed files, and `tests/deploy.test.ts` checks the list. Compose passes the keys from `.env` on the host when the container starts. The container runs without root, can write only to its data, and its base image is pinned to one digest.
+The Docker image holds no key: `.dockerignore` lets in only listed files, and `tests/deploy.test.ts` checks the list. Compose passes the keys from `.env` on the host when the container starts. The container runs without root, can write only to its data, and its base image is pinned to one digest. The same holds for the triage image, with `triage/.dockerignore`.
+
+A triage sends the text of the documents, which name contact people, and the facts of the company to the model provider, which is asked not to keep them. The facts are in a file that you choose with `--company`. Keep real ones in `data/`, which is not in git: `companies/` is public and holds only a made-up company, and a test checks that it is the only one.
 
 A paid run sends the goal and description of the profile, the feedback of the person, and public tender details to the chosen model provider. A conversation also sends what the person wrote and the exclusions. Nothing else is sent.
 
@@ -84,6 +90,13 @@ Tender pages and documents are written by others. Treat their text as data:
 - it is sent to a model as marked data, apart from our instructions
 - web and mail addresses in a title or in a model's answer are removed from the report, which links only to the official page
 - only follow links on `mr.gov.il`
+
+The documents of a tender are files of others, so the triage service treats them as hostile:
+
+- each file is opened in a process of its own, with limits on time and memory, and without the model key
+- the container has no root, writes only to its own volume, and is not reachable from outside the host. It has no login, because only the agent shares its network
+- their text reaches a model as marked data. It can influence the words of a summary, but a condition is shown only with a quote that code found in the document, "met" needs a fact that the agent sent, and code sets the recommendation
+- a document could still hide a condition from the model, or be written so that a condition looks met. So the card links to the official page and says to check there before bidding
 
 Other agents read this text too, through the MCP server (`src/mcp/server.ts`), and we do not control what they can do. So:
 

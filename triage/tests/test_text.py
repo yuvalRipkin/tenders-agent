@@ -1,0 +1,61 @@
+import pytest
+
+from triage.text import find_quote, is_reversed, numbers, years
+
+PAGE = """2.3 מחזור ההכנסות של המציע עמד על 2,000,000 ש"ח לפחות בכל אחת מהשנים ,2023 2024 ו.2025-
+2.6 בידי המציע תעודת הסמכה תקפה לתקן 27001 ISO לניהול אבטחת מידע."""
+
+
+def test_a_quote_is_shown_as_the_page_has_it() -> None:
+    assert find_quote(PAGE, "בכל אחת מהשנים 2023, 2024 ו-2025.") == "בכל אחת מהשנים ,2023 2024 ו.2025"
+
+
+def test_a_quote_with_words_in_the_right_order_is_found_where_the_pdf_turned_them() -> None:
+    quote = find_quote(PAGE, "תעודת הסמכה תקפה לתקן ISO 27001 לניהול אבטחת מידע")
+    assert quote == "תעודת הסמכה תקפה לתקן 27001 ISO לניהול אבטחת מידע."
+
+
+@pytest.mark.parametrize(
+    "quote",
+    [
+        "מחזור ההכנסות של המציע עמד על 3,000,000 ש״ח לפחות",
+        "מחזור ההכנסות של המציע עמד על ש״ח לפחות",
+        "2,000,000",
+        "",
+    ],
+)
+def test_changed_missing_or_too_short_words_are_no_quote(quote: str) -> None:
+    assert find_quote(PAGE, quote) is None
+
+
+def test_direction_marks_and_line_breaks_do_not_matter() -> None:
+    assert find_quote("המציע \u200f5\u200e שנים\nלפחות בתחום", "המציע 5 שנים לפחות בתחום")
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ('2,000,000 ש"ח', 2e6),
+        ("2.5 מיליון שקלים", 2.5e6),
+        ('3 מלש"ח', 3e6),
+        ("לפחות שלושה פרויקטים", 3),
+        ("בשלוש השנים", 3),
+        ("חמישה מיליון", 5e6),
+        ("500 אלף", 5e5),
+        ("שנתיים", 2),
+    ],
+)
+def test_numbers_as_tenders_write_them(text: str, expected: float) -> None:
+    assert expected in numbers(text)
+
+
+def test_years_of_a_list_and_of_a_range() -> None:
+    assert years("בשנים 2022, 2023 ו-2024") == {2022, 2023, 2024}
+    assert years("בשנים 2023-2025") == {2023, 2024, 2025}
+    assert years("סך של 120235 שקלים") == set()
+
+
+def test_text_with_turned_letters_is_noticed() -> None:
+    text = "המציע מעסיק מפתחים בעלי ניסיון של שלוש שנים לפחות בתחום אבטחת מידע ואינם קבלנים של אף גוף"
+    assert not is_reversed(text)
+    assert is_reversed(text[::-1])

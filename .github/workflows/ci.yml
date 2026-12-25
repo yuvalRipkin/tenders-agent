@@ -26,7 +26,12 @@ jobs:
           package-manager-cache: false
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
-      - run: pnpm verify
+      - run: pipx install uv==0.11.32
+      # Two languages that do not wait for each other.
+      - run: |
+          pnpm triage:verify &
+          pnpm verify
+          wait $!
 
   image:
     runs-on: ubuntu-latest
@@ -36,8 +41,13 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t tenders-agent .
+      - run: docker build -t tenders-triage triage
       # Without a key it must stop before any run. No network, so nothing can be paid or requested.
       - name: The image starts, and refuses to run without a key
         run: |
           docker run --rm --network none tenders-agent 2>&1 | tee output.txt || true
           grep -q 'Set OPENAI_API_KEY' output.txt
+      - name: The triage image starts, and refuses to run without a key
+        run: |
+          docker run --rm --network none tenders-triage 2>&1 | tee output.txt || true
+          grep -q 'OPENAI_API_KEY' output.txt

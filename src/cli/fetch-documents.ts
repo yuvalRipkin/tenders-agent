@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util';
 import { saveDocuments } from '../source/mr-gov-il/documents.ts';
 import { MrGovIlSource } from '../source/mr-gov-il/source.ts';
 import { PoliteFetcher } from '../source/polite-fetcher.ts';
-import { SITE_FOLDER } from './files.ts';
+import { DOCUMENTS_FOLDER, SITE_FOLDER } from './files.ts';
 
 const { values, positionals } = parseArgs({
   // Part of a document name, such as חוברת. Without it, every document.
@@ -18,7 +18,7 @@ try {
   for (const number of positionals) {
     const { title, documents } = await source.getTenderDetails(number);
     const wanted = documents.filter(({ name }) => name.includes(values.name));
-    const result = await saveDocuments(fetcher, wanted, `data/documents/${number}`);
+    const result = await saveDocuments(fetcher, wanted, `${DOCUMENTS_FOLDER}/${number}`);
     console.log(JSON.stringify({ number, title, ...result }, null, 2));
     if (result.problems.length > 0) process.exitCode = 1;
   }

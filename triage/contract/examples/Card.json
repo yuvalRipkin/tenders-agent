@@ -1,0 +1,140 @@
+{
+  "recommendation": "no",
+  "conditions": [
+    {
+      "requirement": "ותק של חמש שנים",
+      "source": {
+        "documentId": "0A1B",
+        "quote": "המציע פעיל בתחום 5 שנים לפחות.",
+        "page": 3,
+        "section": null
+      },
+      "status": "met",
+      "reason": "החברה נוסדה ב-2018.",
+      "missingFact": null,
+      "replaced": null
+    },
+    {
+      "requirement": "שישה מפתחים",
+      "source": {
+        "documentId": "0C2D",
+        "quote": "המציע מעסיק לפחות שישה מפתחים.",
+        "page": null,
+        "section": "תשובות"
+      },
+      "status": "unmet",
+      "reason": "החברה מעסיקה ארבעה.",
+      "missingFact": null,
+      "replaced": {
+        "documentId": "0A1B",
+        "quote": "המציע מעסיק לפחות עשרה מפתחים.",
+        "page": 3,
+        "section": null
+      }
+    },
+    {
+      "requirement": "ערבות הצעה",
+      "source": {
+        "documentId": "0A1B",
+        "quote": "ערבות הצעה על סך 50,000 ש\"ח.",
+        "page": 4,
+        "section": null
+      },
+      "status": "unknown",
+      "reason": "הערבות עוד לא הוכנה.",
+      "missingFact": "ערבות הצעה מהבנק",
+      "replaced": null
+    },
+    {
+      "requirement": "תעודת הסמכה",
+      "source": {
+        "documentId": "0C2D",
+        "quote": "סעיף 2.6 מבוטל.",
+        "page": null,
+        "section": "תשובות"
+      },
+      "status": "cancelled",
+      "reason": "התנאי בוטל.",
+      "missingFact": null,
+      "replaced": {
+        "documentId": "0A1B",
+        "quote": "בידי המציע תעודת הסמכה תקפה.",
+        "page": 4,
+        "section": null
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "text": "המחיר הוא 40% מהציון",
+      "source": {
+        "documentId": "0A1B",
+        "quote": "מחיר ההצעה 40%",
+        "page": 5,
+        "section": null
+      }
+    }
+  ],
+  "risks": [
+    {
+      "text": "קנס ללא תקרה",
+      "source": {
+        "documentId": "0A1B",
+        "quote": "פיצוי מוסכם על כל יום איחור, ללא תקרה.",
+        "page": 7,
+        "section": null
+      }
+    }
+  ],
+  "unmatchedChanges": [
+    {
+      "text": "שינוי במועד",
+      "source": {
+        "documentId": "0C2D",
+        "quote": "המועד יידחה בשבוע.",
+        "page": null,
+        "section": "תשובות"
+      }
+    }
+  ],
+  "pagesToCheck": [
+    {
+      "documentId": "0A1B",
+      "page": 1,
+      "section": null,
+      "why": "no_text"
+    },
+    {
+      "documentId": "0A1B",
+      "page": 2,
+      "section": null,
+      "why": "garbled"
+    },
+    {
+      "documentId": "0A1B",
+      "page": 3,
+      "section": null,
+      "why": "not_read"
+    },
+    {
+      "documentId": "0A1B",
+      "page": 4,
+      "section": null,
+      "why": "quote_not_found"
+    },
+    {
+      "documentId": "0A1B",
+      "page": 5,
+      "section": null,
+      "why": "words_only"
+    }
+  ],
+  "unreadDocuments": [
+    {
+      "documentId": "0E3F",
+      "reason": "files of type .xlsx are not read yet"
+    }
+  ],
+  "pages": 12,
+  "costUsd": 0.031
+}

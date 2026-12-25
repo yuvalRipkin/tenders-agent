@@ -80,6 +80,25 @@ describe('dependency installs', () => {
   });
 });
 
+describe('installs of the Python service', () => {
+  const settings = readFileSync('triage/pyproject.toml', 'utf8');
+
+  it('wait 7 days before using a new release, and run no build script', () => {
+    expect(settings).toMatch(/^exclude-newer = "7 days"$/m);
+    expect(settings).toMatch(/^no-build = true$/m);
+    expect(settings).not.toMatch(/exclude-newer-package|no-build-package|no-binary/);
+  });
+
+  it('use one committed lockfile, frozen in CI and in the image', () => {
+    expect(trackedFiles).toContain('triage/uv.lock');
+    for (const file of ['.github/workflows/ci.yml', 'triage/Dockerfile', 'package.json']) {
+      const text = readFileSync(file, 'utf8');
+      expect(text).not.toMatch(/\bpip3? install (?!uv==)|\buv (add|lock|pip)\b/);
+      for (const sync of text.match(/\buv sync\b.*/g) ?? []) expect(sync).toContain('--locked');
+    }
+  });
+});
+
 describe('tracked files', () => {
   it('include no .env file', () => {
     const envFiles = trackedFiles.filter((f) => /(^|\/)\.env(\.|$)/.test(f));

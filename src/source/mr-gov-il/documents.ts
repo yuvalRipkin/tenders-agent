@@ -24,7 +24,7 @@ export async function saveDocuments(
   folder: string,
 ): Promise<SavedDocuments> {
   await mkdir(folder, { recursive: true });
-  const byId = new Map((await readdir(folder)).map((file) => [path.parse(file).name, file]));
+  const byId = await filesById(folder);
   const saved: SavedDocument[] = [];
   const problems: string[] = [];
   for (const document of documents) {
@@ -47,6 +47,37 @@ export async function saveDocuments(
     }
   }
   return { saved, problems };
+}
+
+export interface FoundDocument {
+  document: TenderDocument;
+  id: string;
+  /** Inside `root`, such as `4000627050/0A1B.pdf`. */
+  file: string;
+}
+
+/** Which documents of a tender `saveDocuments` has put in `root/<publicationNumber>`. */
+export async function findSaved(
+  documents: readonly TenderDocument[], root: string, publicationNumber: string,
+): Promise<{ saved: FoundDocument[]; missing: TenderDocument[] }> {
+  const byId = await filesById(path.join(root, publicationNumber));
+  const saved = new Map<string, FoundDocument>();
+  const missing: TenderDocument[] = [];
+  for (const document of documents) {
+    const id = documentId(document.url);
+    const file = byId.get(id);
+    if (file) saved.set(id, { document, id, file: `${publicationNumber}/${file}` });
+    else missing.push(document);
+  }
+  return { saved: [...saved.values()], missing };
+}
+
+async function filesById(folder: string): Promise<Map<string, string>> {
+  const files = await readdir(folder).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  });
+  return new Map(files.map((file) => [path.parse(file).name, file]));
 }
 
 /** The site's own id of a document, which is safe as a file name. */
