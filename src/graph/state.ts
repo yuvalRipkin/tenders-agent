@@ -20,6 +20,22 @@ export const DecisionSchema = JudgmentSchema.extend({
 });
 export type Decision = z.output<typeof DecisionSchema>;
 
+export const LimitsSchema = z.object({
+  /** After this many steps the run stops looking and reports what it has. */
+  maxSteps: z.number(),
+  /** Checked between steps, so the last paid step can go over it. */
+  maxCostUsd: z.number(),
+  /** Fewer matches than this ask for a refined search. */
+  minMatches: z.number(),
+  maxRefinements: z.number(),
+  /** Tenders per `evaluate` step. Each step is saved, so a crash loses at most one batch. */
+  evaluateBatch: z.number(),
+  /** Queries kept from one answer of `plan_search` or `refine_search`. */
+  maxQueries: z.number(),
+  pagesPerQuery: z.number(),
+});
+export type Limits = z.output<typeof LimitsSchema>;
+
 export interface RunMetrics {
   /** Different tenders read from the source. */
   fetched: number;
@@ -48,6 +64,8 @@ const list = () =>
 export const AgentState = new StateSchema({
   runId: z.string(),
   profile: ProfileSchema,
+  /** Saved with the run, so that a resumed run keeps the budget it was started with. */
+  limits: LimitsSchema,
 
   /** Queries that wait to be searched. `fetch` takes one at a time. */
   queries: z.array(z.string()).default(() => []),
@@ -64,6 +82,8 @@ export const AgentState = new StateSchema({
   /** Publication numbers a model was asked about, also when it gave no usable answer. */
   evaluated: list(),
   investigated: list(),
+  /** Publication numbers whose page failed the last time. They are read after the others. */
+  unreadable: z.array(z.string()).default(() => []),
   /** The latest decision for each publication number. */
   decisions: new ReducedValue(
     z.record(z.string(), DecisionSchema).default(() => ({})),

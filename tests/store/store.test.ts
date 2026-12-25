@@ -17,7 +17,7 @@ const decision = (publicationNumber: string, overrides: Partial<Decision> = {}):
   publicationNumber, verdict: 'match', score: 80, confidence: 0.9, reason: 'מתאים', decidedBy: 'evaluate', ...overrides,
 });
 const result = (overrides: Partial<RunResult> = {}): RunResult => ({
-  runId: 'r1', profile, at: NOW, tenders: [tender('1')], decisions: [decision('1')], metrics, report: 'דוח', sourceFailure: null, ...overrides,
+  runId: 'r1', profile, at: NOW, tenders: [tender('1')], decisions: [decision('1')], metrics, report: 'דוח', sourceFailure: null, unreadable: [], ...overrides,
 });
 
 let dir: string;

@@ -29,9 +29,9 @@ flowchart LR
 
 State is explicit and typed (`src/graph/state.ts`): profile, queries, candidates, decisions, cost so far and step count.
 
-- **Budget:** when a run reaches its step or cost budget it stops looking, reports what it has, and saves it. The budget is checked between steps, so the last paid step can go over it.
+- **Budget:** the limits are saved with the run, and a resumed run keeps them. When a run reaches its step or cost budget it stops looking, reports what it has, and saves it. The budget is checked between steps, so the last paid step can go over it.
 - **Small steps:** `fetch` takes one query, `evaluate` 10 tenders and `investigate` one tender. Each step is saved before the next one starts, so a failed run resumes without repeating finished steps. Deadlines and earlier decisions are checked again after a resume.
-- **Source failure:** when mr.gov.il refuses, stops answering or closes for the day after tenders were read, the run stops asking and reports what it has, including the pages of a search that was cut short. The reason is saved with the run. Unclear tenders wait for the next run.
+- **Source failure:** when mr.gov.il refuses, stops answering or closes for the day after tenders were read, the run stops asking and reports what it has, including the pages of a search that was cut short. The reason is saved with the run. Unclear tenders wait for the next run. A tender whose page failed is read after the others from then on, so one bad page cannot block them.
 - **Model answers are checked:** an invalid answer, or one about a tender that was not asked about, is recorded as a problem. That tender stays undecided and is judged again in the next run.
 
 Tools: `search_tenders`, `get_tender_details`, `check_history`, `save_match`, `get_profile`. `fetch_tender_document` is added only for the threshold-condition stretch goal.
@@ -48,7 +48,7 @@ A profile is a JSON file in `profiles/`, and nothing about a business is written
 
 ## Storage
 
-SQLite holds `tenders`, `matches`, `feedback` and `runs`. The publication number (`מס' פרסום`) identifies a tender across runs. LangGraph's checkpointer stores graph state in a separate file, under the run id.
+SQLite holds `tenders`, `matches`, `feedback` and `runs`. The publication number (`מס' פרסום`) identifies a tender across runs. LangGraph's checkpointer stores graph state in a separate file, under the run id. The state of a completed run is deleted after 7 days. A failed run keeps its state, so that it can be resumed.
 
 - `matches` holds one decision per tender and profile id: rejections, and tenders that a report showed. A tender that was reported never reaches the model again for that profile. A rejected one does when `goal` or `description` changes. For a different business use a new id, which starts with an empty memory.
 - Each decision keeps the status and deadline it was based on, so that a later change can be noticed. Reporting such changes is not built yet: until then, a changed tender that was already decided stays filtered out.
