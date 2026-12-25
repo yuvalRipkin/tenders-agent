@@ -40,6 +40,8 @@ const MIGRATIONS = [
   CREATE TABLE matches (
     publication_number TEXT NOT NULL REFERENCES tenders,
     profile_id TEXT NOT NULL,
+    -- Which text of the profile it was judged by. See profileVersion().
+    profile_version TEXT NOT NULL,
     run_id TEXT NOT NULL REFERENCES runs,
     verdict TEXT NOT NULL CHECK (verdict IN ('match', 'reject', 'unclear')),
     score INTEGER NOT NULL CHECK (score BETWEEN 0 AND 100),

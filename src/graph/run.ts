@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { BaseCheckpointSaver } from '@langchain/langgraph';
+import { ProfileSchema, type Profile } from '../profile.ts';
 import { buildGraph, DEFAULT_LIMITS, type GraphDeps } from './graph.ts';
-import { ProfileSchema, runMetrics, type AgentStateValue, type Profile } from './state.ts';
+import { runMetrics, type AgentStateValue } from './state.ts';
 
 export interface AgentOptions extends Omit<GraphDeps, 'limits' | 'now'> {
   checkpointer: BaseCheckpointSaver;

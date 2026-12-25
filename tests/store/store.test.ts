@@ -4,10 +4,12 @@ import path from 'node:path';
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Decision, RunMetrics } from '../../src/graph/state.ts';
+import type { Profile } from '../../src/profile.ts';
 import { openDatabase } from '../../src/store/database.ts';
 import { TenderStore, type RunResult } from '../../src/store/store.ts';
 import { NOW, tender } from '../helpers/tenders.ts';
 
+const profile: Profile = { id: 'p1', goal: 'מטרה', description: 'תיאור', exclusions: [] };
 const metrics: RunMetrics = {
   fetched: 1, removed: { not_open: 2 }, evaluated: 1, investigated: 0, matched: 1, steps: 5, costUsd: 0.01,
 };
@@ -15,7 +17,7 @@ const decision = (publicationNumber: string, overrides: Partial<Decision> = {}):
   publicationNumber, verdict: 'match', score: 80, confidence: 0.9, reason: 'מתאים', decidedBy: 'evaluate', ...overrides,
 });
 const result = (overrides: Partial<RunResult> = {}): RunResult => ({
-  runId: 'r1', profileId: 'p1', at: NOW, tenders: [tender('1')], decisions: [decision('1')], metrics, report: 'דוח', ...overrides,
+  runId: 'r1', profile, at: NOW, tenders: [tender('1')], decisions: [decision('1')], metrics, report: 'דוח', ...overrides,
 });
 
 let dir: string;
@@ -39,7 +41,7 @@ describe('openDatabase', () => {
     store.completeRun(result());
     db.close();
     db = openDatabase(file);
-    expect(new TenderStore(db).decidedNumbers('p1')).toEqual(new Set(['1']));
+    expect(new TenderStore(db).decidedNumbers(profile)).toEqual(new Set(['1']));
   });
 
   it('refuses a database from a newer version', () => {
@@ -53,8 +55,8 @@ describe('TenderStore', () => {
 
   it('remembers decisions separately for each profile', () => {
     store.completeRun(result());
-    expect(store.decidedNumbers('p1')).toEqual(new Set(['1']));
-    expect(store.decidedNumbers('p2')).toEqual(new Set());
+    expect(store.decidedNumbers(profile)).toEqual(new Set(['1']));
+    expect(store.decidedNumbers({ ...profile, id: 'p2' })).toEqual(new Set());
   });
 
   it('saves the same result twice without duplicates', () => {
@@ -62,6 +64,32 @@ describe('TenderStore', () => {
     store.completeRun(result());
     expect(db.prepare('SELECT count(*) FROM matches').pluck().get()).toBe(1);
     expect(store.getRun('r1')).toMatchObject({ status: 'completed', metrics, report: 'דוח' });
+  });
+
+  it('judges rejections again when the text of the profile changes, but never what was reported', () => {
+    store.completeRun(
+      result({ tenders: [tender('1'), tender('2')], decisions: [decision('1'), decision('2', { verdict: 'reject' })] }),
+    );
+    expect(store.decidedNumbers({ ...profile, exclusions: ['ציוד'] })).toEqual(new Set(['1', '2']));
+    const changed = { ...profile, goal: 'מטרה אחרת' };
+    expect(store.decidedNumbers(changed)).toEqual(new Set(['1']));
+
+    store.startRun('r2', 'p1', NOW);
+    store.completeRun(result({ runId: 'r2', profile: changed, tenders: [tender('2')], decisions: [decision('2')] }));
+    expect(store.decidedNumbers(profile)).toEqual(new Set(['1', '2']));
+  });
+
+  it('keeps a newer rejection when an older run is resumed, whatever text each used', () => {
+    const later = new Date('2026-12-27T05:00:00Z');
+    const changed = { ...profile, goal: 'מטרה אחרת' };
+    const reject = [decision('1', { verdict: 'reject' })];
+    for (const [runId, newer] of [['r2', profile], ['r3', changed]] as const) {
+      store.startRun(runId, 'p1', later);
+      store.completeRun(result({ runId, profile: newer, at: later, decisions: reject }));
+      expect(store.decidedNumbers(profile, 'r1')).toEqual(new Set(['1']));
+      store.completeRun(result({ at: later, decisions: reject }));
+      expect(db.prepare('SELECT run_id FROM matches').pluck().get()).toBe(runId);
+    }
   });
 
   it('updates a tender but keeps when it was first seen and what the decision was based on', () => {
@@ -86,7 +114,7 @@ describe('TenderStore', () => {
 
   it('saves nothing when one decision cannot be saved', () => {
     expect(() => store.completeRun(result({ decisions: [decision('1'), decision('2')] }))).toThrow(/unknown tender 2/);
-    expect(store.decidedNumbers('p1').size).toBe(0);
+    expect(store.decidedNumbers(profile).size).toBe(0);
     expect(db.prepare('SELECT count(*) FROM tenders').pluck().get()).toBe(0);
     expect(store.getRun('r1')?.status).toBe('running');
   });

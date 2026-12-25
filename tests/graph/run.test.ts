@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Command, END, interrupt, START, StateGraph, StateSchema } from '@langchain/langgraph';
@@ -8,7 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import type { AgentModels, ReportEntry } from '../../src/graph/models.ts';
 import { TendersAgent, type AgentOptions } from '../../src/graph/run.ts';
-import type { Judgment, Profile } from '../../src/graph/state.ts';
+import type { Judgment } from '../../src/graph/state.ts';
+import { loadProfile, type Profile } from '../../src/profile.ts';
+import { parseSearchPage } from '../../src/source/mr-gov-il/parse.ts';
 import { SourceBlockedError } from '../../src/source/polite-fetcher.ts';
 import type { Tender } from '../../src/source/tender.ts';
 import { openDatabase } from '../../src/store/database.ts';
@@ -146,7 +148,7 @@ describe('a run', () => {
       );
       await agent.start(profile);
       expect(calls).toEqual(['plan', 'search תוכנה', 'evaluate 1', 'report']);
-      expect(store.decidedNumbers('p1')).toEqual(new Set(['1']));
+      expect(store.decidedNumbers(profile)).toEqual(new Set(['1']));
     },
   );
 
@@ -158,7 +160,7 @@ describe('a run', () => {
     const state = await agent.start(profile);
     expect(state.report).toBeNull();
     expect(state.problems.join('\n')).toMatch(/9, which was not asked[^]*invalid answer null[^]*invalid answer .*700[^]*no answer about 2/);
-    expect(store.decidedNumbers('p1').size).toBe(0);
+    expect(store.decidedNumbers(profile).size).toBe(0);
   });
 
   it('leaves an unclear tender undecided when its page is missing or shows it as closed', async () => {
@@ -175,7 +177,47 @@ describe('a run', () => {
     const state = await agent.start(profile);
     expect(state.investigated).toEqual(['1', '2']);
     expect(calls).not.toContain('investigate 2');
-    expect(store.decidedNumbers('p1').size).toBe(0);
+    expect(store.decidedNumbers(profile).size).toBe(0);
+  });
+});
+
+describe('two profiles over the same real page and one database', () => {
+  const page = parseSearchPage(readFileSync('tests/fixtures/mr-gov-il/search-page-1.html', 'utf8')).tenders;
+
+  it('sends each its own tenders, and hands the profile unchanged to the model', async () => {
+    const seen: Record<string, string[]> = {};
+    for (const name of ['software', 'medical-supplies']) {
+      const loaded = loadProfile(`profiles/${name}.json`);
+      const { agent } = setUp(
+        { 'חיפוש': page },
+        {
+          models: {
+            planSearch: (given) => {
+              expect(given).toEqual(loaded);
+              return Promise.resolve({ value: ['חיפוש'], costUsd: 0 });
+            },
+            evaluate: (given, tenders) => {
+              expect(given).toEqual(loaded);
+              (seen[name] ??= []).push(...tenders.map((t) => t.publicationNumber));
+              return Promise.resolve({ value: tenders.map((t) => judge(t.publicationNumber)), costUsd: 0 });
+            },
+          },
+        },
+      );
+      await agent.start(loaded);
+    }
+    const software = new Set(seen['software']);
+    const medical = new Set(seen['medical-supplies']);
+    const laptops = '4000626738';
+    const sportsEquipment = '4000624161';
+    const cyberResponse = '4000627050';
+    const skinCream = '4000622313';
+    expect([laptops, sportsEquipment, cyberResponse, skinCream].map((n) => [software.has(n), medical.has(n)])).toEqual([
+      [false, false],
+      [false, true],
+      [true, false],
+      [true, true],
+    ]);
   });
 });
 
@@ -208,7 +250,7 @@ describe('when the source fails', () => {
     const state = await agent.start(profile);
     expect(state.sourceFailure).toMatch(/403/);
     expect(numbers()).toEqual(['1']);
-    expect(store.decidedNumbers('p1')).toEqual(new Set(['1']));
+    expect(store.decidedNumbers(profile)).toEqual(new Set(['1']));
   });
 
   it('fails when nothing was read, so that the run can be resumed', async () => {
@@ -266,7 +308,7 @@ describe('a run that failed', () => {
     const late = setUp(results, { now: new Date('2027-03-01T05:00:00Z') });
     await late.agent.resume('r1');
     expect(late.calls.filter((c) => /evaluate|report/.test(c))).toEqual([]);
-    expect(late.store.decidedNumbers('p1').size).toBe(0);
+    expect(late.store.decidedNumbers(profile).size).toBe(0);
   });
 });
 

@@ -1,5 +1,6 @@
+import type { Profile } from '../profile.ts';
 import type { Tender, TenderDetails } from '../source/tender.ts';
-import type { Decision, Judgment, Profile } from './state.ts';
+import type { Decision, Judgment } from './state.ts';
 
 /** An answer and what it cost. */
 export interface Paid<T> {

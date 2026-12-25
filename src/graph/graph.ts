@@ -1,4 +1,5 @@
 import { END, START, StateGraph, type BaseCheckpointSaver } from '@langchain/langgraph';
+import type { Profile } from '../profile.ts';
 import { isSourceFailure } from '../source/polite-fetcher.ts';
 import type { MrGovIlSource } from '../source/mr-gov-il/source.ts';
 import { dedupeTenders, type Tender, type TenderDetails } from '../source/tender.ts';
@@ -115,8 +116,11 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
   const nextSteps: NextStep[] = ['evaluate', 'investigate', 'refine_search', 'compose_report'];
   // A resumed run can reach a step days after the last one, when deadlines have passed and another
   // run has decided on the same tenders. So the steps that depend on these facts check them again.
-  const check = (tenders: readonly Tender[], exclusions: readonly string[], profileId: string) =>
-    filterTenders(tenders, { now: now(), exclusions, decided: store.decidedNumbers(profileId) });
+  const check = (
+    tenders: readonly Tender[],
+    { profile, runId }: { profile: Profile; runId: string },
+    exclusions = profile.exclusions,
+  ) => filterTenders(tenders, { now: now(), exclusions, decided: store.decidedNumbers(profile, runId) });
   // An empty query would search the whole site.
   const newQueries = (answer: readonly string[], searched: readonly string[]) =>
     [...new Set(answer.map((q) => q.replace(/[:\s]+/g, ' ').trim()))]
@@ -156,11 +160,11 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       };
     })
     .addNode('filter', (state) => {
-      const { kept, removed } = check(state.fetched, state.profile.exclusions, state.profile.id);
+      const { kept, removed } = check(state.fetched, state);
       return { candidates: kept, removed, steps: 1 };
     })
     .addNode('evaluate', async (state) => {
-      const { kept, removed } = check(state.fetched, state.profile.exclusions, state.profile.id);
+      const { kept, removed } = check(state.fetched, state);
       const batch = waiting({ ...state, candidates: kept }).slice(0, limits.evaluateBatch);
       if (batch.length === 0) return { candidates: kept, removed, steps: 1 };
       const { value, costUsd } = await models.evaluate(state.profile, batch);
@@ -192,7 +196,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       const tender = toTender(details);
       const fetched = state.fetched.map((t) => (t.publicationNumber === number ? tender : t));
       const read = { fetched, investigated: [number], steps: 1 };
-      if (check([tender], [], state.profile.id).kept.length === 0) {
+      if (check([tender], state, []).kept.length === 0) {
         return { ...read, problems: [`investigate: ${number} cannot be bid on any more, or was already decided`] };
       }
       const { value, costUsd } = await models.investigate(state.profile, details);
@@ -203,7 +207,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       return { queries: newQueries(value, state.searched), refinements: 1, costUsd, steps: 1 };
     })
     .addNode('compose_report', async (state) => {
-      const entries = check(state.fetched, [], state.profile.id).kept.flatMap((tender) => {
+      const entries = check(state.fetched, state, []).kept.flatMap((tender) => {
         const decision = state.decisions[tender.publicationNumber];
         const show =
           decision?.verdict === 'match' ||
@@ -220,7 +224,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       const metrics = runMetrics(state);
       store.completeRun({
         runId: state.runId,
-        profileId: state.profile.id,
+        profile: state.profile,
         at: now(),
         tenders: state.fetched,
         decisions: finalDecisions(state),

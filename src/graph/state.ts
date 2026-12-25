@@ -1,20 +1,8 @@
 import { ReducedValue, StateSchema } from '@langchain/langgraph';
 import { z } from 'zod';
+import { ProfileSchema } from '../profile.ts';
 import type { Tender } from '../source/tender.ts';
 import type { RemovalReason } from './filter.ts';
-
-/** The business the agent works for. */
-export const ProfileSchema = z.object({
-  /** Decisions are remembered per id. Use a new id when the business changes enough to judge again. */
-  id: z.string().trim().min(1),
-  /** What to look for, in free language. */
-  goal: z.string().trim().min(1),
-  /** What the business does, in free language. */
-  description: z.string().trim().min(1),
-  /** Words or phrases that rule a tender out when its title contains them. */
-  exclusions: z.array(z.string().trim().min(1)).default([]),
-});
-export type Profile = z.output<typeof ProfileSchema>;
 
 /** What a model answers about one tender. */
 export const JudgmentSchema = z.object({

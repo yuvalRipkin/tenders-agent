@@ -35,11 +35,21 @@ State is explicit and typed (`src/graph/state.ts`): profile, queries, candidates
 
 Tools: `search_tenders`, `get_tender_details`, `check_history`, `save_match`, `get_profile`. `fetch_tender_document` is added only for the threshold-condition stretch goal.
 
+## Profile
+
+A profile is a JSON file in `profiles/`, and nothing about a business is written in code. To serve another business, add a file or edit one.
+
+- `goal` and `description` are free text. Only a model reads them, to choose the searches and to judge each tender. So what is irrelevant in free text has no effect before a model runs.
+- `exclusions` are exact words or phrases. Code removes a tender whose title contains one, before any model.
+- `id` ties the memory to the profile (see Storage).
+
+`pnpm tenders:fetch --profile <file>` shows what the filter keeps for a profile, without a model.
+
 ## Storage
 
 SQLite holds `tenders`, `matches`, `feedback` and `runs`. The publication number (`מס' פרסום`) identifies a tender across runs. LangGraph's checkpointer stores graph state in a separate file, under the run id.
 
-- `matches` holds one decision per tender and profile id: rejections, and tenders that a report showed. A tender with a decision never reaches the model again for that profile. To judge everything again, give the profile a new id.
+- `matches` holds one decision per tender and profile id: rejections, and tenders that a report showed. A tender that was reported never reaches the model again for that profile. A rejected one does when `goal` or `description` changes. For a different business use a new id, which starts with an empty memory.
 - Each decision keeps the status and deadline it was based on, so that a later change can be noticed. Reporting such changes is not built yet: until then, a changed tender that was already decided stays filtered out.
 - Decisions, tenders and run metrics are saved in one transaction at the end of a run. A run that fails before that marks nothing as seen.
 - To change a table, add a migration in `src/store/database.ts`. Never edit one that was merged.

@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3';
+import { profileVersion, type Profile } from '../profile.ts';
 import type { Tender } from '../source/tender.ts';
 import type { Decision, RunMetrics } from '../graph/state.ts';
 
@@ -17,7 +18,7 @@ export interface RunRecord {
 
 export interface RunResult {
   runId: string;
-  profileId: string;
+  profile: Profile;
   at: Date;
   /** Every tender that was read, including the ones the filter removed. */
   tenders: readonly Tender[];
@@ -43,12 +44,20 @@ export class TenderStore {
     this.#db = db;
   }
 
-  /** Publication numbers that already have a decision for this profile. */
-  decidedNumbers(profileId: string): Set<string> {
+  /**
+   * Publication numbers that this profile must not judge again. A tender that was reported stays
+   * decided. A rejection counts while the text it was judged by is unchanged. For a resumed run,
+   * it also counts when a later run made it, because that run used the newer text.
+   */
+  decidedNumbers(profile: Profile, runId: string | null = null): Set<string> {
     const rows = this.#db
-      .prepare('SELECT publication_number FROM matches WHERE profile_id = ?')
+      .prepare(
+        `SELECT publication_number FROM matches
+         WHERE profile_id = ? AND (verdict <> 'reject' OR profile_version = ?
+           OR decided_at > (SELECT started_at FROM runs WHERE id = ?))`,
+      )
       .pluck()
-      .all(profileId) as string[];
+      .all(profile.id, profileVersion(profile), runId) as string[];
     return new Set(rows);
   }
 
@@ -97,13 +106,20 @@ export class TenderStore {
         last_seen_at = excluded.last_seen_at
       -- A resumed run can hold an older record than the one a later run saved.
       WHERE coalesce(excluded.updated_on, '') >= coalesce(tenders.updated_on, '')`);
-    // The first decision stands: a tender is judged and reported once per profile.
+    // A reported tender keeps its decision. A rejection is replaced only by one
+    // from a changed profile, and never by a resumed run that started before it.
     const saveDecision = this.#db.prepare(`
-      INSERT INTO matches (publication_number, profile_id, run_id, verdict, score, confidence,
+      INSERT INTO matches (publication_number, profile_id, profile_version, run_id, verdict, score, confidence,
         reason, decided_by, status, deadline, decided_at)
-      VALUES (@publicationNumber, @profileId, @runId, @verdict, @score, @confidence,
+      VALUES (@publicationNumber, @profileId, @profileVersion, @runId, @verdict, @score, @confidence,
         @reason, @decidedBy, @status, @deadline, @at)
-      ON CONFLICT (publication_number, profile_id) DO NOTHING`);
+      ON CONFLICT (publication_number, profile_id) DO UPDATE SET
+        profile_version = excluded.profile_version, run_id = excluded.run_id,
+        verdict = excluded.verdict, score = excluded.score, confidence = excluded.confidence,
+        reason = excluded.reason, decided_by = excluded.decided_by, status = excluded.status,
+        deadline = excluded.deadline, decided_at = excluded.decided_at
+      WHERE matches.verdict = 'reject' AND matches.profile_version <> excluded.profile_version
+        AND matches.decided_at <= (SELECT started_at FROM runs WHERE id = excluded.run_id)`);
     const finish = this.#db.prepare(`
       UPDATE runs SET status = 'completed', finished_at = ?, error = NULL, metrics = ?, report = ?
       WHERE id = ?`);
@@ -120,7 +136,8 @@ export class TenderStore {
           if (!tender) throw new Error(`Decision about an unknown tender ${decision.publicationNumber}`);
           saveDecision.run({
             ...decision,
-            profileId: result.profileId,
+            profileId: result.profile.id,
+            profileVersion: profileVersion(result.profile),
             runId: result.runId,
             status: tender.status,
             deadline: tender.deadline,
