@@ -1,0 +1,22 @@
+# tenders-agent
+
+An agent that finds Israeli government tenders on mr.gov.il, judges how well each one fits a business profile, and writes a short report. Node.js, TypeScript and LangGraph.js.
+
+- [PRODUCT.md](PRODUCT.md): who it is for, what is in scope, and how success is measured
+- [DESIGN.md](DESIGN.md): the graph, the state, and the rules for reading mr.gov.il
+- [SECURITY.md](SECURITY.md): hard limits and what enforces each one
+
+Read the one your change touches, and update it in the same pull request when the change makes it wrong.
+
+## Commands
+
+- `npm run verify`: lint, typecheck and tests. Run it before every pull request (the `verify` skill explains how).
+- Name a script that calls a paid model `paid:<name>`, and a script that sends anything outside the project `send:<name>`. The permission rules match on those prefixes.
+
+## Rules
+
+- One branch and one pull request per piece of work. Run `/code-review` before opening it.
+- Facts that decide whether a tender is shown (open status, deadline, duplicates) are checked in code, never by the model.
+- Every claim in a report links to its official page. Never state a threshold condition that was not read from a source.
+- Tests use saved pages and fake models. The network is blocked in tests.
+- Check LangGraph features in the JavaScript docs. The Python docs describe a different API.

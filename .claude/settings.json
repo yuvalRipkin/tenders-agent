@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm run verify)",
+      "Bash(npm run lint)",
+      "Bash(npm run typecheck)",
+      "Bash(npm run test)"
+    ],
+    "ask": [
+      "Bash(npm run paid*)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.local)",
+      "Read(.env.production)",
+      "Bash(npm run send*)",
+      "Bash(sendmail *)",
+      "Bash(mail *)",
+      "Bash(curl *api.telegram.org*)",
+      "Bash(wget *api.telegram.org*)"
+    ]
+  }
+}
