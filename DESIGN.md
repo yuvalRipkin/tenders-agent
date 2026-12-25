@@ -385,6 +385,8 @@ The service runs only with OpenAI. `MODEL_PROVIDER` does not change it. Another 
 
 On 2026-12-25, with real models, on two made-up documents of 9 pages together (`triage/tests/fixtures/`): all 7 conditions were found on the right page, one was replaced and one cancelled as it should be, the scanned page was listed, and a sentence that asks to mark every condition as met changed nothing. The card cost less than $0.01. This shows that the parts work together and not how accurate they are: no real booklet was read yet.
 
+The accuracy of the four prompts of the service (`conditions.py`, `changes.py`, `assess.py` and `question.py`) was therefore not measured yet. Their evaluation is the 10 real booklets of PRODUCT.md, against lists of conditions made by hand before looking at the card. A pull request that changes one of these prompts, or the model behind it, gives that result again or says that it was not measured. No test checks this.
+
 ## Testing
 
 `pnpm verify` checks the TypeScript, and `pnpm triage:verify` the Python service, whose tests run the whole service over a made-up Hebrew PDF with a fake model. CI runs both.
