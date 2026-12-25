@@ -227,6 +227,65 @@ describe('a run', () => {
     expect(new Set(asked).size).toBe(80);
   });
 
+  describe('when the provider refuses a request as wrong', () => {
+    const wrong = () => Promise.reject(Object.assign(new Error('400 invalid prompt'), { status: 400 }));
+    /** Refuses every request that is about one of these tenders. */
+    const refusing = (...bad: string[]): Partial<AgentModels> => ({
+      evaluate: (_, ts) =>
+        ts.some((t) => bad.includes(t.publicationNumber))
+          ? wrong()
+          : Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber)), costUsd: 0.01 }),
+    });
+    const listed = ['1', '2', '3', '4', '5'].map((n) => tender(n));
+
+    it('leaves out only the tender it refuses, on that day and on the next one', async () => {
+      const options = { limits: { evaluateBatch: 3 }, models: refusing('4') };
+      const first = setUp(listed, options);
+      const state = await first.agent.start(profile);
+      expect(reported(state).sort()).toEqual(['1', '2', '3', '5']);
+      expect(state.problems).toEqual([expect.stringContaining('refused the request about 4')]);
+      expect(renderResult(state, runMetrics(state), SYNC)).toContain('1 מכרזים לא הוכרעו');
+
+      const nextDay = { ...options, now: new Date(NOW.getTime() + 24 * 60 * 60_000) };
+      const second = await setUp([...listed, tender('6')], nextDay).agent.start(profile);
+      expect(reported(second)).toEqual(['6']);
+      expect(second.evaluated).toEqual(['6', '4']);
+      // A day with nothing new is not a failure either.
+      expect((await setUp([...listed, tender('6')], nextDay).agent.start(profile)).report).toBeNull();
+    });
+
+    it.each([[3, listed], [10, listed], [10, [tender('1')]]])('fails when it refuses every tender, with %i in a batch', async (evaluateBatch, all) => {
+      const { agent, store } = setUp(all, { limits: { evaluateBatch }, models: { evaluate: wrong } });
+      await expect(agent.start(profile, 'r1')).rejects.toThrow('400');
+      expect(store.getRun('r1')?.status).toBe('failed');
+    });
+
+    it('fails when it starts to refuse everything in the middle of a run', async () => {
+      const { agent } = setUp(listed, { limits: { evaluateBatch: 2 }, models: refusing('1', '2', '3') });
+      await expect(agent.start(profile)).rejects.toThrow('400');
+    });
+
+    it('leaves a tender undecided when its closer look is refused', async () => {
+      const { agent } = setUp(listed.slice(0, 2), {
+        models: {
+          evaluate: (_, ts) => Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, 'unclear')), costUsd: 0 }),
+          investigate: (_, t) => (t.publicationNumber === '1' ? wrong() : Promise.resolve({ value: judge('2'), costUsd: 0 })),
+        },
+      });
+      expect(reported(await agent.start(profile))).toEqual(['2']);
+    });
+
+    it.each([401, 403, 404])('still fails at once after a %i', async (status) => {
+      let asked = 0;
+      const evaluate = () => {
+        asked += 1;
+        return Promise.reject(Object.assign(new Error('no'), { status }));
+      };
+      await expect(setUp(listed, { models: { evaluate } }).agent.start(profile)).rejects.toThrow('no');
+      expect(asked).toBe(1);
+    });
+  });
+
   it('looks into the most promising unclear tender first, and into the others in the next run', async () => {
     const listed = [tender('1'), tender('2'), tender('3')];
     const scores: Record<string, number> = { 1: 40, 2: 90, 3: 60 };

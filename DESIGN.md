@@ -60,6 +60,7 @@ State is explicit and typed (`src/graph/state.ts`): profile, candidates, decisio
 
 - **No search:** the cheap model judges every open tender that passed the filter, once. Until 2026-12-25 the stronger model wrote search queries for the titles. On real tenders the queries cost 95% of the run, and an open tender that no query found was never judged. Judging cost about $0.00006 a tender, so the first run over about 440 costs about $0.03, and later runs pay only for new and changed ones.
 - **Closer looks** come after all tenders were judged, highest score first. The first run may not have budget for all of them. The next run judges the rest again, at the same low cost, and goes on.
+- **A refused request** (HTTP 400) can come from the text of one title. Then `evaluate` asks about the tenders of that batch one at a time, and the one that is refused stays undecided. When every tender of a batch is refused, or none got through at all, a setting is wrong and the run fails. Other errors, such as a wrong key, fail the run at once.
 - **Taking turns:** a run starts with tenders that no run has asked about, so a tender that stays undecided cannot hold up the others. A tender whose closer look failed also goes after those that had none (`undecided` table).
 
 Tools: `get_tender_details`, `check_history`, `save_match`, `get_profile`. `fetch_tender_document` is added only for the threshold-condition stretch goal.

@@ -75,6 +75,10 @@ export const AgentState = new StateSchema({
   /** Publication numbers a model was asked about, also when it gave no usable answer. */
   evaluated: list(),
   investigated: list(),
+  /** The tenders of a batch that the provider refused. Each is asked about alone, to find the one it refuses. */
+  alone: list(),
+  /** Tenders that the provider refused to be asked about. They are in `evaluated` too. */
+  refused: list(),
   /** The latest decision for each publication number. */
   decisions: new ReducedValue(
     z.record(z.string(), DecisionSchema).default(() => ({})),
