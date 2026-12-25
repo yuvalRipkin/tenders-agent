@@ -7,14 +7,33 @@ The agent runs as one Docker container that starts a run every day. The home ser
 ## What the host needs
 
 - Docker with the Compose plugin, set to start with the machine
-- read access to this repository
+- read access to this repository, which is private. A read-only [deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) for each host is enough
 - a disk that stays when the container is replaced. A network drive can break the SQLite locks, so use a local or attached disk
 - to be on at some point between 04:15 and 08:15 UTC (in Israel 06:15 to 10:15 in winter, 07:15 to 11:15 in summer)
+
+## Prepare an Ubuntu laptop
+
+For the home server, `lanovo-lab`. A cloud machine needs only the last three checks.
+
+1. Keep it awake when the lid is closed. Create `/etc/systemd/logind.conf.d/lid.conf` with these lines, then restart the laptop:
+
+   ```ini
+   [Login]
+   HandleLidSwitch=ignore
+   HandleLidSwitchExternalPower=ignore
+   ```
+
+2. Keep it plugged in and connected.
+3. `uname -m` should print `x86_64`. The image was tested only on that. `aarch64` should work too.
+4. `docker compose version` should print a version. If not, install Docker from https://docs.docker.com/engine/install/ubuntu/, which also lists the Ubuntu versions it supports.
+5. `systemctl is-enabled docker` should print `enabled`, and `timedatectl` should say that the clock is synchronized.
+
+If the laptop was off or asleep at 04:15 UTC, the run starts when it is back and online, until 08:15 UTC. After that, that day has no run.
 
 ## Start
 
 ```sh
-git clone https://github.com/yuvalRipkin/tenders-agent.git
+git clone git@github.com:yuvalRipkin/tenders-agent.git
 cd tenders-agent
 cp env.example .env
 chmod 600 .env      # then fill in the key, in an editor
@@ -51,9 +70,14 @@ Update outside the run, because replacing the container stops a run that is work
 
 ## Reports and failed runs
 
-`docker compose logs` shows the reports. The database keeps them too, in the `runs` table.
+`docker compose logs` shows the reports since the container was created. The database keeps all of them:
 
-There is at most one automatic run a day. A run that failed, or was stopped, is not repeated by itself, because it may have been billed. To continue it, take its id from the log. This is a paid run:
+```sh
+docker compose exec agent node src/cli/show-runs.ts            # the last runs, with their ids
+docker compose exec agent node src/cli/show-runs.ts <run id>   # the report of one
+```
+
+There is at most one automatic run a day. A run that failed, or was stopped, is not repeated by itself, because it may have been billed. To continue it, use its id from the list above. This is a paid run, with the budget from `.env`:
 
 ```sh
 docker compose exec agent node src/cli/run-agent.ts --resume <run id>
@@ -84,4 +108,4 @@ When the new host works, run `docker compose down` on the old one. The first com
 
 ## A cloud service without Compose
 
-Some services start a container on their own schedule instead of keeping one running. Use the same image with the command `node src/cli/run-agent.ts --profile profiles/software.json --max-cost 0.05`, scheduled in UTC between 04:00 and 08:14, with the key from the service's secret store as an environment variable, and a disk at `/app/data` that supports file locks. This way was not tried. A virtual machine with Docker needs no such changes.
+Some services start a container on their own schedule instead of keeping one running. Use the same image with the command `node src/cli/run-agent.ts --profile profiles/software.json --max-cost 0.05`, scheduled in UTC between 04:00 and 08:14, with the key from the service's secret store as an environment variable, and a disk at `/app/data` that supports file locks. Turn off the service's automatic retries, because each one would be a new paid run. This way was not tried. A virtual machine with Docker needs no such changes.

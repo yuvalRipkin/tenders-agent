@@ -76,10 +76,16 @@ export class TenderStore {
       .run(id, profileId, at.toISOString());
   }
 
-  /** When the newest run started, for any profile, whether it succeeded or not. */
-  lastRunStartedAt(): Date | null {
-    const at = this.#db.prepare('SELECT max(started_at) FROM runs').pluck().get() as string | null;
-    return at === null ? null : new Date(at);
+  /** True when a run started on this day in UTC, for any profile, whether it succeeded or not. */
+  hasRunOn(day: Date): boolean {
+    const date = day.toISOString().slice(0, 10);
+    return this.#db.prepare('SELECT 1 FROM runs WHERE substr(started_at, 1, 10) = ?').get(date) !== undefined;
+  }
+
+  /** The newest runs, newest first. */
+  recentRuns(count: number): RunRecord[] {
+    const ids = this.#db.prepare('SELECT id FROM runs ORDER BY started_at DESC LIMIT ?').pluck().all(count) as string[];
+    return ids.flatMap((id) => this.getRun(id) ?? []);
   }
 
   /**

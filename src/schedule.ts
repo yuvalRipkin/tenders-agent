@@ -19,11 +19,11 @@ export function parseRunTime(text: string): number {
  * or one that a person started, gets no other. When the host was off at the planned time, the run
  * starts as soon as it is back, if the site is still open for long enough.
  */
-export function nextRunAt(now: Date, runMinute: number, lastRun: Date | null): Date {
+export function nextRunAt(now: Date, runMinute: number, ranToday: boolean): Date {
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const planned = new Date(today + runMinute * 60_000);
   const tomorrow = new Date(planned.getTime() + 24 * 60 * 60_000);
-  if (lastRun && lastRun.getTime() >= today) return tomorrow;
+  if (ranToday) return tomorrow;
   if (now <= planned) return planned;
   return hasTimeToVisit(now) ? now : tomorrow;
 }

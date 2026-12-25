@@ -12,9 +12,10 @@ RUN pnpm install --frozen-lockfile --prod
 FROM base
 ENV NODE_ENV=production
 COPY --from=dependencies /app/node_modules ./node_modules
-COPY package.json ./
-COPY src ./src
-COPY profiles ./profiles
+# Owned by the user that runs it, so it can read files that were cloned as private to their owner.
+COPY --chown=node:node package.json ./
+COPY --chown=node:node src ./src
+COPY --chown=node:node profiles ./profiles
 # A new volume takes its owner from this folder, so the agent can write to it without being root.
 RUN mkdir data && chown node:node data
 USER node
