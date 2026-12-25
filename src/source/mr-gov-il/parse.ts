@@ -1,4 +1,5 @@
-import * as cheerio from 'cheerio';
+import { textContent } from 'domutils';
+import { findAll, findFirst, parseHtml, textOfFirst } from '../html.ts';
 import { UnexpectedPageError } from '../polite-fetcher.ts';
 import { parseIsraelDate, parseIsraelDateTime } from '../israel-time.ts';
 import type { Tender, TenderDetails, TenderDocument } from '../tender.ts';
@@ -62,35 +63,34 @@ function toTender(
 }
 
 export function parseSearchPage(html: string): SearchPage {
-  const $ = cheerio.load(html);
-  const count = /נמצאו\s+([\d,]+)\s+תוצאות/.exec($('.search-results-head-wrapper').text());
+  const page = parseHtml(html);
+  const count = /נמצאו\s+([\d,]+)\s+תוצאות/.exec(textContent(findAll(page, '.search-results-head-wrapper')));
   if (!count?.[1]) throw new UnexpectedPageError('No result count on the search page');
   const total = Number(count[1].replaceAll(',', ''));
 
   const tenders: Tender[] = [];
   const problems: string[] = [];
-  $('.result-container').each((_, element) => {
-    const result = $(element);
-    const link = result.find('a[href*="/p/"]').first();
-    const href = link.attr('href') ?? '';
+  for (const result of findAll(page, '.result-container')) {
+    const link = findFirst(result, 'a[href*="/p/"]');
+    const href = link?.attribs['href'] ?? '';
     try {
       const fields = new Map<string, string>();
       // Labels and values are sibling spans, so a value belongs to the label before it.
       let label: string | null = null;
-      result.find('.details-wrapper span').each((_, span) => {
-        const text = clean($(span).text());
-        if (text === '|') return;
+      for (const span of findAll(result, '.details-wrapper span')) {
+        const text = clean(textContent(span));
+        if (text === '|') continue;
         if (label === null || text.endsWith(':')) {
           label = labelKey(text);
         } else {
           fields.set(label, text);
           label = null;
         }
-      });
+      }
       const tender = toTender(
         fields,
-        clean(link.text()),
-        clean(result.find('.search-result-sub-head').first().text()),
+        clean(link ? textContent(link) : ''),
+        clean(textOfFirst(result, '.search-result-sub-head')),
         fields.get(DEADLINE_LABEL),
       );
       if (!href.endsWith(`/p/${tender.publicationNumber}`)) {
@@ -101,7 +101,7 @@ export function parseSearchPage(html: string): SearchPage {
     } catch (error) {
       problems.push(`${href || 'result without a link'}: ${(error as Error).message}`);
     }
-  });
+  }
   return { total, tenders, problems };
 }
 
@@ -109,34 +109,31 @@ export function parseSearchPage(html: string): SearchPage {
  * Reads a tender page. The name of the contact person is on the page and is left out on purpose.
  */
 export function parseDetailPage(html: string): TenderDetails {
-  const $ = cheerio.load(html);
+  const page = parseHtml(html);
   // The page also lists unrelated tenders, so stay inside the main block.
-  const main = $('.bid-details-wrapper').first();
-  if (main.length === 0) throw new UnexpectedPageError('No tender details on the page');
+  const main = findFirst(page, '.bid-details-wrapper');
+  if (!main) throw new UnexpectedPageError('No tender details on the page');
 
   const fields = new Map<string, string>();
-  main.find('.details-head, .details-item-wrapper').each((_, element) => {
-    const item = $(element);
-    const value = item.find('h2, span').first().text();
-    fields.set(labelKey(item.find('.sub-head').first().text()), clean(value));
-  });
+  for (const item of findAll(main, '.details-head, .details-item-wrapper')) {
+    fields.set(labelKey(textOfFirst(item, '.sub-head')), clean(textOfFirst(item, 'h2, span')));
+  }
 
   const problems: string[] = [];
   const documents: TenderDocument[] = [];
-  $('.related-documents-wrapper-desktop .desktop-slide').each((_, element) => {
-    const slide = $(element);
-    const name = clean(slide.find('.document-head h3').first().text());
+  for (const slide of findAll(page, '.related-documents-wrapper-desktop .desktop-slide')) {
+    const name = clean(textOfFirst(slide, '.document-head h3'));
     try {
-      const href = slide.find('a[href]').first().attr('href');
+      const href = findFirst(slide, 'a[href]')?.attribs['href'];
       if (!href) throw new Error('no link');
       const url = new URL(href, ORIGIN);
       if (url.origin !== ORIGIN) throw new Error(`link outside ${ORIGIN}`);
       documents.push({
         name,
-        description: clean(slide.find('.attachment-description').first().text()) || null,
+        description: clean(textOfFirst(slide, '.attachment-description')) || null,
         publishedAt: optional(
           'date',
-          clean(slide.find('.document-date').first().text()),
+          clean(textOfFirst(slide, '.document-date')),
           parseIsraelDateTime,
         ),
         url: url.href,
@@ -144,25 +141,24 @@ export function parseDetailPage(html: string): TenderDetails {
     } catch (error) {
       problems.push(`document ${JSON.stringify(name)}: ${(error as Error).message}`);
     }
-  });
+  }
 
-  const deadline = main.find('#lastDate');
-  if (deadline.length === 0) problems.push('no deadline field');
+  const deadline = findFirst(main, '#lastDate');
+  if (!deadline) problems.push('no deadline field');
   return {
     ...toTender(
       fields,
-      clean($('.bids-h-wrapper h2').first().text()),
-      clean($('.bids-h-wrapper .bids-head').first().text()),
-      clean(deadline.text()),
+      clean(textOfFirst(page, '.bids-h-wrapper h2')),
+      clean(textOfFirst(page, '.bids-h-wrapper .bids-head')),
+      clean(deadline ? textContent(deadline) : ''),
     ),
     submissionOpensAt: optional(
       'submission start',
-      clean(main.find('#firstSubmittingDate').text()),
+      clean(textOfFirst(main, '#firstSubmittingDate')),
       parseIsraelDateTime,
     ),
-    topics: $('#subjects .subject-wrapper')
-      .toArray()
-      .map((element) => clean($(element).text()))
+    topics: findAll(page, '#subjects .subject-wrapper')
+      .map((element) => clean(textContent(element)))
       .filter(Boolean),
     documents,
     problems,
