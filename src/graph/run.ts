@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import type { BaseCheckpointSaver } from '@langchain/langgraph';
+import { Command, type BaseCheckpointSaver } from '@langchain/langgraph';
 import { ProfileSchema, type Profile } from '../profile.ts';
 import { buildGraph, DEFAULT_LIMITS, type GraphDeps } from './graph.ts';
-import { runMetrics, type AgentStateValue } from './state.ts';
+import { runMetrics, type AgentState, type AgentStateValue } from './state.ts';
 
 export interface AgentOptions extends Omit<GraphDeps, 'limits' | 'now'> {
   checkpointer: BaseCheckpointSaver;
@@ -39,19 +39,34 @@ export class TendersAgent {
   /** Starts a run. When it fails, `resume` with the same id continues from the last finished step. */
   async start(profile: Profile, runId: string = randomUUID()): Promise<AgentStateValue> {
     const checked = ProfileSchema.parse(profile);
-    this.#deps.store.startRun(runId, checked.id, this.#deps.now());
-    return this.#invoke(runId, { runId, profile: checked });
+    return this.#alone(() => {
+      this.#deps.store.startRun(runId, checked.id, this.#deps.now());
+      return this.#invoke(runId, { runId, profile: checked });
+    });
   }
 
-  /** Continues a failed run. See `TenderStore.reopenRun` for `crashed`. */
-  async resume(runId: string, options: { crashed?: boolean } = {}): Promise<AgentStateValue> {
-    this.#deps.store.reopenRun(runId, options);
-    return this.#invoke(runId, null);
+  /** Continues a run that failed or whose process crashed. */
+  async resume(runId: string): Promise<AgentStateValue> {
+    return this.#alone(() => {
+      this.#deps.store.reopenRun(runId);
+      // The source may answer again, so searches that it cut short can continue.
+      return this.#invoke(runId, new Command<unknown, typeof AgentState.Update, never>({ update: { sourceFailure: null } }));
+    });
+  }
+
+  /** Fails when another run is still working, before anything is written or paid for. */
+  async #alone(work: () => Promise<AgentStateValue>): Promise<AgentStateValue> {
+    const release = this.#deps.store.lockRuns();
+    try {
+      return await work();
+    } finally {
+      release();
+    }
   }
 
   async #invoke(
     runId: string,
-    input: { runId: string; profile: Profile } | null,
+    input: { runId: string; profile: Profile } | Command<unknown, typeof AgentState.Update, never>,
   ): Promise<AgentStateValue> {
     const config = { configurable: { thread_id: runId } };
     try {

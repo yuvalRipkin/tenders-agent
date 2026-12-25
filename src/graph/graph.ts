@@ -2,6 +2,7 @@ import { END, START, StateGraph, type BaseCheckpointSaver } from '@langchain/lan
 import type { Profile } from '../profile.ts';
 import { isSourceFailure } from '../source/polite-fetcher.ts';
 import type { MrGovIlSource } from '../source/mr-gov-il/source.ts';
+import { RESULTS_PER_PAGE } from '../source/mr-gov-il/urls.ts';
 import { dedupeTenders, type Tender, type TenderDetails } from '../source/tender.ts';
 import type { TenderStore } from '../store/store.ts';
 import { BIDDABLE_STATUSES, filterTenders } from './filter.ts';
@@ -62,13 +63,15 @@ function nextUnclear(state: AgentStateValue): string | undefined {
   )?.publicationNumber;
 }
 
-export type NextStep = 'evaluate' | 'investigate' | 'refine_search' | 'compose_report';
+export type NextStep = 'evaluate' | 'fetch' | 'investigate' | 'refine_search' | 'compose_report';
 
 /** Chooses the next step from what the run has found so far. */
 export function chooseNext(state: AgentStateValue, limits: Limits): NextStep {
   if (state.steps >= limits.maxSteps || state.costUsd >= limits.maxCostUsd) return 'compose_report';
   if (waiting(state).length > 0) return 'evaluate';
   if (state.sourceFailure) return 'compose_report';
+  // Left over from before the run was resumed.
+  if (state.queries.length > 0) return 'fetch';
   if (nextUnclear(state)) return 'investigate';
   if (matches(state).length < limits.minMatches && state.refinements < limits.maxRefinements) {
     return 'refine_search';
@@ -114,7 +117,7 @@ function toTender(details: TenderDetails): Tender {
 export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
   const { source, store, models, limits, now } = deps;
   const next = (state: AgentStateValue) => chooseNext(state, limits);
-  const nextSteps: NextStep[] = ['evaluate', 'investigate', 'refine_search', 'compose_report'];
+  const nextSteps: NextStep[] = ['evaluate', 'fetch', 'investigate', 'refine_search', 'compose_report'];
   // A resumed run can reach a step days after the last one, when deadlines have passed and another
   // run has decided on the same tenders. So the steps that depend on these facts check them again.
   const check = (
@@ -146,15 +149,23 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       } catch (error) {
         // With nothing read yet there is nothing to report, so fail and let the run be resumed.
         if (state.fetched.length === 0 || !isSourceFailure(error)) throw error;
-        return { queries: [], sourceFailure: `${error.name}: ${error.message}`, steps: 1 };
+        return { sourceFailure: `${error.name}: ${error.message}`, steps: 1 };
       }
+      const fetched = dedupeTenders([...state.fetched, ...result.tenders]);
+      if (result.failure && fetched.length === 0) throw new Error(result.failure);
       const problems = [...result.problems];
       if (!result.complete) {
-        problems.push(`search ${JSON.stringify(text)}: read ${result.pagesRead} pages of ${result.total} results`);
+        const readAll = result.pagesRead * RESULTS_PER_PAGE >= result.total;
+        const why = readAll
+          ? 'the list changed while reading, so a tender may be missing'
+          : `read ${result.pagesRead} pages of ${result.total} results`;
+        problems.push(`search ${JSON.stringify(text)}: ${why}`);
       }
       return {
-        fetched: dedupeTenders([...state.fetched, ...result.tenders]),
-        queries,
+        fetched,
+        // A search that was cut short stays waiting, for when the run is resumed.
+        queries: result.failure ? state.queries : queries,
+        sourceFailure: result.failure,
         searched: [text],
         problems,
         steps: 1,
@@ -230,12 +241,13 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         decisions: finalDecisions(state),
         metrics: { ...metrics, steps: metrics.steps + 1 },
         report: state.report,
+        sourceFailure: state.sourceFailure,
       });
       return { steps: 1 };
     })
     .addEdge(START, 'plan_search')
     .addEdge('plan_search', 'fetch')
-    .addConditionalEdges('fetch', (state) => (state.queries.length > 0 ? 'fetch' : 'filter'), ['fetch', 'filter'])
+    .addConditionalEdges('fetch', (state) => (state.queries.length > 0 && !state.sourceFailure ? 'fetch' : 'filter'), ['fetch', 'filter'])
     .addConditionalEdges('filter', next, nextSteps)
     .addConditionalEdges('evaluate', next, nextSteps)
     .addConditionalEdges('investigate', next, nextSteps)

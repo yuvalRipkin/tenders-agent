@@ -40,4 +40,5 @@ async function read() {
 
 const result = await read();
 console.log(JSON.stringify(result, null, 2));
+if ('failure' in result && result.failure) process.exitCode = 1;
 console.error(`Requests to mr.gov.il: ${fetcher.requests}`);

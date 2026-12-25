@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3';
 import { profileVersion, type Profile } from '../profile.ts';
 import type { Tender } from '../source/tender.ts';
+import { lockRuns } from './run-lock.ts';
 import type { Decision, RunMetrics } from '../graph/state.ts';
 
 export type RunStatus = 'running' | 'completed' | 'failed';
@@ -11,6 +12,7 @@ export interface RunRecord {
   status: RunStatus;
   startedAt: string;
   finishedAt: string | null;
+  /** Why the run failed, or why the source cut a completed run short. */
   error: string | null;
   metrics: RunMetrics | null;
   report: string | null;
@@ -26,6 +28,8 @@ export interface RunResult {
   decisions: readonly Decision[];
   metrics: RunMetrics;
   report: string | null;
+  /** Why the source stopped answering before the run was done with it. */
+  sourceFailure: string | null;
 }
 
 export interface Feedback {
@@ -42,6 +46,11 @@ export class TenderStore {
 
   constructor(db: Database.Database) {
     this.#db = db;
+  }
+
+  /** Lets one run at a time work with this database. See `lockRuns`. */
+  lockRuns(): () => void {
+    return lockRuns(this.#db.name);
   }
 
   /**
@@ -68,17 +77,17 @@ export class TenderStore {
   }
 
   /**
-   * Marks a failed run as running again. A process that crashed leaves its run as `running`.
-   * Pass `crashed` for such a run, after making sure that no process still works on it.
+   * Marks a run as running again, after it failed or its process crashed. A crash leaves the run
+   * as `running`, so hold the run lock: it proves that no process still works on the run.
    */
-  reopenRun(id: string, { crashed = false } = {}): void {
+  reopenRun(id: string): void {
     const { changes } = this.#db
       .prepare(
         `UPDATE runs SET status = 'running', finished_at = NULL, error = NULL
-         WHERE id = ? AND status = ?`,
+         WHERE id = ? AND status <> 'completed'`,
       )
-      .run(id, crashed ? 'running' : 'failed');
-    if (changes === 0) throw new Error(`No ${crashed ? 'running' : 'failed'} run ${id}`);
+      .run(id);
+    if (changes === 0) throw new Error(`No unfinished run ${id}`);
   }
 
   failRun(id: string, error: string, metrics: RunMetrics | null, at: Date): void {
@@ -121,7 +130,7 @@ export class TenderStore {
       WHERE matches.verdict = 'reject' AND matches.profile_version <> excluded.profile_version
         AND matches.decided_at <= (SELECT started_at FROM runs WHERE id = excluded.run_id)`);
     const finish = this.#db.prepare(`
-      UPDATE runs SET status = 'completed', finished_at = ?, error = NULL, metrics = ?, report = ?
+      UPDATE runs SET status = 'completed', finished_at = ?, error = ?, metrics = ?, report = ?
       WHERE id = ?`);
 
     this.#db
@@ -144,7 +153,7 @@ export class TenderStore {
             at,
           });
         }
-        const { changes } = finish.run(at, JSON.stringify(result.metrics), result.report, result.runId);
+        const { changes } = finish.run(at, result.sourceFailure, JSON.stringify(result.metrics), result.report, result.runId);
         if (changes === 0) throw new Error(`Unknown run ${result.runId}`);
       })
       .immediate();

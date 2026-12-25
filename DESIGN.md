@@ -8,6 +8,7 @@ Status: the reader for mr.gov.il (`src/source/`), the database (`src/store/`), t
 flowchart LR
   plan_search --> fetch --> filter --> next{next step}
   next -->|tenders not judged yet| evaluate --> next
+  next -->|searches left after a resume| fetch
   next -->|unclear tender| investigate --> next
   next -->|too few matches| refine_search --> fetch
   next -->|enough, or budget used, or source failed| compose_report --> persist
@@ -30,7 +31,7 @@ State is explicit and typed (`src/graph/state.ts`): profile, queries, candidates
 
 - **Budget:** when a run reaches its step or cost budget it stops looking, reports what it has, and saves it. The budget is checked between steps, so the last paid step can go over it.
 - **Small steps:** `fetch` takes one query, `evaluate` 10 tenders and `investigate` one tender. Each step is saved before the next one starts, so a failed run resumes without repeating finished steps. Deadlines and earlier decisions are checked again after a resume.
-- **Source failure:** when mr.gov.il refuses, stops answering or closes for the day after tenders were read, the run stops asking and reports what it has. Unclear tenders wait for the next run.
+- **Source failure:** when mr.gov.il refuses, stops answering or closes for the day after tenders were read, the run stops asking and reports what it has, including the pages of a search that was cut short. The reason is saved with the run. Unclear tenders wait for the next run.
 - **Model answers are checked:** an invalid answer, or one about a tender that was not asked about, is recorded as a problem. That tender stays undecided and is judged again in the next run.
 
 Tools: `search_tenders`, `get_tender_details`, `check_history`, `save_match`, `get_profile`. `fetch_tender_document` is added only for the threshold-condition stretch goal.
@@ -52,6 +53,7 @@ SQLite holds `tenders`, `matches`, `feedback` and `runs`. The publication number
 - `matches` holds one decision per tender and profile id: rejections, and tenders that a report showed. A tender that was reported never reaches the model again for that profile. A rejected one does when `goal` or `description` changes. For a different business use a new id, which starts with an empty memory.
 - Each decision keeps the status and deadline it was based on, so that a later change can be noticed. Reporting such changes is not built yet: until then, a changed tender that was already decided stays filtered out.
 - Decisions, tenders and run metrics are saved in one transaction at the end of a run. A run that fails before that marks nothing as seen.
+- One run at a time works with a database. A second one fails at once, because two overlapping runs could report the same tender. The lock is a file next to the database, and the system releases it when a process crashes.
 - To change a table, add a migration in `src/store/database.ts`. Never edit one that was merged.
 
 The checkpointer package asks for `better-sqlite3` 12, which needs an install script. An override in `pnpm-workspace.yaml` uses version 13, which does not. Remove it when the package accepts 13.

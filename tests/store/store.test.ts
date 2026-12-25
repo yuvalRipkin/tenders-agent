@@ -17,7 +17,7 @@ const decision = (publicationNumber: string, overrides: Partial<Decision> = {}):
   publicationNumber, verdict: 'match', score: 80, confidence: 0.9, reason: 'מתאים', decidedBy: 'evaluate', ...overrides,
 });
 const result = (overrides: Partial<RunResult> = {}): RunResult => ({
-  runId: 'r1', profile, at: NOW, tenders: [tender('1')], decisions: [decision('1')], metrics, report: 'דוח', ...overrides,
+  runId: 'r1', profile, at: NOW, tenders: [tender('1')], decisions: [decision('1')], metrics, report: 'דוח', sourceFailure: null, ...overrides,
 });
 
 let dir: string;
@@ -120,15 +120,14 @@ describe('TenderStore', () => {
   });
 
   it('reopens a failed run and refuses a completed or unknown one', () => {
-    expect(() => store.reopenRun('r1')).toThrow(/No failed run/);
-    store.reopenRun('r1', { crashed: true });
+    store.reopenRun('r1');
     store.failRun('r1', 'Error: x', null, NOW);
     expect(store.getRun('r1')).toMatchObject({ status: 'failed', error: 'Error: x' });
     store.reopenRun('r1');
     expect(store.getRun('r1')).toMatchObject({ status: 'running', error: null, finishedAt: null });
     store.completeRun(result());
-    expect(() => store.reopenRun('r1')).toThrow(/No failed run/);
-    expect(() => store.reopenRun('nope')).toThrow(/No failed run/);
+    expect(() => store.reopenRun('r1')).toThrow(/No unfinished run/);
+    expect(() => store.reopenRun('nope')).toThrow(/No unfinished run/);
   });
 
   it('stores feedback about a known tender only', () => {
