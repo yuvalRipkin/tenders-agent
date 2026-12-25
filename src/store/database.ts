@@ -138,7 +138,7 @@ const MIGRATIONS = [
   ) STRICT;
   `,
   `
-  -- The trace of each run. See src/trace.ts.
+  -- The trace of each run. See src/graph/trace.ts.
   CREATE TABLE run_events (
     id INTEGER PRIMARY KEY,
     run_id TEXT NOT NULL REFERENCES runs,
