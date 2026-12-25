@@ -15,8 +15,8 @@ export interface SearchResult {
   total: number;
   pagesRead: number;
   /**
-   * False when the search ended before the last page, or when the list moved while we read it,
-   * because a tender that moved to a page we already read is missed. The list moved when the
+   * False when we saw fewer results than the site reports, or when the list moved while we read
+   * it, because a tender that moved to a page we already read is missed. The list moved when the
    * total changed or the same tender appeared twice.
    */
   complete: boolean;
@@ -41,8 +41,8 @@ export class MrGovIlSource {
     const totals = new Set<number>();
     let firstPage = '';
     let pagesRead = 0;
+    let resultsRead = 0;
     let ended = false;
-    let readLastPage = false;
     while (pagesRead < maxPages && !ended) {
       // Always fresh: saved pages from an earlier hour would not line up with new ones.
       const page = await this.#fetcher.get(
@@ -52,14 +52,14 @@ export class MrGovIlSource {
           const numbers = parsed.tenders.map((t) => t.publicationNumber).join();
           if (pagesRead === 0) {
             firstPage = numbers;
-            if (parsed.total > 0 && parsed.tenders.length + parsed.problems.length === 0) {
+            if (parsed.total > 0 && parsed.results === 0) {
               throw new UnexpectedPageError(`No results on the page, but the site reports ${parsed.total}`);
             }
           } else if (numbers && numbers === firstPage) {
             throw new UnexpectedPageError('The site ignored the page number and sent the first page again');
           }
           // One bad result is reported. A page of them means that the layout changed.
-          if (parsed.tenders.length === 0 && parsed.problems.length > 1) {
+          if (parsed.tenders.length === 0 && parsed.results > 1) {
             throw new UnexpectedPageError(`No result on the page can be read: ${parsed.problems[0]}`);
           }
           return parsed;
@@ -70,10 +70,11 @@ export class MrGovIlSource {
       totals.add(page.total);
       found.push(...page.tenders);
       problems.push(...page.problems);
-      readLastPage = pagesRead * RESULTS_PER_PAGE >= page.total;
-      ended = readLastPage || page.tenders.length + page.problems.length === 0;
+      resultsRead += page.results;
+      ended = page.results === 0 || pagesRead * RESULTS_PER_PAGE >= page.total;
     }
 
+    const total = [...totals].at(-1) ?? 0;
     const unique = dedupeTenders(found);
     const duplicatesRemoved = found.length - unique.length;
     // Check the status here too, instead of trusting the filter of the site.
@@ -84,9 +85,9 @@ export class MrGovIlSource {
     }
     return {
       tenders,
-      total: [...totals].at(-1) ?? 0,
+      total,
       pagesRead,
-      complete: readLastPage && totals.size === 1 && duplicatesRemoved === 0,
+      complete: resultsRead === total && totals.size === 1 && duplicatesRemoved === 0,
       duplicatesRemoved,
       problems,
     };
