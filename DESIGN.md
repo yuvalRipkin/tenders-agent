@@ -79,10 +79,11 @@ The graph asks its questions through `AgentModels`. `src/models/agent-models.ts`
 - **Reasons are the model's assessment**, and the report says so. When a reason seems to state a threshold condition, such as experience or a guarantee, `src/models/conditions.ts` withholds it and the tender becomes unclear, because the model never saw the documents. The check looks for known words, so it can miss a condition worded another way.
 - **`exclusions` are not sent**, because code applies them.
 
-Three commands call a model. All cost money, so a person approves each one:
+Four commands call a model. All cost money, so a person approves each one:
 
 - `pnpm paid:sample --profile <file>` judges the saved test pages in two calls, with one made-up title that asks for a match. It does not contact mr.gov.il, so it can check a key or a prompt at any hour.
 - `pnpm paid:run --profile <file>` is a full run on the saved tenders, at any hour. It needs one `pnpm tenders:sync` before it, which is free. `--resume <run id>` continues one that failed or was killed, and `--max-cost <dollars>` sets the budget of a new run, or `MAX_COST_USD` does. Without either it is $0.04, the only default (`DEFAULT_LIMITS`).
+- `pnpm paid:evaluate` compares the model with a person's labels (see Accuracy evaluation).
 - `pnpm paid:schedule` syncs and starts a full run every day until it is stopped, so starting it approves them all. It is what the Docker image runs.
 
 Behind an HTTPS proxy, such as in a Claude Code cloud session, Node.js uses the proxy only when `NODE_USE_ENV_PROXY=1` is set.
@@ -246,4 +247,20 @@ These follow the conventions of the shop software behind the site (SAP Commerce)
 
 ## Testing
 
-`tests/graph/run.test.ts` runs the whole graph on made-up tenders with a fake model, including a second run that must report nothing. `tests/sync.test.ts` goes from the saved pages through the sync to a report and back again the next day, when it must read one list page, no tender page, and report nothing.
+`tests/graph/run.test.ts` runs the whole graph on made-up tenders with a fake model, including a second run that must report nothing. `tests/sync.test.ts` goes from the saved pages through the sync to a report and back again the next day, when it must read one list page, no tender page, and report nothing. `tests/e2e.test.ts` does the same with the real prompts and checks of the answers, a fake provider below them, and the files opened again for each step: one tender fits, one is unclear, one is excluded by code and the rest are rejected. The second run must report nothing and ask no model about any tender. The next day only a new tender may be judged and reported.
+
+## Accuracy evaluation
+
+`pnpm paid:evaluate` asks the cheap model about a labelled sample, with the prompt, batch size and exclusions of a real run (`src/eval/accuracy.ts`). It compares the verdicts with the labels of a person. It needs no database and no request to mr.gov.il.
+
+- **Sample:** `evals/software/sample.json` holds 40 real tenders, from a list of 207 that another agent of Yuval's collected on 2026-12-25. Most are closed, which does not matter for judging the work.
+- **Labels:** `evals/software/labels.json` maps a publication number to `relevant`, `not_relevant` or `unsure`. They are given without seeing a score of any agent. `unsure` and missing ones are not counted.
+- **Several passes:** the model can answer differently each time, so each tender is judged 3 times. The result shows each pass, and the tenders whose verdict changed.
+- **Result:** how many alerts are relevant, also among the 10 highest scores (the target in [PRODUCT.md](PRODUCT.md) is 7), and how many relevant tenders were missed. It lists every mistake with its official link. All verdicts and reasons go to `data/evals/`, which is not in git.
+- **Budget:** `--max-cost`, $0.05 when left out, is a hard limit: a request that could pass it is not sent.
+
+What it cannot show:
+
+- The sample was picked by hand to mix clear and borderline cases, so its share of relevant tenders is not that of the site. The target still needs the first 10 real alerts.
+- Only `evaluate` is measured. `investigate` needs the page of a tender, which this sample does not have, so unclear tenders are counted apart.
+- A real run also shows the model the type of a tender, which the list of the sample did not have.
