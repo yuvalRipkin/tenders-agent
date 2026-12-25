@@ -6,7 +6,7 @@ import type { Decision, Judgment } from './state.ts';
 export interface Paid<T> {
   value: T;
   costUsd: number;
-  /** Why the model gave no usable answer. The run records it and goes on. */
+  /** What was wrong with the answer, or why there is none. The run records it and goes on. */
   problem?: string;
 }
 

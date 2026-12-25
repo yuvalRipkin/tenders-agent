@@ -14,6 +14,7 @@ interface ProviderOptions {
   apiKey: string;
   baseURL: string;
   timeout: number;
+  maxRetries: number;
   fetch?: typeof fetch;
 }
 
@@ -76,7 +77,9 @@ export function modelFromEnvironment(
   return provider.ask(provider.models, {
     apiKey,
     baseURL: provider.baseURL,
-    // Long, because a request that times out is sent again and may be billed without being counted.
+    // The clients send a failed request again by default, and a lost attempt may be billed without
+    // being counted. So one question is one request. A failed run continues with `--resume`.
+    maxRetries: 0,
     timeout: 10 * 60_000,
     ...(fetchFn ? { fetch: fetchFn } : {}),
   });

@@ -46,11 +46,13 @@ The graph asks its questions through `AgentModels`. `src/models/agent-models.ts`
 
 - **Cost** is computed from the tokens each answer reports and the price table. When a model is changed, change its prices with it, or the budget is wrong.
 - **`evaluate` sees** the title, type, publisher and publication number. **`investigate` also sees** the topics and the names of the documents, not their content. Status and deadline stay in code.
+- **One question is one request.** The clients do not send a failed request again, because a lost attempt may be billed without being counted. A run that fails this way continues with `--resume`. At most one lost request for each failure stays uncounted.
+- **Reasons are the model's assessment**, and the report says so. `src/models/conditions.ts` removes a sentence that mentions a common threshold condition, such as experience or a guarantee, when the tender's own fields do not mention it. It looks for known words, so it can miss a condition worded another way.
 - **`exclusions` are not sent**, because code applies them.
 
 Two commands call a model. Both cost money, so a person approves each one:
 
-- `pnpm paid:sample --profile <file>` judges the saved test pages in two calls. It does not contact mr.gov.il, so it can check a key or a prompt at any hour.
+- `pnpm paid:sample --profile <file>` judges the saved test pages in two calls, with one made-up title that asks for a match. It does not contact mr.gov.il, so it can check a key or a prompt at any hour.
 - `pnpm paid:run --profile <file>` is a full run on live tenders, inside the visiting hours. `--resume <run id>` continues one that failed, and with `--crashed` one that was killed.
 
 Behind an HTTPS proxy, such as in a Claude Code cloud session, Node.js uses the proxy only when `NODE_USE_ENV_PROXY=1` is set.

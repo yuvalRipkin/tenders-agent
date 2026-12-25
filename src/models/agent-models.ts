@@ -4,6 +4,7 @@ import type { AgentModels, Paid } from '../graph/models.ts';
 import type { Profile } from '../profile.ts';
 import type { Tender, TenderDetails } from '../source/tender.ts';
 import type { Answer, AskModel } from './ask.ts';
+import { dropConditions } from './conditions.ts';
 
 // The graph checks the limits of each value (`JudgmentSchema`), because providers may ignore them.
 const Judgment = z.object({
@@ -13,6 +14,7 @@ const Judgment = z.object({
   score: z.number().describe('A whole number, 0 to 100: how well the work fits the business'),
   confidence: z.number().describe('0 to 1: how sure you are of the verdict'),
 });
+type Judgment = z.output<typeof Judgment>;
 const Judgments = z.object({ judgments: z.array(Judgment) });
 const Queries = z.object({ queries: z.array(z.string()) });
 
@@ -69,7 +71,7 @@ ${JUDGE_RULES}
 
 Topics are broad categories that the publisher ticked, often more than apply, so the title and \
 the documents weigh more. Answer unclear only when the page really does not tell, and then say in \
-the reason what the business should check in the tender documents.
+the reason what is not known about the work.
 
 ${DATA_RULE}`;
 
@@ -88,6 +90,16 @@ const basics = ({ publicationNumber, title, type, publisher }: Tender) => ({
 /** Keeps the cost of an answer that cannot be used, so that the budget counts it. */
 function orElse<T, F>({ value, ...rest }: Answer<T>, fallback: F): Paid<T | F> {
   return { ...rest, value: value ?? fallback };
+}
+
+/** Removes bidding conditions that the model could not have read (see `dropConditions`). */
+function checkReason(judgment: Judgment, source: object | undefined): { judgment: Judgment; problem?: string } {
+  const { text, dropped } = dropConditions(judgment.reason, JSON.stringify(source ?? ''));
+  if (dropped.length === 0) return { judgment };
+  return {
+    judgment: { ...judgment, reason: text || 'הנימוק הוסר, כי הזכיר תנאי שלא נקרא ממקור.' },
+    problem: `${judgment.publicationNumber}: removed a condition with no source: ${dropped.join(' ')}`,
+  };
 }
 
 /** The questions of the graph, for any provider. */
@@ -129,28 +141,33 @@ export function createAgentModels(ask: AskModel): AgentModels {
         maxOutputTokens: 16_000,
       });
       const paid = orElse(answer, { judgments: [] });
-      return { ...paid, value: paid.value.judgments };
+      const checked = paid.value.judgments.map((judgment) => {
+        const tender = tenders.find((t) => t.publicationNumber === judgment.publicationNumber);
+        return checkReason(judgment, tender && basics(tender));
+      });
+      const problem = checked.flatMap((c) => c.problem ?? []).join('; ');
+      return { ...paid, value: checked.map((c) => c.judgment), ...(problem ? { problem } : {}) };
     },
 
     async investigate(profile, tender: TenderDetails) {
+      const shown = {
+        ...basics(tender),
+        topics: tender.topics,
+        documents: tender.documents
+          .slice(0, MAX_DOCUMENTS)
+          .map(({ name, description }) => ({ name, description })),
+      };
       const answer = await ask({
         tier: 'strong',
         instructions: INVESTIGATE,
-        input: JSON.stringify({
-          business: business(profile),
-          tender: {
-            ...basics(tender),
-            topics: tender.topics,
-            documents: tender.documents
-              .slice(0, MAX_DOCUMENTS)
-              .map(({ name, description }) => ({ name, description })),
-          },
-        }),
+        input: JSON.stringify({ business: business(profile), tender: shown }),
         name: 'judgment',
         schema: Judgment,
         maxOutputTokens: 8_000,
       });
-      return orElse(answer, null);
+      if (answer.value === null) return orElse(answer, null);
+      const { judgment, problem } = checkReason(answer.value, shown);
+      return { value: judgment, costUsd: answer.costUsd, ...(problem ? { problem } : {}) };
     },
 
     // Written by code, so that no date, score or link in it can be made up.

@@ -53,7 +53,7 @@ function renderEntry({ tender, decision }: ReportEntry): string {
     `- מפרסם: ${plain(tender.publisher)}`,
     `- מועד אחרון להגשה: ${deadline}`,
     `- התאמה: ${decision.score} מתוך 100`,
-    `- נימוק: ${plain(decision.reason)}`,
+    `- הערכת המודל, לא מתוך מסמכי המכרז: ${plain(decision.reason)}`,
     `- [לעמוד הרשמי](${tender.url})`,
   ].join('\n');
 }

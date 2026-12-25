@@ -120,6 +120,22 @@ it('sends the key only to the provider, whatever address the environment holds',
   expect([first, second].map((c) => new URL(c.sent[0]?.url ?? '').host)).toEqual(['api.openai.com', 'api.anthropic.com']);
 });
 
+it.each(['openai', 'anthropic'])('sends a failed request to %s once, because a lost attempt may be billed', async (name) => {
+  const env = { MODEL_PROVIDER: name, OPENAI_API_KEY: 'k', ANTHROPIC_API_KEY: 'a' };
+  for (const fail of [
+    () => Promise.reject(new Error('connection lost')),
+    () => Promise.resolve(Response.json({ error: { message: 'busy' } }, { status: 503 })),
+  ]) {
+    let requests = 0;
+    const ask = modelFromEnvironment(env, () => {
+      requests += 1;
+      return fail();
+    });
+    await expect(ask(question)).rejects.toThrow();
+    expect(requests).toBe(1);
+  }
+});
+
 it('says why OpenAI failed when it reports no usage', async () => {
   const failed = openai('', { status: 'failed', output: [], usage: null, error: { code: 'server_error', message: 'try later' } });
   expect(await connect({ OPENAI_API_KEY: 'k' }, failed).ask(question)).toEqual({
