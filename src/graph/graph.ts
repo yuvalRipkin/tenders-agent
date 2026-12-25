@@ -11,7 +11,6 @@ import {
   AgentState,
   finalDecisions,
   JudgmentSchema,
-  matches,
   runMetrics,
   type AgentStateValue,
   type Decision,
@@ -21,10 +20,7 @@ import {
 export const DEFAULT_LIMITS: Limits = {
   maxSteps: 100,
   maxCostUsd: 0.04,
-  minMatches: 3,
-  maxRefinements: 2,
   evaluateBatch: 10,
-  maxQueries: 5,
 };
 
 export interface GraphDeps {
@@ -36,21 +32,33 @@ export interface GraphDeps {
   log: Logger;
 }
 
-function waiting(state: AgentStateValue): Tender[] {
-  const asked = new Set(state.evaluated);
-  return state.candidates.filter((t) => !asked.has(t.publicationNumber));
+function waiting({ candidates, evaluated }: Pick<AgentStateValue, 'candidates' | 'evaluated'>): string[] {
+  const asked = new Set(evaluated);
+  return candidates.filter((number) => !asked.has(number));
 }
 
-function nextUnclear(state: AgentStateValue): string | undefined {
+function unclear(state: AgentStateValue): Decision[] {
   const asked = new Set(state.investigated);
-  return Object.values(state.decisions).find((d) => d.verdict === 'unclear' && !asked.has(d.publicationNumber))
-    ?.publicationNumber;
+  return Object.values(state.decisions).filter((d) => d.verdict === 'unclear' && !asked.has(d.publicationNumber));
 }
 
-export type NextStep = 'evaluate' | 'investigate' | 'refine_search' | 'compose_report';
+/** Earlier first, and never before all. */
+const byTime = (a: string | null | undefined, b: string | null | undefined) => (a ?? '').localeCompare(b ?? '');
+
+/**
+ * The most promising one, because the budget may not cover all of them. A tender whose closer look
+ * already failed in an earlier run comes after the others, so that it cannot use up every budget.
+ */
+function nextUnclear(state: AgentStateValue, store: TenderStore): string | undefined {
+  const last = store.lastAsked(state.profile.id);
+  const lookedAt = (d: Decision) => last.get(d.publicationNumber)?.investigatedAt;
+  return unclear(state).sort((a, b) => byTime(lookedAt(a), lookedAt(b)) || b.score - a.score)[0]?.publicationNumber;
+}
+
+export type NextStep = 'evaluate' | 'investigate' | 'compose_report';
 
 /** The steps that ask a model. */
-const PAID_STEPS: ReadonlySet<string> = new Set(['plan_search', 'evaluate', 'investigate', 'refine_search']);
+const PAID_STEPS: ReadonlySet<string> = new Set(['evaluate', 'investigate']);
 
 const outOfBudget = ({ costUsd, limits }: AgentStateValue) => costUsd >= limits.maxCostUsd;
 
@@ -59,14 +67,14 @@ export function chooseNext(state: AgentStateValue): NextStep {
   const { limits } = state;
   if (state.steps >= limits.maxSteps || outOfBudget(state)) return 'compose_report';
   if (waiting(state).length > 0) return 'evaluate';
-  if (nextUnclear(state)) return 'investigate';
-  if (matches(state).length < limits.minMatches && state.refinements < limits.maxRefinements) {
-    return 'refine_search';
-  }
+  if (unclear(state).length > 0) return 'investigate';
   return 'compose_report';
 }
 
 const problemOf = (step: string, { problem }: { problem?: string }) => (problem ? [`${step}: ${problem}`] : []);
+
+/** The provider would not take the request as it is. The text of a tender can cause it, and so can a wrong setting. */
+const isRefused = (error: unknown) => (error as { status?: number }).status === 400;
 
 /** Keeps one answer for each tender we asked about, and reports the rest. */
 function accept(
@@ -95,7 +103,7 @@ function accept(
   return { decisions, problems };
 }
 
-type Update = { steps: number } & Partial<Pick<AgentStateValue, 'costUsd' | 'problems'>>;
+type Update = { steps: number } & Partial<Pick<AgentStateValue, 'costUsd' | 'problems' | 'investigated'>>;
 
 /**
  * Logs when a step starts and how it ended. The start has its own line because a step that hangs,
@@ -111,9 +119,11 @@ function logged<T extends Update>({ log, store }: GraphDeps, step: string, node:
     try {
       // A resumed run starts at the step that failed, and what that attempt can have cost now counts.
       if (PAID_STEPS.has(step) && outOfBudget(state)) {
-        // Without a plan there is nothing to report either, so say that the run failed.
-        if (step === 'plan_search') throw new Error('The lost request can have used up the budget. Start a new run');
-        update = { steps: 1 };
+        // Then nothing was judged, so say that the run failed.
+        if (state.evaluated.length === 0) throw new Error('The lost request can have used up the budget. Start a new run');
+        // The lost closer look counts as one, so that the next run starts with another tender.
+        const lost = step === 'investigate' ? nextUnclear(state, store) : undefined;
+        update = { steps: 1, ...(lost ? { investigated: [lost] } : {}) };
       } else {
         // The state that this step starts from is saved, and holds the cost of all earlier requests.
         store.setPendingCost(state.runId, 0);
@@ -131,9 +141,9 @@ function logged<T extends Update>({ log, store }: GraphDeps, step: string, node:
 
 export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
   const { store, models, now } = deps;
-  const nextSteps: NextStep[] = ['evaluate', 'investigate', 'refine_search', 'compose_report'];
+  const nextSteps: NextStep[] = ['evaluate', 'investigate', 'compose_report'];
   /** The tenders as they are saved now. */
-  const current = (tenders: readonly Tender[]) => tenders.flatMap((t) => store.getTender(t.publicationNumber) ?? []);
+  const current = (numbers: readonly string[]) => numbers.flatMap((number) => store.getTender(number) ?? []);
   // A resumed run can reach a step days after the last one, when deadlines have passed, a sync has
   // changed the tenders and another run has decided on them. So each step that depends on these
   // facts checks them again.
@@ -141,52 +151,63 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
     tenders: readonly Tender[],
     { profile, runId }: { profile: Profile; runId: string },
     exclusions = profile.exclusions,
-  ) => filterTenders(current(tenders), { now: now(), exclusions, decided: store.decidedNumbers(profile, runId) });
-  // An empty query would search the whole site.
-  const newQueries = (answer: readonly string[], { searched, limits }: AgentStateValue) =>
-    [...new Set(answer.map((q) => q.replace(/[:\s]+/g, ' ').trim()))]
-      .filter((q) => q && !searched.includes(q))
-      .slice(0, limits.maxQueries);
+  ) => filterTenders(tenders, { now: now(), exclusions, decided: store.decidedNumbers(profile, runId) });
+  /**
+   * The open tenders that a model may see and this profile has not decided on: first the ones no
+   * run asked about, newest update first, and then the ones that wait longest.
+   */
+  const look = (state: AgentStateValue) => {
+    const open = store.openTenders();
+    const { kept, removed } = check(open, state);
+    const last = store.lastAsked(state.profile.id);
+    const askedAt = (t: Tender) => last.get(t.publicationNumber)?.evaluatedAt;
+    kept.sort((a, b) => byTime(askedAt(a), askedAt(b)));
+    return { kept, found: { fetched: open.length, candidates: kept.map((t) => t.publicationNumber), removed } };
+  };
 
   return new StateGraph(AgentState)
-    .addNode('plan_search', logged(deps, 'plan_search', async (state) => {
-      const answer = await models.planSearch(state.profile);
-      return {
-        queries: newQueries(answer.value, state),
-        problems: problemOf('plan_search', answer),
-        costUsd: answer.costUsd,
-        steps: 1,
-      };
-    }))
-    .addNode('fetch', logged(deps, 'fetch', (state) => {
-      const [text, ...queries] = state.queries;
-      if (text === undefined) return { steps: 1 };
-      const found = new Map([...state.fetched, ...store.searchTenders(text)].map((t) => [t.publicationNumber, t]));
-      return { fetched: [...found.values()], queries, searched: [text], steps: 1 };
-    }))
-    .addNode('filter', logged(deps, 'filter', (state) => {
-      const { kept, removed } = check(state.fetched, state);
-      return { candidates: kept, removed, steps: 1 };
-    }))
+    .addNode('filter', logged(deps, 'filter', (state) => ({ ...look(state).found, steps: 1 })))
     .addNode('evaluate', logged(deps, 'evaluate', async (state) => {
-      const { kept, removed } = check(state.fetched, state);
-      const batch = waiting({ ...state, candidates: kept }).slice(0, state.limits.evaluateBatch);
-      if (batch.length === 0) return { candidates: kept, removed, steps: 1 };
-      const answer = await models.evaluate(state.profile, batch);
+      const { kept, found } = look(state);
+      const left = waiting({ ...state, ...found });
+      const size = left[0] !== undefined && state.alone.includes(left[0]) ? 1 : state.limits.evaluateBatch;
+      const next = new Set(left.slice(0, size));
+      const batch = kept.filter((t) => next.has(t.publicationNumber));
+      if (batch.length === 0) return { ...found, steps: 1 };
+      let answer;
+      try {
+        answer = await models.evaluate(state.profile, batch);
+      } catch (error) {
+        const [first, ...others] = batch.map((t) => t.publicationNumber);
+        if (!isRefused(error) || first === undefined) throw error;
+        // A refused request costs nothing.
+        if (others.length > 0) return { ...found, alone: [first, ...others], steps: 1 };
+        // One odd title must not stop every report. But when no tender gets through, it is not the title.
+        const inARow = [...state.evaluated].reverse().findIndex((number) => !state.refused.includes(number));
+        const allRefused = inARow === -1;
+        const isLastNew = left.length === 1 && !store.lastAsked(state.profile.id).has(first);
+        if ((allRefused ? state.evaluated.length : inARow) + 1 >= state.limits.evaluateBatch || (allRefused && isLastNew)) throw error;
+        return {
+          ...found,
+          evaluated: [first],
+          refused: [first],
+          problems: [`evaluate: the provider refused the request about ${first}: ${quote(String(error))}`],
+          steps: 1,
+        };
+      }
       const shown = new Map(batch.map((t) => [t.publicationNumber, fingerprint(shownToEvaluate(t))]));
       const { decisions, problems } = accept(shown, answer.value, 'evaluate');
       return {
         decisions,
         problems: [...problemOf('evaluate', answer), ...problems],
-        candidates: kept,
-        removed,
+        ...found,
         evaluated: [...shown.keys()],
         costUsd: answer.costUsd,
         steps: 1,
       };
     }))
     .addNode('investigate', logged(deps, 'investigate', async (state) => {
-      const number = nextUnclear(state);
+      const number = nextUnclear(state, store);
       if (!number) throw new Error('investigate was reached with no unclear tender');
       const read = { investigated: [number], steps: 1 };
       const details = store.getTenderDetails(number);
@@ -194,7 +215,13 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       if (check([details], state, []).kept.length === 0) {
         return { ...read, problems: [`investigate: ${number} cannot be bid on any more, or was already decided`] };
       }
-      const answer = await models.investigate(state.profile, details);
+      let answer;
+      try {
+        answer = await models.investigate(state.profile, details);
+      } catch (error) {
+        if (!isRefused(error)) throw error;
+        return { ...read, problems: [`investigate: the provider refused the request about ${number}: ${quote(String(error))}`] };
+      }
       const shown = new Map([[number, fingerprint(shownToInvestigate(details))]]);
       const { decisions, problems } = accept(shown, answer.value ? [answer.value] : [], 'investigate');
       return {
@@ -204,18 +231,9 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         costUsd: answer.costUsd,
       };
     }))
-    .addNode('refine_search', logged(deps, 'refine_search', async (state) => {
-      const answer = await models.refineSearch(state.profile, state.searched);
-      return {
-        queries: newQueries(answer.value, state),
-        refinements: 1,
-        problems: problemOf('refine_search', answer),
-        costUsd: answer.costUsd,
-        steps: 1,
-      };
-    }))
     .addNode('compose_report', logged(deps, 'compose_report', (state) => {
-      const entries = check(state.fetched, state, []).kept.flatMap((tender) => {
+      const decided = current(Object.keys(state.decisions));
+      const entries = check(decided, state, []).kept.flatMap((tender) => {
         const decision = state.decisions[tender.publicationNumber];
         const show =
           decision?.verdict === 'match' ||
@@ -223,10 +241,9 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         return show ? [{ tender, decision }] : [];
       });
       const updates = store.changedSinceReported(state.profile, now());
-      const fetched = current(state.fetched);
-      if (entries.length === 0 && updates.length === 0) return { fetched, reported: [], updates, report: null, steps: 1 };
+      if (entries.length === 0 && updates.length === 0) return { decided, reported: [], updates, report: null, steps: 1 };
       const reported = entries.map((e) => e.tender.publicationNumber);
-      return { fetched, reported, updates, report: renderReport(entries, updates), steps: 1 };
+      return { decided, reported, updates, report: renderReport(entries, updates), steps: 1 };
     }))
     .addNode('persist', logged(deps, 'persist', (state) => {
       // The step that is running now is not in the state yet.
@@ -235,21 +252,20 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         runId: state.runId,
         profile: state.profile,
         at: now(),
-        tenders: state.fetched,
+        tenders: state.decided,
         decisions: finalDecisions(state),
+        evaluated: state.evaluated,
+        investigated: state.investigated,
         updates: state.updates,
         metrics: { ...metrics, steps: metrics.steps + 1 },
         report: state.report,
       });
       return { steps: 1 };
     }))
-    .addEdge(START, 'plan_search')
-    .addEdge('plan_search', 'fetch')
-    .addConditionalEdges('fetch', (state) => (state.queries.length > 0 ? 'fetch' : 'filter'), ['fetch', 'filter'])
+    .addEdge(START, 'filter')
     .addConditionalEdges('filter', chooseNext, nextSteps)
     .addConditionalEdges('evaluate', chooseNext, nextSteps)
     .addConditionalEdges('investigate', chooseNext, nextSteps)
-    .addEdge('refine_search', 'fetch')
     .addEdge('compose_report', 'persist')
     .addEdge('persist', END)
     .compile({ checkpointer });

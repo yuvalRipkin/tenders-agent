@@ -98,7 +98,7 @@ describe('the daily sync', () => {
     await sync(day(0), [tender('1'), tender('2')]);
     expect((await sync(day(1), [tender('1')])).metrics).toMatchObject({ complete: true, delisted: 1 });
     expect(store.getTender('2')?.status).toBe('unknown');
-    expect(store.searchTenders('פיתוח').map((t) => t.publicationNumber)).toEqual(['1']);
+    expect(store.openTenders().map((t) => t.publicationNumber)).toEqual(['1']);
     expect((await sync(day(2), [tender('1')])).metrics?.delisted).toBe(0);
     await sync(day(3), [tender('1'), tender('2')]);
     expect(store.getTender('2')?.status).toBe('open');
@@ -241,13 +241,17 @@ describe('from the saved pages of the site to a report', () => {
         log,
         now: () => new Date(clock),
         models: {
-          planSearch: () => Promise.resolve({ value: ['אירוע סייבר'], costUsd: 0 }),
-          refineSearch: () => Promise.resolve({ value: [], costUsd: 0 }),
           investigate: () => Promise.resolve({ value: null, costUsd: 0 }),
           evaluate: (_, tenders) => {
             shown.push(...tenders.map((t) => t.publicationNumber));
             return Promise.resolve({
-              value: tenders.map(({ publicationNumber }) => ({ publicationNumber, verdict: 'match' as const, score: 90, confidence: 1, reason: 'סייבר' })),
+              value: tenders.map(({ publicationNumber }) => ({
+                publicationNumber,
+                verdict: publicationNumber === cyber ? ('match' as const) : ('reject' as const),
+                score: 90,
+                confidence: 1,
+                reason: 'סייבר',
+              })),
               costUsd: 0,
             });
           },
@@ -275,7 +279,10 @@ describe('from the saved pages of the site to a report', () => {
     expect((await runSync()).metrics).toMatchObject({ added: 0, changed: 0, delisted: 0, pagesRead: 0 });
     expect(requested).toHaveLength(1);
     expect((await runAgent()).report).toBeNull();
-    expect(shown).toEqual([cyber]);
+    // Every tender that the filter keeps is judged, and only once.
+    expect(shown).toContain(cyber);
+    expect(shown).toHaveLength(16);
+    expect(new Set(shown).size).toBe(16);
   });
 
   it('knows every tender of the page', () => {

@@ -77,7 +77,6 @@ const REASONS: Record<Exclude<DayResult, 'ok'>, string> = {
   sync_failed: 'הקריאה מ-mr.gov.il נכשלה, ולכן לא הייתה הרצה.',
   not_started: 'הקריאה מהאתר הסתיימה, אבל ההרצה לא התחילה.',
   run_failed: 'ההרצה נכשלה, ולא תופעל שוב מעצמה.',
-  no_search: 'ההרצה הסתיימה בלי לבצע אף חיפוש.',
   stopped: 'העבודה נעצרה באמצע, למשל כי השרת או התוכנה כבו.',
 };
 const MOST_DAYS = 10;

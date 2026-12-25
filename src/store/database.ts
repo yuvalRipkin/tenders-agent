@@ -126,6 +126,17 @@ const MIGRATIONS = [
   -- One opinion of an agent per tender and profile, so that repeating it cannot fill the disk.
   CREATE UNIQUE INDEX feedback_of_agents ON feedback (publication_number, profile_id) WHERE source = 'agent';
   `,
+  `
+  -- Tenders a model was asked about without a decision. The next run asks about the others first.
+  CREATE TABLE undecided (
+    publication_number TEXT NOT NULL REFERENCES tenders,
+    profile_id TEXT NOT NULL,
+    evaluated_at TEXT NOT NULL,
+    -- Null when it did not get a closer look yet.
+    investigated_at TEXT,
+    PRIMARY KEY (publication_number, profile_id)
+  ) STRICT;
+  `,
 ];
 
 /** Opens the database, creates it when missing, and brings its tables up to date. */

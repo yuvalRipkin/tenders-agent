@@ -114,6 +114,8 @@ function save() {
       { ...decision, publicationNumber: '1', verdict: 'match' },
       { ...decision, publicationNumber: '2', verdict: 'reject', score: 5 },
     ],
+    evaluated: ['1', '2'],
+    investigated: [],
     updates: [],
     metrics: { fetched: 2, removed: {}, evaluated: 2, investigated: 0, matched: 1, steps: 5, costUsd: 0.01 },
     report: 'דוח',

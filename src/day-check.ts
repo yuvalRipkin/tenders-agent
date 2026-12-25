@@ -3,7 +3,7 @@ import { isVisitAllowed } from './source/polite-fetcher.ts';
 import type { RunStatus, TenderStore } from './store/store.ts';
 
 /** How the daily work of one day ended. Everything except `ok` needs an alert. */
-export type DayResult = 'ok' | 'missed' | 'sync_failed' | 'not_started' | 'run_failed' | 'no_search' | 'stopped';
+export type DayResult = 'ok' | 'missed' | 'sync_failed' | 'not_started' | 'run_failed' | 'stopped';
 
 export interface DayCheck {
   /** In UTC, such as 2026-12-26. */
@@ -25,7 +25,7 @@ export function dayResult(store: TenderStore, day: string, now: Date): DayResult
   const synced = store.syncedOn(new Date(day));
   if (synced) {
     const statuses = settle(() => store.runStatusesOn(day, synced), () => store.isRunWorking());
-    if (statuses.includes('completed')) return store.searchedOn(day, synced) ? 'ok' : 'no_search';
+    if (statuses.includes('completed')) return 'ok';
     if (statuses.includes('running')) return null;
     // The schedule may still try it again.
     if (isToday && statuses.length > 0 && !store.isDayDone(now)) return null;
