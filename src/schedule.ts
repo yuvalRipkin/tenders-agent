@@ -2,6 +2,8 @@ import type { Logger } from './log.ts';
 import { isVisitAllowed } from './source/polite-fetcher.ts';
 
 const MINUTE_MS = 60_000;
+/** Long enough for a short outage of the model provider to end. */
+const RETRY_MS = 30 * MINUTE_MS;
 /** A sync that starts later than this before the site closes would read too little. */
 const MIN_VISIT_MS = 30 * MINUTE_MS;
 
@@ -45,13 +47,18 @@ export interface DailyRuns {
   isSynced: (day: Date) => boolean;
   /** Reads mr.gov.il. Free. Gives null when it worked, or why it failed. */
   sync: () => Promise<string | null>;
-  /** Runs the agent once. Gives null when it worked, or why it failed. */
-  run: () => Promise<string | null>;
+  /** True when the run of this day failed and may be tried once more. See `TenderStore.runToRetry`. */
+  willRetry: (day: Date) => boolean;
+  /** Runs the agent, or continues the run that failed. Gives null when it worked, or why it failed. */
+  run: (day: Date) => Promise<string | null>;
   log: Pick<Logger, 'info' | 'warn' | 'error'>;
 }
 
-/** Starts the daily runs, and never returns. It pays for at most one run a day. */
-export async function runDaily({ runMinute, now, sleep, isDone, isOnline, isSynced, sync, run, log }: DailyRuns): Promise<never> {
+/**
+ * Starts the daily runs, and never returns. It pays for at most one run a day. A failed one is
+ * continued once, within its own budget.
+ */
+export async function runDaily({ runMinute, now, sleep, isDone, isOnline, isSynced, sync, willRetry, run, log }: DailyRuns): Promise<never> {
   let announced = 0;
   for (;;) {
     const at = now();
@@ -73,11 +80,14 @@ export async function runDaily({ runMinute, now, sleep, isDone, isOnline, isSync
     }
     // A crash during the sync leaves the day open, and the next sync continues where it stopped.
     const syncFailure = isSynced(at) ? null : await sync();
-    const failure = isSynced(at) ? await run() : (syncFailure ?? 'the sync saved nothing');
+    const failure = isSynced(at) ? await run(at) : (syncFailure ?? 'the sync saved nothing');
     if (failure === null) continue;
     if (isDone(at)) {
-      // Not tried again by itself: a run may have been billed, and a site that refused is not asked twice.
+      // Not tried again by itself: the retry failed too, or the site refused and is not asked twice.
       log.error({ failure }, 'the daily work failed, and DEPLOY.md says how to continue it');
+    } else if (willRetry(at)) {
+      log.warn({ failure }, 'the daily run failed, trying once more in 30 minutes');
+      await sleep(RETRY_MS);
     } else {
       // No run was saved, so nothing was paid. Another sync or run may be working.
       log.warn({ failure }, 'the daily work could not begin, trying again in 10 minutes');

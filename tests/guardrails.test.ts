@@ -37,6 +37,16 @@ describe('CI workflows', () => {
   });
 });
 
+describe('sending', () => {
+  it('happens only in the Telegram folder and its set-up script', () => {
+    const senders = trackedFiles.filter((f) => /^(src|scripts)\//.test(f) && /api\.telegram\.org|TelegramBot\b|bot\.send\(|\/telegram\//.test(readFileSync(f, 'utf8')));
+    expect(senders).toEqual([
+      'src/cli/schedule.ts', 'src/cli/send-telegram-test.ts',
+      'src/telegram/bot.ts', 'src/telegram/delivery.ts', 'src/telegram/messenger.ts',
+    ]);
+  });
+});
+
 describe('dependency installs', () => {
   const pnpmSettings = readFileSync('pnpm-workspace.yaml', 'utf8');
 
@@ -65,8 +75,8 @@ describe('tracked files', () => {
     expect(envFiles.filter((f) => !f.endsWith('.env.example'))).toEqual([]);
   });
 
-  it('contain no Anthropic or OpenAI API key', () => {
-    const leaks = trackedFiles.filter((f) => /\bsk-[\w-]{20,}/.test(readFileSync(f, 'utf8')));
+  it('contain no Anthropic or OpenAI API key, and no Telegram bot token', () => {
+    const leaks = trackedFiles.filter((f) => /\bsk-[\w-]{20,}|\b\d{6,}:[\w-]{30,}/.test(readFileSync(f, 'utf8')));
     expect(leaks).toEqual([]);
   });
 });

@@ -16,6 +16,7 @@
     "paid:run": "node --env-file-if-exists=.env src/cli/run-agent.ts",
     "paid:schedule": "node --env-file-if-exists=.env src/cli/schedule.ts",
     "paid:sample": "node --env-file-if-exists=.env src/cli/judge-sample.ts",
+    "send:telegram-test": "node --env-file-if-exists=.env src/cli/send-telegram-test.ts",
     "verify": "pnpm run lint && pnpm run typecheck && pnpm run test"
   },
   "devDependencies": {

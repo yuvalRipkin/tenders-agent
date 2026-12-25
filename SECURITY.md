@@ -4,17 +4,28 @@
 
 | Limit | Enforced by |
 | --- | --- |
-| Nothing is sent outside the project without a person's approval | `deny` rules for `send:*` scripts, mail commands and direct Telegram calls. When sending is built, an `interrupt()` in the graph |
+| Nothing is sent outside the project without a person's approval, except the two messages below | An `interrupt()` before the sending step in `src/telegram/delivery.ts`. A test that no other code sends. `deny` rules for `send:*` scripts, mail commands and direct Telegram calls |
 | No traces go to LangSmith, whose client comes with LangGraph | `TendersAgent` refuses to start when an environment variable turns tracing on |
 | No paid model calls in CI | Workflows may not use secrets. Tests fail if CI holds a model key. Tests block the network |
 | A person approves each paid run that Claude starts | `ask` rule for `paid:*` scripts |
-| The daily schedule pays for at most one run a day, each within its budget | `isDayDone` in `src/store/store.ts`, which reads the syncs and runs from the database |
+| The daily schedule pays for at most one run a day, with at most one retry inside the same budget | `isDayDone` and `runToRetry` in `src/store/store.ts`, which reads the syncs and runs from the database |
 | Working with saved tenders causes no request to mr.gov.il | The graph has no access to the site. Only the sync and `tenders:fetch` use `PoliteFetcher` |
-| No secrets in the repository | `.gitignore`, `deny` rules for reading `.env` files, and a test that looks for `.env` files and for Anthropic and OpenAI keys |
-| Another agent that connects cannot cause a request to mr.gov.il, a paid call or a run | Its container has no network and no key. `tests/mcp/server.test.ts` checks that its code does not load the site reader or the models |
+| No secrets in the repository | `.gitignore`, `deny` rules for reading `.env` files, and a test that looks for `.env` files, for Anthropic and OpenAI keys and for Telegram bot tokens |
+| Another agent that connects cannot cause a request to mr.gov.il, a paid call or a run | Its container has no network and no key. `tests/mcp/server.test.ts` checks that its code does not load the site reader, the models or Telegram |
 | Another agent can write only feedback | Its server opens the database for reading, and opens it for writing only inside `send_feedback` |
 
 The rules are in `.claude/settings.json`, and the checks are in `tests/guardrails.test.ts` and `tests/setup/no-network.ts`. Changing any of them needs Yuval's approval.
+
+## What is sent without approval
+
+Two messages, both only to Yuval's private chat with the bot. Yuval approved both on 2026-12-25. Their text is written in `src/telegram/text.ts`, and never holds text from a page, a model or an error.
+
+- **An alert** when a day has no finished run, normally at most one for a day (see DESIGN.md). It holds dates and a fixed sentence for each.
+- **The question** whether to send a new report. It holds the number of tenders and two buttons, and nothing else about the report.
+
+A report goes out only after a press on the button, and what is sent is the text that was saved when the question was asked. The bot writes to one chat, `TELEGRAM_CHAT_ID`, which must be a private one, and ignores a press from any other. So whoever can use Yuval's Telegram account can approve a report, and can read it. Bot messages are not end-to-end encrypted, so Telegram can read them too.
+
+The bot token lets its holder write as the bot and read its messages, but not start a run or read the database. If it leaks, revoke it with `/revoke` in @BotFather.
 
 ## Dependencies
 
@@ -35,18 +46,19 @@ Files such as `.claude/`, `CLAUDE.md`, `.mcp.json`, `.cursor/` and `.gemini/` ca
 ## What these do not cover
 
 - Permission rules match the text of a command. The same action written another way, such as inside a script or through a connector, can pass. They catch mistakes and are not a sandbox. No rule covers `docker compose up`, which starts the paid daily runs.
+- Starting the daily schedule with the Telegram settings also starts the two messages above.
 - The network block covers the test process, not programs that a test starts.
 - A pull request can change the checks along with the code, so review changes to those files closely.
 
 ## Secrets
 
-Keep the model API key in the environment or in a local `.env` file. Never put it in chat, code, logs, traces or saved pages.
+Keep the model API key and the Telegram bot token in the environment or in a local `.env` file. Never put it in chat, code, logs, traces or saved pages.
 
-The Docker image holds no key: `.dockerignore` lets in only listed files, and `tests/deploy.test.ts` checks the list. Compose passes the key from `.env` on the host when the container starts. The container runs without root, can write only to its data, and its base image is pinned to one digest.
+The Docker image holds no key: `.dockerignore` lets in only listed files, and `tests/deploy.test.ts` checks the list. Compose passes the keys from `.env` on the host when the container starts. The container runs without root, can write only to its data, and its base image is pinned to one digest.
 
 A paid run sends the goal and description of the profile, and public tender details, to the chosen model provider. Nothing else is sent.
 
-The run log removes text that looks like an OpenAI or Anthropic key, a mail address or an Israeli phone number from every line, and takes only named fields from an error (`src/log.ts`). It cannot recognise a person's name. So wrap free text from a model or a page in `quote()`, which the log leaves out, and never log a page, a profile or a question to a model. The search queries of a run are logged.
+The run log removes text that looks like an OpenAI or Anthropic key, a Telegram bot token, a mail address or an Israeli phone number from every line, and takes only named fields from an error (`src/log.ts`). It cannot recognise a person's name. So wrap free text from a model or a page in `quote()`, which the log leaves out, and never log a page, a profile or a question to a model. The search queries of a run are logged.
 
 ## Untrusted content
 

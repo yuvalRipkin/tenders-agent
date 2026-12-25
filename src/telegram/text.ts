@@ -1,0 +1,100 @@
+import type { DayCheck, DayResult } from '../day-check.ts';
+
+/** Telegram allows 4,096. */
+const MAX_LENGTH = 4_000;
+/** Of one line. Counted in code points, which can be two characters each. */
+const LONG_LINE = /.{1,1900}/gu;
+const OFFICIAL_LINK = /^- \[([^\]]*)\]\((https:\/\/mr\.gov\.il\/[^\s()]+)\)$/;
+
+const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/**
+ * Telegram makes links of names such as `example.com`, `@name` and `/command` by itself. An invisible
+ * word joiner breaks them, so that text from a page or a model holds nothing to tap.
+ */
+const withoutLinks = (text: string) =>
+  text.replace(/(?<=[\p{L}\p{N}_-])\.(?=\p{L})|[@/#$](?=[\p{L}\p{N}_])/gu, '$&\u2060');
+const unescapeMarkdown = (text: string) => text.replace(/\\([\\`*_[\]<>])/g, '$1');
+
+interface Piece {
+  html: string;
+  /** Without tags, because that is what Telegram counts. */
+  length: number;
+}
+
+function renderLine(line: string): Piece[] {
+  const link = OFFICIAL_LINK.exec(line);
+  if (link) {
+    const [, label = '', url = ''] = link;
+    return [{ html: `<a href="${escape(url)}">${escape(label)}</a>`, length: label.length }];
+  }
+  const heading = /^#{2,3} (.*)$/.exec(line);
+  const text = withoutLinks(unescapeMarkdown(heading?.[1] ?? line.replace(/^- /, '• ')));
+  return (text.match(LONG_LINE) ?? ['']).map((part) => ({
+    html: heading ? `<b>${escape(part)}</b>` : escape(part),
+    length: part.length,
+  }));
+}
+
+const join = (pieces: readonly Piece[], glue: string): Piece => ({
+  html: pieces.map((p) => p.html).join(glue),
+  length: pieces.reduce((sum, p) => sum + p.length + glue.length, 0),
+});
+
+/**
+ * Turns the Markdown that `renderReport` writes into messages of Telegram's HTML. Only the official
+ * page becomes a link: all other text is escaped. A tender is split between messages only when it is
+ * too long for one.
+ */
+export function toMessages(markdown: string): string[] {
+  const messages: string[] = [];
+  let current: Piece = { html: '', length: 0 };
+  const add = (piece: Piece, glue: string) => {
+    if (current.html && current.length + glue.length + piece.length > MAX_LENGTH) {
+      messages.push(current.html);
+      current = piece;
+    } else {
+      current = current.html ? join([current, piece], glue) : piece;
+    }
+  };
+  for (const block of markdown.split('\n\n')) {
+    const lines = block.split('\n').flatMap(renderLine);
+    const whole = join(lines, '\n');
+    if (whole.length <= MAX_LENGTH) add(whole, '\n\n');
+    else lines.forEach((line, i) => add(line, i === 0 ? '\n\n' : '\n'));
+  }
+  if (current.html) messages.push(current.html);
+  return messages;
+}
+
+/** Goes out before anyone approved the report, so it holds only a number. */
+export function readyNotice(tenders: number): string {
+  if (tenders === 0) return 'ההרצה לא הספיקה להכריע על כל המכרזים, ואין בה מכרזים לדווח. לשלוח את הפרטים לכאן?';
+  return `דוח מכרזים חדש מוכן, ובו ${tenders === 1 ? 'מכרז אחד' : `${tenders} מכרזים`}. לשלוח אותו לכאן?`;
+}
+
+const REASONS: Record<Exclude<DayResult, 'ok'>, string> = {
+  missed: 'לא הייתה קריאה מהאתר ולא הרצה. ייתכן שהשרת היה כבוי או לא מחובר לרשת.',
+  sync_failed: 'הקריאה מ-mr.gov.il נכשלה, ולכן לא הייתה הרצה.',
+  not_started: 'הקריאה מהאתר הסתיימה, אבל ההרצה לא התחילה.',
+  run_failed: 'ההרצה נכשלה, ולא תופעל שוב מעצמה.',
+  no_search: 'ההרצה הסתיימה בלי לבצע אף חיפוש.',
+  stopped: 'העבודה נעצרה באמצע, למשל כי השרת או התוכנה כבו.',
+};
+const MOST_DAYS = 10;
+
+/**
+ * The one message that goes out without approval (see SECURITY.md). Every word is written here: only
+ * the dates and the choice of a sentence depend on what happened, never text of an error or a page.
+ */
+export function alertText(problems: readonly DayCheck[]): string {
+  const lines = problems.slice(-MOST_DAYS).flatMap(({ day, result }) =>
+    result === 'ok' ? [] : [`${day.split('-').reverse().join('/')}: ${REASONS[result]}`],
+  );
+  const more = problems.length - MOST_DAYS;
+  return [
+    '<b>תקלה בסוכן המכרזים</b>',
+    ...lines,
+    ...(more > 0 ? [`ועוד ${more} ימים לפני כן.`] : []),
+    'מה לעשות: DEPLOY.md, בפרק Reports and failed runs.',
+  ].join('\n');
+}

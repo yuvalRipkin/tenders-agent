@@ -96,6 +96,30 @@ const MIGRATIONS = [
   ) STRICT;
   `,
   `
+  -- 1 when the daily schedule started it. Only such a run is tried again by itself.
+  ALTER TABLE runs ADD COLUMN automatic INTEGER NOT NULL DEFAULT 0 CHECK (automatic IN (0, 1));
+  ALTER TABLE runs ADD COLUMN attempts INTEGER NOT NULL DEFAULT 1;
+  -- The most that the last request can have cost, until the saved state of the run counts it.
+  ALTER TABLE runs ADD COLUMN pending_usd REAL NOT NULL DEFAULT 0;
+  -- The profile and limits it started with, for a run that failed before its state was saved.
+  ALTER TABLE runs ADD COLUMN input TEXT;
+  `,
+  `
+  -- Days in UTC whose daily work is settled, and whose alert was sent when it needed one. See checkDays().
+  CREATE TABLE day_checks (
+    day TEXT PRIMARY KEY,
+    result TEXT NOT NULL,
+    checked_at TEXT NOT NULL
+  ) STRICT;
+
+  -- What a person answered about sending the report of a run. The first answer counts.
+  CREATE TABLE report_answers (
+    run_id TEXT PRIMARY KEY REFERENCES runs,
+    approved INTEGER NOT NULL CHECK (approved IN (0, 1)),
+    answered_at TEXT NOT NULL
+  ) STRICT;
+  `,
+  `
   -- Who gave the feedback. Another agent is not Yuval: never mix the two when measuring accuracy.
   ALTER TABLE feedback ADD COLUMN source TEXT NOT NULL DEFAULT 'person' CHECK (source IN ('person', 'agent'));
 

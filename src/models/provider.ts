@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { retryNotTaken, type AskModel, type ModelChoice, type Tier } from './ask.ts';
+import { highestCost, mayBeBilled, retryNotTaken, type AskModel, type ModelChoice, type Tier } from './ask.ts';
 import { askAnthropic } from './anthropic.ts';
 import { askOpenAI } from './openai.ts';
 
@@ -69,11 +69,28 @@ const PROVIDERS = {
  */
 export const MAX_OUTPUT_COST_USD = 0.04;
 
-/** Lowers the output limit of a question where the price of the model makes it too expensive. */
-function capOutputCost(ask: AskModel, models: Record<Tier, ModelChoice>): AskModel {
-  return (question) => {
-    const affordable = Math.floor((MAX_OUTPUT_COST_USD / models[question.tier].price.output) * 1_000_000);
-    return ask({ ...question, maxOutputTokens: Math.min(question.maxOutputTokens, affordable) });
+/**
+ * Called before each request with the most it can cost, and with 0 when it is sure that a failed
+ * one cost nothing. Save it, so that a request whose answer was lost still counts.
+ */
+export type OnRequest = (highestCostUsd: number) => void;
+
+/**
+ * Lowers the output limit of a question where the price of the model makes it too expensive, and
+ * says before each request what it can cost.
+ */
+function limitCost(ask: AskModel, models: Record<Tier, ModelChoice>, onRequest: OnRequest): AskModel {
+  return async (question) => {
+    const choice = models[question.tier];
+    const affordable = Math.floor((MAX_OUTPUT_COST_USD / choice.price.output) * 1_000_000);
+    const limited = { ...question, maxOutputTokens: Math.min(question.maxOutputTokens, affordable) };
+    onRequest(highestCost(choice, limited));
+    try {
+      return await ask(limited);
+    } catch (error) {
+      if (!mayBeBilled(error)) onRequest(0);
+      throw error;
+    }
   };
 }
 
@@ -82,6 +99,7 @@ export function modelFromEnvironment(
   env: Record<string, string | undefined> = process.env,
   fetchFn?: typeof fetch,
   sleepFn: (ms: number) => Promise<unknown> = sleep,
+  onRequest: OnRequest = () => {},
 ): AskModel {
   const name = env['MODEL_PROVIDER'] || 'openai';
   if (!Object.hasOwn(PROVIDERS, name)) {
@@ -98,5 +116,5 @@ export function modelFromEnvironment(
     timeout: 10 * 60_000,
     ...(fetchFn ? { fetch: fetchFn } : {}),
   });
-  return retryNotTaken(capOutputCost(ask, provider.models), sleepFn);
+  return retryNotTaken(limitCost(ask, provider.models, onRequest), sleepFn);
 }

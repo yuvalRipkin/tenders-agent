@@ -19,8 +19,8 @@ describe('Docker image', () => {
     expect(text).toMatch(/^FROM node:22-slim@sha256:[0-9a-f]{64} AS base$/m);
   });
 
-  it.each(['Dockerfile', 'compose.yaml'])('%s sets no model key', (file) => {
-    expect(lines(file).join('\n')).not.toMatch(/API_KEY/);
+  it.each(['Dockerfile', 'compose.yaml'])('%s sets no key', (file) => {
+    expect(lines(file).join('\n')).not.toMatch(/API_KEY|TELEGRAM/);
   });
 
   it('gives the service for other agents no network and no settings', () => {
@@ -30,6 +30,6 @@ describe('Docker image', () => {
   });
 
   it('has an example of the settings without a key', () => {
-    expect(lines('env.example').filter((line) => /KEY/.test(line))).toEqual(['OPENAI_API_KEY=']);
+    expect(lines('env.example').filter((line) => /KEY|TOKEN|CHAT/.test(line))).toEqual(['OPENAI_API_KEY=', 'TELEGRAM_BOT_TOKEN=', 'TELEGRAM_CHAT_ID=']);
   });
 });

@@ -57,6 +57,7 @@ flowchart LR
 State is explicit and typed (`src/graph/state.ts`): profile, queries, candidates, decisions, cost so far and step count.
 
 - **Budget:** the limits are saved with the run, and a resumed run keeps them. When a run reaches its step or cost budget it stops looking, reports what it has, and saves it. The budget is checked between steps, so the last paid step can go over it.
+- **Failed attempts count:** a request whose answer was lost may be billed all the same. So the most it can cost is saved before it is sent (`setPendingCost`), and a resumed run adds that to its cost. All attempts together stay in one budget. It adds nothing when the request was refused or never reached the provider. If that uses up the budget, the run pays for nothing more and reports what it has, or fails when nothing was searched yet. With the default budget this happens after a lost `investigate`, and with Claude also after a lost `plan_search`.
 - **Small steps:** `fetch` takes one query, `evaluate` 10 tenders and `investigate` one tender. Each step is saved before the next one starts, so a failed run resumes without repeating finished steps. Tenders, deadlines and earlier decisions are read from the database again at each step.
 - **Page not saved yet:** an unclear tender whose page the sync did not read stays undecided, and is judged again in the next run.
 - **Model answers are checked:** an invalid answer, or one about a tender that was not asked about, is recorded as a problem. That tender stays undecided and is judged again in the next run. The same holds for a refusal or an answer that was cut short, and its cost still counts.
@@ -76,7 +77,7 @@ The graph asks its questions through `AgentModels`. `src/models/agent-models.ts`
 
 - **Cost** is computed from the tokens each answer reports and the price table. When a model is changed, change its prices with it, or the budget is wrong. The output of one answer can cost at most $0.04 on any model, so a more expensive model gets a shorter limit. An answer that reaches the limit is paid for but not used.
 - **`evaluate` sees** the title, type, publisher and publication number. **`investigate` also sees** the topics and the names of the documents, not their content. Status and deadline stay in code.
-- **Failed requests:** the agent asks again only when the provider refused to take the request (too many requests, or overloaded), which costs nothing. After any other failure, such as a timeout, the attempt may be billed without being counted, so the run stops and a person continues it with `--resume`. Each such failure can leave one request uncounted.
+- **Failed requests:** the agent asks again only when the provider refused to take the request (too many requests, or overloaded), which costs nothing. After any other failure, such as a timeout, the attempt may be billed, so the run stops. `--resume` continues it, and counts what that attempt can have cost (see Graph). The daily schedule does that once by itself.
 - **Reasons are the model's assessment**, and the report says so. When a reason seems to state a threshold condition, such as experience or a guarantee, `src/models/conditions.ts` withholds it and the tender becomes unclear, because the model never saw the documents. The check looks for known words, so it can miss a condition worded another way.
 - **`exclusions` are not sent**, because code applies them.
 
@@ -115,7 +116,8 @@ The checkpointer package asks for `better-sqlite3` 12, which needs an install sc
 `src/cli/schedule.ts` waits for the planned time, and starts `sync-tenders.ts` and then `run-agent.ts` as separate processes, so a crash in one does not stop the schedule. It lives in the image, not in the host's cron, so every host runs the same thing. [DEPLOY.md](DEPLOY.md) has the steps.
 
 - The time is in UTC, like the visiting hours of the site, so it fits in winter and summer time.
-- At most one automatic run a day. Any run after the first sync of the day counts, also a failed one or one that a person started, so a restart never pays twice. An earlier run does not count, because it did not see the new tenders.
+- At most one automatic run a day. Any run after the first sync of the day counts, also one that a person started, so a restart never pays twice. An earlier run does not count, because it did not see the new tenders.
+- A daily run that failed or crashed is continued once, 30 minutes later, from the step that failed and on saved data. Both attempts share one budget. After that a person decides. A run that a person started is never tried again by itself (`runToRetry`).
 - When the site refuses or does not answer at the start of the list, that day has no more syncs and no paid run. A sync that was cut short later is followed by the run, on what is saved. A sync that crashed is started again. After a sync, the run can start at any hour of that day. `tests/schedule.test.ts` plays the loop on a fake clock.
 - When the host was off at the planned time, the work starts once it is back and online, if the site stays open for 30 more minutes.
 - A sync or run that could not begin, for example because a person started another one, cost nothing and is tried again after 10 minutes.
@@ -157,11 +159,39 @@ Another agent connects through an MCP server (`src/mcp/server.ts`). It reads the
 
 Yuval asked for this on 2026-12-25. It is not built. It reads the same database, so it works at any hour and causes no request to mr.gov.il.
 
-- **Working with the agent at any hour:** ask about open tenders, change the profile, give feedback on a match. An answer says when the site was last read. A Telegram conversation is proposed, not decided.
+- **Working with the agent at any hour:** ask about open tenders, change the profile, give feedback on a match. An answer says when the site was last read. A Telegram conversation is proposed, not decided. The bot and the loop that reads its updates exist (see Reports and alerts in Telegram).
 
-## Approval before sending
+## Reports and alerts in Telegram
+
+`src/telegram/messenger.ts` runs beside the daily schedule, in the same process, when the Telegram settings are set. About once a minute it checks the days, looks for new reports, and asks Telegram for presses on its buttons. A failure in it does not stop the daily runs. It needs no open port, because it asks Telegram and Telegram never calls it. The Bot API is plain HTTPS and JSON, so `src/telegram/bot.ts` uses `fetch` and no library.
+
+### Approval before sending
 
 Sending goes through LangGraph's `interrupt()`. The graph stops, its state is saved, and it continues only when a person approves.
+
+```mermaid
+flowchart LR
+  announce --> approve{approve: interrupt} -->|yes| send -->|more messages| send
+  approve -->|no| done([end])
+```
+
+- It is a small graph of its own (`src/telegram/delivery.ts`), so a run ends and releases its lock without waiting for a person. Its state is in the checkpoint file under `delivery:<run id>`.
+- The answer is saved in the database (`report_answers`) before the graph goes on, and the sending step checks it there. The first answer counts. LangGraph alone could repeat an older one after a failed save.
+- Every completed run with a report is announced, also one that a person started, if it ended in the last 2 days. So is a run that left tenders undecided, and its message says how many. A run that decided on everything and found nothing sends nothing.
+- A report can be approved for 7 days, until the state of its run is deleted. Telegram keeps a press for up to 24 hours. When the server was off for longer, press again.
+- A long report is split between tenders, and each message is a saved step. After a failure it goes on with the first message that is not saved as sent. If Telegram got a message but its answer was lost, that message arrives twice.
+
+### Alerts
+
+`src/day-check.ts` decides from the database how each day ended: a completed run after the sync is good, if it searched for anything. Anything else is not. It waits while the schedule may still try again, so there is at most one alert for a day. The exception is a failed sync that a person fixed by hand: a run that then fails gets its own alert. A missed day is known when the site closes, at 08:45 UTC. When the sync worked but no run could start, the schedule tries until the day is over in UTC, so that alert comes at night. A run whose process is gone is recognised by its free lock. An alert that could not be sent is tried again.
+
+**It runs on the same server as the agent, so it cannot tell when that server is off, offline or without Docker.** The alert about those days comes when the server is back. Nothing is sent either when the bot token is wrong or the database cannot be read. Only something outside the server can notice these at once, and that is not built.
+
+A completed run is good also when the site was read only in part. Its report says so.
+
+### Room for a conversation
+
+`runMessenger` is the one place that reads updates, because Telegram gives the updates of a bot to one program at a time. It asks only for button presses. A conversation would ask for messages there too, and check the chat in the same way.
 
 `tests/graph/run.test.ts` checks that a run paused by `interrupt()` can be resumed through a new checkpointer on the same SQLite file, and that the approved step runs once. The node that calls `interrupt()` starts again from its first line, so keep the sending in a separate node after it.
 

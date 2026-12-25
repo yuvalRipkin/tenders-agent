@@ -173,6 +173,35 @@ it.each([['insufficient_quota', 1], ['rate_limit_exceeded', 4]])('gives up on a 
   expect(requests).toBe(expected);
 });
 
+describe('what a request can cost, before it is sent', () => {
+  const costs = async (respond: () => Promise<Response>) => {
+    const reported: number[] = [];
+    const ask = modelFromEnvironment({ OPENAI_API_KEY: 'k' }, respond, () => Promise.resolve(), (usd) => reported.push(usd));
+    await ask(question).catch(() => undefined);
+    return reported;
+  };
+  const refusal = (status: number) => () => Promise.resolve(Response.json({ error: { message: 'no' } }, { status }));
+  const lost = (code?: string) => () => Promise.reject(Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error('x'), { code }) }));
+
+  it('is at least what the answer costs, and close to it', async () => {
+    const [highest, ...more] = await costs(() => Promise.resolve(Response.json(openai(good))));
+    // At most 500 output tokens at $0.50 for a million, and a little input.
+    expect(highest).toBeGreaterThan(0.00025);
+    expect(highest).toBeLessThan(0.001);
+    expect(more).toEqual([]);
+  });
+
+  it.each([['a 401', refusal(401)], ['a 400', refusal(400)], ['no connection', lost('ECONNREFUSED')], ['no address', lost('ENOTFOUND')]])(
+    'is taken back after %s, which cost nothing', async (_, respond) => {
+      expect((await costs(respond)).at(-1)).toBe(0);
+    });
+
+  it.each([['a 500', refusal(500)], ['a timeout', refusal(408)], ['a connection that broke', lost('ECONNRESET')]])(
+    'stays after %s, which may be billed', async (_, respond) => {
+      expect((await costs(respond)).at(-1)).toBeGreaterThan(0);
+    });
+});
+
 it('says why OpenAI failed when it reports no usage', async () => {
   const failed = openai('', { status: 'failed', output: [], usage: null, error: { code: 'server_error', message: 'try later' } });
   expect(await connect({ OPENAI_API_KEY: 'k' }, failed).ask(question)).toEqual({

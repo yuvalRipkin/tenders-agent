@@ -25,6 +25,11 @@ describe('the log', () => {
     });
   });
 
+  it('removes the token of a Telegram bot', () => {
+    const token = `123456789:${'Ab-_'.repeat(9)}`;
+    expect(logOf((log) => log.warn({ problem: `bot${token}/getMe` }))).not.toContain('Ab-_');
+  });
+
   it.each([
     '(02) 6543210', '02.6543210', '052 - 1234567', '0521234567', '972-(0)52-1234567', '+972-52-123-4567', '1-800-123-456',
   ])('removes the phone number %s', (phone) => {

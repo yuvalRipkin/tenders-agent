@@ -296,7 +296,7 @@ describe('the server', () => {
   });
 
   // The limit in SECURITY.md: these files are the only way to the site and to a paid model.
-  it('does not load the code that requests pages or calls a model', () => {
+  it('does not load the code that requests pages, calls a model or sends messages', () => {
     const loaded = new Set<string>();
     const visit = (file: string) => {
       if (loaded.has(file)) return;
@@ -310,6 +310,6 @@ describe('the server', () => {
     visit(path.join(ROOT, 'src/cli/mcp.ts'));
     const names = [...loaded].map((file) => path.relative(path.join(ROOT, 'src'), file));
     expect(names).toContain('store/store.ts');
-    expect(names.filter((name) => /^models\/|fetcher|mr-gov-il\/source|graph\/(graph|run)\.ts/.test(name))).toEqual([]);
+    expect(names.filter((name) => /^(models|telegram)\/|fetcher|mr-gov-il\/source|graph\/(graph|run)\.ts/.test(name))).toEqual([]);
   });
 });

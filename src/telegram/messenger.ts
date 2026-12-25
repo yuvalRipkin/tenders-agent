@@ -1,0 +1,67 @@
+import { DayWatch } from '../day-check.ts';
+import { TelegramError, type Update } from './bot.ts';
+import { ReportDelivery, type DeliveryDeps } from './delivery.ts';
+import { alertText } from './text.ts';
+
+/** How long Telegram holds a request when nobody presses a button. The rest is looked at in between. */
+const WAIT_SECONDS = 50;
+const FIRST_PAUSE_MS = 30_000;
+/** A press that cannot be saved is asked for again, but it must not block the ones after it. */
+const MOST_TRIES = 5;
+const LONGEST_PAUSE_MS = 10 * 60_000;
+
+/**
+ * Runs beside the daily schedule, and never returns. It alerts about days without a finished run,
+ * asks for approval of new reports, and waits for the answers.
+ *
+ * A conversation with the agent would read its messages here too, because only one program at a time
+ * may ask Telegram for the updates of a bot.
+ */
+export async function runMessenger(deps: DeliveryDeps): Promise<never> {
+  const { bot, store, now, sleep, log } = deps;
+  const delivery = new ReportDelivery(deps);
+  const days = new DayWatch(store, async (problems) => {
+    await bot.send(alertText(problems));
+    log.info({ problems }, 'alert sent');
+  });
+  const attempt = async (what: string, work: () => Promise<void>) => {
+    try {
+      await work();
+    } catch (err) {
+      log.warn({ err }, `could not ${what}, trying again soon`);
+    }
+  };
+  let offset = 0;
+  let tries = 0;
+  let pause = FIRST_PAUSE_MS;
+  for (;;) {
+    await attempt('check the daily runs', () => days.check(now()));
+    await attempt('look for reports', () => delivery.advance());
+
+    let updates: Update[];
+    try {
+      updates = await bot.presses(offset, WAIT_SECONDS);
+      pause = FIRST_PAUSE_MS;
+    } catch (err) {
+      log.warn({ err }, 'could not ask Telegram for answers');
+      await sleep(Math.max(pause, (err instanceof TelegramError && err.retryAfterMs) || 0));
+      pause = Math.min(pause * 2, LONGEST_PAUSE_MS);
+      continue;
+    }
+    for (const update of updates) {
+      try {
+        await delivery.press(update);
+      } catch (err) {
+        log.warn({ err }, 'could not save an answer');
+        tries += 1;
+        if (tries < MOST_TRIES) {
+          // Telegram keeps the update until a higher offset is asked for.
+          await sleep(FIRST_PAUSE_MS);
+          break;
+        }
+      }
+      tries = 0;
+      offset = update.update_id + 1;
+    }
+  }
+}

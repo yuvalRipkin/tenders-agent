@@ -5,6 +5,7 @@ import { lookup } from 'node:dns/promises';
 import { once } from 'node:events';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 import { readMaxCost } from '../budget.ts';
 import { createLogger } from '../log.ts';
 import { modelFromEnvironment } from '../models/provider.ts';
@@ -12,6 +13,8 @@ import { loadProfile } from '../profile.ts';
 import { parseRunTime, runDaily } from '../schedule.ts';
 import { openDatabase } from '../store/database.ts';
 import { TenderStore } from '../store/store.ts';
+import { TelegramBot, telegramFromEnvironment, type TelegramSettings } from '../telegram/bot.ts';
+import { runMessenger } from '../telegram/messenger.ts';
 
 const profile = process.env['PROFILE'] || 'profiles/software.json';
 const runMinute = parseRunTime(process.env['RUN_AT_UTC'] || '04:15');
@@ -20,6 +23,8 @@ const runMinute = parseRunTime(process.env['RUN_AT_UTC'] || '04:15');
 loadProfile(profile);
 modelFromEnvironment();
 readMaxCost();
+const telegram = telegramFromEnvironment();
+const log = createLogger();
 
 let child: ChildProcess | null = null;
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
@@ -45,10 +50,31 @@ async function isOnline(): Promise<boolean> {
 
 /** Runs a script in its own process. Gives null when it worked, or how it ended. */
 async function runScript(name: string, ...args: string[]): Promise<string | null> {
-  child = spawn(process.execPath, [path.join(import.meta.dirname, name), ...args], { stdio: 'inherit' });
+  // Neither script sends anything, so they do not get the token.
+  const env = { ...process.env };
+  delete env['TELEGRAM_BOT_TOKEN'];
+  child = spawn(process.execPath, [path.join(import.meta.dirname, name), ...args], { stdio: 'inherit', env });
   const [code, signal] = (await once(child, 'exit')) as [number | null, string | null];
   child = null;
   return code === 0 ? null : `${name}: ${signal ?? `exit code ${code}`}`;
+}
+
+/** Sends alerts and approved reports. A failure here must not stop the daily runs. */
+async function startMessenger(settings: TelegramSettings): Promise<void> {
+  await runMessenger({
+    bot: new TelegramBot(settings),
+    store: new TenderStore(openDatabase('data/agent.sqlite')),
+    checkpointer: SqliteSaver.fromConnString('data/checkpoints.sqlite'),
+    now: () => new Date(),
+    sleep,
+    log,
+  });
+}
+
+if (telegram) {
+  startMessenger(telegram).catch((err: unknown) => log.error({ err }, 'Telegram stopped, and the daily runs go on without it'));
+} else {
+  log.warn('Telegram is not set up, so no report or alert is sent');
 }
 
 await runDaily({
@@ -59,7 +85,11 @@ await runDaily({
   isOnline,
   isSynced: (day) => fromStore((store) => store.syncedOn(day) !== null),
   sync: () => runScript('sync-tenders.ts'),
-  // It reads the budget from the environment by itself.
-  run: () => runScript('run-agent.ts', '--profile', profile),
-  log: createLogger(),
+  willRetry: (day) => fromStore((store) => store.runToRetry(day) !== null),
+  // A new run reads its budget from the environment by itself. A retry keeps the one it had.
+  run: (day) => {
+    const failed = fromStore((store) => store.runToRetry(day));
+    return failed ? runScript('run-agent.ts', '--resume', failed) : runScript('run-agent.ts', '--profile', profile, '--automatic');
+  },
+  log,
 });

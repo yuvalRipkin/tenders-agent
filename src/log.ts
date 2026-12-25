@@ -4,6 +4,8 @@ export type { Logger };
 
 /** API keys, also the masked ones that a provider quotes back in an error. */
 const KEY = /\bsk-[\w*.-]+/g;
+/** The token of a Telegram bot. */
+const BOT_TOKEN = /\d{6,}:[\w-]{30,}/g;
 /** Lengths are limited so that a long string stays quick. A package path (`zod@4.6.7`) is no address. */
 const MAIL = /[\w.%+-]{1,64}@(?:[a-z\d-]{1,63}\.){1,8}[a-z]{2,24}/gi;
 /** Israeli phone numbers. Publication numbers do not start with 0. */
@@ -21,7 +23,7 @@ export const quote = (text: string) => `«${text.replace(/[«»]/g, '"')}»`;
 export const quoteNumber = (text: string) => (/^\d+$/.test(text) ? text : quote(text));
 
 const clean = (text: string) =>
-  text.replace(QUOTE, '«…»').replace(KEY, '[key]').replace(MAIL, '[mail]').replace(PHONE, '[phone]');
+  text.replace(QUOTE, '«…»').replace(KEY, '[key]').replace(BOT_TOKEN, '[key]').replace(MAIL, '[mail]').replace(PHONE, '[phone]');
 
 /**
  * Picks the fields of an error by name. The errors of the model clients also hold the headers and
