@@ -1,10 +1,10 @@
-/** Characters that a person does not see: control, zero width, text direction, and Unicode tags. */
-const INVISIBLE = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\u2028\u2029]/gu;
+/** Characters that a person does not see: control, zero width, text direction, tags, variation selectors and blank letters. */
+const INVISIBLE = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Default_Ignorable_Code_Point}\u2028\u2029\u2800]/gu;
 const ADDRESS = /[a-z][a-z\d+.-]*:\/\/\S*|www\.\S+|\S+@\S+/gi;
 
 /**
- * One line of text that others wrote, without web and mail addresses. A bare name such as `ASP.NET`
- * stays, because it cannot be told apart from a domain.
+ * One line of text that others wrote, without web and mail addresses. An address needs `://`, `www.`
+ * or `@` to be recognised: `example.com/a` stays, because it looks like `ASP.NET/C#`.
  */
 export function withoutAddresses(text: string): string {
   return text.replace(ADDRESS, '').replace(/\s+/g, ' ').trim();

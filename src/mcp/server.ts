@@ -32,7 +32,10 @@ const Paging = {
 
 const TenderOutput = z.object({
   publication_number: z.string(),
-  is_open: z.boolean().describe('A bid can still be submitted, by the saved status and deadline'),
+  is_open: z
+    .boolean()
+    .nullable()
+    .describe('A bid can still be submitted, by the saved status and deadline. Null when the status is open but no deadline is known'),
   status: z.string().describe('"unknown" also when the tender left the official list of open tenders'),
   deadline: z.string().nullable().describe('Last moment to submit, in UTC'),
   deadline_in_israel: z.string().nullable(),
@@ -85,7 +88,7 @@ function dataAsOf(store: TenderStore): z.output<typeof DataAsOf> {
 function tenderOutput(tender: Tender, now: Date): z.output<typeof TenderOutput> {
   return {
     publication_number: tender.publicationNumber,
-    is_open: isOpen(tender, now),
+    is_open: isBiddable(tender) && tender.deadline === null ? null : isOpen(tender, now),
     status: tender.status,
     deadline: tender.deadline,
     deadline_in_israel: tender.deadline && ISRAEL.format(new Date(tender.deadline)),
@@ -100,7 +103,7 @@ function tenderOutput(tender: Tender, now: Date): z.output<typeof TenderOutput> 
   };
 }
 
-/** Names only. The links of the documents stay out, so that `official_url` is the only link in an answer. */
+/** Names only. The links of the documents stay out, so that `official_url` is the only link that we add. */
 function detailsOutput({ submissionOpensAt, topics, documents }: TenderDetails): z.output<typeof DetailsOutput> {
   return {
     submission_opens_at: submissionOpensAt,
@@ -163,14 +166,19 @@ export function createMcpServer({ store, saveFeedback, log, now = () => new Date
     {
       title: 'Search open tenders',
       description:
-        'Search the saved tenders that are still open for bids, the nearest deadline first. Without a filter it lists them all.',
+        'Search the saved tenders that are still open for bids and have a known deadline, the nearest deadline first. Without a filter it lists them all.',
       inputSchema: z.strictObject({
         words: z.string().max(200).optional().describe('Every word must appear in the title, publisher or type, in any form. The text is mostly Hebrew'),
         closes_after: Instant.optional(),
         closes_before: Instant.optional(),
         ...Paging,
       }),
-      outputSchema: z.object({ ...Answer, ...Page, tenders: z.array(TenderOutput) }),
+      outputSchema: z.object({
+        ...Answer,
+        ...Page,
+        without_deadline: z.number().int().describe('Tenders with an open status that are left out, because no deadline is known'),
+        tenders: z.array(TenderOutput),
+      }),
       annotations: reads,
     },
     answer('search_tenders', (input) => {
@@ -178,13 +186,13 @@ export function createMcpServer({ store, saveFeedback, log, now = () => new Date
       const after = input.closes_after ? Date.parse(input.closes_after) : -Infinity;
       const before = input.closes_before ? Date.parse(input.closes_before) : Infinity;
       const closes = (tender: Tender) => Date.parse(tender.deadline ?? '');
-      const found = store
-        .openTenders()
+      const listed = store.openTenders();
+      const found = listed
         .filter((t) => isOpen(t, at) && closes(t) >= after && closes(t) <= before)
         .filter((t) => !input.words?.trim() || titleMatches([t.title, t.publisher, t.type ?? ''].join(' '), input.words))
         .sort((a, b) => closes(a) - closes(b));
       const { items, ...rest } = page(found, input);
-      return { ...rest, tenders: items.map((tender) => tenderOutput(tender, at)) };
+      return { ...rest, without_deadline: listed.filter((t) => t.deadline === null).length, tenders: items.map((tender) => tenderOutput(tender, at)) };
     }),
   );
 
