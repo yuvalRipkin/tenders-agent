@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
 // From https://mr.gov.il/ilgstorefront/robots.txt, checked 2026-12-25. See DESIGN.md.
 const MIN_GAP_MS = 10_000;
@@ -11,6 +12,8 @@ const ALLOWED_HOST = 'mr.gov.il';
 
 const USER_AGENT = 'tender-reader/0.1 (automated reader; follows robots.txt)';
 const TIMEOUT_MS = 60_000;
+const LOCK_RETRY_MS = 1_000;
+const SQLITE_BUSY = 5;
 
 /** robots.txt does not allow a visit now. Try again when the window opens. */
 export class OutsideVisitWindowError extends Error {
@@ -109,7 +112,7 @@ export class PoliteFetcher {
         cause: this.#stopped,
       });
     }
-    const html = await this.#request(url);
+    const html = await this.#exclusively(() => this.#request(url));
     let result: T;
     try {
       result = parse(html);
@@ -119,6 +122,29 @@ export class PoliteFetcher {
     }
     if (!fresh) await this.#write(file, { url, fetchedAt: this.#now(), result });
     return result;
+  }
+
+  /**
+   * Runs `work` while no other process that shares the folder does the same. SQLite holds the
+   * lock, because the system releases it when a process crashes.
+   */
+  async #exclusively<T>(work: () => Promise<T>): Promise<T> {
+    await mkdir(this.#cacheDir, { recursive: true });
+    const lock = new DatabaseSync(path.join(this.#cacheDir, 'request-lock.db'));
+    try {
+      for (;;) {
+        try {
+          lock.exec('BEGIN EXCLUSIVE');
+          break;
+        } catch (error) {
+          if ((error as { errcode?: number }).errcode !== SQLITE_BUSY) throw error;
+          await this.#sleep(LOCK_RETRY_MS);
+        }
+      }
+      return await work();
+    } finally {
+      lock.close();
+    }
   }
 
   async #request(url: string): Promise<string> {

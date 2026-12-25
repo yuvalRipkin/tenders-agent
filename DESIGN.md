@@ -80,7 +80,7 @@ Checked on 2026-12-25.
 | `Visit-time: 0400-0845` (UTC) | Fetch only in that window: 06:00 to 10:45 in Israel in winter, 07:00 to 11:45 in summer |
 | `Disallow` on `cart`, `checkout` and `my-account` | Never request them |
 
-`PoliteFetcher` enforces this table, and it is the only code that may request a page from the site. It saves the time of the last request, so the 10 seconds also hold between runs that share the `data/` folder. Do not run two at the same time.
+`PoliteFetcher` enforces this table, and it is the only code that may request a page from the site. It saves the time of the last request, and holds a lock from the wait until the answer. So the 10 seconds and the one request at a time also hold between processes that share the `data/` folder. Copies on different machines do not share it, so run the reader in one place only.
 
 We also:
 

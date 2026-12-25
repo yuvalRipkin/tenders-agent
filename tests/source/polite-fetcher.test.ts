@@ -1,6 +1,7 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   isVisitAllowed,
@@ -12,6 +13,7 @@ import {
 } from '../../src/source/polite-fetcher.ts';
 
 const page = (n: number) => `https://mr.gov.il/ilgstorefront/he/p/${n}`;
+const LOCK_RETRY_MS = 1_000;
 const echo = (html: string) => html;
 
 let cacheDir: string;
@@ -27,7 +29,10 @@ afterEach(() => {
   rmSync(cacheDir, { recursive: true });
 });
 
-function create(respond: () => Response = () => new Response('page')) {
+function create(
+  respond: () => Response = () => new Response('page'),
+  onSleep: () => void = () => undefined,
+) {
   const fetchPage = vi.fn((...args: Parameters<typeof fetch>) => {
     void args;
     requestTimes.push(clock);
@@ -38,8 +43,11 @@ function create(respond: () => Response = () => new Response('page')) {
     fetch: fetchPage,
     now: () => clock,
     sleep: (ms) => {
-      clock += ms;
-      return Promise.resolve();
+      // Waiting for the lock takes no time here: many fast retries would run the clock ahead
+      // while the holder of the lock is still working.
+      if (ms !== LOCK_RETRY_MS) clock += ms;
+      onSleep();
+      return new Promise((resolve) => setImmediate(resolve));
     },
   });
   return { fetcher, fetchPage };
@@ -69,6 +77,28 @@ describe('PoliteFetcher', () => {
     clock += 4_000;
     await create().fetcher.get(page(2), echo);
     expect(requestTimes[1]! - requestTimes[0]!).toBe(10_000);
+  });
+
+  it('keeps the gap between fetchers that run at the same time', async () => {
+    const fetchers = [create(), create(), create()];
+    await Promise.all(fetchers.map(({ fetcher }, n) => fetcher.get(page(n), echo)));
+    expect(requestTimes).toHaveLength(3);
+    expect(requestTimes[1]! - requestTimes[0]!).toBeGreaterThanOrEqual(10_000);
+    expect(requestTimes[2]! - requestTimes[1]!).toBeGreaterThanOrEqual(10_000);
+  });
+
+  it('waits while another process is asking the site', async () => {
+    const other = new DatabaseSync(path.join(cacheDir, 'request-lock.db'));
+    other.exec('BEGIN EXCLUSIVE');
+    let waits = 0;
+    const { fetcher } = create(undefined, () => {
+      waits += 1;
+      expect(requestTimes).toEqual([]);
+      if (waits === 3) other.close();
+    });
+    await fetcher.get(page(1), echo);
+    expect(waits).toBe(3);
+    expect(requestTimes).toHaveLength(1);
   });
 
   it('sends nothing outside the visiting hours', async () => {
