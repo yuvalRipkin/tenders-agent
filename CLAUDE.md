@@ -17,7 +17,7 @@ Read the one your change touches, and update it in the same pull request when th
 ## Rules
 
 - Review any change to `.claude/` or `CLAUDE.md` in a pull request like code. These files tell an agent what to do and can run commands when the folder is opened.
-- Use pnpm, not npm or yarn. Do not lower the release delay or allow an install script without Yuval's approval (see SECURITY.md).
+- Use pnpm, not npm, Yarn or Bun. Do not lower the release delay or allow an install script without Yuval's approval (see SECURITY.md).
 - One branch and one pull request per piece of work. Run `/code-review` before opening it.
 - Facts that decide whether a tender is shown (open status, deadline, duplicates) are checked in code, never by the model.
 - Every claim in a report links to its official page. Never state a threshold condition that was not read from a source.

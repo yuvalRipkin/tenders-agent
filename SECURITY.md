@@ -13,6 +13,8 @@ The rules are in `.claude/settings.json`, and the checks are in `tests/guardrail
 
 ## Dependencies
 
+We use pnpm, not npm or Bun. Decided on 2026-12-25: a hijacked dependency would cost the project its security and its reputation, and that matters more than install speed. pnpm blocks dependency install scripts by default, approves exceptions by package name, and can delay new releases.
+
 `pnpm-workspace.yaml` sets these, and `tests/guardrails.test.ts` checks that they stay:
 
 - **Release delay:** a version is installed only once it has been public for 7 days, including indirect dependencies. A hijacked release is often found and removed within that time.
