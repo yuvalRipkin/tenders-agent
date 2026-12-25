@@ -137,6 +137,42 @@ const MIGRATIONS = [
     PRIMARY KEY (publication_number, profile_id)
   ) STRICT;
   `,
+  `
+  -- What the person wrote and what the agent answered. Also counts what each question cost.
+  CREATE TABLE chat_turns (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel TEXT NOT NULL,
+    -- The id of the message in its channel, so that a message that arrives twice is answered once.
+    message_id TEXT,
+    -- The date in Israel, for the limit of a day.
+    day TEXT NOT NULL,
+    asked_at TEXT NOT NULL,
+    message TEXT NOT NULL,
+    cost_usd REAL NOT NULL DEFAULT 0,
+    -- The most that a request can have cost whose answer did not arrive.
+    pending_usd REAL NOT NULL DEFAULT 0,
+    reply TEXT,
+    replied_at TEXT,
+    -- Publication numbers in the order the reply shows them.
+    shown TEXT NOT NULL DEFAULT '[]',
+    -- How many parts of the reply reached the person. -1 when all did.
+    delivered INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (channel, message_id)
+  ) STRICT;
+
+  -- Changes to a profile that the agent proposed. One counts only after the person accepted it.
+  CREATE TABLE profile_changes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    turn_id INTEGER NOT NULL REFERENCES chat_turns,
+    profile_id TEXT NOT NULL,
+    before TEXT NOT NULL,
+    after TEXT NOT NULL,
+    -- The profile file at that time, to notice when it was edited later.
+    file TEXT NOT NULL,
+    accepted INTEGER CHECK (accepted IN (0, 1)),
+    answered_at TEXT
+  ) STRICT;
+  `,
 ];
 
 /** Opens the database, creates it when missing, and brings its tables up to date. */

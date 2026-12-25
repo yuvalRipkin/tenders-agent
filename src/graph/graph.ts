@@ -23,6 +23,9 @@ export const DEFAULT_LIMITS: Limits = {
   evaluateBatch: 10,
 };
 
+/** Enough to show what the person wants, at a cost of about $0.0002 a step. */
+const MAX_OPINIONS = 20;
+
 export interface GraphDeps {
   /** The graph reads tenders only from here, and never from the site. See `syncTenders`. */
   store: TenderStore;
@@ -144,6 +147,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
   const nextSteps: NextStep[] = ['evaluate', 'investigate', 'compose_report'];
   /** The tenders as they are saved now. */
   const current = (numbers: readonly string[]) => numbers.flatMap((number) => store.getTender(number) ?? []);
+  const opinions = ({ profile }: AgentStateValue) => store.recentOpinions(profile.id, MAX_OPINIONS);
   // A resumed run can reach a step days after the last one, when deadlines have passed, a sync has
   // changed the tenders and another run has decided on them. So each step that depends on these
   // facts checks them again.
@@ -176,7 +180,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       if (batch.length === 0) return { ...found, steps: 1 };
       let answer;
       try {
-        answer = await models.evaluate(state.profile, batch);
+        answer = await models.evaluate(state.profile, batch, opinions(state));
       } catch (error) {
         const [first, ...others] = batch.map((t) => t.publicationNumber);
         if (!isRefused(error) || first === undefined) throw error;
@@ -217,7 +221,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       }
       let answer;
       try {
-        answer = await models.investigate(state.profile, details);
+        answer = await models.investigate(state.profile, details, opinions(state));
       } catch (error) {
         if (!isRefused(error)) throw error;
         return { ...read, problems: [`investigate: the provider refused the request about ${number}: ${quote(String(error))}`] };

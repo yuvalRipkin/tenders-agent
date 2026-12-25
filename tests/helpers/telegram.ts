@@ -50,6 +50,18 @@ export class FakeTelegram {
     return update;
   }
 
+  /** A message that the person wrote. */
+  write(text: string, chatId: number, more: Partial<NonNullable<Update['message']>> = {}): Update {
+    this.#lastId += 1;
+    const message = {
+      message_id: this.#lastId, date: Date.parse('2026-12-26T05:00:00Z') / 1000,
+      from: { id: chatId, is_bot: false }, chat: { id: chatId, type: 'private' }, text, ...more,
+    };
+    const update = { update_id: this.#lastId, message };
+    this.#updates.push(update);
+    return update;
+  }
+
   #answer(result: unknown): Promise<Response> {
     return Promise.resolve(Response.json({ ok: true, result }));
   }

@@ -21,3 +21,14 @@ export function outsideText(text: string, maxLength: number): string {
   const characters = [...clean];
   return characters.length <= maxLength ? clean : `${characters.slice(0, maxLength - 1).join('')}…`;
 }
+
+/**
+ * One line of Markdown that shows as plain text. The only link in an entry is the official page, so an address that reached
+ * a title or a reason is dropped, and Markdown cannot turn text into a link.
+ */
+export function plain(text: string): string {
+  return withoutAddresses(text).replace(/[\\`*_[\]<>]/g, '\\$&');
+}
+
+/** Undoes the escapes of `plain`. */
+export const unescapeMarkdown = (text: string) => text.replace(/\\([\\`*_[\]<>])/g, '$1');

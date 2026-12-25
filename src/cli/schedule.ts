@@ -1,4 +1,5 @@
 // Reads the site and runs the agent once a day, until it is stopped. PAID: each run calls a model, up to the budget.
+// With Telegram, it also answers messages at any hour. PAID too, up to CHAT_LIMITS a day.
 // This is what the Docker image starts. The settings come from the environment: see env.example.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { lookup } from 'node:dns/promises';
@@ -7,11 +8,13 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 import { readMaxCost } from '../budget.ts';
+import { Conversation } from '../chat/conversation.ts';
 import { createLogger } from '../log.ts';
-import { modelFromEnvironment } from '../models/provider.ts';
+import { connectChatModel, modelFromEnvironment } from '../models/provider.ts';
 import { loadProfile } from '../profile.ts';
 import { parseRunTime, runDaily } from '../schedule.ts';
 import { openDatabase } from '../store/database.ts';
+import { ChatStore } from '../store/chat-store.ts';
 import { TenderStore } from '../store/store.ts';
 import { TelegramBot, telegramFromEnvironment, type TelegramSettings } from '../telegram/bot.ts';
 import { runMessenger } from '../telegram/messenger.ts';
@@ -20,7 +23,7 @@ const profile = process.env['PROFILE'] || 'profiles/software.json';
 const runMinute = parseRunTime(process.env['RUN_AT_UTC'] || '04:15');
 
 // A wrong setting should show now, not at the first run.
-loadProfile(profile);
+const profileOfFile = loadProfile(profile);
 modelFromEnvironment();
 readMaxCost();
 const telegram = telegramFromEnvironment();
@@ -59,11 +62,21 @@ async function runScript(name: string, ...args: string[]): Promise<string | null
   return code === 0 ? null : `${name}: ${signal ?? `exit code ${code}`}`;
 }
 
-/** Sends alerts and approved reports. A failure here must not stop the daily runs. */
+/** Sends alerts and approved reports, and answers messages. A failure here must not stop the daily runs. */
 async function startMessenger(settings: TelegramSettings): Promise<void> {
+  const db = openDatabase('data/agent.sqlite');
+  const store = new TenderStore(db);
   await runMessenger({
     bot: new TelegramBot(settings),
-    store: new TenderStore(openDatabase('data/agent.sqlite')),
+    store,
+    conversation: new Conversation({
+      store,
+      chat: new ChatStore(db),
+      connect: connectChatModel,
+      profile: profileOfFile,
+      now: () => new Date(),
+      log,
+    }),
     checkpointer: SqliteSaver.fromConnString('data/checkpoints.sqlite'),
     now: () => new Date(),
     sleep,

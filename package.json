@@ -14,6 +14,7 @@
     "tenders:sync": "node src/cli/sync-tenders.ts",
     "tenders:fetch": "node src/cli/fetch-tenders.ts",
     "paid:run": "node --env-file-if-exists=.env src/cli/run-agent.ts",
+    "paid:chat": "node --env-file-if-exists=.env src/cli/chat.ts",
     "paid:schedule": "node --env-file-if-exists=.env src/cli/schedule.ts",
     "paid:sample": "node --env-file-if-exists=.env src/cli/judge-sample.ts",
     "paid:evaluate": "node --env-file-if-exists=.env src/cli/evaluate.ts",

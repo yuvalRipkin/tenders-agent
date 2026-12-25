@@ -1,5 +1,6 @@
 import type { Profile } from '../profile.ts';
 import type { Tender, TenderDetails } from '../source/tender.ts';
+import type { Opinion } from '../store/store.ts';
 import type { Judgment } from './state.ts';
 
 /** An answer and what it cost. */
@@ -15,7 +16,8 @@ export interface Paid<T> {
  * where this is implemented, and tests use a fake.
  */
 export interface AgentModels {
-  evaluate(profile: Profile, tenders: readonly Tender[]): Promise<Paid<Judgment[]>>;
+  /** `opinions` are what the person said about earlier tenders. */
+  evaluate(profile: Profile, tenders: readonly Tender[], opinions?: readonly Opinion[]): Promise<Paid<Judgment[]>>;
   /** Null when the model gave no usable answer. */
-  investigate(profile: Profile, tender: TenderDetails): Promise<Paid<Judgment | null>>;
+  investigate(profile: Profile, tender: TenderDetails, opinions?: readonly Opinion[]): Promise<Paid<Judgment | null>>;
 }

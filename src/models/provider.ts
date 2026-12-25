@@ -71,7 +71,8 @@ export const MAX_OUTPUT_COST_USD = 0.04;
 
 /**
  * Called before each request with the most it can cost, and with 0 when it is sure that a failed
- * one cost nothing. Save it, so that a request whose answer was lost still counts.
+ * one cost nothing. Save it, so that a request whose answer was lost still counts. When it throws,
+ * the request is not sent.
  */
 export type OnRequest = (highestCostUsd: number) => void;
 
@@ -100,6 +101,7 @@ export function modelFromEnvironment(
   fetchFn?: typeof fetch,
   sleepFn: (ms: number) => Promise<unknown> = sleep,
   onRequest: OnRequest = () => {},
+  timeoutMs = 10 * 60_000,
 ): AskModel {
   const name = env['MODEL_PROVIDER'] || 'openai';
   if (!Object.hasOwn(PROVIDERS, name)) {
@@ -113,8 +115,13 @@ export function modelFromEnvironment(
     baseURL: provider.baseURL,
     // The clients would send any failed request again, also one that was billed. See `retryNotTaken`.
     maxRetries: 0,
-    timeout: 10 * 60_000,
+    timeout: timeoutMs,
     ...(fetchFn ? { fetch: fetchFn } : {}),
   });
   return retryNotTaken(limitCost(ask, provider.models, onRequest), sleepFn);
+}
+
+/** For a conversation: someone waits for the answer, so it gives up after a minute. */
+export function connectChatModel(onRequest: OnRequest): AskModel {
+  return modelFromEnvironment(process.env, undefined, sleep, onRequest, 60_000);
 }

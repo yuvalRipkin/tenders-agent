@@ -46,6 +46,16 @@ describe('the questions', () => {
     expect(JSON.parse(asked[0]?.input ?? '')).toMatchObject({ tenders: [{ title: HOSTILE }] });
   });
 
+  it('hold what the person said about earlier tenders, and are unchanged when there is nothing', async () => {
+    const { models, asked } = setUp({ judgments: [] });
+    await models.evaluate(profile, [tender('1')]);
+    await models.evaluate(profile, [tender('1')], [{ title: HOSTILE, relevant: false, note: 'לא עושים ניטור' }]);
+    expect(asked[0]?.input).not.toContain('opinions');
+    expect(asked[1]?.instructions.startsWith(asked[0]?.instructions ?? '-')).toBe(true);
+    expect(asked[1]?.instructions).not.toContain(HOSTILE);
+    expect(JSON.parse(asked[1]?.input ?? '')).toMatchObject({ opinions: [{ title: HOSTILE, relevant: false, note: 'לא עושים ניטור' }] });
+  });
+
   it('name no business, so that another profile needs no change in code', async () => {
     const judgment = { publicationNumber: '1', verdict: 'match', score: 80, confidence: 0.9, reason: 'סיבה' };
     const seen = [];

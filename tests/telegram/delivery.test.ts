@@ -4,12 +4,15 @@ import path from 'node:path';
 import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Conversation } from '../../src/chat/conversation.ts';
 import { createLogger } from '../../src/log.ts';
+import { ChatStore } from '../../src/store/chat-store.ts';
 import { openDatabase } from '../../src/store/database.ts';
 import { TenderStore } from '../../src/store/store.ts';
 import { TelegramBot } from '../../src/telegram/bot.ts';
 import { ReportDelivery } from '../../src/telegram/delivery.ts';
 import { runMessenger } from '../../src/telegram/messenger.ts';
+import { FakeModel, plan } from '../helpers/model.ts';
 import { FakeTelegram } from '../helpers/telegram.ts';
 
 const ME = 42;
@@ -86,7 +89,7 @@ describe('ReportDelivery', () => {
     await delivery().press(telegram.press('send:r1', 666));
     await delivery().press(telegram.press('send:other', ME));
     await delivery().press(telegram.press('garbage', ME));
-    await delivery().press({ update_id: 1, message: { chat: { id: ME, type: 'private' } } });
+    await delivery().press(telegram.write('send:r1', ME));
     expect(telegram.texts).toHaveLength(1);
   });
 
@@ -170,6 +173,22 @@ describe('ReportDelivery', () => {
 
 describe('runMessenger', () => {
   class Stopped extends Error {}
+  const model = new FakeModel();
+  const conversation = () => new Conversation({
+    store, chat: new ChatStore(db), connect: model.connect, now: () => NOW, log: createLogger({ write: () => undefined }),
+    profile: { id: 'p', goal: 'g', description: 'd', exclusions: [] },
+  });
+
+  it('answers a message between two looks at the reports', async () => {
+    model.answers.push(plan({ ask_back: 'Which one?' }));
+    telegram.write('hmm ok then', ME);
+    store.saveDayChecks([{ day: '2026-12-25', result: 'ok' }], NOW);
+    const bot = new TelegramBot({ token: FakeTelegram.token, chatId: ME }, (input, init) =>
+      telegram.texts.length > 0 ? Promise.reject(new TypeError('stop')) : telegram.fetch(input, init));
+    const done = runMessenger({ ...deps(), conversation: conversation(), bot, sleep: () => Promise.reject(new Stopped()) });
+    await expect(done).rejects.toBeInstanceOf(Stopped);
+    expect(telegram.texts).toEqual(['Which one?']);
+  });
 
   it('asks Telegram again for an answer that could not be saved', async () => {
     finishRun('r1', REPORT);
@@ -180,6 +199,7 @@ describe('runMessenger', () => {
     const waits: number[] = [];
     await expect(runMessenger({
       ...deps(),
+      conversation: conversation(),
       now: () => { if (telegram.texts.length > 1) throw new Stopped(); return NOW; },
       sleep: (ms) => {
         waits.push(ms);
@@ -212,6 +232,7 @@ describe('runMessenger', () => {
     store.saveDayChecks([{ day: '2026-12-25', result: 'ok' }], NOW);
     const done = runMessenger({
       ...all,
+      conversation: conversation(),
       bot: new TelegramBot({ token: FakeTelegram.token, chatId: ME }, fetcher),
       sleep: (ms) => {
         waits.push(ms);

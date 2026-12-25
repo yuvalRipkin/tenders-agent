@@ -208,3 +208,38 @@ describe('TenderStore', () => {
     ).toThrow(/FOREIGN KEY/);
   });
 });
+
+describe('the opinion of the person', () => {
+  const say = (publicationNumber: string, relevant: boolean) =>
+    store.addPersonOpinion({ publicationNumber, profileId: 'p1', relevant, note: null }, NOW);
+  const later = tender('1', { deadline: '2027-02-28T10:00:00.000Z' });
+
+  it('stops updates about a reported tender, until they change their mind', () => {
+    store.startRun('r1', 'p1', NOW);
+    store.completeRun(result());
+    say('1', false);
+    store.saveList([later], false, NOW);
+    expect(store.changedSinceReported(profile, NOW)).toEqual([]);
+    say('1', true);
+    expect(store.changedSinceReported(profile, NOW)).toHaveLength(1);
+    expect(store.personOpinions('p1')).toEqual(new Map([['1', true]]));
+  });
+
+  it('follows a rejected tender from the moment they called it relevant', () => {
+    store.startRun('r1', 'p1', NOW);
+    store.completeRun(result({ decisions: [decision('1', { verdict: 'reject' })] }));
+    store.saveList([later], false, NOW);
+    say('1', true);
+    expect(store.changedSinceReported(profile, NOW)).toEqual([]);
+    store.saveList([tender('1')], false, NOW);
+    expect(store.changedSinceReported(profile, NOW)).toMatchObject([{ before: { deadline: later.deadline } }]);
+  });
+
+  it('shows the model only the latest one about each tender', () => {
+    say('1', true);
+    say('2', true);
+    say('1', false);
+    expect(store.recentOpinions('p1', 5)).toMatchObject([{ relevant: false }, { relevant: true }]);
+    expect(store.recentOpinions('p1', 1)).toHaveLength(1);
+  });
+});

@@ -1,0 +1,404 @@
+import { filterTenders, isBeforeDeadline, isBiddable } from '../graph/filter.ts';
+import type { Logger } from '../log.ts';
+import type { Answer, AskModel } from '../models/ask.ts';
+import { statesCondition } from '../models/conditions.ts';
+import type { OnRequest } from '../models/provider.ts';
+import { ProfileSchema, type Profile } from '../profile.ts';
+import { israelDate } from '../source/israel-time.ts';
+import type { Tender } from '../source/tender.ts';
+import { SpendLimitError, type ChatStore, type Reply, type SpendLimits, type Turn } from '../store/chat-store.ts';
+import { titleMatches } from '../store/search.ts';
+import type { SavedMatch, SyncRecord, TenderStore } from '../store/store.ts';
+import { outsideText, plain } from '../text.ts';
+import { askAnswer, askPlan, type Plan } from './questions.ts';
+import { languageOf, renderFreshness, renderProposal, renderTender, TEXTS, formatTime, type Language } from './text.ts';
+
+/**
+ * What the conversation may spend, apart from the daily run. A request that could pass a limit is not
+ * sent. Fixed here, and not a setting, so that a change is reviewed.
+ */
+export const CHAT_LIMITS: SpendLimits = { perQuestionUsd: 0.02, perDayUsd: 0.1 };
+
+const MAX_MESSAGE = 1_000;
+const MOST_SHOWN = 10;
+const MOST_IN_DETAIL = 8;
+const MOST_DOCUMENTS = 40;
+/** The list of tenders for one question, in bytes. It keeps the question inside its limit. */
+const MAX_TENDER_BYTES = 100_000;
+const EARLIER_TURNS = 5;
+const REMEMBER_MS = 24 * 60 * 60_000;
+const PROFILE_LIMITS = { goal: 500, description: 2_000, exclusion: 60, exclusions: 50 };
+
+const YES = /^(?:כן|כן,? לשמור|לשמור|שמור|שמרי|מאשר|מאשרת|מאושר|אישור|yes|yes,? save(?: it)?|save(?: it)?|ok|okay|approved?)$/i;
+const NO = /^(?:לא|לא לשמור|בטל|בטלי|ביטול|עזוב|עזבי|no|no,? thanks|cancel|don'?t save(?: it)?)$/i;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** A full date in the words of a model. Dates come only from the database. */
+const STATES_DATE = /\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{2,4}/;
+
+export interface ConversationDeps {
+  store: TenderStore;
+  chat: ChatStore;
+  /** Connects a model that calls `onRequest` before each request, and sends nothing when it throws. */
+  connect: (onRequest: OnRequest) => AskModel;
+  /** The profile of the file. A change that the person accepted counts before it. */
+  profile: Profile;
+  now: () => Date;
+  log: Logger;
+  limits?: SpendLimits;
+}
+
+export interface Incoming {
+  /** Where the message came from, such as `telegram`. */
+  channel: string;
+  /** Its id there, so that a message that arrives twice is answered once. */
+  messageId?: string;
+  /** Null for anything that the person did not write as text here, such as a forwarded message. */
+  text: string | null;
+  /** When the person sent it. Now, when left out. */
+  sentAt?: Date;
+}
+
+interface Part {
+  text: string;
+  shown?: string[];
+}
+
+/** The model gave no usable answer. */
+class NoAnswer extends Error {
+  override name = 'NoAnswer';
+}
+
+const shownIn = (report: string | null) => [...(report ?? '').matchAll(/\/p\/(\d+)\)/g)].flatMap((m) => m[1] ?? []);
+
+/**
+ * The conversation with the person, in free language. It knows nothing about the channel that carries it.
+ *
+ * Each message costs at most two questions to a model, and code decides which. The first sees the
+ * words of the person and no text of others, and only it can lead to feedback or a proposed change
+ * of the profile. The second reads tenders, and its answer is only shown. So text of a tender cannot
+ * change anything or cause more questions.
+ */
+export class Conversation {
+  readonly #deps: ConversationDeps;
+  readonly #limits: SpendLimits;
+  readonly #ask: AskModel;
+  #turnId: number | null = null;
+
+  constructor(deps: ConversationDeps) {
+    this.#deps = deps;
+    this.#limits = deps.limits ?? CHAT_LIMITS;
+    const ask = deps.connect((usd) => {
+      if (this.#turnId === null) throw new Error('A request outside a question');
+      deps.chat.reserve(this.#turnId, usd, this.#limits);
+    });
+    this.#ask = async (question) => {
+      const answer = await ask(question);
+      if (this.#turnId !== null) deps.chat.settle(this.#turnId, answer.costUsd);
+      return answer;
+    };
+  }
+
+  /** Answers one message, and saves the answer. Null when the message was saved before. One at a time. */
+  async say({ channel, messageId, text, sentAt }: Incoming): Promise<Turn | null> {
+    const { chat, now, log } = this.#deps;
+    if (this.#turnId !== null) throw new Error('Still answering another message');
+    const at = now();
+    const message = (text ?? '').trim();
+    const isTooLong = [...message].length > MAX_MESSAGE;
+    const id = chat.startTurn({ channel, messageId: messageId ?? null, day: israelDate(at), message: isTooLong ? '' : message }, at);
+    if (id === null) return null;
+    this.#turnId = id;
+    try {
+      const language = languageOf(message);
+      let reply: Reply;
+      let shown: string[] = [];
+      if (!message) reply = { text: TEXTS.he.onlyText };
+      else if (isTooLong) reply = { text: TEXTS[language].tooLong(MAX_MESSAGE) };
+      else if (/^\/?(?:start|help|עזרה)$/i.test(message)) reply = { text: `${TEXTS.he.help}\n\n${TEXTS.en.help}` };
+      else ({ reply, shown } = this.#answerOpenProposal(id, message, sentAt ?? at, language) ?? (await this.#respond(id, message, language)));
+      chat.saveReply(id, reply, shown, now());
+    } finally {
+      this.#turnId = null;
+    }
+    log.info({ turn: id, spentToday: chat.spentOn(israelDate(at)) }, 'a message was answered');
+    return chat.getTurn(id);
+  }
+
+  /** Turns of a channel whose reply did not fully arrive. One that was stopped before its reply gets one that says so. */
+  undelivered(channel: string): Turn[] {
+    const { chat, now } = this.#deps;
+    return chat.openTurns(channel).map((turn) => {
+      if (turn.reply || turn.id === this.#turnId) return turn;
+      const reply = { text: TEXTS[languageOf(turn.message)].interrupted };
+      chat.saveReply(turn.id, reply, [], now());
+      return { ...turn, reply };
+    });
+  }
+
+  /** See `ChatStore.setDelivered`. */
+  delivered(turnId: number, parts = -1): void {
+    this.#deps.chat.setDelivered(turnId, parts);
+  }
+
+  /** Saves a yes or no to a proposed change. Gives what to tell the person, and the reply that asked. */
+  answerProposal(proposalId: number, accept: boolean): { text: string; asked: Turn | null } {
+    const { chat, profile, now, log } = this.#deps;
+    const proposal = chat.proposal(proposalId);
+    const asked = proposal && chat.getTurn(proposal.turnId);
+    const result = chat.answerProposal(proposalId, accept, profile, now());
+    log.info({ proposalId, result }, 'a change of the profile was answered');
+    return { text: TEXTS[languageOf(asked?.message ?? '')].answered[result], asked };
+  }
+
+  /** The change that the last reply proposed, while nobody answered it. */
+  #openProposal(turnId: number) {
+    const { chat, now } = this.#deps;
+    const last = chat.turnsBefore(turnId, new Date(now().getTime() - REMEMBER_MS), 1)[0];
+    const proposal = last?.reply?.proposalId === undefined ? null : chat.proposal(last.reply.proposalId);
+    return last && proposal?.accepted === null ? { proposal, last } : null;
+  }
+
+  /** A plain yes or no is understood by code, so no model can take something else for one. */
+  #answerOpenProposal(turnId: number, message: string, sentAt: Date, language: Language): { reply: Reply; shown: string[] } | null {
+    const words = message.replace(/[.!\s]+$/, '');
+    const isYes = YES.test(words);
+    if (!isYes && !NO.test(words)) return null;
+    const open = this.#openProposal(turnId);
+    if (!open?.last.reply || !open.last.repliedAt) return null;
+    // It was sent before the person could see the change, so ask again. Telegram gives whole seconds.
+    if (open.last.delivered !== -1 || sentAt.getTime() + 1_000 <= Date.parse(open.last.repliedAt)) {
+      return { reply: open.last.reply, shown: [] };
+    }
+    this.answerProposal(open.proposal.id, isYes);
+    const { accepted } = this.#deps.chat.proposal(open.proposal.id) ?? {};
+    return { reply: { text: TEXTS[language].answered[accepted ? 'saved' : isYes ? 'outdated' : 'declined'] }, shown: [] };
+  }
+
+  /** Works out what the person wants and does it. When a part fails, the parts before it still count. */
+  async #respond(turnId: number, message: string, language: Language): Promise<{ reply: Reply; shown: string[] }> {
+    const { chat, store, now, log } = this.#deps;
+    const t = TEXTS[language];
+    const profile = this.#profile();
+    const earlier = chat.turnsBefore(turnId, new Date(now().getTime() - REMEMBER_MS), EARLIER_TURNS);
+    const lastReport = shownIn(store.lastSentReport());
+    const texts: string[] = [];
+    let shown: string[] = [];
+    let proposalId: number | undefined;
+    try {
+      const plan = this.#usable(await askPlan(this.#ask, {
+        message,
+        today: `${israelDate(now())}, ${now().toLocaleDateString('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'long' })}`,
+        earlier: earlier.map((turn) => ({ wrote: turn.message, shown: turn.shown })),
+        lastReport,
+        profile,
+        original: this.#deps.profile,
+        openChange: this.#openProposal(turnId)?.proposal.after ?? null,
+      }));
+      const known = [...new Set([...earlier.flatMap((turn) => turn.shown), ...lastReport])];
+      texts.push(...this.#saveOpinions(plan.opinions, message, known, profile, language));
+      if (plan.question) {
+        const part = await this.#answer(plan, plan.question, profile, language, plan.skip_shown ? earlier.flatMap((turn) => turn.shown) : []);
+        texts.push(part.text);
+        shown = part.shown ?? [];
+      }
+      if (plan.new_profile) {
+        const proposed = this.#propose(turnId, plan.new_profile, profile, language);
+        texts.push(proposed.text);
+        proposalId = proposed.proposalId;
+      }
+      if (texts.length === 0) texts.push(plan.ask_back ? plain(outsideText(plan.ask_back, 500)) : t.help);
+    } catch (err) {
+      if (err instanceof SpendLimitError) texts.push(err.limit === 'day' ? t.dayLimit : t.questionLimit);
+      else {
+        log.warn({ turn: turnId, err }, 'could not answer a message');
+        texts.push(t.failed);
+      }
+    }
+    return { reply: { text: texts.join('\n\n'), ...(proposalId === undefined ? {} : { proposalId }) }, shown };
+  }
+
+  #profile(): Profile {
+    return this.#deps.chat.currentProfile(this.#deps.profile).profile;
+  }
+
+  #usable<T>({ value, problem }: Answer<T>): T {
+    if (value === null) throw new NoAnswer(problem);
+    return value;
+  }
+
+  /** Saves each opinion whose tender is certain. The note is what the person wrote, and never a model's words. */
+  #saveOpinions(opinions: Plan['opinions'], message: string, known: readonly string[], profile: Profile, language: Language): string[] {
+    const { store, now } = this.#deps;
+    const t = TEXTS[language];
+    const texts: string[] = [];
+    let isSaved = false;
+    for (const { tender_number: number, title_words: words, relevant } of opinions) {
+      // A number counts only when the person wrote it or was shown it.
+      const isNamed = number !== null && /^\d+$/.test(number) && (known.includes(number) || message.includes(number));
+      let found = isNamed ? [store.getTender(number)].filter((tender) => tender !== null) : [];
+      if (!isNamed && words) {
+        const fits = (tenders: readonly Tender[]) => tenders.filter((tender) => titleMatches(tender.title, words));
+        found = fits(known.flatMap((n) => store.getTender(n) ?? []));
+        if (found.length === 0) found = fits(this.#matches(profile).map((m) => m.tender));
+      }
+      const [tender, ...others] = found;
+      if (!tender) texts.push(t.whichTender);
+      else if (others.length > 0) texts.push(t.whichOfThese(found.slice(0, MOST_SHOWN).map((f) => ({ title: f.title, number: f.publicationNumber }))));
+      else {
+        store.addPersonOpinion({ publicationNumber: tender.publicationNumber, profileId: profile.id, relevant, note: message }, now());
+        texts.push(t.opinion(relevant, tender.title));
+        isSaved = true;
+      }
+    }
+    return isSaved ? [...texts, t.opinionUse] : texts;
+  }
+
+  #matches(profile: Profile): SavedMatch[] {
+    return this.#deps.store.listMatches().filter((m) => m.profileId === profile.id && m.verdict !== 'reject');
+  }
+
+  /** Saves the proposal, but not the profile: that needs `answerProposal`. */
+  #propose(turnId: number, wanted: NonNullable<Plan['new_profile']>, before: Profile, language: Language): { text: string; proposalId?: number } {
+    const { chat, store, now, profile: file } = this.#deps;
+    const t = TEXTS[language];
+    const { goal, description, exclusion, exclusions } = PROFILE_LIMITS;
+    // Cleaned like it will be shown, so that the person accepts exactly what is saved. Parts that did not
+    // change stay as they are.
+    const text = (value: string, old: string, most: number) => (value === old ? old : outsideText(value, most + 1));
+    const checked = ProfileSchema.safeParse({
+      id: before.id,
+      goal: text(wanted.goal, before.goal, goal),
+      description: text(wanted.description, before.description, description),
+      exclusions: [...new Set(wanted.exclusions.map((e) => (before.exclusions.includes(e) ? e : outsideText(e, exclusion + 1))))],
+    });
+    const after = checked.data;
+    const length = (value: string) => [...value].length;
+    const isValid = after && length(after.goal) <= goal && length(after.description) <= description
+      && after.exclusions.length <= exclusions
+      // One letter would leave out nearly every tender.
+      && after.exclusions.every((e) => before.exclusions.includes(e) || (length(e) >= 2 && length(e) <= exclusion));
+    if (!isValid) return { text: t.invalidProfile };
+    const isSame = after.goal === before.goal && after.description === before.description
+      && after.exclusions.length === before.exclusions.length && after.exclusions.every((e) => before.exclusions.includes(e));
+    if (isSame) return { text: t.noChange };
+    const kept = (rules: Profile) => filterTenders(store.openTenders(), { now: now(), exclusions: rules.exclusions, decided: new Set() }).kept.length;
+    const added = { ...before, exclusions: [...before.exclusions, ...after.exclusions] };
+    return {
+      text: renderProposal(before, after, kept(before) - kept(added), language),
+      proposalId: chat.propose(turnId, before, after, file),
+    };
+  }
+
+  /** Chooses the tenders in code, lets a model pick and explain, and shows only facts of the database. */
+  async #answer(plan: Plan, question: string, profile: Profile, language: Language, skip: readonly string[]): Promise<Part> {
+    const { store, now } = this.#deps;
+    const t = TEXTS[language];
+    const sync = store.lastSync();
+    if (!sync) return { text: t.noData };
+    const all = store.listMatches().filter((m) => m.profileId === profile.id);
+    const matches = new Map(all.map((m) => [m.tender.publicationNumber, m]));
+    const { tenders, rows, notes } = this.#lookUp(plan, profile, matches, language, skip);
+    const answer = this.#usable(await askAnswer(this.#ask, {
+      question,
+      language: language === 'he' ? 'Hebrew' : 'English',
+      now: formatTime(now().toISOString(), 'en'),
+      profile,
+      facts: this.#facts(sync, all),
+      tenders: rows,
+    }));
+    const byNumber = new Map(tenders.map((tender) => [tender.publicationNumber, tender]));
+    const chosen = [...new Set(answer.tender_numbers)].flatMap((number) => byNumber.get(number) ?? []);
+    // Someone who asks about certain tenders gets their facts and links, whatever the model says.
+    const picked = chosen.length === 0 && plan.look_in === 'these_tenders' ? tenders : chosen;
+    const shown = picked.slice(0, MOST_SHOWN);
+    return {
+      text: [
+        statesCondition(answer.text) ? t.noConditions : STATES_DATE.test(answer.text) ? t.noDates : plain(outsideText(answer.text, 1_000)),
+        ...(picked.length > 0 ? [t.found(picked.length, shown.length)] : []),
+        ...shown.map((tender, i) => renderTender(tender, i + 1, matches.get(tender.publicationNumber), now(), language)),
+        ...notes,
+        renderFreshness(sync, language),
+      ].filter(Boolean).join('\n\n'),
+      shown: shown.map((tender) => tender.publicationNumber),
+    };
+  }
+
+  #facts(sync: SyncRecord, matches: readonly SavedMatch[]) {
+    const { store, now } = this.#deps;
+    const lastRun = store.recentRuns(1)[0];
+    return {
+      site_last_read: formatTime(sync.startedAt, 'en'),
+      open_tenders: store.openTenders().filter((tender) => isBeforeDeadline(tender, now())).length,
+      judged_suitable: matches.filter((m) => m.verdict === 'match').length,
+      judged_not_suitable: matches.filter((m) => m.verdict === 'reject').length,
+      ...(lastRun ? { last_run: { started: formatTime(lastRun.startedAt, 'en'), status: lastRun.status, judged: lastRun.metrics?.evaluated } } : {}),
+    };
+  }
+
+  #lookUp(plan: Plan, profile: Profile, matches: ReadonlyMap<string, SavedMatch>, language: Language, skip: readonly string[]): { tenders: Tender[]; rows: object; notes: string[] } {
+    const { store, now } = this.#deps;
+    const t = TEXTS[language];
+    if (plan.look_in === 'nothing') return { tenders: [], rows: [], notes: [] };
+    const opinions = store.personOpinions(profile.id);
+    const fitOf = (number: string) => {
+      const opinion = opinions.get(number);
+      if (opinion !== undefined) return opinion ? 'the person called it relevant' : 'the person called it not relevant';
+      const match = matches.get(number);
+      return match ? `${match.verdict} ${match.score}` : 'not judged';
+    };
+
+    if (plan.look_in === 'these_tenders') {
+      const wanted = [...new Set(plan.tender_numbers)].filter((n) => /^\d{1,20}$/.test(n)).slice(0, MOST_IN_DETAIL);
+      const tenders = wanted.flatMap((number) => store.getTender(number) ?? []);
+      const missing = wanted.filter((number) => !tenders.some((tender) => tender.publicationNumber === number));
+      const rows = tenders.map((tender) => {
+        const details = store.getTenderDetails(tender.publicationNumber);
+        return {
+          number: tender.publicationNumber,
+          title: outsideText(tender.title, 300),
+          publisher: outsideText(tender.publisher, 100),
+          type: outsideText(tender.type ?? '', 100),
+          status: outsideText(tender.statusText, 100),
+          open_for_bids: isBiddable(tender) && isBeforeDeadline(tender, now()),
+          published: tender.publishedOn,
+          closes: tender.deadline && formatTime(tender.deadline, 'en'),
+          fit: fitOf(tender.publicationNumber),
+          reason: matches.get(tender.publicationNumber)?.reason ?? null,
+          topics: details?.topics.slice(0, 20).map((topic) => outsideText(topic, 100)) ?? 'page not read yet',
+          document_names: details?.documents.slice(0, MOST_DOCUMENTS).map((d) => outsideText(d.description ? `${d.name}: ${d.description}` : d.name, 150)) ?? [],
+        };
+      });
+      return { tenders, rows, notes: missing.length > 0 ? [t.unknownNumbers(missing)] : [] };
+    }
+
+    const from = DATE.test(plan.closes_from ?? '') ? plan.closes_from : null;
+    const until = DATE.test(plan.closes_until ?? '') ? plan.closes_until : null;
+    const day = (tender: Tender) => (tender.deadline ? israelDate(new Date(tender.deadline)) : null);
+    const isInRange = (tender: Tender) => {
+      const closes = day(tender);
+      if (closes === null) return !from && !until;
+      return (!from || closes >= from) && (!until || closes <= until);
+    };
+    const candidates = plan.look_in === 'matches' ? this.#matches(profile).map((m) => m.tender) : store.openTenders();
+    const open = candidates
+      .filter((tender) => isBiddable(tender) && (tender.deadline === null || isBeforeDeadline(tender, now())) && isInRange(tender))
+      .filter((tender) => !skip.includes(tender.publicationNumber))
+      .sort((a, b) => (a.deadline ?? '9').localeCompare(b.deadline ?? '9'));
+    const tenders: Tender[] = [];
+    const rows: (string | null)[][] = [];
+    let bytes = 0;
+    for (const tender of open) {
+      const number = tender.publicationNumber;
+      const row = [number, outsideText(tender.title, 200), outsideText(tender.publisher, 60), tender.publishedOn, day(tender), fitOf(number)];
+      bytes += Buffer.byteLength(JSON.stringify(row)) + 1;
+      if (bytes > MAX_TENDER_BYTES) break;
+      tenders.push(tender);
+      rows.push(row);
+    }
+    return {
+      tenders,
+      rows: { columns: ['number', 'title', 'publisher', 'published', 'closes', 'fit to the business'], rows },
+      notes: tenders.length < open.length ? [t.trimmed(tenders.length, open.length)] : [],
+    };
+  }
+}

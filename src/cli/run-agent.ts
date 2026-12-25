@@ -19,6 +19,7 @@ import { createAgentModels } from '../models/agent-models.ts';
 import { modelFromEnvironment } from '../models/provider.ts';
 import { loadProfile } from '../profile.ts';
 import { openDatabase } from '../store/database.ts';
+import { ChatStore } from '../store/chat-store.ts';
 import { TenderStore } from '../store/store.ts';
 
 const { values } = parseArgs({
@@ -31,7 +32,7 @@ if (values.resume && values['max-cost']) throw new Error('A resumed run keeps th
 const limits = values.resume ? {} : { maxCostUsd: readMaxCost(values['max-cost']) };
 
 // Everything that can stop the run is checked before the first paid call.
-const profile = values.profile ? loadProfile(values.profile) : null;
+const file = values.profile ? loadProfile(values.profile) : null;
 const runId = values.resume ?? crypto.randomUUID();
 const models = createAgentModels(
   modelFromEnvironment(process.env, undefined, undefined, (usd) => store.setPendingCost(runId, usd)),
@@ -43,6 +44,9 @@ const store = new TenderStore(db);
 const sync = store.lastSync();
 if (!sync) throw new Error('No tenders are saved yet. Run `pnpm tenders:sync` first. Nothing was paid.');
 const log = createLogger();
+// A change that the person accepted in the conversation counts before the file.
+const { profile, fileChanged } = file ? new ChatStore(db).currentProfile(file) : { profile: null, fileChanged: false };
+if (fileChanged) log.warn({ file: values.profile }, 'the profile file was edited after a change in the conversation, which still counts. See DESIGN.md');
 const agent = new TendersAgent({
   store,
   models,

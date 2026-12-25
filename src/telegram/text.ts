@@ -1,4 +1,5 @@
 import type { DayCheck, DayResult } from '../day-check.ts';
+import { unescapeMarkdown } from '../text.ts';
 
 /** Telegram allows 4,096. */
 const MAX_LENGTH = 4_000;
@@ -13,7 +14,6 @@ const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;
  */
 const withoutLinks = (text: string) =>
   text.replace(/(?<=[\p{L}\p{N}_-])\.(?=\p{L})|[@/#$](?=[\p{L}\p{N}_])/gu, '$&\u2060');
-const unescapeMarkdown = (text: string) => text.replace(/\\([\\`*_[\]<>])/g, '$1');
 
 interface Piece {
   html: string;
