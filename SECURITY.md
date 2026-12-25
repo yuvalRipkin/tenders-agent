@@ -8,6 +8,7 @@
 | No traces go to LangSmith, whose client comes with LangGraph | `TendersAgent` refuses to start when an environment variable turns tracing on |
 | No paid model calls in CI | Workflows may not use secrets. Tests fail if CI holds a model key. Tests block the network |
 | A person approves each paid run that Claude starts | `ask` rule for `paid:*` scripts |
+| The daily schedule pays for at most one run a day, each within its budget | `nextRunAt` in `src/schedule.ts`, which reads the last run from the database |
 | No secrets in the repository | `.gitignore`, `deny` rules for reading `.env` files, and a test that looks for `.env` files and for Anthropic and OpenAI keys |
 
 The rules are in `.claude/settings.json`, and the checks are in `tests/guardrails.test.ts` and `tests/setup/no-network.ts`. Changing any of them needs Yuval's approval.
@@ -20,7 +21,7 @@ We use pnpm, not npm or Bun. Decided on 2026-12-25: a hijacked dependency would 
 
 - **Release delay:** a version is installed only once it has been public for 7 days, including indirect dependencies. A hijacked release is often found and removed within that time.
 - **Install scripts:** no dependency may run one, and the install fails if one is waiting for approval. To approve a package, add it to `allowBuilds` in a pull request and say why it needs the script.
-- **Lockfile:** `pnpm-lock.yaml` is committed. CI and the server install with `pnpm install --frozen-lockfile`, which fails instead of changing a version.
+- **Lockfile:** `pnpm-lock.yaml` is committed. CI and the Docker image install with `pnpm install --frozen-lockfile`, which fails instead of changing a version.
 
 An urgent security fix can skip the delay through `minimumReleaseAgeExclude`, for one exact version.
 
@@ -30,13 +31,15 @@ Files such as `.claude/`, `CLAUDE.md`, `.mcp.json`, `.cursor/` and `.gemini/` ca
 
 ## What these do not cover
 
-- Permission rules match the text of a command. The same action written another way, such as inside a script or through a connector, can pass. They catch mistakes and are not a sandbox.
+- Permission rules match the text of a command. The same action written another way, such as inside a script or through a connector, can pass. They catch mistakes and are not a sandbox. No rule covers `docker compose up`, which starts the paid daily runs.
 - The network block covers the test process, not programs that a test starts.
 - A pull request can change the checks along with the code, so review changes to those files closely.
 
 ## Secrets
 
 Keep the model API key in the environment or in a local `.env` file. Never put it in chat, code, logs, traces or saved pages.
+
+The Docker image holds no key: `.dockerignore` lets in only listed files, and `tests/deploy.test.ts` checks the list. Compose passes the key from `.env` on the host when the container starts. The container runs without root, can write only to its data, and its base image is pinned to one digest.
 
 A paid run sends the goal and description of the profile, and public tender details, to the chosen model provider. Nothing else is sent.
 

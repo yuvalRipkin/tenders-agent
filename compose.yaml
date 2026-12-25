@@ -1,0 +1,25 @@
+# The same file on every host. What differs between hosts is in .env. See DEPLOY.md.
+name: tenders-agent
+
+services:
+  agent:
+    build: .
+    image: tenders-agent
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - data:/app/data
+    # The agent needs to write only to its data.
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+volumes:
+  # The database, the saved runs, and the time of the last request to mr.gov.il.
+  data:

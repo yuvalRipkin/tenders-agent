@@ -27,3 +27,17 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: docker build -t tenders-agent .
+      # Without a key it must stop before any run. No network, so nothing can be paid or requested.
+      - name: The image starts, and refuses to run without a key
+        run: |
+          docker run --rm --network none tenders-agent 2>&1 | tee output.txt || true
+          grep -q 'Set OPENAI_API_KEY' output.txt

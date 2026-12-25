@@ -35,6 +35,17 @@ afterEach(() => {
   rmSync(dir, { recursive: true });
 });
 
+describe('lastRunStartedAt', () => {
+  it('is the newest run, also when it failed or another profile made it', () => {
+    expect(store.lastRunStartedAt()).toBeNull();
+    const later = new Date(NOW.getTime() + 60_000);
+    store.startRun('r2', 'p2', later);
+    store.failRun('r2', 'stopped', null, later);
+    store.startRun('r1', 'p1', NOW);
+    expect(store.lastRunStartedAt()).toEqual(later);
+  });
+});
+
 describe('openDatabase', () => {
   it('keeps the data when the file is opened again', () => {
     store.startRun('r1', 'p1', NOW);

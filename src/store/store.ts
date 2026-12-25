@@ -76,6 +76,12 @@ export class TenderStore {
       .run(id, profileId, at.toISOString());
   }
 
+  /** When the newest run started, for any profile, whether it succeeded or not. */
+  lastRunStartedAt(): Date | null {
+    const at = this.#db.prepare('SELECT max(started_at) FROM runs').pluck().get() as string | null;
+    return at === null ? null : new Date(at);
+  }
+
   /**
    * Marks a run as running again, after it failed or its process crashed. A crash leaves the run
    * as `running`, so hold the run lock: it proves that no process still works on the run.
