@@ -4,17 +4,17 @@ import path from 'node:path';
 import type Database from 'better-sqlite3';
 import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { TendersAgent } from '../src/graph/run.ts';
-import { createLogger } from '../src/log.ts';
-import { loadProfile } from '../src/profile.ts';
-import { parseSearchPage } from '../src/source/mr-gov-il/parse.ts';
-import { MrGovIlSource, type SearchResult } from '../src/source/mr-gov-il/source.ts';
-import { OutsideVisitWindowError, PoliteFetcher, SourceBlockedError } from '../src/source/polite-fetcher.ts';
-import type { Tender, TenderDetails } from '../src/source/tender.ts';
-import { openDatabase } from '../src/store/database.ts';
-import { TenderStore } from '../src/store/store.ts';
-import { syncTenders } from '../src/sync.ts';
-import { details, NOW, tender } from './helpers/tenders.ts';
+import { TendersAgent } from '../../src/graph/run.ts';
+import { createLogger } from '../../src/log.ts';
+import { loadProfile } from '../../src/profile.ts';
+import { parseSearchPage } from '../../src/source/mr-gov-il/parse.ts';
+import { MrGovIlSource, type SearchResult } from '../../src/source/mr-gov-il/source.ts';
+import { OutsideVisitWindowError, PoliteFetcher, SourceBlockedError } from '../../src/source/polite-fetcher.ts';
+import type { Tender, TenderDetails } from '../../src/tender/tender.ts';
+import { openDatabase } from '../../src/store/database.ts';
+import { TenderStore } from '../../src/store/store.ts';
+import { syncTenders } from '../../src/daily/sync.ts';
+import { details, NOW, tender } from '../helpers/tenders.ts';
 
 const day = (n: number) => new Date(NOW.getTime() + n * 24 * 60 * 60_000);
 

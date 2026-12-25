@@ -1,5 +1,5 @@
-import type { Logger } from './log.ts';
-import { isVisitAllowed } from './source/polite-fetcher.ts';
+import type { Logger } from '../log.ts';
+import { isVisitAllowed } from '../source/polite-fetcher.ts';
 
 const MINUTE_MS = 60_000;
 /** Long enough for a short outage of the model provider to end. */

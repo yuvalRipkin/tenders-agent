@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { filterTenders } from '../../src/graph/filter.ts';
-import type { Tender, TenderStatus } from '../../src/source/tender.ts';
+import { filterTenders } from '../../src/tender/filter.ts';
+import type { Tender, TenderStatus } from '../../src/tender/tender.ts';
 import { NOW, tender } from '../helpers/tenders.ts';
 
 const run = (tenders: Tender[], rules: { exclusions?: string[]; decided?: string[] } = {}) => {

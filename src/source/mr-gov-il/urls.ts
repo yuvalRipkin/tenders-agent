@@ -1,4 +1,4 @@
-import type { TenderStatus } from '../tender.ts';
+import type { TenderStatus } from '../../tender/tender.ts';
 
 export const ORIGIN = 'https://mr.gov.il';
 const STORE = `${ORIGIN}/ilgstorefront/he`;

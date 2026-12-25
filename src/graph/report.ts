@@ -1,6 +1,6 @@
-import type { Tender } from '../source/tender.ts';
+import type { Tender } from '../tender/tender.ts';
 import type { ReportedChange, SyncRecord } from '../store/store.ts';
-import { isBiddable } from './filter.ts';
+import { isBiddable } from '../tender/filter.ts';
 import { plain } from '../text.ts';
 import type { AgentStateValue, Decision, RunMetrics } from './state.ts';
 

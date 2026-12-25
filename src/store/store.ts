@@ -1,12 +1,12 @@
 import type Database from 'better-sqlite3';
 import { profileVersion, type Profile } from '../profile.ts';
-import { BIDDABLE_STATUSES, isBeforeDeadline, isBiddable } from '../graph/filter.ts';
-import { fingerprint, shownToEvaluate, shownToInvestigate } from '../graph/shown.ts';
-import type { DayCheck } from '../day-check.ts';
+import { BIDDABLE_STATUSES, isBeforeDeadline, isBiddable } from '../tender/filter.ts';
+import { fingerprint, shownToEvaluate, shownToInvestigate } from '../tender/shown.ts';
+import type { DayCheck } from '../daily/day-check.ts';
 import type { Decision, RunMetrics } from '../graph/state.ts';
-import { israelDate } from '../source/israel-time.ts';
-import type { Tender, TenderDetails, TenderDocument } from '../source/tender.ts';
-import type { TraceEvent } from '../trace.ts';
+import { israelDate } from '../israel-time.ts';
+import type { Tender, TenderDetails, TenderDocument } from '../tender/tender.ts';
+import type { TraceEvent } from '../graph/trace.ts';
 import { isRunWorking, isSyncWorking, lockRuns, lockSync } from './run-lock.ts';
 
 export type RunStatus = 'running' | 'completed' | 'failed';

@@ -1,12 +1,12 @@
-import { filterTenders, isBeforeDeadline, isBiddable } from '../graph/filter.ts';
+import { filterTenders, isBeforeDeadline, isBiddable } from '../tender/filter.ts';
 import type { Logger } from '../log.ts';
 import type { Answer, AskModel } from '../models/ask.ts';
 import { statesCondition } from '../models/conditions.ts';
 import { statesTime } from './dates.ts';
 import type { OnRequest } from '../models/provider.ts';
 import { ProfileSchema, type Profile } from '../profile.ts';
-import { israelDate } from '../source/israel-time.ts';
-import type { Tender } from '../source/tender.ts';
+import { israelDate } from '../israel-time.ts';
+import type { Tender } from '../tender/tender.ts';
 import { DELIVERED, SpendLimitError, type ChatStore, type Reply, type SpendLimits, type Turn } from '../store/chat-store.ts';
 import { titleMatches } from '../store/search.ts';
 import type { SavedMatch, SyncRecord, TenderStore } from '../store/store.ts';

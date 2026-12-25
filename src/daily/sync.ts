@@ -1,10 +1,10 @@
-import { BIDDABLE_STATUSES } from './graph/filter.ts';
-import type { Logger } from './log.ts';
-import { israelDate } from './source/israel-time.ts';
-import type { MrGovIlSource, SearchResult } from './source/mr-gov-il/source.ts';
-import { isSourceFailure, isVisitAllowed, OutsideVisitWindowError } from './source/polite-fetcher.ts';
-import type { TenderDetails, Tender } from './source/tender.ts';
-import type { SyncMetrics, SyncRecord, TenderStore } from './store/store.ts';
+import { BIDDABLE_STATUSES } from '../tender/filter.ts';
+import type { Logger } from '../log.ts';
+import { israelDate } from '../israel-time.ts';
+import type { MrGovIlSource, SearchResult } from '../source/mr-gov-il/source.ts';
+import { isSourceFailure, isVisitAllowed, OutsideVisitWindowError } from '../source/polite-fetcher.ts';
+import type { TenderDetails, Tender } from '../tender/tender.ts';
+import type { SyncMetrics, SyncRecord, TenderStore } from '../store/store.ts';
 
 /** 2,000 tenders. The open list had 22 pages on 2026-12-25. */
 const MAX_LIST_PAGES = 100;

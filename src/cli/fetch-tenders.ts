@@ -1,7 +1,7 @@
 // Reads tenders from mr.gov.il and prints them as JSON. No model is called.
 // With --profile it also applies the filter that runs before the model.
 import { parseArgs } from 'node:util';
-import { filterTenders } from '../graph/filter.ts';
+import { filterTenders } from '../tender/filter.ts';
 import { loadProfile } from '../profile.ts';
 import { MrGovIlSource } from '../source/mr-gov-il/source.ts';
 import { PoliteFetcher } from '../source/polite-fetcher.ts';

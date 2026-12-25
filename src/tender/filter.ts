@@ -1,4 +1,4 @@
-import type { Tender, TenderStatus } from '../source/tender.ts';
+import type { Tender, TenderStatus } from './tender.ts';
 
 /** The statuses in which a bid can still be submitted. */
 export const BIDDABLE_STATUSES = ['open', 'being_updated'] as const satisfies readonly TenderStatus[];

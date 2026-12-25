@@ -1,4 +1,4 @@
-import type { RunRecord } from './store/store.ts';
+import type { RunRecord } from '../store/store.ts';
 import type { TraceEvent } from './trace.ts';
 
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);

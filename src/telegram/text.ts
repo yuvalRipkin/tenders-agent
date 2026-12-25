@@ -1,4 +1,4 @@
-import type { DayCheck, DayResult } from '../day-check.ts';
+import type { DayCheck, DayResult } from '../daily/day-check.ts';
 import { unescapeMarkdown } from '../text.ts';
 
 /** Telegram allows 4,096. */

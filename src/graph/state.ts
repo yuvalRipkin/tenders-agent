@@ -1,9 +1,9 @@
 import { ReducedValue, StateSchema } from '@langchain/langgraph';
 import { z } from 'zod';
 import { ProfileSchema } from '../profile.ts';
-import type { Tender } from '../source/tender.ts';
+import type { Tender } from '../tender/tender.ts';
 import type { ReportedChange } from '../store/store.ts';
-import type { RemovalReason } from './filter.ts';
+import type { RemovalReason } from '../tender/filter.ts';
 
 /** What a model answers about one tender. */
 export const JudgmentSchema = z.object({

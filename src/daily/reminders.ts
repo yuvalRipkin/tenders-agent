@@ -1,8 +1,8 @@
-import type { ReminderEntry } from './graph/report.ts';
-import { isBeforeDeadline } from './graph/filter.ts';
-import { israelDate, israelDaysBetween, israelHour } from './source/israel-time.ts';
-import { isVisitAllowed } from './source/polite-fetcher.ts';
-import type { KnownTender, Reminder, ReminderStage, TenderStore } from './store/store.ts';
+import type { ReminderEntry } from '../graph/report.ts';
+import { isBeforeDeadline } from '../tender/filter.ts';
+import { israelDate, israelDaysBetween, israelHour } from '../israel-time.ts';
+import { isVisitAllowed } from '../source/polite-fetcher.ts';
+import type { KnownTender, Reminder, ReminderStage, TenderStore } from '../store/store.ts';
 
 /** Days on the calendar in Israel. Time to prepare a bid, and then a last call. */
 const WEEK_DAYS = 7;

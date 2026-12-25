@@ -1,7 +1,7 @@
-import type { AgentModels, Paid } from './graph/models.ts';
-import type { Judgment } from './graph/state.ts';
-import { clean, type Logger } from './log.ts';
-import type { TenderStore } from './store/store.ts';
+import type { AgentModels, Paid } from './models.ts';
+import type { Judgment } from './state.ts';
+import { clean, type Logger } from '../log.ts';
+import type { TenderStore } from '../store/store.ts';
 
 /**
  * - `step`: a node of the graph

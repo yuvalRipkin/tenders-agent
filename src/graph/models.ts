@@ -1,5 +1,5 @@
 import type { Profile } from '../profile.ts';
-import type { Tender, TenderDetails } from '../source/tender.ts';
+import type { Tender, TenderDetails } from '../tender/tender.ts';
 import type { Opinion } from '../store/store.ts';
 import type { Judgment } from './state.ts';
 

@@ -8,7 +8,7 @@ import { MrGovIlSource } from '../source/mr-gov-il/source.ts';
 import { PoliteFetcher } from '../source/polite-fetcher.ts';
 import { openDatabase } from '../store/database.ts';
 import { TenderStore } from '../store/store.ts';
-import { syncTenders } from '../sync.ts';
+import { syncTenders } from '../daily/sync.ts';
 
 const db = openDatabase('data/agent.sqlite');
 try {

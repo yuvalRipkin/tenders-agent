@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { AgentModels, Paid } from '../graph/models.ts';
-import { shownToEvaluate, shownToInvestigate } from '../graph/shown.ts';
+import { shownToEvaluate, shownToInvestigate } from '../tender/shown.ts';
 import { quote, quoteNumber } from '../log.ts';
 import type { Profile } from '../profile.ts';
 import type { Opinion } from '../store/store.ts';

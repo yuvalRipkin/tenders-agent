@@ -1,13 +1,13 @@
 import { END, START, StateGraph, type BaseCheckpointSaver } from '@langchain/langgraph';
 import { quote, quoteNumber, type Logger } from '../log.ts';
 import type { Profile } from '../profile.ts';
-import type { Tender } from '../source/tender.ts';
+import type { Tender } from '../tender/tender.ts';
 import type { Opinion, TenderStore } from '../store/store.ts';
-import { traceModels, Tracer } from '../trace.ts';
-import { filterTenders } from './filter.ts';
+import { traceModels, Tracer } from './trace.ts';
+import { filterTenders } from '../tender/filter.ts';
 import type { AgentModels } from './models.ts';
 import { renderReport } from './report.ts';
-import { fingerprint, shownToEvaluate, shownToInvestigate } from './shown.ts';
+import { fingerprint, shownToEvaluate, shownToInvestigate } from '../tender/shown.ts';
 import {
   AgentState,
   finalDecisions,

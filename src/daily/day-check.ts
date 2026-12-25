@@ -1,6 +1,6 @@
 import { nextRunAt, parseRunTime } from './schedule.ts';
-import { isVisitAllowed } from './source/polite-fetcher.ts';
-import type { RunStatus, TenderStore } from './store/store.ts';
+import { isVisitAllowed } from '../source/polite-fetcher.ts';
+import type { RunStatus, TenderStore } from '../store/store.ts';
 
 /** How the daily work of one day ended. Everything except `ok` needs an alert. */
 export type DayResult = 'ok' | 'missed' | 'sync_failed' | 'not_started' | 'run_failed' | 'stopped';

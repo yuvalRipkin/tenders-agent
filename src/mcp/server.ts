@@ -1,9 +1,9 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { isBeforeDeadline, isBiddable } from '../graph/filter.ts';
+import { isBeforeDeadline, isBiddable } from '../tender/filter.ts';
 import type { Logger } from '../log.ts';
 import { ORIGIN } from '../source/mr-gov-il/urls.ts';
-import type { Tender, TenderDetails } from '../source/tender.ts';
+import type { Tender, TenderDetails } from '../tender/tender.ts';
 import { titleMatches } from '../store/search.ts';
 import type { Feedback, SavedMatch, TenderStore } from '../store/store.ts';
 import { outsideText } from '../text.ts';

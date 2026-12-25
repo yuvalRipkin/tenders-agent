@@ -17,7 +17,7 @@ import { MrGovIlSource } from '../src/source/mr-gov-il/source.ts';
 import { PoliteFetcher } from '../src/source/polite-fetcher.ts';
 import { openDatabase } from '../src/store/database.ts';
 import { TenderStore } from '../src/store/store.ts';
-import { syncTenders } from '../src/sync.ts';
+import { syncTenders } from '../src/daily/sync.ts';
 
 const PAGES = 'tests/fixtures/mr-gov-il';
 /** The saved list says it has 9,096 results. The test site has only the 20 of this page. */

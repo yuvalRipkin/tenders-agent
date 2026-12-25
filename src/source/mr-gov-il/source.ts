@@ -1,4 +1,4 @@
-import { dedupeTenders, type Tender, type TenderDetails } from '../tender.ts';
+import { dedupeTenders, type Tender, type TenderDetails } from '../../tender/tender.ts';
 import { isSourceFailure, UnexpectedPageError, type PoliteFetcher } from '../polite-fetcher.ts';
 import { parseDetailPage, parseSearchPage } from './parse.ts';
 import { detailUrl, RESULTS_PER_PAGE, searchUrl, type SearchQuery } from './urls.ts';

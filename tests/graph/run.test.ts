@@ -15,7 +15,7 @@ import { createLogger } from '../../src/log.ts';
 import { createAgentModels } from '../../src/models/agent-models.ts';
 import { loadProfile, type Profile } from '../../src/profile.ts';
 import { parseSearchPage } from '../../src/source/mr-gov-il/parse.ts';
-import type { Tender, TenderDetails } from '../../src/source/tender.ts';
+import type { Tender, TenderDetails } from '../../src/tender/tender.ts';
 import { openDatabase } from '../../src/store/database.ts';
 import { TenderStore, type SyncMetrics } from '../../src/store/store.ts';
 import { details, NOW, tender } from '../helpers/tenders.ts';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createLogger } from '../src/log.ts';
-import { nextRunAt, parseRunTime, runDaily } from '../src/schedule.ts';
+import { createLogger } from '../../src/log.ts';
+import { nextRunAt, parseRunTime, runDaily } from '../../src/daily/schedule.ts';
 
 const at = (text: string) => new Date(`${text}:00Z`);
 

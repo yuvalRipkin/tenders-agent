@@ -8,7 +8,7 @@
 import { parseArgs } from 'node:util';
 import { openDatabase } from '../store/database.ts';
 import { TenderStore } from '../store/store.ts';
-import { renderRuns, renderTrace, runNumbers } from '../trace-view.ts';
+import { renderRuns, renderTrace, runNumbers } from '../graph/trace-view.ts';
 
 const { values, positionals } = parseArgs({ options: { trace: { type: 'boolean', default: false } }, allowPositionals: true });
 const id = positionals[0];

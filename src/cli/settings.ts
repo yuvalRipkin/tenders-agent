@@ -1,4 +1,4 @@
-import { DEFAULT_LIMITS } from './graph/graph.ts';
+import { DEFAULT_LIMITS } from '../graph/graph.ts';
 
 /** The budget of a new run: the `--max-cost` flag, then `MAX_COST_USD`, then the one default. */
 export function readMaxCost(flag?: string, env: Record<string, string | undefined> = process.env): number {

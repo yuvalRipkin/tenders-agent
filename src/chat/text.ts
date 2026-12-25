@@ -1,6 +1,6 @@
-import { isBeforeDeadline, isBiddable } from '../graph/filter.ts';
+import { isBeforeDeadline, isBiddable } from '../tender/filter.ts';
 import type { Profile } from '../profile.ts';
-import type { Tender } from '../source/tender.ts';
+import type { Tender } from '../tender/tender.ts';
 import type { SavedMatch, SyncRecord } from '../store/store.ts';
 import { plain } from '../text.ts';
 

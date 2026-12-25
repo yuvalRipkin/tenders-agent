@@ -4,7 +4,7 @@
 //   pnpm paid:sample --profile profiles/software.json
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { filterTenders } from '../graph/filter.ts';
+import { filterTenders } from '../tender/filter.ts';
 import { createAgentModels } from '../models/agent-models.ts';
 import { modelFromEnvironment } from '../models/provider.ts';
 import { loadProfile } from '../profile.ts';

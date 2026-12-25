@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Decision, RunMetrics } from '../../src/graph/state.ts';
 import { createLogger } from '../../src/log.ts';
 import { loadProfile } from '../../src/profile.ts';
-import type { Tender } from '../../src/source/tender.ts';
+import type { Tender } from '../../src/tender/tender.ts';
 import { openDatabase } from '../../src/store/database.ts';
 import { TenderStore } from '../../src/store/store.ts';
 import { TelegramBot } from '../../src/telegram/bot.ts';
