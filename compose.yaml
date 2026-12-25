@@ -20,6 +20,21 @@ services:
         max-size: 10m
         max-file: "5"
 
+  # Lets another agent use the saved tenders. Its client starts it for one conversation, with
+  # `docker compose run --rm -T mcp`, and `up` does not. It has no network and no key.
+  mcp:
+    profiles: [mcp]
+    build: .
+    image: tenders-agent
+    command: ["node", "src/cli/mcp.ts"]
+    network_mode: none
+    volumes:
+      - data:/app/data
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
 volumes:
   # The database, the saved runs, and the time of the last request to mr.gov.il.
   data:
