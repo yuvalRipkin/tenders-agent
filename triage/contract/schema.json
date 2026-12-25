@@ -21,6 +21,13 @@
           "title": "Sources",
           "type": "array"
         },
+        "pagesToCheck": {
+          "items": {
+            "$ref": "#/$defs/PageToCheck"
+          },
+          "title": "Pagestocheck",
+          "type": "array"
+        },
         "unreadDocuments": {
           "items": {
             "$ref": "#/$defs/UnreadDocument"
@@ -37,6 +44,7 @@
       "required": [
         "answer",
         "sources",
+        "pagesToCheck",
         "unreadDocuments",
         "costUsd"
       ],
@@ -347,6 +355,7 @@
     "PageProblem": {
       "enum": [
         "no_text",
+        "picture",
         "garbled",
         "not_read",
         "quote_not_found",

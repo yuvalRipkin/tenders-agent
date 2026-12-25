@@ -3,7 +3,7 @@
 //
 //   pnpm paid:triage-service                         in another terminal
 //   pnpm tenders:documents 4000627050                once, in the hours of the site
-//   pnpm paid:card 4000627050 --company data/company.json --max-cost 0.1
+//   pnpm paid:card 4000627050 --company data/company.json --max-cost 0.15
 import { parseArgs } from 'node:util';
 import { openDatabase } from '../store/database.ts';
 import { Store } from '../store/store.ts';
@@ -14,7 +14,7 @@ import { DATABASE_FILE, DEFAULT_COMPANY, DOCUMENTS_FOLDER } from './files.ts';
 import { parseDollars, triageUrl } from './settings.ts';
 
 const { values, positionals } = parseArgs({
-  options: { company: { type: 'string', default: DEFAULT_COMPANY }, 'max-cost': { type: 'string', default: '0.1' } },
+  options: { company: { type: 'string', default: DEFAULT_COMPANY }, 'max-cost': { type: 'string', default: '0.15' } },
   allowPositionals: true,
 });
 const [number, ...rest] = positionals;

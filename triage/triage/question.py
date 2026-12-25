@@ -8,7 +8,7 @@ from triage.contract import Answer, QuestionRequest, Source
 from triage.library import Library, Passage
 from triage.models import DATA_RULE, Models, Question, Tier, as_data
 from triage.text import find_quote
-from triage.tools import read_all
+from triage.tools import read_all, unread_pages
 
 PASSAGES = 10
 MAX_OUTPUT_TOKENS = 3_000
@@ -70,6 +70,7 @@ async def answer_question(request: QuestionRequest, models: Models, library: Lib
     return Answer(
         answer=answer if found else None,
         sources=sources if found else [],
+        pages_to_check=unread_pages(documents),
         unread_documents=unread,
         cost_usd=models.budget.spent_usd,
     )

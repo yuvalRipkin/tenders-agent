@@ -127,6 +127,12 @@
       "page": 5,
       "section": null,
       "why": "words_only"
+    },
+    {
+      "documentId": "0C2D",
+      "page": null,
+      "section": "תשובות",
+      "why": "picture"
     }
   ],
   "unreadDocuments": [

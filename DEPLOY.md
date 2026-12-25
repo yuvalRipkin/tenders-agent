@@ -90,7 +90,7 @@ The alert is sent by this server. When it is off, the alert about the missed day
 
 ## Triage of a tender
 
-Optional. A second container reads the documents of a tender. Starting it costs nothing. Each card costs up to $0.10 and each question up to $0.02. It uses OpenAI, so it needs `OPENAI_API_KEY` also when `MODEL_PROVIDER` is `anthropic`.
+Optional. A second container reads the documents of a tender. Starting it costs nothing. Each card costs up to $0.15 and each question up to $0.02. It uses OpenAI, so it needs `OPENAI_API_KEY` also when `MODEL_PROVIDER` is `anthropic`.
 
 ```sh
 docker compose --profile triage up -d --build

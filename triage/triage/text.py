@@ -47,9 +47,30 @@ def find_quote(text: str, quote: str) -> str | None:
 
 
 def _slice(text: str, start: int, end: int) -> str:
+    """Whole words and numbers only: "5 years" out of "15 years" would be another condition."""
+    while start > 0 and _goes_on(text, start):
+        start -= 1
+    while end < len(text) and _goes_on(text, end):
+        end += 1
     while end < len(text) and text[end] in ".%)\"'":
         end += 1
     return " ".join(text[start:end].split())
+
+
+def _goes_on(text: str, at: int) -> bool:
+    """Whether a word or a number, such as 2,000,000, stands on both sides of this place."""
+    return bool(
+        re.match(r"\w\w", text[at - 1 : at + 1])
+        or re.match(r"\d[.,]\d", text[at - 1 : at + 2])
+        or (at > 1 and re.match(r"\d[.,]\d", text[at - 2 : at + 1]))
+    )
+
+
+def has_broken_letters(text: str) -> bool:
+    """Whether a font without a proper list of its letters gave signs in place of Hebrew."""
+    letters = [c for c in text if c.isalpha() or unicodedata.category(c) in ("Co", "So")]
+    broken = [c for c in letters if "\u00c0" <= c <= "\u00ff" or unicodedata.category(c) in ("Co", "So")]
+    return len(broken) > 20 and len(broken) > len(letters) / 5
 
 
 def is_reversed(text: str) -> bool:

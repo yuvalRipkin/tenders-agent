@@ -124,6 +124,8 @@ class Point(Message):
 class PageProblem(StrEnum):
     # Probably scanned.
     NO_TEXT = "no_text"
+    # There is text, and beside it a picture that was not read.
+    PICTURE = "picture"
     # The file gives letters in an order that nobody can read.
     GARBLED = "garbled"
     # The budget or the time ran out, or the model gave no usable answer.
@@ -170,6 +172,7 @@ class Answer(Message):
     # Null when the documents do not answer the question.
     answer: str | None
     sources: list[Source]
+    pages_to_check: list[PageToCheck]
     unread_documents: list[UnreadDocument]
     cost_usd: Dollars
 

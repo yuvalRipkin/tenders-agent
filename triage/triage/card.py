@@ -29,7 +29,7 @@ async def make_card(request: CardRequest, models: Models, library: Library, fold
     try:
         await library.add(models, documents)
     except BudgetReachedError:
-        verdicts = [assess.compare(c.condition, request.company, int(request.today[:4])) for c in active]
+        verdicts = [assess.compare(c.condition, request.company, assess.count_from(request).year) for c in active]
         judged = [v or assess.not_judged() for v in verdicts]
     else:
         judged = await assess.assess(models, library, documents, request, [c.condition for c in active])

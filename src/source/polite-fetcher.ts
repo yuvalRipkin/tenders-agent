@@ -255,10 +255,10 @@ async function readFileBody(response: Response): Promise<FileBody> {
   return { bytes: Buffer.concat(parts), type: response.headers.get('content-type') ?? '' };
 }
 
-/** First by content, because the site may state any type for a file. PDF, ZIP and old Office files are never a page. */
+/** First by content, because the site may state any type for a file. PDF, ZIP, RTF and old Office files are never a page. */
 function looksLikePage(bytes: Uint8Array, type: string): boolean {
   const start = new TextDecoder('latin1').decode(bytes.subarray(0, 1024));
-  if (start.startsWith('PK') || start.startsWith('\xd0\xcf\x11\xe0') || start.includes('%PDF-')) return false;
+  if (start.startsWith('PK') || start.startsWith('{\\rtf') || start.startsWith('\xd0\xcf\x11\xe0') || start.includes('%PDF-')) return false;
   return /html|json/i.test(type) || /^(?:\xef\xbb\xbf)?\s*(?:<[a-z!?]|\{)/i.test(start);
 }
 

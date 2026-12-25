@@ -25,6 +25,8 @@ def test_answers_with_the_quote_and_its_page(tmp_path: Path) -> None:
     answer, provider = ask(tmp_path, {"answer": '50,000 ש"ח', "quotes": [{"passage": 99, "quote": GUARANTEE}]})
     assert answer.answer == '50,000 ש"ח'
     assert [(s.page, s.quote) for s in answer.sources] == [(4, GUARANTEE)]
+    # The answer may be on the scanned page, so it is named.
+    assert [(p.page, p.why) for p in answer.pages_to_check] == [(6, "no_text")]
     [(_, data)] = provider.asked
     assert any(GUARANTEE in p["text"] for p in data["passages"][:3])
 

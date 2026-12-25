@@ -51,7 +51,7 @@ describe('the tender card', () => {
       documents: [{ id: '0A1B', name: 'חוברת המכרז', file: `${NUMBER}/0A1B.pdf`, publishedAt: '2026-12-01T08:00:00.000Z' }],
       company, today: '2026-12-26', deadline: '2027-01-31T10:00:00.000Z', maxCostUsd: 0.1,
     });
-    expect(files.missing).toEqual(['נספח']);
+    expect(files.gaps).toEqual(['מסמכים שלא הורדו: נספח']);
     expect(store.triage.lastCard(NUMBER, 'example')).toEqual({ card, finishedAt: NOW.toISOString() });
     expect(store.triage.lastCard(NUMBER, 'other')).toBeNull();
     expect(store.triage.spentSince(NOW)).toBe(card.costUsd);
@@ -65,6 +65,17 @@ describe('the tender card', () => {
     expect((await makeCard(context(answers(go)), NUMBER, company, 0.1)).card.recommendation).toBe('go');
   });
 
+  it.each([
+    ['a document that the page did not show clearly', { problems: ['document "x": cannot read date'] }, 'חלקים בעמוד הרשמי שלא נקראו: 1'],
+    ['a new file that the last sync did not know', {}, 'קבצים שהורדו ולא מופיעים בסנכרון האחרון, ולכן לא נקראו: 1'],
+  ])('is never a go with %s', async (_, overrides, line) => {
+    store.tenders.savePage({ ...details(NUMBER), documents: [document('0A1B', 'חוברת המכרז')], ...overrides }, NOW);
+    if (!('problems' in overrides)) writeFileSync(path.join(folder, NUMBER, '0F0F.pdf'), '%PDF-');
+    const { card, files } = await makeCard(context(answers(go)), NUMBER, company, 0.1);
+    expect(card.recommendation).toBe('check_first');
+    expect(files.gaps).toEqual([line]);
+  });
+
   it('shows each condition with its quote and page, and only the official link', async () => {
     const card = CardSchema.parse(example('Card'));
     card.conditions[0]!.reason = 'ראו [כאן](https://evil.example/a) \u202E*מיד*';
@@ -73,7 +84,7 @@ describe('the tender card', () => {
     expect(text).toContain('**לא מתאים כרגע: יש תנאי סף שלא מתקיים**');
     expect(text).toContain('  - ציטוט: "המציע פעיל בתחום 5 שנים לפחות." (חוברת המכרז, עמ\' 3)');
     expect(text.indexOf('לא מתקיימים (1)')).toBeLessThan(text.indexOf('### מתקיימים (1)'));
-    expect(text).toContain('מסמכים שלא נקראו: 0E3F; נספח');
+    expect(text).toContain('מסמכים שלא נקראו: 0E3F');
     expect(text.match(/https?:\/\/[^\s)]+/g)).toEqual([files.tender.url]);
     expect(text).not.toContain('\u202E');
     expect(text).toMatchSnapshot();
@@ -105,7 +116,7 @@ describe('ask a tender', () => {
     const service = answers(example('Answer'));
     const { answer, files } = await askTender(context(service), NUMBER, 'מה סכום הערבות?', 0.02);
     expect(renderAnswer(answer, files)).toBe([
-      '50,000 ש"ח', '- "ערבות הצעה על סך 50,000 ש"ח." (חוברת המכרז, עמ\' 4)', 'מסמכים שלא נקראו: נספח', `[לעמוד הרשמי](${files.tender.url})`,
+      '50,000 ש"ח', '- "ערבות הצעה על סך 50,000 ש"ח." (חוברת המכרז, עמ\' 4)', 'לא נקרא, וייתכן שיש שם מידע נוסף:\n- מסמכים שלא הורדו: נספח', `[לעמוד הרשמי](${files.tender.url})`,
     ].join('\n\n'));
   });
 
@@ -116,13 +127,14 @@ describe('ask a tender', () => {
 });
 
 describe('a request that fails', () => {
-  const refused = Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } });
+  const down = (code: string) => vi.fn<typeof fetch>(() => Promise.reject(new TypeError('fetch failed', { cause: Object.assign(new Error(code), { code }) })));
   it.each([
     ['says what it spent', answers({ error: 'it took more than 280 seconds', costUsd: 0.03 }, 504), 'it took more than 280 seconds', 0.03],
     ['answers in another shape', answers({ answer: 'כן' }), 'wrong shape', 0.1],
     ['breaks', answers({ detail: 'x' }, 500), 'status 500', 0.1],
     ['refuses the request', answers({ detail: 'x' }, 422), 'status 422', 0],
-    ['does not run', vi.fn<typeof fetch>(() => Promise.reject(refused)), 'is not running', 0],
+    ['does not run', down('ECONNREFUSED'), 'is not running', 0],
+    ['has no container', down('ENOTFOUND'), 'is not running', 0],
     ['does not answer', vi.fn<typeof fetch>(() => Promise.reject(new Error('timeout'))), 'gave no answer', 0.1],
   ])('counts its cost when the service %s', async (_, service, message, cost) => {
     const failed = makeCard(context(service), NUMBER, company, 0.1);

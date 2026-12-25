@@ -1,6 +1,6 @@
 import pytest
 
-from triage.text import find_quote, is_reversed, numbers, years
+from triage.text import find_quote, has_broken_letters, is_reversed, numbers, years
 
 PAGE = """2.3 מחזור ההכנסות של המציע עמד על 2,000,000 ש"ח לפחות בכל אחת מהשנים ,2023 2024 ו.2025-
 2.6 בידי המציע תעודת הסמכה תקפה לתקן 27001 ISO לניהול אבטחת מידע."""
@@ -26,6 +26,24 @@ def test_a_quote_with_words_in_the_right_order_is_found_where_the_pdf_turned_the
 )
 def test_changed_missing_or_too_short_words_are_no_quote(quote: str) -> None:
     assert find_quote(PAGE, quote) is None
+
+
+@pytest.mark.parametrize(
+    ("page", "quote", "expected"),
+    [
+        ("נדרש ניסיון של 15 שנים לפחות", "5 שנים לפחות", "15 שנים לפחות"),
+        ("מחזור שנתי של 2,000,000 שקלים", "מחזור שנתי של 2,000", "מחזור שנתי של 2,000,000"),
+        ("בציון של 87.5 לפחות במדד", "5 לפחות במדד", "87.5 לפחות במדד"),
+        ("אינו רשאי להגיש", "נו רשאי להגיש", "אינו רשאי להגיש"),
+    ],
+)
+def test_a_quote_never_cuts_a_number_or_a_word(page: str, quote: str, expected: str) -> None:
+    assert find_quote(page, quote) == expected
+
+
+def test_signs_of_a_broken_font_are_noticed() -> None:
+    assert has_broken_letters("úðàé ñó ìäùúúôåú áîëøæ äîöéò äåà úàâéã")
+    assert not has_broken_letters("תנאי סף: המציע הוא תאגיד רשום, ISO 27001, café")
 
 
 def test_direction_marks_and_line_breaks_do_not_matter() -> None:

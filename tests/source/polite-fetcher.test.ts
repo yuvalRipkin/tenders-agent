@@ -247,6 +247,11 @@ describe('download', () => {
   const slow = () =>
     new Response(new ReadableStream({ pull: (stream) => stream.error(new DOMException('too slow', 'TimeoutError')) }));
 
+  it('takes an RTF file, which starts like JSON', async () => {
+    const { fetcher } = create(() => new Response('{\\rtf1 text}'));
+    await expect(fetcher.download(document(1))).resolves.toHaveLength(12);
+  });
+
   it.each([['empty', () => new Response('')], ['too slow', slow]])('gives up on a file that is %s, and goes on', async (_, bad) => {
     const answers = [bad(), pdf()];
     const { fetcher } = create(() => answers.shift()!);

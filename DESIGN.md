@@ -358,10 +358,10 @@ It is one repository because the two change together: a new field in the card to
 
 ### The card
 
-1. **Read** (`documents.py`). Text page by page from a PDF, and by heading from a Word file, in a process with limited time and memory. A page with a picture and almost no text counts as a scan. Excel, ZIP and old Word files are named as unread.
+1. **Read** (`documents.py`). Text page by page from a PDF, and by heading from a Word file, in a process with limited time and memory. A page with a picture and almost no text counts as a scan, and a picture beside text is listed to check. Excel, ZIP and old Word files are named as unread.
 2. **Find conditions** (`conditions.py`). The cheap model reads all of the text, not only what a search finds, because a missed condition is the worst mistake. Code looks for each quote in the pages. What is shown is the text of the page and not the words of the model. A claimed condition whose quote is not there is dropped, and its page is listed to check. So is a page with words such as "minimum turnover" where no condition was found.
 3. **Apply changes** (`changes.py`). A later document, such as answers to questions, can replace or cancel a condition. The model says which one, and code accepts it only when the document has a later date. The card shows the old words too.
-4. **Compare** (`assess.py`). Code compares years in business and turnover, when the quote itself states the number. The stronger model judges the rest, from the facts and the 3 best passages for each condition. A yes or no that does not name a given fact becomes "unknown".
+4. **Compare** (`assess.py`). Code compares turnover, and the most years that the company can be in business, when the quote itself states the number. Periods count back from the deadline. The stronger model judges the rest, from the facts and the 2 best passages for each condition. A yes or no that does not name a given fact becomes "unknown".
 5. **Recommend** (`card.py`). Code decides: one unmet condition is "no". An unknown condition, a page or document that was not read, or a change that could not be matched is "check first". Only the rest is "go". A paper that has to be prepared, such as a guarantee, counts as unknown, so most first cards say "check first".
 
 ### Search
@@ -370,7 +370,7 @@ Passages of about 900 letters are searched by meaning (embeddings) and by exact 
 
 ### Cost
 
-- Each request has a hard budget: $0.10 for a card and $0.02 for a question, or `--max-cost`. The highest cost of a call is set aside before it is sent. When the budget ends, the card lists the pages that were not read.
+- Each request has a hard budget: $0.15 for a card and $0.02 for a question, or `--max-cost`. The highest cost of a call is set aside before it is sent. When the budget ends, the card lists the pages that were not read.
 - The same text is never paid for twice: embeddings and answers are kept, also when the card is made again for other facts.
 - Every request is saved in `triage_requests` with its cost, also when it failed.
 - Estimate for a booklet of 120 pages: about $0.07. It was not measured on a real one yet.

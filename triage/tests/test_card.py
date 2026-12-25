@@ -101,6 +101,16 @@ def test_later_answers_replace_and_cancel_conditions(client: TestClient) -> None
     assert card.recommendation == "check_first"
 
 
+def test_one_sentence_can_cancel_two_conditions(client: TestClient, provider: FakeProvider) -> None:
+    def cancel_both(_: dict[str, Any]) -> object:
+        numbers = ((1, 2), (1, 3), (2, 3))
+        return {"links": [{"change": a, "condition": b, "effect": "cancels"} for a, b in numbers]}
+
+    provider.scripts["Links"] = cancel_both
+    card = ask(client, BOOKLET, ANSWERS)
+    assert [c.status for c in card.conditions] == ["met", "cancelled", "cancelled"]
+
+
 def test_a_change_counts_only_when_its_document_is_later(client: TestClient) -> None:
     undated = ANSWERS.model_copy(update={"published_at": None})
     card = ask(client, BOOKLET, undated)
@@ -137,7 +147,7 @@ def test_only_the_quoted_text_and_no_tender_text_is_in_the_instructions(
     ask(client, BOOKLET)
     [judged] = [data for name, data in provider.asked if name == "Judgments"]
     assert judged["facts_of_the_company"]["staff_1"].startswith("Staff: 8")
-    assert {len(c["passages"]) for c in judged["conditions"]} == {3}
+    assert {len(c["passages"]) for c in judged["conditions"]} == {2}
 
 
 def test_refuses_a_request_of_the_wrong_shape(client: TestClient) -> None:

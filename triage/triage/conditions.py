@@ -134,7 +134,7 @@ async def find(models: Models, library: Library, documents: list[ReadDocument]) 
     listed = {(p.document_id, p.page, p.section) for p in findings.pages_to_check}
     for document in documents:
         for part in document.parts:
-            page = _page(document, part, part.problem or PageProblem.WORDS_ONLY)
+            page = document.to_check(part, part.problem or PageProblem.WORDS_ONLY)
             is_suspicious = SUSPICIOUS.search(part.text) and (document.document.id, part.number) not in covered
             if (part.problem or is_suspicious) and (page.document_id, page.page, page.section) not in listed:
                 findings.pages_to_check.append(page)
@@ -172,7 +172,7 @@ async def _read_window(
     try:
         answer = await library.ask(models, question)
     except BudgetReachedError:
-        findings.pages_to_check += [_page(document, p, PageProblem.NOT_READ) for p in window]
+        findings.pages_to_check += [document.to_check(p, PageProblem.NOT_READ) for p in window]
         return
     if answer is None:
         # Often too many items for one answer.
@@ -183,7 +183,7 @@ async def _read_window(
             await _read_window(models, library, document, window[: half + share], findings, goes_on=share)
             await _read_window(models, library, document, window[half:], findings, goes_on)
         else:
-            findings.pages_to_check.append(_page(document, window[0], PageProblem.NOT_READ))
+            findings.pages_to_check.append(document.to_check(window[0], PageProblem.NOT_READ))
         return
     by_quote: dict[tuple[Kind, int, str], Found] = {}
     for item in answer.items:
@@ -200,7 +200,7 @@ async def _read_window(
             by_quote[key] = _joined(by_quote[key], new) if key in by_quote else new
         elif item.kind in (Kind.CONDITION, Kind.CHANGE):
             claimed = next((p for p in window if p.number == item.page), window[0])
-            findings.pages_to_check.append(_page(document, claimed, PageProblem.QUOTE_NOT_FOUND))
+            findings.pages_to_check.append(document.to_check(claimed, PageProblem.QUOTE_NOT_FOUND))
 
     findings.items += by_quote.values()
 
@@ -222,8 +222,3 @@ def _where(window: list[Part], item: _Item) -> tuple[Part, str] | None:
         if quote:
             return part, quote
     return None
-
-
-def _page(document: ReadDocument, part: Part, why: PageProblem) -> PageToCheck:
-    page = part.number if part.section is None else None
-    return PageToCheck(document_id=document.document.id, page=page, section=part.section, why=why)

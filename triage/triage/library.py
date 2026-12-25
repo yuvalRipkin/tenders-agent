@@ -79,20 +79,21 @@ class Library:
         """Makes the documents ready for `search`. Those that are ready cost nothing."""
         for document in documents:
             key = self._key(models, document)
-            if self._db.execute("SELECT 1 FROM passages WHERE document = ? LIMIT 1", (key,)).fetchone():
-                continue
             passages = [(p.number, text) for p in document.parts for text in split(p.text)]
-            vectors: list[list[float]] = []
-            for start in range(0, len(passages), PASSAGES_A_CALL):
-                vectors += await models.embed([text for _, text in passages[start : start + PASSAGES_A_CALL]])
-            # All or nothing, so that a document is never searched by half.
-            with self._db:
-                for (part, text), vector in zip(passages, vectors, strict=True):
-                    row = (key, part, text, array("f", vector).tobytes())
-                    added = self._db.execute(
-                        "INSERT INTO passages (document, part, text, vector) VALUES (?, ?, ?, ?)", row
-                    )
-                    self._db.execute("INSERT INTO passage_words (rowid, text) VALUES (?, ?)", (added.lastrowid, text))
+            [saved] = self._db.execute("SELECT count(*) FROM passages WHERE document = ?", (key,)).fetchone()
+            # Saved after each call, so that a request that stops half way does not pay again.
+            for start in range(saved, len(passages), PASSAGES_A_CALL):
+                batch = passages[start : start + PASSAGES_A_CALL]
+                vectors = await models.embed([text for _, text in batch])
+                with self._db:
+                    for (part, text), vector in zip(batch, vectors, strict=True):
+                        row = (key, part, text, array("f", vector).tobytes())
+                        added = self._db.execute(
+                            "INSERT INTO passages (document, part, text, vector) VALUES (?, ?, ?, ?)", row
+                        )
+                        self._db.execute(
+                            "INSERT INTO passage_words (rowid, text) VALUES (?, ?)", (added.lastrowid, text)
+                        )
 
     async def search(
         self, models: Models, documents: list[ReadDocument], queries: list[str], count: int

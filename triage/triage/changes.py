@@ -43,7 +43,8 @@ class _Links(BaseModel):
 
 INSTRUCTIONS = f"""You get the conditions of an Israeli government tender, and sentences of its later \
 documents that may change them. text_before is what stands just before each one, such as the number of a \
-paragraph. For each sentence, by its number, say what it does:
+paragraph. For each sentence, by its number, say what it does. When it \
+changes several conditions, give one entry for each:
 
 replaces: it sets a new version of one condition. Give the number of that condition.
 cancels: it removes one condition completely. Give the number of that condition.
@@ -73,32 +74,32 @@ async def apply(models: Models, library: Library, findings: Findings) -> tuple[l
         answer = await library.ask(models, question)
     except BudgetReachedError:
         answer = None
-    links = {link.change: link for link in answer.links} if answer else {}
 
     current = {id(c): Current(c) for c in conditions}
     added: list[Current] = []
     unmatched: list[Found] = []
     # Oldest first, so that the newest change is the one that stays.
     for number, change in sorted(enumerate(changes, 1), key=lambda pair: _published(pair[1])):
-        link = links.get(number)
-        if link and link.effect is _Effect.NO_CHANGE:
-            continue
-        if link and link.effect is _Effect.ADDS:
-            added.append(Current(change))
-            continue
-        target = (
-            conditions[link.condition - 1]
-            if link and link.condition and 0 < link.condition <= len(conditions)
-            else None
-        )
-        # Code decides which document is later. Without both dates, nobody can tell.
-        is_later = target is not None and "" < _published(target) < _published(change)
-        if link is None or target is None or not is_later or link.effect is _Effect.UNCLEAR:
+        # One sentence can change several conditions.
+        links = [link for link in answer.links if link.change == number] if answer else []
+        is_clear = bool(links)
+        for link in links:
+            if link.effect is _Effect.NO_CHANGE:
+                continue
+            if link.effect is _Effect.ADDS:
+                added.append(Current(change))
+                continue
+            place = (link.condition or 0) - 1
+            target = conditions[place] if 0 <= place < len(conditions) else None
+            # Code decides which document is later. Without both dates, nobody can tell.
+            is_later = target is not None and "" < _published(target) < _published(change)
+            if target is None or not is_later or link.effect is _Effect.UNCLEAR:
+                is_clear = False
+            else:
+                is_cancelled = link.effect is _Effect.CANCELS
+                current[id(target)] = Current(change, replaced=target, is_cancelled=is_cancelled)
+        if not is_clear:
             unmatched.append(change)
-        elif link.effect is _Effect.CANCELS:
-            current[id(target)] = Current(change, replaced=target, is_cancelled=True)
-        else:
-            current[id(target)] = Current(change, replaced=target)
     return [*current.values(), *added], unmatched
 
 

@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { mayBeBilled } from '../models/ask.ts';
 import { CardSchema, TenderAnswerSchema, type Card, type TenderAnswer } from '../tender/card.ts';
 import { FailureSchema, type CardRequest, type QuestionRequest } from './contract.ts';
 
@@ -47,7 +48,7 @@ export class TriageClient {
       });
       body = await response.json();
     } catch (error) {
-      const isDown = ((error as Error).cause as { code?: string } | undefined)?.code === 'ECONNREFUSED';
+      const isDown = !mayBeBilled(error);
       throw new TriageError(`The triage service at ${this.#url} ${isDown ? 'is not running' : 'gave no answer'}`, isDown ? 0 : null, { cause: error });
     }
     if (!response.ok) {

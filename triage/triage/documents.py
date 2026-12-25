@@ -17,18 +17,21 @@ from xml.etree import ElementTree
 
 import pypdfium2 as pdfium
 
-from triage.contract import Document, PageProblem, Source
-from triage.text import is_reversed
+from triage.contract import Document, PageProblem, PageToCheck, Source
+from triage.text import has_broken_letters, is_reversed
 
 # Kept together, because the first real booklets may change them.
 MAX_PAGES = 800
 MAX_SECONDS = 90
-MAX_MEMORY = 1_500_000_000
+# Two are read at a time (tools.py), and compose.yaml gives the container 2 GB.
+MAX_MEMORY = 800_000_000
 # A page with an image and less text than this is a scan with a printed header.
 LEAST_TEXT_BESIDE_IMAGE = 100
 LEAST_TEXT = 20
 # A page without text that has more shapes than this may be text that was turned into drawings.
 EMPTY_PAGE_SHAPES = 50
+# An image of this share of a page can hold text beside the text of the page. A larger one is a background.
+PICTURE_SHARE = (0.2, 0.85)
 SECTION_CHARACTERS = 3_000
 MAX_WORD_XML = 50_000_000
 
@@ -41,6 +44,7 @@ class Part:
     text: str
     # The heading of a section. Null for a page.
     section: str | None = None
+    # With a picture there can be text too. With any other problem there is none.
     problem: PageProblem | None = None
 
 
@@ -54,6 +58,10 @@ class ReadDocument:
     def source(self, part: Part, quote: str) -> Source:
         page = part.number if part.section is None else None
         return Source(document_id=self.document.id, quote=quote, page=page, section=part.section)
+
+    def to_check(self, part: Part, why: PageProblem) -> PageToCheck:
+        page = part.number if part.section is None else None
+        return PageToCheck(document_id=self.document.id, page=page, section=part.section, why=why)
 
 
 class UnreadableError(Exception):
@@ -119,20 +127,27 @@ def _read_pdf(path: Path) -> list[Part]:
         try:
             page = file[index]
             text = _clean(page.get_textpage().get_text_range())
-            problem = PageProblem.GARBLED if is_reversed(text) else _missing_text(page, text)
+            is_garbled = is_reversed(text) or has_broken_letters(text)
+            problem = PageProblem.GARBLED if is_garbled else _missing_text(page, text)
             page.close()
         except pdfium.PdfiumError:
             # One bad page must not hide the others.
             text, problem = "", PageProblem.NO_TEXT
-        parts.append(Part(index + 1, "" if problem else text, None, problem))
+        is_usable = problem in (None, PageProblem.PICTURE)
+        parts.append(Part(index + 1, text if is_usable else "", None, problem))
     return parts
 
 
 def _missing_text(page: pdfium.PdfPage, text: str) -> PageProblem | None:
     length = len(re.sub(r"\s", "", text))
+    items = list(page.get_objects(max_depth=3))
     if length >= LEAST_TEXT_BESIDE_IMAGE:
-        return None
-    kinds = [item.type for item in page.get_objects(max_depth=3)]
+        width, height = page.get_size()
+        low, high = PICTURE_SHARE
+        images = [item.get_bounds() for item in items if item.type == pdfium.raw.FPDF_PAGEOBJ_IMAGE]
+        shares = [(right - left) * (top - bottom) / (width * height) for left, bottom, right, top in images]
+        return PageProblem.PICTURE if any(low < share < high for share in shares) else None
+    kinds = [item.type for item in items]
     is_drawn = length < LEAST_TEXT and kinds.count(pdfium.raw.FPDF_PAGEOBJ_PATH) > EMPTY_PAGE_SHAPES
     return PageProblem.NO_TEXT if pdfium.raw.FPDF_PAGEOBJ_IMAGE in kinds or is_drawn else None
 
@@ -146,18 +161,23 @@ def _read_word(path: Path) -> list[Part]:
         if archive.getinfo("word/document.xml").file_size > MAX_WORD_XML:
             raise UnreadableError("the text is too long")
         root = ElementTree.fromstring(archive.read("word/document.xml"))
+        notes = [_notes(archive, name) for name in ("word/footnotes.xml", "word/endnotes.xml")]
     parts: list[Part] = []
-    heading, lines, continued = "תחילת המסמך", list[str](), 1
+    heading, lines, continued, has_picture = "תחילת המסמך", list[str](), 1, False
 
     def close() -> None:
-        if lines:
+        nonlocal has_picture
+        if lines or has_picture:
             section = heading if continued == 1 else f"{heading} (המשך {continued})"
-            parts.append(Part(len(parts) + 1, "\n".join(lines), section))
+            problem = PageProblem.PICTURE if has_picture else None
+            parts.append(Part(len(parts) + 1, "\n".join(lines), section, problem))
             lines.clear()
+            has_picture = False
 
     for paragraph in root.iter(f"{_W}p"):
         text = _clean("".join(_word_text(paragraph)))
         if not text:
+            has_picture = has_picture or _has_picture(paragraph)
             continue
         style = paragraph.find(f"{_W}pPr/{_W}pStyle")
         name = "" if style is None else style.get(f"{_W}val", "")
@@ -169,13 +189,34 @@ def _read_word(path: Path) -> list[Part]:
             close()
             continued += 1
         lines.append(text)
+        has_picture = has_picture or _has_picture(paragraph)
     close()
-    return parts
+    text = "\n".join(filter(None, notes))
+    return [*parts, Part(len(parts) + 1, text, "הערות שוליים")] if text else parts
+
+
+def _notes(archive: zipfile.ZipFile, name: str) -> str:
+    """Footnotes are kept in a file of their own, and can hold an exception to a condition."""
+    if name not in archive.namelist():
+        return ""
+    if archive.getinfo(name).file_size > MAX_WORD_XML:
+        raise UnreadableError("the text is too long")
+    paragraphs = ElementTree.fromstring(archive.read(name)).iter(f"{_W}p")
+    return "\n".join(filter(None, (_clean("".join(_word_text(p))) for p in paragraphs)))
+
+
+def _has_picture(paragraph: ElementTree.Element) -> bool:
+    return any(e.tag.rpartition("}")[2] in ("blip", "imagedata", "OLEObject") for e in paragraph.iter())
 
 
 def _word_text(paragraph: ElementTree.Element) -> list[str]:
     # Deleted text of a tracked change is in `delText`, which is left out.
-    return [{f"{_W}t": e.text or "", f"{_W}tab": "\t", f"{_W}br": "\n"}.get(e.tag, "") for e in paragraph.iter()]
+    return [
+        {f"{_W}t": e.text or "", f"{_W}tab": "\t", f"{_W}br": "\n", f"{_W}cr": "\n", f"{_W}noBreakHyphen": "-"}.get(
+            e.tag, ""
+        )
+        for e in paragraph.iter()
+    ]
 
 
 def _clean(text: str) -> str:

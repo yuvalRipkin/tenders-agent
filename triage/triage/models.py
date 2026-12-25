@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 from collections.abc import Awaitable, Callable, Coroutine, Iterable
 from dataclasses import dataclass
 from enum import StrEnum
@@ -90,7 +91,8 @@ class Budget:
     @property
     def spent_usd(self) -> float:
         """Includes calls whose cost is not known yet, or never will be, at their highest cost."""
-        return self._paid + self._aside
+        # Sums of fractions can end a hair below zero.
+        return max(0.0, self._paid + self._aside)
 
     async def set_aside(self, usd: float) -> None:
         """Waits for calls on their way when there may be room after them. Most cost far less than was set aside."""
@@ -109,6 +111,11 @@ class Budget:
             self._settled.notify_all()
 
 
+def most_tokens(text: str) -> int:
+    """More than the text can have. A token is never shorter than a byte, or than one Hebrew letter."""
+    return len(text.encode()) - len(re.findall("[א-ת]", text))
+
+
 WAITS_SECONDS = (2, 8, 20)
 CALLS_AT_ONCE = 6
 
@@ -124,8 +131,8 @@ class Models:
     async def ask[T: BaseModel](self, question: Question[T]) -> T | None:
         """Null when there is no usable answer. That one is paid for too."""
         choice = self.provider.choices[question.tier]
-        # A token is never shorter than a byte. The answer format adds a little, which 3,000 tokens cover.
-        most_input = len((question.instructions + question.input).encode()) + 3_000
+        # The answer format adds a little, which 3,000 tokens cover.
+        most_input = most_tokens(question.instructions + question.input) + 3_000
         highest = most_input * max(choice.input, choice.cache_write) + question.max_output_tokens * choice.output
         reply = await self._pay(highest / 1e6, lambda: self.provider.ask(question), lambda r: r.cost_usd)
         try:
@@ -134,7 +141,7 @@ class Models:
             return None
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
-        highest = sum(len(t.encode()) for t in texts) * self.provider.embedding_price / 1e6
+        highest = sum(map(most_tokens, texts)) * self.provider.embedding_price / 1e6
         vectors, _ = await self._pay(highest, lambda: self.provider.embed(texts), lambda r: r[1])
         return vectors
 

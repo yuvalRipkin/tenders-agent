@@ -1,6 +1,7 @@
 """Compares the company with each condition. Code compares numbers, and a stronger model judges the rest."""
 
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
@@ -12,9 +13,10 @@ from triage.library import Library
 from triage.models import DATA_RULE, BudgetReachedError, Models, Question, Tier, as_data, run_all
 from triage.text import numbers, years
 
-CONDITIONS_A_CALL = 6
-PASSAGES_A_CONDITION = 3
-MAX_OUTPUT_TOKENS = 5_000
+# Small, because the highest cost of each call has to fit in what is left of the budget.
+CONDITIONS_A_CALL = 4
+PASSAGES_A_CONDITION = 2
+MAX_OUTPUT_TOKENS = 3_500
 
 
 @dataclass(frozen=True)
@@ -88,7 +90,7 @@ async def assess(
     conditions: list[Found],
 ) -> list[Verdict]:
     """One verdict for each condition, in the same order."""
-    verdicts: list[Verdict | None] = [compare(c, request.company, int(request.today[:4])) for c in conditions]
+    verdicts: list[Verdict | None] = [compare(c, request.company, count_from(request).year) for c in conditions]
     left = [i for i, verdict in enumerate(verdicts) if verdict is None]
     groups = [left[i : i + CONDITIONS_A_CALL] for i in range(0, len(left), CONDITIONS_A_CALL)]
     judged = await run_all(
@@ -98,6 +100,14 @@ async def assess(
         for index, verdict in zip(group, answers, strict=True):
             verdicts[index] = verdict
     return [v or not_judged() for v in verdicts]
+
+
+def count_from(request: CardRequest) -> date:
+    """The day that periods in conditions count back from: the deadline, or today when there is none."""
+    if request.deadline is None:
+        return date.fromisoformat(request.today)
+    # The date in Israel. Summer time moves only the hour before midnight, which no deadline has.
+    return (datetime.fromisoformat(request.deadline) + timedelta(hours=2)).date()
 
 
 def not_judged() -> Verdict:
@@ -115,14 +125,11 @@ def compare(condition: Found, company: Company, year: int) -> Verdict | None:
     if measure.comparison == Comparison.YEARS_IN_BUSINESS:
         if company.founded_year is None:
             return Verdict(Status.UNKNOWN, "שנת הייסוד של החברה לא ידועה.", "שנת הייסוד של החברה")
-        # Only the year is known, so the age is between these two.
-        most = year - company.founded_year
-        text = f"נדרשות {measure.at_least:g} שנים, והחברה נוסדה ב-{company.founded_year}."
-        if most - 1 >= measure.at_least:
-            return Verdict(Status.MET, text)
-        if most < measure.at_least:
-            return Verdict(Status.UNMET, text)
-        return Verdict(Status.UNKNOWN, text, "תאריך הייסוד המדויק של החברה")
+        # Only the year is known, so this is the most it can be. An old enough company is not a yes:
+        # the condition may ask for years in one field, so that is left to a model.
+        if year - company.founded_year < measure.at_least:
+            return Verdict(Status.UNMET, f"נדרשות {measure.at_least:g} שנים, והחברה נוסדה ב-{company.founded_year}.")
+        return None
     if measure.comparison in (Comparison.TURNOVER_EACH_YEAR, Comparison.TURNOVER_AVERAGE):
         wanted = sorted(set(measure.years))
         if not wanted or set(wanted) != years(quote):
@@ -160,7 +167,7 @@ async def _judge(
                 instructions=INSTRUCTIONS,
                 input=as_data({
                     # The same for every day until the deadline, so that a second card costs nothing.
-                        "count_periods_back_from": request.deadline or request.today,
+                        "count_periods_back_from": count_from(request).isoformat(),
                     "facts_of_the_company": known,
                     "conditions": [
                         {"number": n, "quote": c.source.quote, "passages": [p.text for p in found]}

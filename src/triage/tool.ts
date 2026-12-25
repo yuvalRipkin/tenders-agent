@@ -1,7 +1,7 @@
 import { findSaved } from '../source/mr-gov-il/documents.ts';
 import type { TriageRequestKind } from '../store/triage.ts';
 import type { Store } from '../store/store.ts';
-import type { Source } from '../tender/card.ts';
+import type { Card, PageToCheck, Source } from '../tender/card.ts';
 import type { TenderDetails } from '../tender/tender.ts';
 import { errorText } from '../log.ts';
 import { outsideText, plain } from '../text.ts';
@@ -20,20 +20,24 @@ export interface TriageContext {
 export interface TenderFiles {
   tender: TenderDetails;
   documents: TriageDocument[];
-  /** Documents on the official page that were not downloaded. */
-  missing: string[];
+  /** What is on the official page and not among the documents here, in Hebrew. */
+  gaps: string[];
 }
 
 /** The tender from the database, with those of its documents that were downloaded. Asks nothing from the site. */
 export async function tenderFiles({ store, folder }: TriageContext, publicationNumber: string): Promise<TenderFiles> {
   const tender = store.tenders.getTenderDetails(publicationNumber);
   if (!tender) throw new Error(`The page of tender ${publicationNumber} is not in the database. Sync first`);
-  const { saved, missing } = await findSaved(tender.documents, folder, publicationNumber);
+  const { saved, missing, unlisted } = await findSaved(tender.documents, folder, publicationNumber);
   if (saved.length === 0) throw new Error(`No document of tender ${publicationNumber} is here. Download with: pnpm tenders:documents ${publicationNumber}`);
   return {
     tender,
     documents: saved.map(({ id, file, document }) => ({ id, file, name: document.name, publishedAt: document.publishedAt })),
-    missing: missing.map(({ name }) => name),
+    gaps: [
+      ...(missing.length === 0 ? [] : [`מסמכים שלא הורדו: ${missing.map(({ name }) => shown(name)).join('; ')}`]),
+      ...(tender.problems.length === 0 ? [] : [`חלקים בעמוד הרשמי שלא נקראו: ${tender.problems.length}`]),
+      ...(unlisted === 0 ? [] : [`קבצים שהורדו ולא מופיעים בסנכרון האחרון, ולכן לא נקראו: ${unlisted}`]),
+    ],
   };
 }
 
@@ -70,8 +74,21 @@ export function renderPlace({ documentId, page, section }: Pick<Source, 'documen
   return [shown(name), page === null ? null : `עמ' ${page}`, section === null ? null : `בסעיף "${shown(section)}"`].filter(Boolean).join(', ');
 }
 
-/** What the person has to know about documents that were left out. */
-export function renderLeftOut(unread: readonly { documentId: string }[], { documents, missing }: Pick<TenderFiles, 'documents' | 'missing'>): string[] {
-  const names = [...unread.map((d) => renderPlace({ ...d, page: null, section: null }, documents)), ...missing.map(shown)];
-  return names.length === 0 ? [] : [`מסמכים שלא נקראו: ${names.join('; ')}`];
+const WHY: Record<PageToCheck['why'], string> = {
+  no_text: 'בלי טקסט, כנראה סריקה',
+  picture: 'יש תמונה שלא נקראה',
+  garbled: 'הטקסט משובש',
+  not_read: 'לא נקרא',
+  quote_not_found: 'ייתכן שיש תנאי שלא זוהה בוודאות',
+  words_only: 'מוזכרות מילים של תנאי סף ולא נמצא תנאי',
+};
+
+/** What the person has to look at, because it was not read. One line for each. */
+export function renderToCheck({ pagesToCheck, unreadDocuments }: Pick<Card, 'pagesToCheck' | 'unreadDocuments'>, { documents, gaps }: TenderFiles): string[] {
+  const unread = unreadDocuments.map((d) => renderPlace({ ...d, page: null, section: null }, documents));
+  return [
+    ...pagesToCheck.map((p) => `${renderPlace(p, documents)}: ${WHY[p.why]}`),
+    ...(unread.length === 0 ? [] : [`מסמכים שלא נקראו: ${unread.join('; ')}`]),
+    ...gaps,
+  ];
 }

@@ -30,6 +30,14 @@ export type Condition = z.output<typeof ConditionSchema>;
 
 export const UnreadDocumentSchema = z.strictObject({ documentId: z.string().min(1), reason: z.string().min(1) });
 
+const PageToCheckSchema = z.strictObject({
+  documentId: z.string().min(1),
+  page: z.int().nullable(),
+  section: z.string().nullable(),
+  why: z.enum(['no_text', 'picture', 'garbled', 'not_read', 'quote_not_found', 'words_only']),
+});
+export type PageToCheck = z.output<typeof PageToCheckSchema>;
+
 export const CardSchema = z.strictObject({
   /** Set by code. `go` needs every condition met and every page read. */
   recommendation: z.enum(['go', 'check_first', 'no']),
@@ -39,12 +47,7 @@ export const CardSchema = z.strictObject({
   risks: z.array(PointSchema),
   /** Changes in later documents that could not be matched to a condition. */
   unmatchedChanges: z.array(PointSchema),
-  pagesToCheck: z.array(z.strictObject({
-    documentId: z.string().min(1),
-    page: z.int().nullable(),
-    section: z.string().nullable(),
-    why: z.enum(['no_text', 'garbled', 'not_read', 'quote_not_found', 'words_only']),
-  })),
+  pagesToCheck: z.array(PageToCheckSchema),
   unreadDocuments: z.array(UnreadDocumentSchema),
   pages: z.int(),
   costUsd: z.number().min(0),
@@ -55,6 +58,8 @@ export const TenderAnswerSchema = z.strictObject({
   /** Null when the documents do not answer the question. */
   answer: z.string().nullable(),
   sources: z.array(SourceSchema),
+  /** Pages that nobody read, such as scans. The answer may be there. */
+  pagesToCheck: z.array(PageToCheckSchema),
   unreadDocuments: z.array(UnreadDocumentSchema),
   costUsd: z.number().min(0),
 });

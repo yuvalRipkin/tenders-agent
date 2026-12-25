@@ -46,6 +46,22 @@ def test_reads_a_word_file_by_its_headings(tmp_path: Path) -> None:
     assert (source.page, source.section) == (None, "תנאי סף")
 
 
+def test_a_word_file_keeps_hyphens_and_footnotes_and_names_pictures(tmp_path: Path) -> None:
+    body = (
+        "<w:p><w:r><w:t>ניסיון של 3</w:t><w:noBreakHyphen/><w:t>5 שנים</w:t></w:r></w:p>"
+        '<w:p><w:r><w:drawing><a:blip xmlns:a="urn:a"/></w:drawing></w:r></w:p>'
+    )
+    with zipfile.ZipFile(tmp_path / "a.docx", "w") as archive:
+        archive.writestr("word/document.xml", f"<w:document {W}><w:body>{body}</w:body></w:document>")
+        note = "<w:footnote><w:p><w:r><w:t>למעט עמותות</w:t></w:r></w:p></w:footnote>"
+        archive.writestr("word/footnotes.xml", f"<w:footnotes {W}>{note}</w:footnotes>")
+    result = asyncio.run(read(Document(id="X", name="x", file="a.docx", published_at=None), tmp_path))
+    assert [(p.text, p.section, p.problem) for p in result.parts] == [
+        ("ניסיון של 3-5 שנים", "תחילת המסמך", PageProblem.PICTURE),
+        ("למעט עמותות", "הערות שוליים", None),
+    ]
+
+
 @pytest.mark.parametrize("file", ["../conftest.py", "/etc/passwd", "missing.pdf", "booklet.html"])
 def test_refuses_files_outside_the_folder_missing_or_of_other_types(file: str) -> None:
     with pytest.raises(UnreadableError):

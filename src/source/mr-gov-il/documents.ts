@@ -56,10 +56,13 @@ export interface FoundDocument {
   file: string;
 }
 
-/** Which documents of a tender `saveDocuments` has put in `root/<publicationNumber>`. */
+/**
+ * Which documents of a tender `saveDocuments` has put in `root/<publicationNumber>`. `unlisted` are files
+ * that are there and not among the documents, such as one that was published after the last sync.
+ */
 export async function findSaved(
   documents: readonly TenderDocument[], root: string, publicationNumber: string,
-): Promise<{ saved: FoundDocument[]; missing: TenderDocument[] }> {
+): Promise<{ saved: FoundDocument[]; missing: TenderDocument[]; unlisted: number }> {
   const byId = await filesById(path.join(root, publicationNumber));
   const saved = new Map<string, FoundDocument>();
   const missing: TenderDocument[] = [];
@@ -69,7 +72,8 @@ export async function findSaved(
     if (file) saved.set(id, { document, id, file: `${publicationNumber}/${file}` });
     else missing.push(document);
   }
-  return { saved: [...saved.values()], missing };
+  const unlisted = [...byId].filter(([id, file]) => !file.startsWith('half-') && !saved.has(id)).length;
+  return { saved: [...saved.values()], missing, unlisted };
 }
 
 async function filesById(folder: string): Promise<Map<string, string>> {
