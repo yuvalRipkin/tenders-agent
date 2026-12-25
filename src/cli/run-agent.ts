@@ -5,10 +5,10 @@
 //   pnpm paid:run --resume <run id>    after a run that failed or was killed
 //   --max-cost 0.05                    stops looking at this many dollars, instead of MAX_COST_USD
 //                                      or the default.
-//                                      The step that passes it can add up to about $0.04.
+//                                      The step that passes it can add to it. See DEPLOY.md.
 import { parseArgs } from 'node:util';
 import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
-import { DEFAULT_LIMITS } from '../graph/graph.ts';
+import { readMaxCost } from '../budget.ts';
 import { TendersAgent } from '../graph/run.ts';
 import { renderResult } from '../graph/report.ts';
 import { runMetrics } from '../graph/state.ts';
@@ -25,8 +25,7 @@ const { values } = parseArgs({
 });
 if (!values.profile === !values.resume) throw new Error('Use --profile <file> or --resume <run id>');
 
-const maxCostUsd = Number(values['max-cost'] ?? (process.env['MAX_COST_USD'] || DEFAULT_LIMITS.maxCostUsd));
-if (!(maxCostUsd > 0)) throw new Error('--max-cost or MAX_COST_USD must be a number of dollars above 0');
+const maxCostUsd = readMaxCost(values['max-cost']);
 
 // Everything that can stop the run is checked before the first paid call.
 const profile = values.profile ? loadProfile(values.profile) : null;

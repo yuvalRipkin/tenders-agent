@@ -2,7 +2,7 @@
 
 The agent runs as one Docker container that starts a run every day. The home server and a cloud machine use the same files and the same commands. Only `.env` differs.
 
-**Starting it approves a paid run every day**, until it is stopped. With the default `MAX_COST_USD=0.05`, a run costs up to about $0.09. Also set a spending limit at the model provider.
+**Starting it approves a paid run every day**, until it is stopped. With the default budget of $0.05, a run costs up to about $0.09 with OpenAI and about $0.13 with Anthropic, because the last step can go over the budget. Also set a spending limit at the model provider.
 
 ## What the host needs
 
@@ -55,7 +55,7 @@ All are in `.env`. After a change, run `docker compose up -d`.
 | `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` | The key of that provider | none |
 | `PROFILE` | A file in `profiles/` | `profiles/software.json` |
 | `RUN_AT_UTC` | Start of the daily run, from 04:00 to 08:14 | `04:15` |
-| `MAX_COST_USD` | A run stops looking at this cost. The last step can add about $0.04 | `0.05` |
+| `MAX_COST_USD` | A run stops looking at this cost. The last step can add about $0.04 with OpenAI and $0.08 with Anthropic | `0.05` |
 
 Profiles are part of the image, so a changed profile needs an update.
 

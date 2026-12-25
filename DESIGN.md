@@ -54,7 +54,7 @@ The graph asks its questions through `AgentModels`. `src/models/agent-models.ts`
 Three commands call a model. All cost money, so a person approves each one:
 
 - `pnpm paid:sample --profile <file>` judges the saved test pages in two calls, with one made-up title that asks for a match. It does not contact mr.gov.il, so it can check a key or a prompt at any hour.
-- `pnpm paid:run --profile <file>` is a full run on live tenders, inside the visiting hours. `--resume <run id>` continues one that failed or was killed, and `--max-cost <dollars>` sets the budget, or `MAX_COST_USD` does.
+- `pnpm paid:run --profile <file>` is a full run on live tenders, inside the visiting hours. `--resume <run id>` continues one that failed or was killed, and `--max-cost <dollars>` sets the budget, or `MAX_COST_USD` does. Without either it is $0.05, the only default (`DEFAULT_LIMITS`).
 - `pnpm paid:schedule` starts a full run every day until it is stopped, so starting it approves them all. It is what the Docker image runs.
 
 Behind an HTTPS proxy, such as in a Claude Code cloud session, Node.js uses the proxy only when `NODE_USE_ENV_PROXY=1` is set.
@@ -86,7 +86,7 @@ The checkpointer package asks for `better-sqlite3` 12, which needs an install sc
 `src/cli/schedule.ts` waits for the planned time and starts `run-agent.ts` as a separate process, so a crash in a run does not stop the schedule. It lives in the image, not in the host's cron, so every host runs the same thing. [DEPLOY.md](DEPLOY.md) has the steps.
 
 - The time is in UTC, like the visiting hours of the site, so it fits in winter and summer time.
-- At most one automatic run a day. Any run that day counts, also a failed one or one that a person started, so a restart never pays twice.
+- At most one automatic run a day. Any run that day counts, also a failed one or one that a person started, so a restart never pays twice. `tests/schedule.test.ts` plays the loop on a fake clock.
 - When the host was off at the planned time, the run starts once it is back and online, if the site stays open for 30 more minutes.
 - A run that could not begin, for example because a person was resuming another one, cost nothing and is tried again after 10 minutes.
 - All state is in `/app/data`, on a volume: the database, the checkpoints, and the fetcher's lock and last request time.
