@@ -1,6 +1,6 @@
 # Design
 
-Status: the reader for mr.gov.il (`src/source/`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. The model calls were tested only with fake answers: no real model has been called yet.
+Status: the reader for mr.gov.il (`src/source/`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. On 2026-12-25 the OpenAI models judged the saved pages for both profiles (`paid:sample`). No full run on live tenders was made yet.
 
 ## Graph
 
@@ -54,7 +54,7 @@ The graph asks its questions through `AgentModels`. `src/models/agent-models.ts`
 Two commands call a model. Both cost money, so a person approves each one:
 
 - `pnpm paid:sample --profile <file>` judges the saved test pages in two calls, with one made-up title that asks for a match. It does not contact mr.gov.il, so it can check a key or a prompt at any hour.
-- `pnpm paid:run --profile <file>` is a full run on live tenders, inside the visiting hours. `--resume <run id>` continues one that failed or was killed.
+- `pnpm paid:run --profile <file>` is a full run on live tenders, inside the visiting hours. `--resume <run id>` continues one that failed or was killed, and `--max-cost <dollars>` lowers the budget.
 
 Behind an HTTPS proxy, such as in a Claude Code cloud session, Node.js uses the proxy only when `NODE_USE_ENV_PROXY=1` is set.
 
