@@ -1,5 +1,6 @@
 // Runs the agent on live tenders and prints the report. PAID: it calls a model, up to the budget
 // of the run. It reads mr.gov.il, so it works only inside the visiting hours.
+// The report goes to stdout, and the log of the run to stderr (see DESIGN.md).
 //
 //   pnpm paid:run --profile profiles/software.json
 //   pnpm paid:run --resume <run id>    after a run that failed or was killed
@@ -10,7 +11,7 @@ import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 import { DEFAULT_LIMITS } from '../graph/graph.ts';
 import { TendersAgent } from '../graph/run.ts';
 import { renderResult } from '../graph/report.ts';
-import { runMetrics } from '../graph/state.ts';
+import { createLogger } from '../log.ts';
 import { createAgentModels } from '../models/agent-models.ts';
 import { modelFromEnvironment } from '../models/provider.ts';
 import { loadProfile } from '../profile.ts';
@@ -38,27 +39,27 @@ if (profile && !isVisitAllowed(new Date())) {
 const db = openDatabase('data/agent.sqlite');
 const checkpointer = SqliteSaver.fromConnString('data/checkpoints.sqlite');
 const store = new TenderStore(db);
+const log = createLogger();
 const agent = new TendersAgent({
   store,
   source: new MrGovIlSource(new PoliteFetcher({ cacheDir: 'data/mr-gov-il' })),
   models,
   checkpointer,
   limits: { maxCostUsd },
+  log,
 });
 
 const runId = values.resume ?? crypto.randomUUID();
-console.error(`Run ${runId}`);
+let state;
 try {
-  const state = profile ? await agent.start(profile, runId) : await agent.resume(runId);
-  console.log(renderResult(state));
-  console.error(JSON.stringify({ ...runMetrics(state), searched: state.searched }, null, 2));
-  if (state.sourceFailure) console.error(`The source failed: ${state.sourceFailure}`);
-  if (state.problems.length > 0) console.error(`Problems:\n- ${state.problems.join('\n- ')}`);
-} catch (error) {
-  // A run that could not begin, because another one is working, has nothing to continue.
-  if (store.getRun(runId)) console.error(`To continue this run: pnpm paid:run --resume ${runId}`);
-  throw error;
+  state = profile ? await agent.start(profile, runId) : await agent.resume(runId);
+} catch {
+  // The agent logged the error. A run that could not begin, because another one is working, has
+  // nothing to continue.
+  if (store.getRun(runId)) log.info({ runId, command: `pnpm paid:run --resume ${runId}` }, 'the run can be resumed');
+  process.exitCode = 1;
 } finally {
   checkpointer.db.close();
   db.close();
 }
+if (state) console.log(renderResult(state));

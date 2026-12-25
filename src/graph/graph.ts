@@ -1,4 +1,5 @@
 import { END, START, StateGraph, type BaseCheckpointSaver } from '@langchain/langgraph';
+import type { Logger } from '../log.ts';
 import type { Profile } from '../profile.ts';
 import { isSourceFailure } from '../source/polite-fetcher.ts';
 import type { MrGovIlSource } from '../source/mr-gov-il/source.ts';
@@ -49,6 +50,7 @@ export interface GraphDeps {
   models: AgentModels;
   limits: Limits;
   now: () => Date;
+  log: Logger;
 }
 
 function waiting(state: AgentStateValue): Tender[] {
@@ -116,8 +118,34 @@ function toTender(details: TenderDetails): Tender {
   return tender as Tender;
 }
 
+type Update = { steps: number } & Partial<Pick<AgentStateValue, 'costUsd' | 'problems' | 'sourceFailure'>>;
+
+/**
+ * Logs when a step starts and how it ended. The start has its own line because a step that hangs,
+ * or whose process is killed, never writes the second one.
+ */
+function logged<T extends Update>(log: Logger, step: string, node: (state: AgentStateValue) => T | Promise<T>) {
+  return async (state: AgentStateValue): Promise<T> => {
+    const stepLog = log.child({ runId: state.runId, step });
+    const startedAt = performance.now();
+    const ms = () => Math.round(performance.now() - startedAt);
+    stepLog.info('step started');
+    let update: T;
+    try {
+      update = await node(state);
+    } catch (err) {
+      stepLog.error({ ms: ms(), err }, 'step failed');
+      throw err;
+    }
+    for (const problem of update.problems ?? []) stepLog.warn({ problem }, 'problem');
+    if (update.sourceFailure) stepLog.warn({ problem: update.sourceFailure }, 'source failed');
+    stepLog.info({ ms: ms(), costUsd: update.costUsd ?? 0 }, 'step finished');
+    return update;
+  };
+}
+
 export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
-  const { source, store, models, limits, now } = deps;
+  const { source, store, models, limits, now, log } = deps;
   const next = (state: AgentStateValue) => chooseNext(state, limits);
   const nextSteps: NextStep[] = ['evaluate', 'fetch', 'investigate', 'refine_search', 'compose_report'];
   // A resumed run can reach a step days after the last one, when deadlines have passed and another
@@ -134,7 +162,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       .slice(0, limits.maxQueries);
 
   return new StateGraph(AgentState)
-    .addNode('plan_search', async (state) => {
+    .addNode('plan_search', logged(log, 'plan_search', async (state) => {
       const answer = await models.planSearch(state.profile);
       return {
         queries: newQueries(answer.value, state.searched),
@@ -142,8 +170,8 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         costUsd: answer.costUsd,
         steps: 1,
       };
-    })
-    .addNode('fetch', async (state) => {
+    }))
+    .addNode('fetch', logged(log, 'fetch', async (state) => {
       const [text, ...queries] = state.queries;
       if (text === undefined) return { steps: 1 };
       let result;
@@ -177,12 +205,12 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         problems,
         steps: 1,
       };
-    })
-    .addNode('filter', (state) => {
+    }))
+    .addNode('filter', logged(log, 'filter', (state) => {
       const { kept, removed } = check(state.fetched, state);
       return { candidates: kept, removed, steps: 1 };
-    })
-    .addNode('evaluate', async (state) => {
+    }))
+    .addNode('evaluate', logged(log, 'evaluate', async (state) => {
       const { kept, removed } = check(state.fetched, state);
       const batch = waiting({ ...state, candidates: kept }).slice(0, limits.evaluateBatch);
       if (batch.length === 0) return { candidates: kept, removed, steps: 1 };
@@ -198,8 +226,8 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         costUsd: answer.costUsd,
         steps: 1,
       };
-    })
-    .addNode('investigate', async (state) => {
+    }))
+    .addNode('investigate', logged(log, 'investigate', async (state) => {
       const number = nextUnclear(state);
       if (!number) throw new Error('investigate was reached with no unclear tender');
       let details: TenderDetails;
@@ -228,8 +256,8 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         problems: [...problemOf('investigate', answer), ...problems],
         costUsd: answer.costUsd,
       };
-    })
-    .addNode('refine_search', async (state) => {
+    }))
+    .addNode('refine_search', logged(log, 'refine_search', async (state) => {
       const answer = await models.refineSearch(state.profile, state.searched);
       return {
         queries: newQueries(answer.value, state.searched),
@@ -238,8 +266,8 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         costUsd: answer.costUsd,
         steps: 1,
       };
-    })
-    .addNode('compose_report', (state) => {
+    }))
+    .addNode('compose_report', logged(log, 'compose_report', (state) => {
       const entries = check(state.fetched, state, []).kept.flatMap((tender) => {
         const decision = state.decisions[tender.publicationNumber];
         const show =
@@ -250,8 +278,8 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       if (entries.length === 0) return { reported: [], report: null, steps: 1 };
       const reported = entries.map((e) => e.tender.publicationNumber);
       return { reported, report: renderReport(entries), steps: 1 };
-    })
-    .addNode('persist', (state) => {
+    }))
+    .addNode('persist', logged(log, 'persist', (state) => {
       // The step that is running now is not in the state yet.
       const metrics = runMetrics(state);
       store.completeRun({
@@ -265,7 +293,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         sourceFailure: state.sourceFailure,
       });
       return { steps: 1 };
-    })
+    }))
     .addEdge(START, 'plan_search')
     .addEdge('plan_search', 'fetch')
     .addConditionalEdges('fetch', (state) => (state.queries.length > 0 && !state.sourceFailure ? 'fetch' : 'filter'), ['fetch', 'filter'])

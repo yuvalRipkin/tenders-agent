@@ -10,6 +10,7 @@ import type { AgentModels } from '../../src/graph/models.ts';
 import { renderResult } from '../../src/graph/report.ts';
 import { TendersAgent, type AgentOptions } from '../../src/graph/run.ts';
 import type { Judgment } from '../../src/graph/state.ts';
+import { createLogger } from '../../src/log.ts';
 import { loadProfile, type Profile } from '../../src/profile.ts';
 import { parseSearchPage } from '../../src/source/mr-gov-il/parse.ts';
 import { SourceBlockedError } from '../../src/source/polite-fetcher.ts';
@@ -25,9 +26,11 @@ const judge = (publicationNumber: string, verdict: Judgment['verdict'] = 'match'
 
 let dir: string;
 let open: Database.Database[];
+let lines: Record<string, unknown>[];
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), 'run-'));
   open = [];
+  lines = [];
 });
 afterEach(() => {
   open.forEach((db) => db.close());
@@ -70,6 +73,7 @@ function setUp(
     checkpointer: openCheckpoints(),
     now: () => options.now ?? NOW,
     limits: { minMatches: 1, ...options.limits },
+    log: createLogger({ write: (line) => void lines.push(JSON.parse(line) as Record<string, unknown>) }),
     source: {
       searchTenders: ({ text = '' } = {}) => {
         calls.push(`search ${text}`);
@@ -409,6 +413,46 @@ describe('a run that failed', () => {
     expect(late.calls.filter((c) => c.startsWith('evaluate'))).toEqual([]);
     expect(state.report).toBeNull();
     expect(late.store.decidedNumbers(profile).size).toBe(0);
+  });
+});
+
+describe('the log of a run', () => {
+  const brief = () => lines.map((l) => [l['step'], l['msg']].filter(Boolean).join(': '));
+
+  it('says when each step started, how long it took and what it cost', async () => {
+    const { agent } = setUp({ 'תוכנה': [tender('1')] });
+    await agent.start(profile, 'r1');
+    const steps = ['plan_search', 'fetch', 'filter', 'evaluate', 'compose_report', 'persist'];
+    expect(brief()).toEqual([
+      'run started',
+      ...steps.flatMap((step) => [`${step}: step started`, `${step}: step finished`]),
+      'run finished',
+    ]);
+    expect(new Set(lines.map((l) => l['runId']))).toEqual(new Set(['r1']));
+    expect(lines.find((l) => l['step'] === 'evaluate' && l['msg'] === 'step finished')).toEqual({
+      level: 'info', time: expect.stringMatching(/^\d{4}-.*Z$/) as string, runId: 'r1', step: 'evaluate',
+      ms: expect.any(Number) as number, costUsd: 0.01, msg: 'step finished',
+    });
+    expect(lines.at(-1)).toMatchObject({ matched: 1, steps: 6, costUsd: 0.02, searched: ['תוכנה'] });
+  });
+
+  it('ends at the step that hangs', async () => {
+    const { agent } = setUp({ 'תוכנה': [tender('1')] }, { models: { evaluate: () => new Promise(() => {}) } });
+    void agent.start(profile);
+    await vi.waitFor(() => expect(brief().at(-1)).toBe('evaluate: step started'));
+  });
+
+  it('names the step that failed, and why', async () => {
+    const { agent } = setUp({ 'תוכנה': [tender('1')] }, { models: { evaluate: () => Promise.reject(new Error('model is down')) } });
+    await expect(agent.start(profile)).rejects.toThrow('model is down');
+    expect(brief().slice(-3)).toEqual(['evaluate: step started', 'evaluate: step failed', 'run failed']);
+    expect(lines.at(-2)).toMatchObject({ level: 'error', err: { type: 'Error', message: 'model is down' } });
+  });
+
+  it('warns about a problem that did not stop the run', async () => {
+    const { agent } = setUp({ 'תוכנה': [tender('1')] }, { models: { evaluate: () => Promise.resolve({ value: [], costUsd: 0 }) } });
+    await agent.start(profile);
+    expect(lines.filter((l) => l['level'] === 'warn')).toMatchObject([{ step: 'evaluate', problem: 'evaluate: no answer about 1' }]);
   });
 });
 
