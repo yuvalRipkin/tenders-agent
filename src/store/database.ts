@@ -95,6 +95,13 @@ const MIGRATIONS = [
     metrics TEXT
   ) STRICT;
   `,
+  `
+  -- 1 when the daily schedule started it. Only such a run is tried again by itself.
+  ALTER TABLE runs ADD COLUMN automatic INTEGER NOT NULL DEFAULT 0 CHECK (automatic IN (0, 1));
+  ALTER TABLE runs ADD COLUMN attempts INTEGER NOT NULL DEFAULT 1;
+  -- The most that the request which failed the run can have cost. Null when that is not known.
+  ALTER TABLE runs ADD COLUMN lost_usd REAL;
+  `,
 ];
 
 /** Opens the database, creates it when missing, and brings its tables up to date. */

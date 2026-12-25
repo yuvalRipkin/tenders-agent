@@ -67,6 +67,36 @@ export function readAnswer<T>(text: string, schema: z.ZodType<T>, cost: number):
   return { value: null, problem: `the answer has the wrong shape: ${checked.error.message}`, costUsd: cost };
 }
 
+/** A request that failed, and the most it can have cost: the provider may bill it all the same. */
+export class ModelRequestError extends Error {
+  override name = 'ModelRequestError';
+  readonly maxCostUsd: number;
+  readonly status: number | undefined;
+  readonly code: string | null | undefined;
+
+  constructor(cause: unknown, highestCostUsd: number) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+    const { status, code } = cause as { status?: number; code?: string | null };
+    this.status = status;
+    this.code = code;
+    // A request that was refused as wrong, or not taken, is not billed. 408 is a timeout.
+    const refused = status !== undefined && ((status >= 400 && status < 500 && status !== 408) || NOT_TAKEN.has(status));
+    this.maxCostUsd = refused ? 0 : highestCostUsd;
+  }
+}
+
+/**
+ * The most that one question can cost. A token is never shorter than a byte, so the bytes of the
+ * input are a safe limit. The answer format adds a little, which 2,000 tokens cover.
+ */
+export function highestCost(
+  { price }: ModelChoice,
+  { instructions, input, maxOutputTokens }: Pick<Question<unknown>, 'instructions' | 'input' | 'maxOutputTokens'>,
+): number {
+  const inputTokens = Buffer.byteLength(instructions) + Buffer.byteLength(input) + 2_000;
+  return (inputTokens * Math.max(price.input, price.cacheWrite) + maxOutputTokens * price.output) / 1_000_000;
+}
+
 /** Refusals to take a request at all: too many requests (429), or overloaded (529, from Claude). */
 const NOT_TAKEN = new Set([429, 529]);
 const WAITS_MS = [5_000, 20_000, 60_000];

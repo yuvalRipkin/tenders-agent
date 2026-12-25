@@ -59,6 +59,28 @@ describe('isDayDone', () => {
     expect(store.isDayDone(NOW)).toBe(true);
   });
 
+  it('leaves the day open for one retry of a run that the schedule started', () => {
+    sync('04:15', '04:20', 'completed');
+    store.startRun('r1', 'p1', at('04:21'), true);
+    // A crash leaves the run as running.
+    expect(store.runToRetry(NOW)).toBe('r1');
+    store.failRun('r1', 'stopped', null, at('04:22'));
+    expect([store.runToRetry(NOW), store.isDayDone(NOW)]).toEqual(['r1', false]);
+    expect(store.runToRetry(new Date('2026-12-27T05:00:00Z'))).toBeNull();
+    store.reopenRun('r1');
+    store.failRun('r1', 'stopped', null, at('05:00'));
+    expect([store.runToRetry(NOW), store.isDayDone(NOW)]).toEqual([null, true]);
+  });
+
+  it('needs no retry when another run of the day succeeded', () => {
+    sync('04:15', '04:20', 'completed');
+    store.startRun('r1', 'p1', at('04:21'), true);
+    store.failRun('r1', 'stopped', null, at('04:22'));
+    store.startRun('r2', 'p1', at('04:30'));
+    store.completeRun(result({ runId: 'r2', at: at('04:31') }));
+    expect([store.runToRetry(NOW), store.isDayDone(NOW)]).toEqual([null, true]);
+  });
+
   it('is true when the site could not be read, until a person syncs', () => {
     store.startSync(at('04:10'));
     expect(store.isDayDone(NOW)).toBe(false);

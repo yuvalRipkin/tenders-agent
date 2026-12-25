@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import type { Question } from '../../src/models/ask.ts';
+import type { ModelRequestError, Question } from '../../src/models/ask.ts';
 import { modelFromEnvironment } from '../../src/models/provider.ts';
 
 const question: Question<{ answer: string }> = {
@@ -142,7 +142,10 @@ it.each(['openai', 'anthropic'])('sends a failed request to %s once, because a l
       requests += 1;
       return fail();
     });
-    await expect(ask(question)).rejects.toThrow();
+    // At most 500 output tokens at $0.50 for a million, and a little input.
+    const { maxCostUsd } = await ask(question).then(() => { throw new Error('no error'); }, (e: ModelRequestError) => e);
+    expect(maxCostUsd).toBeGreaterThan(0.00025);
+    expect(maxCostUsd).toBeLessThan(0.001);
     expect(requests).toBe(1);
   }
 });
@@ -171,6 +174,12 @@ it.each([['insufficient_quota', 1], ['rate_limit_exceeded', 4]])('gives up on a 
   }, () => Promise.resolve());
   await expect(ask(question)).rejects.toThrow('429');
   expect(requests).toBe(expected);
+});
+
+it.each([401, 400, 429])('counts no cost for a request that was refused with %i', async (status) => {
+  const ask = modelFromEnvironment({ OPENAI_API_KEY: 'k' }, () =>
+    Promise.resolve(Response.json({ error: { message: 'no' } }, { status })), () => Promise.resolve());
+  await expect(ask(question)).rejects.toMatchObject({ name: 'ModelRequestError', maxCostUsd: 0, status });
 });
 
 it('says why OpenAI failed when it reports no usage', async () => {

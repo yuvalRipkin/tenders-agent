@@ -48,10 +48,15 @@ function nextUnclear(state: AgentStateValue): string | undefined {
 
 export type NextStep = 'evaluate' | 'investigate' | 'refine_search' | 'compose_report';
 
+/** The steps that ask a model. */
+export const PAID_STEPS: ReadonlySet<string> = new Set(['plan_search', 'evaluate', 'investigate', 'refine_search']);
+
+const outOfBudget = ({ costUsd, limits }: AgentStateValue) => costUsd >= limits.maxCostUsd;
+
 /** Chooses the next step from what the run has found so far. */
 export function chooseNext(state: AgentStateValue): NextStep {
   const { limits } = state;
-  if (state.steps >= limits.maxSteps || state.costUsd >= limits.maxCostUsd) return 'compose_report';
+  if (state.steps >= limits.maxSteps || outOfBudget(state)) return 'compose_report';
   if (waiting(state).length > 0) return 'evaluate';
   if (nextUnclear(state)) return 'investigate';
   if (matches(state).length < limits.minMatches && state.refinements < limits.maxRefinements) {
@@ -96,14 +101,15 @@ type Update = { steps: number } & Partial<Pick<AgentStateValue, 'costUsd' | 'pro
  * or whose process is killed, never writes the second one.
  */
 function logged<T extends Update>(log: Logger, step: string, node: (state: AgentStateValue) => T | Promise<T>) {
-  return async (state: AgentStateValue): Promise<T> => {
+  return async (state: AgentStateValue): Promise<T | Update> => {
     const stepLog = log.child({ runId: state.runId, step });
     const startedAt = performance.now();
     const ms = () => Math.round(performance.now() - startedAt);
     stepLog.info('step started');
-    let update: T;
+    let update: T | Update;
     try {
-      update = await node(state);
+      // A resumed run starts at the step that failed, and what that attempt can have cost now counts.
+      update = PAID_STEPS.has(step) && outOfBudget(state) ? { steps: 1 } : await node(state);
     } catch (err) {
       stepLog.error({ ms: ms(), err }, 'step failed');
       throw err;

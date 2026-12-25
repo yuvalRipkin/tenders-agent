@@ -77,6 +77,16 @@ export interface Feedback {
   createdAt: string;
 }
 
+interface DailyRun {
+  id: string;
+  status: RunStatus;
+  automatic: number;
+  attempts: number;
+}
+
+/** The daily run is tried once more by itself. Yuval approved this on 2026-12-25. */
+const MAX_ATTEMPTS = 2;
+
 const TENDER_COLUMNS = `t.publication_number AS publicationNumber, t.title, t.type, t.publisher, t.status,
   t.status_text AS statusText, t.procedure_number AS procedureNumber, t.published_on AS publishedOn,
   t.updated_on AS updatedOn, t.deadline, t.url`;
@@ -360,31 +370,47 @@ export class TenderStore {
       .all(time.toISOString()) as string[];
   }
 
-  startRun(id: string, profileId: string, at: Date): void {
+  startRun(id: string, profileId: string, at: Date, automatic = false): void {
     this.#db
-      .prepare(`INSERT INTO runs (id, profile_id, status, started_at) VALUES (?, ?, 'running', ?)`)
-      .run(id, profileId, at.toISOString());
+      .prepare(`INSERT INTO runs (id, profile_id, status, started_at, automatic) VALUES (?, ?, 'running', ?, ?)`)
+      .run(id, profileId, at.toISOString(), automatic ? 1 : 0);
   }
 
   /**
    * True when the daily work of this day in UTC is done: a run started after the first sync of the
-   * day that read the list, whether the run succeeded or not. Also true when mr.gov.il could not be
+   * day that read the list, and it succeeded or is not tried again. Also true when mr.gov.il could not be
    * read that day, because it is not asked again by itself.
    */
   isDayDone(day: Date): boolean {
     const synced = this.syncedOn(day);
     if (synced) {
-      return (
-        this.#db
-          .prepare('SELECT 1 FROM runs WHERE started_at >= ? AND substr(started_at, 1, 10) = ?')
-          .get(synced, day.toISOString().slice(0, 10)) !== undefined
-      );
+      return this.#runsAfterSync(day).length > 0 && this.runToRetry(day) === null;
     }
     return (
       this.#db
         .prepare(`SELECT 1 FROM syncs WHERE status = 'failed' AND substr(started_at, 1, 10) = ?`)
         .get(day.toISOString().slice(0, 10)) !== undefined
     );
+  }
+
+  /**
+   * The daily run of this day, when it failed or its process crashed and it was not tried again yet.
+   * Null when another run of that day succeeded. A run that is still working looks like a crashed
+   * one, but it holds the run lock, so it cannot be resumed.
+   */
+  runToRetry(day: Date): string | null {
+    const runs = this.#runsAfterSync(day);
+    if (runs.some((run) => run.status === 'completed')) return null;
+    return runs.find((run) => run.automatic && run.attempts < MAX_ATTEMPTS)?.id ?? null;
+  }
+
+  #runsAfterSync(day: Date): DailyRun[] {
+    return this.#db
+      .prepare(
+        `SELECT id, status, automatic, attempts FROM runs
+         WHERE started_at >= ? AND substr(started_at, 1, 10) = ? ORDER BY started_at`,
+      )
+      .all(this.syncedOn(day), day.toISOString().slice(0, 10)) as DailyRun[];
   }
 
   /** When the first sync of this day in UTC that read the list ended. Null when there was none. */
@@ -409,20 +435,26 @@ export class TenderStore {
   reopenRun(id: string): void {
     const { changes } = this.#db
       .prepare(
-        `UPDATE runs SET status = 'running', finished_at = NULL, error = NULL
+        `UPDATE runs SET status = 'running', finished_at = NULL, error = NULL, lost_usd = NULL,
+           attempts = attempts + 1
          WHERE id = ? AND status <> 'completed'`,
       )
       .run(id);
     if (changes === 0) throw new Error(`No unfinished run ${id}`);
   }
 
-  failRun(id: string, error: string, metrics: RunMetrics | null, at: Date): void {
+  failRun(id: string, error: string, metrics: RunMetrics | null, at: Date, lostUsd: number | null = null): void {
     this.#db
       .prepare(
-        `UPDATE runs SET status = 'failed', finished_at = ?, error = ?, metrics = ?
+        `UPDATE runs SET status = 'failed', finished_at = ?, error = ?, metrics = ?, lost_usd = ?
          WHERE id = ? AND status = 'running'`,
       )
-      .run(at.toISOString(), error, metrics && JSON.stringify(metrics), id);
+      .run(at.toISOString(), error, metrics && JSON.stringify(metrics), lostUsd, id);
+  }
+
+  /** The most that the request which failed the run can have cost. Null when that is not known. */
+  lostCost(id: string): number | null {
+    return (this.#db.prepare('SELECT lost_usd FROM runs WHERE id = ?').pluck().get(id) as number | null | undefined) ?? null;
   }
 
   /** Saves everything a run learned, or nothing. Saving the same result again changes nothing. */

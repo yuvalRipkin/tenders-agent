@@ -4,6 +4,7 @@
 //
 //   pnpm paid:run --profile profiles/software.json
 //   pnpm paid:run --resume <run id>    after a run that failed or was killed
+//   --automatic                        only for the daily schedule, which may retry the run once
 //   --max-cost 0.04                    stops looking at this many dollars, instead of MAX_COST_USD
 //                                      or the default. The step that passes it can add up to
 //                                      about $0.05.
@@ -20,7 +21,7 @@ import { openDatabase } from '../store/database.ts';
 import { TenderStore } from '../store/store.ts';
 
 const { values } = parseArgs({
-  options: { profile: { type: 'string' }, resume: { type: 'string' }, 'max-cost': { type: 'string' } },
+  options: { profile: { type: 'string' }, resume: { type: 'string' }, 'max-cost': { type: 'string' }, automatic: { type: 'boolean', default: false } },
 });
 if (!values.profile === !values.resume) throw new Error('Use --profile <file> or --resume <run id>');
 if (values.resume && values['max-cost']) throw new Error('A resumed run keeps the budget it started with, so leave out --max-cost');
@@ -49,7 +50,7 @@ const agent = new TendersAgent({
 const runId = values.resume ?? crypto.randomUUID();
 let state;
 try {
-  state = profile ? await agent.start(profile, runId) : await agent.resume(runId);
+  state = profile ? await agent.start(profile, runId, { automatic: values.automatic }) : await agent.resume(runId);
 } catch {
   // The agent logged the error. A run that could not begin, because another one is working, has
   // nothing to continue.

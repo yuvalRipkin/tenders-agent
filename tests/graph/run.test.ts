@@ -11,6 +11,7 @@ import { renderResult } from '../../src/graph/report.ts';
 import { TendersAgent, type AgentOptions } from '../../src/graph/run.ts';
 import type { Judgment } from '../../src/graph/state.ts';
 import { createLogger } from '../../src/log.ts';
+import { ModelRequestError } from '../../src/models/ask.ts';
 import { createAgentModels } from '../../src/models/agent-models.ts';
 import { loadProfile, type Profile } from '../../src/profile.ts';
 import { parseSearchPage } from '../../src/source/mr-gov-il/parse.ts';
@@ -371,27 +372,49 @@ describe('a run that failed', () => {
     await expect(second.agent.resume('r1')).rejects.toThrow(/No unfinished run/);
   });
 
-  it('keeps the budget it was started with', async () => {
-    const tenders = { 'תוכנה': [tender('1'), tender('2'), tender('3')] };
-    let batches = 0;
-    const first = setUp(tenders, {
-      limits: { evaluateBatch: 1, maxCostUsd: 0.05 },
-      models: {
-        evaluate: () => {
-          batches += 1;
-          return batches === 1 ? Promise.resolve({ value: [judge('1')], costUsd: 0.02 }) : Promise.reject(new Error('model is down'));
-        },
-      },
-    });
-    await expect(first.agent.start(profile, 'r1')).rejects.toThrow('model is down');
+  describe('with a budget of $0.10', () => {
+    const tenders = { 'תוכנה': [tender('1'), tender('2'), tender('3'), tender('4')] };
+    const judged = (_: Profile, ts: readonly Tender[]) =>
+      Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber)), costUsd: 0.02 });
 
-    const second = setUp(tenders, {
-      limits: { evaluateBatch: 10, maxCostUsd: 5 },
-      models: { evaluate: (_, ts) => Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber)), costUsd: 0.02 }) },
+    /** Pays $0.01 for the plan and $0.02 for tender 1, and fails on tender 2. Then resumes. */
+    async function failAndResume(error: Error, crash = false) {
+      let batches = 0;
+      const first = setUp(tenders, {
+        limits: { evaluateBatch: 1, maxCostUsd: 0.1 },
+        models: { evaluate: (p, ts) => ((batches += 1) === 1 ? judged(p, ts) : Promise.reject(error)) },
+      });
+      if (crash) vi.spyOn(first.store, 'failRun').mockImplementation(() => undefined);
+      await expect(first.agent.start(profile, 'r1')).rejects.toThrow(error.message);
+      const second = setUp(tenders, { limits: { evaluateBatch: 10, maxCostUsd: 5 }, models: { evaluate: judged } });
+      return second.agent.resume('r1');
+    }
+
+    it('keeps that budget when it is resumed, and counts nothing for a request that was refused', async () => {
+      const state = await failAndResume(new ModelRequestError({ status: 401 }, 0.05));
+      expect(state.limits.maxCostUsd).toBe(0.1);
+      expect(state.evaluated).toEqual(['1', '2', '3', '4']);
+      expect(state.costUsd).toBeCloseTo(0.09);
     });
-    const state = await second.agent.resume('r1');
-    expect(state.evaluated).toEqual(['1', '2']);
-    expect(state.limits.maxCostUsd).toBe(0.05);
+
+    it('counts the most that a lost request can have cost', async () => {
+      const state = await failAndResume(new ModelRequestError(new Error('timeout'), 0.05));
+      expect(state.evaluated).toEqual(['1', '2']);
+      expect(state.costUsd).toBeCloseTo(0.1);
+    });
+
+    it('pays for nothing more when the lost request can have used the budget, and reports what it has', async () => {
+      const state = await failAndResume(new ModelRequestError(new Error('timeout'), 0.08));
+      expect(state.evaluated).toEqual(['1']);
+      expect(reported(state)).toEqual(['1']);
+      expect(renderResult(state, SYNC)).toContain('3 מכרזים לא הוכרעו');
+    });
+
+    it('counts the dearest question after a crash, when it is not known what was asked', async () => {
+      const state = await failAndResume(new Error('killed'), true);
+      expect(state.evaluated).toEqual(['1', '2']);
+      expect(state.costUsd).toBeCloseTo(0.11);
+    });
   });
 
   it('does not repeat what another run reported meanwhile', async () => {

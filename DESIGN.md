@@ -57,6 +57,7 @@ flowchart LR
 State is explicit and typed (`src/graph/state.ts`): profile, queries, candidates, decisions, cost so far and step count.
 
 - **Budget:** the limits are saved with the run, and a resumed run keeps them. When a run reaches its step or cost budget it stops looking, reports what it has, and saves it. The budget is checked between steps, so the last paid step can go over it.
+- **Failed attempts count:** the request that failed a run may be billed all the same. A resumed run adds the most it can have cost, so all attempts together stay in one budget. It adds nothing when the provider refused the request, and about the cost of the dearest question after a crash, when it is not known what was asked. If that uses up the budget, the run pays for nothing more and reports what it has.
 - **Small steps:** `fetch` takes one query, `evaluate` 10 tenders and `investigate` one tender. Each step is saved before the next one starts, so a failed run resumes without repeating finished steps. Tenders, deadlines and earlier decisions are read from the database again at each step.
 - **Page not saved yet:** an unclear tender whose page the sync did not read stays undecided, and is judged again in the next run.
 - **Model answers are checked:** an invalid answer, or one about a tender that was not asked about, is recorded as a problem. That tender stays undecided and is judged again in the next run. The same holds for a refusal or an answer that was cut short, and its cost still counts.
@@ -76,7 +77,7 @@ The graph asks its questions through `AgentModels`. `src/models/agent-models.ts`
 
 - **Cost** is computed from the tokens each answer reports and the price table. When a model is changed, change its prices with it, or the budget is wrong. The output of one answer can cost at most $0.04 on any model, so a more expensive model gets a shorter limit. An answer that reaches the limit is paid for but not used.
 - **`evaluate` sees** the title, type, publisher and publication number. **`investigate` also sees** the topics and the names of the documents, not their content. Status and deadline stay in code.
-- **Failed requests:** the agent asks again only when the provider refused to take the request (too many requests, or overloaded), which costs nothing. After any other failure, such as a timeout, the attempt may be billed without being counted, so the run stops and a person continues it with `--resume`. Each such failure can leave one request uncounted.
+- **Failed requests:** the agent asks again only when the provider refused to take the request (too many requests, or overloaded), which costs nothing. After any other failure, such as a timeout, the attempt may be billed, so the run stops. `--resume` continues it, and counts what that attempt can have cost (see Graph). The daily schedule does that once by itself.
 - **Reasons are the model's assessment**, and the report says so. When a reason seems to state a threshold condition, such as experience or a guarantee, `src/models/conditions.ts` withholds it and the tender becomes unclear, because the model never saw the documents. The check looks for known words, so it can miss a condition worded another way.
 - **`exclusions` are not sent**, because code applies them.
 
@@ -115,7 +116,8 @@ The checkpointer package asks for `better-sqlite3` 12, which needs an install sc
 `src/cli/schedule.ts` waits for the planned time, and starts `sync-tenders.ts` and then `run-agent.ts` as separate processes, so a crash in one does not stop the schedule. It lives in the image, not in the host's cron, so every host runs the same thing. [DEPLOY.md](DEPLOY.md) has the steps.
 
 - The time is in UTC, like the visiting hours of the site, so it fits in winter and summer time.
-- At most one automatic run a day. Any run after the first sync of the day counts, also a failed one or one that a person started, so a restart never pays twice. An earlier run does not count, because it did not see the new tenders.
+- At most one automatic run a day. Any run after the first sync of the day counts, also one that a person started, so a restart never pays twice. An earlier run does not count, because it did not see the new tenders.
+- A daily run that failed or crashed is continued once, 30 minutes later, from the step that failed and on saved data. Both attempts share one budget. After that a person decides. A run that a person started is never tried again by itself (`runToRetry`).
 - When the site refuses or does not answer at the start of the list, that day has no more syncs and no paid run. A sync that was cut short later is followed by the run, on what is saved. A sync that crashed is started again. After a sync, the run can start at any hour of that day. `tests/schedule.test.ts` plays the loop on a fake clock.
 - When the host was off at the planned time, the work starts once it is back and online, if the site stays open for 30 more minutes.
 - A sync or run that could not begin, for example because a person started another one, cost nothing and is tried again after 10 minutes.
