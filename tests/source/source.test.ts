@@ -92,11 +92,14 @@ describe('searchTenders', () => {
     expect(result).toMatchObject({ pagesRead: 2, total: 40, duplicatesRemoved: 1, complete: false });
   });
 
-  it('fails on a later page when none of its results can be read', async () => {
+  it('keeps the pages it read when a later page fails', async () => {
     const { source } = sourceServing((url) =>
       url.searchParams.has('page') ? shifted(1).replaceAll('סטטוס', 'מצב') : firstPage,
     );
-    await expect(source.searchTenders({ maxPages: 5 })).rejects.toThrow('No result on the page can be read');
+    const result = await source.searchTenders({ maxPages: 5 });
+    expect(result.tenders).toHaveLength(20);
+    expect(result).toMatchObject({ pagesRead: 1, complete: false });
+    expect(result.failure).toMatch(/^UnexpectedPageError: No result on the page can be read/);
   });
 
   it('keeps the other pages when the only result on the last page cannot be read', async () => {
@@ -152,9 +155,16 @@ describe('searchTenders', () => {
     expect(result.problems).toEqual(['1 results had a status that was not asked for']);
   });
 
-  it('fails when the site ignores the page number', async () => {
+  it('throws when the first page fails', async () => {
+    const { source } = sourceServing(() => 'challenge');
+    await expect(source.searchTenders({ maxPages: 2 })).rejects.toThrow('No result count');
+  });
+
+  it('reports a failure when the site ignores the page number', async () => {
     const { source } = sourceServing(() => firstPage);
-    await expect(source.searchTenders({ maxPages: 2 })).rejects.toThrow('ignored the page number');
+    const result = await source.searchTenders({ maxPages: 2 });
+    expect(result.failure).toMatch('ignored the page number');
+    expect(result.tenders).toHaveLength(20);
   });
 });
 

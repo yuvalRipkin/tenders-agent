@@ -1,0 +1,536 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { Command, END, interrupt, START, StateGraph, StateSchema } from '@langchain/langgraph';
+import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
+import type Database from 'better-sqlite3';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+import type { AgentModels } from '../../src/graph/models.ts';
+import { TendersAgent, type AgentOptions } from '../../src/graph/run.ts';
+import type { Judgment } from '../../src/graph/state.ts';
+import { loadProfile, type Profile } from '../../src/profile.ts';
+import { parseSearchPage } from '../../src/source/mr-gov-il/parse.ts';
+import { OutsideVisitWindowError, SourceBlockedError, UnexpectedPageError } from '../../src/source/polite-fetcher.ts';
+import type { Tender } from '../../src/source/tender.ts';
+import { openDatabase } from '../../src/store/database.ts';
+import { TenderStore } from '../../src/store/store.ts';
+import { details, NOW, tender } from '../helpers/tenders.ts';
+
+const profile: Profile = { id: 'p1', goal: 'מכרזי תוכנה', description: 'חברת תוכנה', exclusions: ['אספקת'] };
+const judge = (publicationNumber: string, verdict: Judgment['verdict'] = 'match'): Judgment => ({
+  publicationNumber, verdict, score: 70, confidence: 0.8, reason: 'סיבה',
+});
+
+let dir: string;
+let open: Database.Database[];
+beforeEach(() => {
+  dir = mkdtempSync(path.join(tmpdir(), 'run-'));
+  open = [];
+});
+afterEach(() => {
+  open.forEach((db) => db.close());
+  rmSync(dir, { recursive: true });
+});
+
+function openStore(): TenderStore {
+  const db = openDatabase(path.join(dir, 'agent.sqlite'));
+  open.push(db);
+  return new TenderStore(db);
+}
+
+function openCheckpoints(): SqliteSaver {
+  const saver = SqliteSaver.fromConnString(path.join(dir, 'checkpoints.sqlite'));
+  open.push(saver.db);
+  return saver;
+}
+
+/** An agent over the same two files each time, as a new process would open them. */
+function setUp(
+  results: Record<string, Tender[]>,
+  options: { models?: Partial<AgentModels>; source?: Partial<AgentOptions['source']>; limits?: AgentOptions['limits']; now?: Date } = {},
+) {
+  const calls: string[] = [];
+  const paid = <T>(name: string, value: T, costUsd = 0.01) => {
+    calls.push(name);
+    return Promise.resolve({ value, costUsd });
+  };
+  const models: AgentModels = {
+    planSearch: () => paid('plan', ['תוכנה']),
+    evaluate: (_, tenders) => paid(`evaluate ${tenders.map((t) => t.publicationNumber).join()}`, tenders.map((t) => judge(t.publicationNumber))),
+    investigate: (_, t) => paid(`investigate ${t.publicationNumber}`, judge(t.publicationNumber)),
+    refineSearch: () => paid('refine', []),
+    ...options.models,
+  };
+  const store = openStore();
+  const agent = new TendersAgent({
+    store,
+    models,
+    checkpointer: openCheckpoints(),
+    now: () => options.now ?? NOW,
+    limits: { minMatches: 1, ...options.limits },
+    source: {
+      searchTenders: ({ text = '' } = {}) => {
+        calls.push(`search ${text}`);
+        const tenders = results[text] ?? [];
+        return Promise.resolve({
+          tenders, total: tenders.length, pagesRead: 1, complete: true, failure: null, duplicatesRemoved: 0, problems: [],
+        });
+      },
+      getTenderDetails: (number) => Promise.resolve(details(number)),
+      ...options.source,
+    },
+  });
+  return { agent, store, calls };
+}
+
+/** Publication numbers in the order the report shows them, read from its official links. */
+const reported = ({ report }: { report: string | null }) =>
+  [...(report ?? '').matchAll(/\]\(https:\/\/mr\.gov\.il\/\S+\/p\/(\d+)\)/g)].map((m) => m[1]);
+
+describe('a run', () => {
+  it('shows the model only tenders that passed the filter, and records what was removed', async () => {
+    const { agent, store, calls } = setUp({
+      'תוכנה': [tender('1'), tender('2', { status: 'closed' }), tender('3', { title: 'אספקת מסכים' })],
+    });
+    const state = await agent.start(profile, 'r1');
+    expect(calls).toEqual(['plan', 'search תוכנה', 'evaluate 1']);
+    expect(reported(state)).toEqual(['1']);
+    expect(store.getRun('r1')).toMatchObject({
+      status: 'completed',
+      report: state.report,
+      metrics: { fetched: 3, removed: { not_open: 1, excluded: 1 }, evaluated: 1, matched: 1, steps: 6 },
+    });
+    expect(store.getRun('r1')?.metrics?.costUsd).toBeCloseTo(0.02);
+  });
+
+  it('does not judge or report the same tender in a second run', async () => {
+    const results = { 'תוכנה': [tender('1'), tender('2')] };
+    const models = { evaluate: (_: Profile, ts: readonly Tender[]) =>
+      Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, t.publicationNumber === '1' ? 'match' : 'reject')), costUsd: 0 }) };
+    const first = setUp(results, { models });
+    expect(reported(await first.agent.start(profile))).toEqual(['1']);
+
+    const second = setUp(results);
+    const state = await second.agent.start(profile);
+    expect(second.calls).toEqual(['plan', 'search תוכנה', 'refine', 'refine']);
+    expect(state.report).toBeNull();
+    expect(state.removed).toEqual({ already_decided: 2 });
+  });
+
+  it('looks into an unclear tender before it decides', async () => {
+    const { agent, calls } = setUp(
+      { 'תוכנה': [tender('1'), tender('2')] },
+      { models: { evaluate: () => Promise.resolve({ value: [judge('1', 'unclear'), judge('2', 'reject')], costUsd: 0 }) } },
+    );
+    const state = await agent.start(profile);
+    expect(calls).toEqual(['plan', 'search תוכנה', 'investigate 1']);
+    expect(reported(state)).toEqual(['1']);
+  });
+
+  it('refines the search when there are too few matches, and judges each tender once', async () => {
+    const { agent, calls } = setUp(
+      { 'תוכנה': [tender('1')], 'מערכות מידע': [tender('1'), tender('2')] },
+      { limits: { minMatches: 2 }, models: { refineSearch: () => Promise.resolve({ value: ['תוכנה', ' ', 'מערכות:  מידע'], costUsd: 0 }) } },
+    );
+    const state = await agent.start(profile);
+    expect(calls).toEqual(['plan', 'search תוכנה', 'evaluate 1', 'search מערכות מידע', 'evaluate 2']);
+    expect(reported(state)).toEqual(['1', '2']);
+  });
+
+  it.each([{ maxCostUsd: 0.02 }, { maxSteps: 4 }])(
+    'stops looking when %o runs out, and leaves the rest for the next run',
+    async (limit) => {
+      const { agent, store, calls } = setUp(
+        { 'תוכנה': [tender('1'), tender('2'), tender('3')] },
+        { limits: { evaluateBatch: 1, ...limit } },
+      );
+      await agent.start(profile);
+      expect(calls).toEqual(['plan', 'search תוכנה', 'evaluate 1']);
+      expect(store.decidedNumbers(profile)).toEqual(new Set(['1']));
+    },
+  );
+
+  it('ignores answers that are invalid or about another tender, and asks again in the next run', async () => {
+    const { agent, store } = setUp(
+      { 'תוכנה': [tender('1'), tender('2')] },
+      { models: { evaluate: () => Promise.resolve({ value: [judge('9'), null as unknown as Judgment, { ...judge('1'), score: 700 }], costUsd: 0 }) } },
+    );
+    const state = await agent.start(profile);
+    expect(state.report).toBeNull();
+    expect(state.problems.join('\n')).toMatch(/9, which was not asked[^]*invalid answer null[^]*invalid answer .*700[^]*no answer about 2/);
+    expect(store.decidedNumbers(profile).size).toBe(0);
+  });
+
+  it('leaves an unclear tender undecided when its page is missing or shows it as closed', async () => {
+    const { agent, store, calls } = setUp(
+      { 'תוכנה': [tender('1'), tender('2')] },
+      {
+        models: { evaluate: () => Promise.resolve({ value: [judge('1', 'unclear'), judge('2', 'unclear')], costUsd: 0 }) },
+        source: {
+          getTenderDetails: (n) =>
+            n === '1' ? Promise.reject(new Error('answered 404')) : Promise.resolve(details(n, { status: 'cancelled' })),
+        },
+      },
+    );
+    const state = await agent.start(profile);
+    expect(state.investigated).toEqual(['1', '2']);
+    expect(calls).not.toContain('investigate 2');
+    expect(store.decidedNumbers(profile).size).toBe(0);
+  });
+});
+
+describe('two profiles over the same real page and one database', () => {
+  const page = parseSearchPage(readFileSync('tests/fixtures/mr-gov-il/search-page-1.html', 'utf8')).tenders;
+
+  it('sends each its own tenders, and hands the profile unchanged to the model', async () => {
+    const seen: Record<string, string[]> = {};
+    for (const name of ['software', 'medical-supplies']) {
+      const loaded = loadProfile(`profiles/${name}.json`);
+      const { agent } = setUp(
+        { 'חיפוש': page },
+        {
+          models: {
+            planSearch: (given) => {
+              expect(given).toEqual(loaded);
+              return Promise.resolve({ value: ['חיפוש'], costUsd: 0 });
+            },
+            evaluate: (given, tenders) => {
+              expect(given).toEqual(loaded);
+              (seen[name] ??= []).push(...tenders.map((t) => t.publicationNumber));
+              return Promise.resolve({ value: tenders.map((t) => judge(t.publicationNumber)), costUsd: 0 });
+            },
+          },
+        },
+      );
+      await agent.start(loaded);
+    }
+    const software = new Set(seen['software']);
+    const medical = new Set(seen['medical-supplies']);
+    const laptops = '4000626738';
+    const sportsEquipment = '4000624161';
+    const cyberResponse = '4000627050';
+    const skinCream = '4000622313';
+    expect([laptops, sportsEquipment, cyberResponse, skinCream].map((n) => [software.has(n), medical.has(n)])).toEqual([
+      [false, false],
+      [false, true],
+      [true, false],
+      [true, true],
+    ]);
+  });
+});
+
+describe('a tender page that is newer than the search result', () => {
+  it('decides the deadline that is reported', async () => {
+    const deadline = '2027-01-05T10:00:00.000Z';
+    const { agent } = setUp(
+      { 'תוכנה': [tender('1')] },
+      {
+        models: { evaluate: () => Promise.resolve({ value: [judge('1', 'unclear')], costUsd: 0 }) },
+        source: { getTenderDetails: (n) => Promise.resolve(details(n, { deadline })) },
+      },
+    );
+    const state = await agent.start(profile);
+    expect(state.fetched).toEqual([tender('1', { deadline })]);
+    expect(state.report).toContain('05.01.2027, 12:00');
+  });
+});
+
+describe('when the source fails', () => {
+  const blocked = () => Promise.reject(new SourceBlockedError('403'));
+
+  it('reports what it has, and leaves unclear tenders for the next run', async () => {
+    const { agent, store } = setUp(
+      { 'תוכנה': [tender('1'), tender('2'), tender('3')] },
+      {
+        models: { evaluate: () => Promise.resolve({ value: [judge('1'), judge('2', 'unclear'), judge('3', 'unclear')], costUsd: 0 }) },
+        source: { getTenderDetails: blocked },
+      },
+    );
+    const state = await agent.start(profile);
+    expect(state.sourceFailure).toMatch(/403/);
+    expect(reported(state)).toEqual(['1']);
+    expect(store.decidedNumbers(profile)).toEqual(new Set(['1']));
+  });
+
+  it('judges the pages that a cut-short search did read, and searches no more', async () => {
+    const searches: (string | undefined)[] = [];
+    const { agent, store } = setUp(
+      {},
+      {
+        limits: { minMatches: 5 },
+        models: { planSearch: () => Promise.resolve({ value: ['א', 'ב'], costUsd: 0 }) },
+        source: {
+          searchTenders: ({ text } = {}) => {
+            searches.push(text);
+            return Promise.resolve({
+              tenders: [tender('1')], total: 60, pagesRead: 2, complete: false, failure: 'SourceUnreachableError: x', duplicatesRemoved: 0, problems: [],
+            });
+          },
+        },
+      },
+    );
+    const state = await agent.start(profile, 'r1');
+    expect(store.getRun('r1')).toMatchObject({ status: 'completed', error: 'SourceUnreachableError: x' });
+    expect(searches).toEqual(['א']);
+    expect(reported(state)).toEqual(['1']);
+    expect(state.sourceFailure).toBe('SourceUnreachableError: x');
+    expect(state.problems).toEqual(['search "א": read 2 pages of 60 results']);
+  });
+
+  it('fails when a cut-short search read no tender that can be used', async () => {
+    const { agent } = setUp({}, {
+      source: {
+        searchTenders: () => Promise.resolve({
+          tenders: [], total: 60, pagesRead: 1, complete: false, failure: 'SourceBlockedError: 403', duplicatesRemoved: 0, problems: [],
+        }),
+      },
+    });
+    await expect(agent.start(profile)).rejects.toThrow('403');
+  });
+
+  it('searches the rest when the run is resumed later', async () => {
+    const plan = () => Promise.resolve({ value: ['א', 'ב'], costUsd: 0 });
+    const first = setUp({}, {
+      models: { planSearch: plan, evaluate: () => Promise.reject(new Error('model is down')) },
+      source: {
+        searchTenders: () => Promise.resolve({
+          tenders: [tender('1')], total: 60, pagesRead: 1, complete: false, failure: 'OutsideVisitWindowError: x', duplicatesRemoved: 0, problems: [],
+        }),
+      },
+    });
+    await expect(first.agent.start(profile, 'r1')).rejects.toThrow('model is down');
+
+    const second = setUp({ 'א': [tender('1'), tender('2')], 'ב': [tender('3')] });
+    const state = await second.agent.resume('r1');
+    expect(second.calls).toEqual(['evaluate 1', 'search א', 'search ב', 'evaluate 2,3']);
+    expect(reported(state)).toEqual(['1', '2', '3']);
+    expect(second.store.getRun('r1')).toMatchObject({ status: 'completed', error: null });
+  });
+
+  it('reads a tender page that failed after the others, in the next run', async () => {
+    const results = { 'תוכנה': [tender('1'), tender('2'), tender('3')] };
+    const models = {
+      evaluate: (_: Profile, ts: readonly Tender[]) =>
+        Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, 'unclear')), costUsd: 0 }),
+    };
+    let broken = true;
+    const source = {
+      getTenderDetails: (n: string) =>
+        n === '1' && broken ? Promise.reject(new UnexpectedPageError('no details')) : Promise.resolve(details(n)),
+    };
+    expect(reported(await setUp(results, { models, source }).agent.start(profile))).toEqual([]);
+    const second = setUp(results, { models, source });
+    const state = await second.agent.start(profile);
+    expect(reported(state)).toEqual(['2', '3']);
+    expect(state.sourceFailure).toMatch('no details');
+    expect(second.store.unreadableNumbers()).toEqual(['1']);
+
+    broken = false;
+    const third = setUp(results, { models, source });
+    expect(reported(await third.agent.start(profile))).toEqual(['1']);
+    expect(third.store.unreadableNumbers()).toEqual([]);
+  });
+
+  it('widens the search before it asks again for a page that failed, and takes turns between such pages', async () => {
+    const results = { 'תוכנה': [tender('1'), tender('2')], 'מערכות': [] };
+    const asked: string[] = [];
+    const run = () => {
+      const { agent, calls } = setUp(results, {
+        models: {
+          evaluate: (_, ts) => Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, 'unclear')), costUsd: 0 }),
+          refineSearch: () => Promise.resolve({ value: ['מערכות'], costUsd: 0 }),
+        },
+        source: {
+          getTenderDetails: (n) => {
+            asked.push(n);
+            return Promise.reject(new UnexpectedPageError('no details'));
+          },
+        },
+        now: new Date(NOW.getTime() + asked.length * 60_000),
+      });
+      return agent.start(profile).then(() => calls);
+    };
+    expect(await run()).not.toContain('search מערכות');
+    await run();
+    expect(await run()).toContain('search מערכות');
+    await run();
+    expect(asked).toEqual(['1', '2', '1', '2']);
+  });
+
+  it('does not blame a page for the closing time of the site', async () => {
+    const { agent, store } = setUp({ 'תוכנה': [tender('1')] }, {
+      models: { evaluate: () => Promise.resolve({ value: [judge('1', 'unclear')], costUsd: 0 }) },
+      source: { getTenderDetails: () => Promise.reject(new OutsideVisitWindowError('closed')) },
+    });
+    await agent.start(profile);
+    expect(store.unreadableNumbers()).toEqual([]);
+  });
+
+  it('fails when nothing was read, so that the run can be resumed', async () => {
+    const { agent, store } = setUp({}, { source: { searchTenders: blocked } });
+    await expect(agent.start(profile, 'r1')).rejects.toThrow('403');
+    expect(store.getRun('r1')).toMatchObject({ status: 'failed', error: 'SourceBlockedError: 403' });
+  });
+});
+
+describe('a run that failed', () => {
+  const results = { 'תוכנה': [tender('1'), tender('2')] };
+  /** Judges tender 1 and then fails on tender 2. */
+  async function failHalfway() {
+    let batches = 0;
+    const first = setUp(results, {
+      limits: { evaluateBatch: 1 },
+      models: {
+        evaluate: () => {
+          batches += 1;
+          return batches === 1 ? Promise.resolve({ value: [judge('1')], costUsd: 0.2 }) : Promise.reject(new Error('model is down'));
+        },
+      },
+    });
+    await expect(first.agent.start(profile, 'r1')).rejects.toThrow('model is down');
+    return first;
+  }
+
+  it('continues from the last finished step after the files are opened again', async () => {
+    const { store } = await failHalfway();
+    expect(store.getRun('r1')).toMatchObject({ status: 'failed', error: 'Error: model is down' });
+    expect(store.getRun('r1')?.metrics?.costUsd).toBeCloseTo(0.21);
+
+    const second = setUp(results);
+    const state = await second.agent.resume('r1');
+    expect(second.calls).toEqual(['evaluate 2']);
+    expect(reported(state)).toEqual(['1', '2']);
+    expect(store.getRun('r1')).toMatchObject({ status: 'completed', error: null });
+    await expect(second.agent.resume('r1')).rejects.toThrow(/No unfinished run/);
+  });
+
+  it('keeps the budget it was started with', async () => {
+    const tenders = { 'תוכנה': [tender('1'), tender('2'), tender('3')] };
+    let batches = 0;
+    const first = setUp(tenders, {
+      limits: { evaluateBatch: 1, maxCostUsd: 0.05 },
+      models: {
+        evaluate: () => {
+          batches += 1;
+          return batches === 1 ? Promise.resolve({ value: [judge('1')], costUsd: 0.02 }) : Promise.reject(new Error('model is down'));
+        },
+      },
+    });
+    await expect(first.agent.start(profile, 'r1')).rejects.toThrow('model is down');
+
+    const second = setUp(tenders, {
+      limits: { evaluateBatch: 10, maxCostUsd: 5 },
+      models: { evaluate: (_, ts) => Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber)), costUsd: 0.02 }) },
+    });
+    const state = await second.agent.resume('r1');
+    expect(state.evaluated).toEqual(['1', '2']);
+    expect(state.limits.maxCostUsd).toBe(0.05);
+  });
+
+  it('does not repeat what another run reported meanwhile', async () => {
+    await failHalfway();
+    const other = setUp(results);
+    expect(reported(await other.agent.start(profile, 'r2'))).toEqual(['1', '2']);
+
+    const resumed = setUp(results);
+    const state = await resumed.agent.resume('r1');
+    expect(resumed.calls.filter((c) => c.startsWith('evaluate'))).toEqual([]);
+    expect(state.report).toBeNull();
+  });
+
+  it('neither judges nor reports a tender whose deadline passed, and does not mark it as seen', async () => {
+    await failHalfway();
+    const late = setUp(results, { now: new Date('2027-03-01T05:00:00Z') });
+    const state = await late.agent.resume('r1');
+    expect(late.calls.filter((c) => c.startsWith('evaluate'))).toEqual([]);
+    expect(state.report).toBeNull();
+    expect(late.store.decidedNumbers(profile).size).toBe(0);
+  });
+});
+
+describe('the saved state of runs', () => {
+  it('is deleted a week after a run finished, and kept for a run that can be resumed', async () => {
+    const at = (day: string) => new Date(`2026-12-${day}T05:00:00Z`);
+    const results = { 'תוכנה': [tender('1')] };
+    await setUp(results, { now: at('10') }).agent.start(profile, 'old');
+    await expect(
+      setUp({ 'תוכנה': [tender('2')] }, { now: at('10'), models: { evaluate: () => Promise.reject(new Error('x')) } }).agent.start(profile, 'failed'),
+    ).rejects.toThrow('x');
+    await setUp(results, { now: at('15') }).agent.start(profile, 'recent');
+    const { store } = setUp({});
+    const last = setUp(results, { now: at('18') });
+    await last.agent.start(profile, 'last');
+
+    const saver = openCheckpoints();
+    const saved = async (id: string) => (await saver.getTuple({ configurable: { thread_id: id } })) !== undefined;
+    expect(await Promise.all(['old', 'failed', 'recent', 'last'].map(saved))).toEqual([false, true, true, true]);
+    expect(store.getRun('old')).toMatchObject({ status: 'completed' });
+  });
+});
+
+describe('two runs at the same time', () => {
+  it('refuses the second one before it pays or searches, and allows it after the first ended', async () => {
+    const results = { 'תוכנה': [tender('1')] };
+    let finishPlan = () => {};
+    const planning = new Promise<void>((resolve) => (finishPlan = resolve));
+    const first = setUp(results, {
+      models: { planSearch: () => planning.then(() => ({ value: ['תוכנה'], costUsd: 0 })) },
+    });
+    const second = setUp(results);
+    const running = first.agent.start(profile, 'r1');
+    await expect(second.agent.start(profile, 'r2')).rejects.toThrow(/Another run is still working/);
+    await expect(second.agent.resume('r1')).rejects.toThrow(/Another run is still working/);
+    expect(second.calls).toEqual([]);
+    expect(second.store.getRun('r2')).toBeNull();
+
+    finishPlan();
+    expect(reported(await running)).toEqual(['1']);
+    expect((await second.agent.start(profile, 'r2')).report).toBeNull();
+  });
+
+  it('can resume a run whose process crashed', async () => {
+    const { agent, store } = setUp({ 'תוכנה': [tender('1')] }, { models: { planSearch: () => Promise.reject(new Error('x')) } });
+    await expect(agent.start(profile, 'r1')).rejects.toThrow('x');
+    store.reopenRun('r1');
+    expect(store.getRun('r1')?.status).toBe('running');
+    expect(reported(await setUp({ 'תוכנה': [tender('1')] }).agent.resume('r1'))).toEqual(['1']);
+  });
+});
+
+describe('tracing', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(['LANGSMITH_TRACING', 'LANGSMITH_TRACING_V2', 'LANGCHAIN_TRACING', 'LANGCHAIN_TRACING_V2'])(
+    'keeps the agent from starting when %s is on',
+    (name) => {
+      vi.stubEnv(name, 'true');
+      expect(() => setUp({})).toThrow(name);
+    },
+  );
+});
+
+describe('interrupt() with the SQLite checkpointer', () => {
+  it('waits for approval across processes, and does the approved step once', async () => {
+    let sent = 0;
+    const build = () =>
+      new StateGraph(new StateSchema({ sent: z.boolean().default(false) }))
+        .addNode('approve', () => new Command({ goto: interrupt<string, boolean>('send?') ? 'send' : END }), { ends: ['send', END] })
+        .addNode('send', () => {
+          sent += 1;
+          return { sent: true };
+        })
+        .addEdge(START, 'approve')
+        .addEdge('send', END)
+        .compile({ checkpointer: openCheckpoints() });
+    const config = (id: string) => ({ configurable: { thread_id: id } });
+
+    await build().invoke({}, config('yes'));
+    await build().invoke({}, config('no'));
+    expect(sent).toBe(0);
+    expect(await build().invoke(new Command({ resume: false }), config('no'))).toMatchObject({ sent: false });
+    expect(sent).toBe(0);
+    expect(await build().invoke(new Command({ resume: true }), config('yes'))).toMatchObject({ sent: true });
+    expect(sent).toBe(1);
+  });
+});

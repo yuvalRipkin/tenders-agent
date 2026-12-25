@@ -1,0 +1,55 @@
+import type { Tender } from '../source/tender.ts';
+import type { Decision } from './state.ts';
+
+export interface ReportEntry {
+  tender: Tender;
+  decision: Decision;
+}
+
+const DEADLINE = new Intl.DateTimeFormat('he-IL', {
+  timeZone: 'Asia/Jerusalem',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/**
+ * One line of plain text. The only link in an entry is the official page, so a web or mail address
+ * that reached a title or a reason is dropped, and Markdown cannot turn text into a link. A bare
+ * name such as `ASP.NET` stays, because it cannot be told apart from a domain.
+ */
+function plain(text: string): string {
+  return text
+    .replace(/[a-z][a-z\d+.-]*:\/\/\S*|www\.\S+|\S+@\S+/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[\\`*_[\]<>]/g, '\\$&');
+}
+
+/**
+ * Written by code and never by a model, so that no date, score or link can be made up.
+ * Tenders that fit first, then the ones a person has to check, each by score.
+ */
+export function renderReport(entries: readonly ReportEntry[]): string {
+  const section = (title: string, verdict: ReportEntry['decision']['verdict']) => {
+    const chosen = entries
+      .filter((e) => e.decision.verdict === verdict)
+      .sort((a, b) => b.decision.score - a.decision.score);
+    return chosen.length === 0 ? [] : [`## ${title} (${chosen.length})`, ...chosen.map(renderEntry)];
+  };
+  return [...section('מכרזים מתאימים', 'match'), ...section('כדאי לבדוק', 'unclear')].join('\n\n');
+}
+
+function renderEntry({ tender, decision }: ReportEntry): string {
+  const deadline = tender.deadline ? DEADLINE.format(new Date(tender.deadline)) : 'לא צוין';
+  return [
+    `### ${plain(tender.title)}`,
+    `- מפרסם: ${plain(tender.publisher)}`,
+    `- מועד אחרון להגשה: ${deadline}`,
+    `- התאמה: ${decision.score} מתוך 100`,
+    `- נימוק: ${plain(decision.reason)}`,
+    `- [לעמוד הרשמי](${tender.url})`,
+  ].join('\n');
+}

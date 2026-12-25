@@ -5,6 +5,7 @@
 | Limit | Enforced by |
 | --- | --- |
 | Nothing is sent outside the project without a person's approval | `deny` rules for `send:*` scripts, mail commands and direct Telegram calls. When sending is built, an `interrupt()` in the graph |
+| No traces go to LangSmith, whose client comes with LangGraph | `TendersAgent` refuses to start when an environment variable turns tracing on |
 | No paid model calls in CI | Workflows may not use secrets. Tests fail if CI holds a model key. Tests block the network |
 | A person approves each paid run that Claude starts | `ask` rule for `paid:*` scripts |
 | No secrets in the repository | `.gitignore`, `deny` rules for reading `.env` files, and a test that looks for `.env` files and Anthropic keys |

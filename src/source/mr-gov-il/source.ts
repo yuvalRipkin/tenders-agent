@@ -1,5 +1,5 @@
 import { dedupeTenders, type Tender, type TenderDetails } from '../tender.ts';
-import { UnexpectedPageError, type PoliteFetcher } from '../polite-fetcher.ts';
+import { isSourceFailure, UnexpectedPageError, type PoliteFetcher } from '../polite-fetcher.ts';
 import { parseDetailPage, parseSearchPage } from './parse.ts';
 import { detailUrl, RESULTS_PER_PAGE, searchUrl, type SearchQuery } from './urls.ts';
 
@@ -20,6 +20,11 @@ export interface SearchResult {
    * total changed or the same tender appeared twice.
    */
   complete: boolean;
+  /**
+   * Why the source stopped answering after some pages were read. Then this result holds those
+   * pages. A failure on the first page throws instead.
+   */
+  failure: string | null;
   duplicatesRemoved: number;
   /** What could not be read, and results that did not match the query. */
   problems: string[];
@@ -43,9 +48,10 @@ export class MrGovIlSource {
     let pagesRead = 0;
     let resultsRead = 0;
     let ended = false;
+    let failure: string | null = null;
     while (pagesRead < maxPages && !ended) {
       // Always fresh: saved pages from an earlier hour would not line up with new ones.
-      const page = await this.#fetcher.get(
+      const request = this.#fetcher.get(
         searchUrl(query, pagesRead),
         (html) => {
           const parsed = parseSearchPage(html);
@@ -66,6 +72,14 @@ export class MrGovIlSource {
         },
         { fresh: true },
       );
+      let page;
+      try {
+        page = await request;
+      } catch (error) {
+        if (pagesRead === 0 || !isSourceFailure(error)) throw error;
+        failure = `${error.name}: ${error.message}`;
+        break;
+      }
       pagesRead += 1;
       totals.add(page.total);
       found.push(...page.tenders);
@@ -87,7 +101,8 @@ export class MrGovIlSource {
       tenders,
       total,
       pagesRead,
-      complete: resultsRead === total && totals.size === 1 && duplicatesRemoved === 0,
+      complete: failure === null && resultsRead === total && totals.size === 1 && duplicatesRemoved === 0,
+      failure,
       duplicatesRemoved,
       problems,
     };
