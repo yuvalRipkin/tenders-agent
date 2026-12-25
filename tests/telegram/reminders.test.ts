@@ -272,6 +272,13 @@ describe('reminders that wait for a person', () => {
     expect(telegram.texts).toHaveLength(3);
   });
 
+  it('do not say that a tender closed when a newer question is about it', async () => {
+    await live(['2027-01-03', '2027-01-08'], closing, 'ask');
+    await reminders('2027-01-08T10:00:00Z', 'ask').press(telegram.press('remind:send:1', ME));
+    expect(telegram.texts).toHaveLength(2);
+    expect(telegram.calls.at(-1)?.text).toContain('או נכללו בתזכורת חדשה יותר');
+  });
+
   it('ask again when a tender was missing for a day', async () => {
     await live(['2027-01-08'], closing, 'ask');
     sync('2027-01-09', [tender('3')]);
@@ -290,7 +297,7 @@ describe('reminders that wait for a person', () => {
     await live(['2027-01-03'], closing, 'ask');
     await reminders('2027-01-11T09:00:00Z', 'ask').press(telegram.press('remind:send:1', ME));
     expect(telegram.texts).toHaveLength(1);
-    expect(telegram.calls.at(-1)).toMatchObject({ method: 'editMessageText', text: 'אין כבר מה להזכיר: המכרזים נסגרו או השתנו.' });
+    expect(telegram.calls.at(-1)).toMatchObject({ method: 'editMessageText', text: 'אין מה לשלוח: המכרזים נסגרו, השתנו, או נכללו בתזכורת חדשה יותר.' });
   });
 
   it('ignore another chat, an unknown reminder and other buttons', async () => {
