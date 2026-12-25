@@ -151,6 +151,6 @@ To use it for another business, write another file like [profiles/software.json]
 | `src/source/`, `src/sync.ts` | Reading mr.gov.il |
 | `src/store/` | The SQLite tables and what the agent remembers |
 | `src/trace.ts`, `src/trace-view.ts` | Recording a run and showing it |
-| `src/telegram/`, `src/mcp/` | Approved reports and alerts, and the connection for other agents |
+| `src/telegram/`, `src/mcp/` | Approved reports, deadline reminders and alerts, and the connection for other agents |
 
 [PRODUCT.md](PRODUCT.md) has the scope and the success measures, [DESIGN.md](DESIGN.md) the reasoning behind each part, and [SECURITY.md](SECURITY.md) the hard limits and what enforces them.

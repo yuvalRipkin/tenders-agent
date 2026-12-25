@@ -83,6 +83,46 @@ function renderChange({ tender, before }: ReportedChange): string {
   return [...lines, `- [לעמוד הרשמי](${tender.url})`].join('\n');
 }
 
+export interface ReminderEntry {
+  tender: Tender;
+  /** False when the report only said that it is worth a check. */
+  fits: boolean;
+  /** Days on the calendar in Israel until the deadline. */
+  daysLeft: number;
+  /** The deadline of an earlier reminder, when it was another one. */
+  before: string | null;
+}
+
+/** So that a full reminder fits in one message of Telegram. */
+export const MOST_REMINDERS = 8;
+
+/** Tenders of earlier reports that close soon. `sync` tells how fresh the deadlines are. */
+export function renderReminder(entries: readonly ReminderEntry[], sync: SyncState | null): string {
+  const count = entries.length === 1 ? 'מכרז אחד נסגר' : `${entries.length} מכרזים נסגרים`;
+  return [
+    `## תזכורת: ${count} בקרוב`,
+    ...entries.map(({ tender, fits, daysLeft, before }) =>
+      [
+        `### ${plain(shorten(tender.title, 110))}`,
+        `- נסגר ${inDays(daysLeft)}: ${deadlineOf(tender)}`,
+        ...(before ? [`- המועד השתנה מאז התזכורת הקודמת. קודם: ${deadlineOf({ deadline: before })}`] : []),
+        `- מפרסם: ${plain(shorten(tender.publisher, 50))}${fits ? '' : '. סומן בדוח: כדאי לבדוק'}`,
+        `- [לעמוד הרשמי](${tender.url})`,
+      ].join('\n'),
+    ),
+    ...(sync ? [renderSync(sync)] : []),
+  ].join('\n\n');
+}
+
+function inDays(days: number): string {
+  return ['היום', 'מחר', 'בעוד יומיים'][days] ?? `בעוד ${days} ימים`;
+}
+
+function shorten(text: string, length: number): string {
+  const characters = Array.from(text);
+  return characters.length <= length ? text : `${characters.slice(0, length - 1).join('')}…`;
+}
+
 function renderEntry({ tender, decision }: ReportEntry): string {
   return [
     `### ${plain(tender.title)}`,

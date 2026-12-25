@@ -57,12 +57,13 @@ All are in `.env`. After a change, run `docker compose up -d`.
 | `RUN_AT_UTC` | Start of the daily sync, which the run follows, from 04:00 to 08:14 | `04:15` |
 | `MAX_COST_USD` | A run stops looking at this cost. The last step can add about $0.05 | `0.04` |
 | `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` | Where reports and alerts go. See the next section | none, so nothing is sent |
+| `TELEGRAM_REMINDERS` | `ask`: the bot asks before each deadline reminder. `automatic`: reminders go out by themselves | `ask` |
 
 Profiles are part of the image, so a changed profile needs an update.
 
 ## Reports and alerts in Telegram
 
-Optional. The bot asks before it sends a report, and sends an alert by itself when a daily run failed or did not happen.
+Optional. The bot asks before it sends a report, and sends an alert by itself when a daily run failed or did not happen. It also reminds of tenders from approved reports, 7 and 2 days before they close.
 
 1. In Telegram, open [@BotFather](https://t.me/BotFather), send `/newbot` and choose a name. It answers with a token. Use a new bot for this, because two programs cannot read the answers of one bot.
 2. On the host, in the project folder, open `.env` in an editor and put the token after `TELEGRAM_BOT_TOKEN=`. Never send the token to anyone, also not in a chat with an agent.

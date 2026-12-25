@@ -1,6 +1,7 @@
 import { DayWatch } from '../day-check.ts';
 import { TelegramError, type Update } from './bot.ts';
 import { ReportDelivery, type DeliveryDeps } from './delivery.ts';
+import { DeadlineReminders, type ReminderSettings } from './reminders.ts';
 import { alertText } from './text.ts';
 
 /** How long Telegram holds a request when nobody presses a button. The rest is looked at in between. */
@@ -12,14 +13,15 @@ const LONGEST_PAUSE_MS = 10 * 60_000;
 
 /**
  * Runs beside the daily schedule, and never returns. It alerts about days without a finished run,
- * asks for approval of new reports, and waits for the answers.
+ * asks for approval of new reports, reminds of deadlines, and waits for the answers.
  *
  * A conversation with the agent would read its messages here too, because only one program at a time
  * may ask Telegram for the updates of a bot.
  */
-export async function runMessenger(deps: DeliveryDeps): Promise<never> {
+export async function runMessenger(deps: DeliveryDeps & { reminders: ReminderSettings }): Promise<never> {
   const { bot, store, now, sleep, log } = deps;
   const delivery = new ReportDelivery(deps);
+  const reminders = new DeadlineReminders(deps, deps.reminders);
   const days = new DayWatch(store, async (problems) => {
     await bot.send(alertText(problems));
     log.info({ problems }, 'alert sent');
@@ -37,6 +39,7 @@ export async function runMessenger(deps: DeliveryDeps): Promise<never> {
   for (;;) {
     await attempt('check the daily runs', () => days.check(now()));
     await attempt('look for reports', () => delivery.advance());
+    await attempt('remind of deadlines', () => reminders.advance());
 
     let updates: Update[];
     try {
@@ -50,7 +53,7 @@ export async function runMessenger(deps: DeliveryDeps): Promise<never> {
     }
     for (const update of updates) {
       try {
-        await delivery.press(update);
+        if (!(await reminders.press(update))) await delivery.press(update);
       } catch (err) {
         log.warn({ err }, 'could not save an answer');
         tries += 1;

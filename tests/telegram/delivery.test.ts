@@ -47,6 +47,7 @@ function deps(now = NOW) {
     store, checkpointer, now: () => now, sleep: () => Promise.resolve(),
     bot: new TelegramBot({ token: FakeTelegram.token, chatId: ME }, telegram.fetch),
     log: createLogger({ write: () => undefined }),
+    reminders: { mode: 'ask' as const, profileId: 'p' },
   };
 }
 const delivery = (now?: Date) => new ReportDelivery(deps(now));
