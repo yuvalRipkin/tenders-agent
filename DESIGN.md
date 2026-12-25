@@ -1,6 +1,6 @@
 # Design
 
-Status: planned. Nothing described here is built yet, except the checks listed in [SECURITY.md](SECURITY.md).
+Status: the reader for mr.gov.il (`src/source/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. The rest is planned.
 
 ## Graph
 
@@ -55,16 +55,18 @@ Checked on 2026-12-25.
 | `Visit-time: 0400-0845` (UTC) | Fetch only in that window: 06:00 to 10:45 in Israel in winter, 07:00 to 11:45 in summer |
 | `Disallow` on `cart`, `checkout` and `my-account` | Never request them |
 
+`PoliteFetcher` enforces this table, and it is the only code that may request a page from the site. It saves the time of the last request, and holds a lock from the wait until the answer. So the 10 seconds and the one request at a time also hold between processes that share the `data/` folder. Copies on different machines do not share it, so run the reader in one place only.
+
 We also:
 
-- identify the client honestly in the User-Agent, and never imitate a browser
-- stop the run on a challenge page, a 403 or a 429, and never try to get around it
-- cache pages, and fetch a detail page only for a tender that passed `filter`
-- leave out the names of contact people, which detail pages show, from storage and saved test pages
+- identify the client in the User-Agent as an automated reader, and never imitate a browser. It names no person or project
+- stop the run on a challenge page, a redirect or any error except a 404, and never try to get around it
+- reuse a tender's details for 12 hours instead of asking again (after changing a parser, delete `data/mr-gov-il/pages/`), and fetch a detail page only for a tender that passed `filter`
+- leave out the names of contact people, which detail pages show: only parsed fields are stored, never the page, and `scripts/clean-page.ts` removes them from test pages
 
 ### Volume
 
-The tender search listed 9,096 non-archived results at 20 per page, so a full pass is about 455 requests, or 76 minutes. The window fits about 1,700 requests. Results can be sorted by update date, so a daily run should need only the first few pages.
+The tender search listed 9,096 non-archived results at 20 per page, so a full pass is about 455 requests, or 76 minutes. The window fits about 1,700 requests. Results are sorted by update date, so a daily run should need only the first few pages. The statuses that can still accept bids (`חדש`, `פורסם`, `עודכן`, `בעדכון`) had 440 results on 2026-12-25, or 22 pages.
 
 ### Fields
 
@@ -73,7 +75,17 @@ The pages are rendered on the server, so no browser is needed.
 - Search results: title, publisher, publication number, status, procedure number, publication date, update date, submission deadline
 - Detail pages add: submission start, topics, and a dated list of documents
 
-Dates are `DD/MM/YYYY`, and deadlines include a time. The pages state no time zone, so we assume `Asia/Jerusalem`. The URL parameter for result pages after the first is not known yet.
+Dates are `DD/MM/YYYY`, and deadlines include a time. The pages state no time zone, so we assume `Asia/Jerusalem`, and store deadlines as UTC instants. A deadline that is present but unreadable is reported as a problem, never dropped silently. A status we do not know becomes `unknown`, never `open`.
+
+### Not checked on the live site yet
+
+These follow the conventions of the shop software behind the site (SAP Commerce), and need one run inside the visiting hours:
+
+- `page=1` asks for the second page of results. If the site ignores it, the search fails with an error instead of returning the first page twice
+- several `status` filters in one query mean "any of these". The reader also checks each status itself
+- free text goes at the start of `q`
+- how a page with one result or none words its count. The reader only knows `נמצאו N תוצאות`
+- whether a tender without a deadline shows an empty deadline field or no field. The second is reported as a problem
 
 ## Testing
 
