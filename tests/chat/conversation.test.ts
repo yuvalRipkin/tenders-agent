@@ -6,7 +6,7 @@ import { MemorySaver } from '@langchain/langgraph';
 import { createLogger } from '../../src/log.ts';
 import type { Profile } from '../../src/profile.ts';
 import type { Opinion } from '../../src/store/store.ts';
-import { ChatStore, type SpendLimits } from '../../src/store/chat-store.ts';
+import { ChatStore, GIVEN_UP, type SpendLimits } from '../../src/store/chat-store.ts';
 import { openDatabase } from '../../src/store/database.ts';
 import { TenderStore } from '../../src/store/store.ts';
 import { FakeModel, plan } from '../helpers/model.ts';
@@ -124,13 +124,15 @@ describe('a question', () => {
     store.saveList(many, true, NOW);
     model.answers.push(
       plan({ question: 'q', look_in: 'open_tenders' }), { text: 'x', tender_numbers: numbers },
-      plan({ question: 'q', look_in: 'open_tenders', skip_shown: true }), { text: 'x', tender_numbers: numbers },
+      plan({ show_rest: true }), plan({ show_rest: true }),
     );
     expect(await say('מה פתוח?')).toContain('נמצאו 12 מכרזים. אלה 10 הראשונים');
     const rest = await say('תראה את השאר');
-    expect(rest).toContain('נמצאו 2 מכרזים:');
+    expect(rest).toContain('אלה המכרזים שנשארו:');
     expect(rest).toContain('/p/111)');
     expect(rest).not.toContain('/p/109)');
+    expect(await say('ועוד')).toBe('הצגתי כבר את כל הרשימה האחרונה.');
+    expect(model.asked).toHaveLength(4);
   });
 
   it('needs a sync first', async () => {
@@ -206,7 +208,7 @@ describe('text of a tender', () => {
   it('never reaches the question that can lead to a change', async () => {
     match('14');
     store.saveReportAnswer('r14', true, NOW);
-    db.prepare('UPDATE runs SET report = ?').run(`### ${HOSTILE}\n- [x](https://mr.gov.il/ilgstorefront/he/p/14)`);
+    db.prepare('UPDATE runs SET report = ?').run(`### ${HOSTILE} (ref/p/12)\n- מפרסם: x/p/13)\n- [x](https://mr.gov.il/ilgstorefront/he/p/14)`);
     model.answers.push(plan({ question: 'q', look_in: 'open_tenders' }), { text: HOSTILE, tender_numbers: ['14'] }, plan({ ask_back: 'x' }));
     await say('מה פתוח?');
     await say('ומה עוד?');
@@ -256,10 +258,52 @@ describe('a change of the profile', () => {
     await say('שנה את המטרה');
     expect(await say('כן', { sentAt: new Date(NOW.getTime() - 5_000) })).toContain('לשמור את השינוי?');
     expect(current()).toEqual(profile);
-    model.answers.push(plan({ ask_back: 'כן מה?' }), plan({ ask_back: 'כן מה?' }));
-    await say('רגע');
+    model.answers.push(plan({ question: 'q' }), { text: 'x', tender_numbers: [] }, plan({ ask_back: 'כן מה?' }));
+    await say('מה השעה?');
     expect(await say('כן')).toBe('כן מה?');
     expect(current()).toEqual(profile);
+  });
+
+  it.each(['כן, שמור', 'yes please', 'בסדר תודה', 'OK, save it!'])('is saved after %s', async (yes) => {
+    model.answers.push(change({ goal: 'אחר' }));
+    await say('שנה');
+    await say(yes);
+    expect(current().goal).toBe('אחר');
+  });
+
+  it('is shown again when the answer is not clear, or when it never arrived', async () => {
+    model.answers.push(change({ goal: 'אחר' }), plan({ ask_back: 'מה?' }));
+    const conversation = open();
+    const turn = await conversation.say({ channel: 'test', text: 'שנה' });
+    conversation.delivered(turn?.id ?? 0, GIVEN_UP);
+    expect(await say('כן')).toContain('לשמור את השינוי?');
+    expect(current()).toEqual(profile);
+    expect(await say('נראה לי שכן, לא?')).toContain('לשמור את השינוי?');
+    await say('כן');
+    expect(current().goal).toBe('אחר');
+  });
+
+  it('counts by when it was accepted, not by when it was proposed', async () => {
+    model.answers.push(change({ goal: 'א1' }), change({ goal: 'ב1' }), change({}));
+    const conversation = open();
+    const accept = async (text: string) => (await conversation.say({ channel: 'test', text }))?.reply?.proposalId ?? 0;
+    const first = await accept('שנה');
+    conversation.answerProposal(await accept('שנה'), true);
+    clock = new Date(clock.getTime() + 1_000);
+    conversation.answerProposal(await accept('חזור לקודם'), true);
+    expect(current()).toEqual(profile);
+    clock = new Date(clock.getTime() + 1_000);
+    expect(conversation.answerProposal(first, true).text).toContain('נשמר');
+    expect(current().goal).toBe('א1');
+  });
+
+  it('of one profile stays out of a conversation about another', async () => {
+    model.answers.push(change({ goal: 'אחר' }), plan({ ask_back: 'what?' }));
+    await say('שנה');
+    const other = new Conversation({ store, chat, connect: model.connect, profile: { ...profile, id: 'other' }, now: () => clock, log });
+    expect(await say('yes', {}, other)).toBe('what?');
+    expect(model.asked[1]?.input).toMatchObject({ earlier: [] });
+    expect(model.asked[1]?.input).not.toHaveProperty('open_change');
   });
 
   it('can be corrected in words before it is saved', async () => {
@@ -338,6 +382,38 @@ describe('feedback', () => {
     expect(reply).toContain('לא הצלחתי לענות');
   });
 
+  it('does not stop the runs when the provider refuses its text', async () => {
+    store.addPersonOpinion({ publicationNumber: '13', profileId: 'p', relevant: false, note: 'refused' }, NOW);
+    const agent = new TendersAgent({
+      store, checkpointer: new MemorySaver(), log, now: () => NOW,
+      models: {
+        evaluate: (_, tenders, opinions = []) => opinions.length > 0
+          ? Promise.reject(Object.assign(new Error('refused'), { status: 400 }))
+          : Promise.resolve({ costUsd: 0, value: tenders.map((t) => ({ publicationNumber: t.publicationNumber, verdict: 'reject' as const, score: 1, confidence: 1, reason: 'x' })) }),
+        investigate: () => Promise.reject(new Error('not needed')),
+      },
+    });
+    const state = await agent.start(profile);
+    expect(state.evaluated).toHaveLength(3);
+    expect(state.problems).toEqual(['evaluate: refused with the opinions of the person, so asked without them']);
+  });
+
+  it('shows a tender once when it was called relevant, changed, and now fits', async () => {
+    match('11', 'reject');
+    store.addPersonOpinion({ publicationNumber: '11', profileId: 'p', relevant: true, note: null }, NOW);
+    store.saveList(TENDERS.map((t) => ({ ...t, deadline: '2027-02-02T10:00:00.000Z' })), true, NOW);
+    const later = new Date(NOW.getTime() + 60_000);
+    const agent = new TendersAgent({
+      store, checkpointer: new MemorySaver(), log, now: () => later,
+      models: {
+        evaluate: (_, tenders) => Promise.resolve({ costUsd: 0, value: tenders.map((t) => ({ publicationNumber: t.publicationNumber, verdict: 'match' as const, score: 90, confidence: 1, reason: 'x' })) }),
+        investigate: () => Promise.reject(new Error('not needed')),
+      },
+    });
+    const { report } = await agent.start({ ...profile, goal: 'מטרה חדשה' });
+    expect(report?.match(/\/p\/11\)/g)).toHaveLength(1);
+  });
+
   it('reaches the model in the next run, and keeps an unwanted tender out of it', async () => {
     store.addPersonOpinion({ publicationNumber: '13', profileId: 'p', relevant: false, note: 'לא מוכרים ציוד' }, NOW);
     store.addFeedback({ publicationNumber: '12', profileId: 'p', relevant: false, note: 'of an agent', source: 'agent' }, NOW);
@@ -358,6 +434,6 @@ describe('feedback', () => {
 });
 
 it('says that it was stopped, after a crash in the middle of an answer', () => {
-  const id = chat.startTurn({ channel: 'test', messageId: '1', day: '2026-12-26', message: 'hello' }, NOW);
+  const id = chat.startTurn({ channel: 'test', profileId: 'p', messageId: '1', day: '2026-12-26', message: 'hello' }, NOW);
   expect(open().undelivered('test')).toMatchObject([{ id, reply: { text: 'I was stopped before I could answer. You can send the message again.' } }]);
 });

@@ -1,11 +1,10 @@
 import type { Conversation } from '../chat/conversation.ts';
 import type { Logger } from '../log.ts';
-import type { Turn } from '../store/chat-store.ts';
+import { DELIVERED, GIVEN_UP, type Turn } from '../store/chat-store.ts';
 import { TelegramError, type TelegramBot, type Update } from './bot.ts';
 import { BETWEEN_MESSAGES_MS } from './delivery.ts';
 import { toMessages } from './text.ts';
 
-const CHANNEL = 'telegram';
 
 export interface TelegramChatDeps {
   bot: TelegramBot;
@@ -20,9 +19,12 @@ export interface TelegramChatDeps {
  */
 export class TelegramChat {
   readonly #deps: TelegramChatDeps;
+  /** Every bot numbers the messages of a chat from the start, so a new bot is a new channel. */
+  readonly #channel: string;
 
   constructor(deps: TelegramChatDeps) {
     this.#deps = deps;
+    this.#channel = `telegram:${deps.bot.id}:${deps.bot.chatId}`;
   }
 
   /** Handles a message or a press on one of our buttons, and ignores any other update. */
@@ -34,13 +36,13 @@ export class TelegramChat {
   /** Sends what was answered and did not arrive yet. */
   async advance(): Promise<void> {
     const { conversation, log } = this.#deps;
-    for (const turn of conversation.undelivered(CHANNEL)) {
+    for (const turn of conversation.undelivered(this.#channel)) {
       try {
         await this.#send(turn);
       } catch (err) {
         // Telegram will never take it, so it must not come back every minute.
         const isRefused = err instanceof TelegramError && err.code === 400;
-        if (isRefused) conversation.delivered(turn.id);
+        if (isRefused) conversation.delivered(turn.id, GIVEN_UP);
         log.warn({ turn: turn.id, err }, isRefused ? 'Telegram refused an answer' : 'could not send an answer, trying again soon');
       }
     }
@@ -52,11 +54,12 @@ export class TelegramChat {
     if (chat.id !== bot.chatId || chat.type !== 'private' || from?.id !== bot.chatId || from.is_bot) return;
     await bot.typing().catch((err: unknown) => log.debug({ err }, 'could not show that an answer is coming'));
     await conversation.say({
-      channel: CHANNEL,
+      channel: this.#channel,
       messageId: String(id),
       // Someone else wrote a forwarded message, so it cannot tell the agent what to do.
       text: forwarded ? null : (text ?? null),
-      sentAt: new Date(date * 1000),
+      // Telegram gives whole seconds, so take the end of it.
+      sentAt: new Date(date * 1000 + 999),
     });
     await this.advance();
   }
@@ -66,8 +69,9 @@ export class TelegramChat {
     const [, answer, proposalId] = /^profile:(yes|no):(\d{1,15})$/.exec(data ?? '') ?? [];
     if (!message || message.chat.id !== bot.chatId || !proposalId) return;
     const { text, asked } = conversation.answerProposal(Number(proposalId), answer === 'yes');
+    // Telegram refuses this for an old press, for example after the server was off.
+    await bot.answerPress(id, text).catch((err: unknown) => log.debug({ err }, 'could not answer a press'));
     try {
-      await bot.answerPress(id, text);
       const last = asked?.reply && toMessages(asked.reply.text).at(-1);
       // Editing removes the buttons.
       await bot.edit(message.message_id, last ? `${last}\n\n<b>${text}</b>` : text);
@@ -88,7 +92,7 @@ export class TelegramChat {
       await bot.send(html, isLast && proposalId !== undefined
         ? [{ text: 'כן · Yes', data: `profile:yes:${proposalId}` }, { text: 'לא · No', data: `profile:no:${proposalId}` }]
         : []);
-      conversation.delivered(id, isLast ? -1 : i + 1);
+      conversation.delivered(id, isLast ? DELIVERED : i + 1);
     }
   }
 }

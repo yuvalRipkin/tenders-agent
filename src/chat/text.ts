@@ -33,6 +33,8 @@ interface Texts {
   noConditions: string;
   noDates: string;
   found: (all: number, shown: number) => string;
+  rest: (all: number, shown: number) => string;
+  noRest: string;
   trimmed: (looked: number, all: number) => string;
   unknownNumbers: (numbers: readonly string[]) => string;
   opinion: (relevant: boolean, title: string) => string;
@@ -76,6 +78,8 @@ export const TEXTS: Record<Language, Texts> = {
     noConditions: 'אני לא קורא את מסמכי המכרז, ולכן לא אומר דבר על תנאים להגשה. הם נמצאים במסמכים שבעמוד הרשמי.',
     noDates: 'השמטתי את הניסוח של המודל, כי היה בו תאריך. התאריכים כאן מגיעים רק מהנתונים השמורים.',
     found: (all, shown) => (all > shown ? `נמצאו ${all} מכרזים. אלה ${shown} הראשונים, ואפשר לבקש את השאר:` : all === 1 ? 'נמצא מכרז אחד:' : `נמצאו ${all} מכרזים:`),
+    rest: (all, shown) => (all > shown ? `עוד ${shown} מתוך ${all} שנשארו, ואפשר לבקש את השאר:` : 'אלה המכרזים שנשארו:'),
+    noRest: 'הצגתי כבר את כל הרשימה האחרונה.',
     trimmed: (looked, all) => `בדקתי רק את ${looked} המכרזים שמועד ההגשה שלהם הקרוב ביותר, מתוך ${all}.`,
     unknownNumbers: (numbers) => `אין אצלי מכרז עם המספר ${numbers.join(', ')}.`,
     opinion: (relevant, title) => `נשמר כ${relevant ? 'רלוונטי' : 'לא רלוונטי'}: ${plain(title)}.`,
@@ -116,6 +120,8 @@ export const TEXTS: Record<Language, Texts> = {
     noConditions: 'I do not read the tender documents, so I say nothing about conditions for bidding. They are in the documents on the official page.',
     noDates: 'I left out the wording of the model, because it had a date in it. Dates here come only from the saved data.',
     found: (all, shown) => (all > shown ? `Found ${all} tenders. These are the first ${shown}, and you can ask for the rest:` : all === 1 ? 'Found one tender:' : `Found ${all} tenders:`),
+    rest: (all, shown) => (all > shown ? `The next ${shown} of the ${all} that were left, and you can ask for the rest:` : 'These are the ones that were left:'),
+    noRest: 'I already showed all of the last list.',
     trimmed: (looked, all) => `I looked only at the ${looked} tenders with the nearest deadline, out of ${all}.`,
     unknownNumbers: (numbers) => `I have no tender with the number ${numbers.join(', ')}.`,
     opinion: (relevant, title) => `Saved as ${relevant ? 'relevant' : 'not relevant'}: ${plain(title)}.`,

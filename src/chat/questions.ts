@@ -6,7 +6,7 @@ const PlanSchema = z.object({
   question: z.string().nullable().describe('What the person asks, complete enough to understand alone. Null when they ask nothing'),
   look_in: z.enum(['open_tenders', 'matches', 'these_tenders', 'nothing']),
   tender_numbers: z.array(z.string()).describe('Only for these_tenders'),
-  skip_shown: z.boolean().describe('True only when they ask for more of what an earlier answer listed, such as "the rest"'),
+  show_rest: z.boolean().describe('True only when they ask for the rest of the last list, with no other limit'),
   closes_from: z.string().nullable().describe('YYYY-MM-DD, or null'),
   closes_until: z.string().nullable().describe('YYYY-MM-DD, or null'),
   opinions: z.array(z.object({
@@ -30,8 +30,7 @@ closes_from and closes_until when they limit the deadline. "This month" ends on 
 - matches: about tenders the agent already found suitable, such as what it found for them
 - these_tenders: about certain tenders. Put their numbers in tender_numbers
 - nothing: about the agent itself, the profile, or anything else
-When they ask for more or for the rest, repeat the earlier question with the same look_in and dates, \
-and set skip_shown.
+When they only ask for more or for the rest of the last list, set show_rest and leave question null.
 
 opinions, only when they say that a certain tender is or is not relevant to them. Give its number \
 when you know it, or else in title_words one to three words that they used for it, in Hebrew, because titles are in \

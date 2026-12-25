@@ -15,9 +15,16 @@ export interface Turn {
   repliedAt: string | null;
   /** Publication numbers in the order the reply shows them. */
   shown: string[];
-  /** Parts of the reply that reached the person, or -1 when all did. */
+  /** More numbers that answer the question and were not shown yet. */
+  rest: string[];
+  /** Parts of the reply that reached the person, or `DELIVERED` or `GIVEN_UP`. */
   delivered: number;
 }
+
+/** The whole reply reached the person. Only then can they have read all of a proposal. */
+export const DELIVERED = -1;
+/** The channel will never take the reply. */
+export const GIVEN_UP = -2;
 
 export interface Proposal {
   id: number;
@@ -42,16 +49,18 @@ export class SpendLimitError extends Error {
   }
 }
 
-interface TurnRow extends Omit<Turn, 'reply' | 'shown'> {
+interface TurnRow extends Omit<Turn, 'reply' | 'shown' | 'rest'> {
   reply: string | null;
   shown: string;
+  rest: string;
 }
 
-const TURN_COLUMNS = 'id, message, reply, replied_at AS repliedAt, shown, delivered';
+const TURN_COLUMNS = 'id, message, reply, replied_at AS repliedAt, shown, rest, delivered';
 const toTurn = (row: TurnRow): Turn => ({
   ...row,
   reply: row.reply === null ? null : (JSON.parse(row.reply) as Reply),
   shown: JSON.parse(row.shown) as string[],
+  rest: JSON.parse(row.rest) as string[],
 });
 
 /** The conversation with the person, what it cost, and the changes of the profile that came from it. */
@@ -63,20 +72,20 @@ export class ChatStore {
   }
 
   /** Null when this message was saved before. */
-  startTurn(turn: { channel: string; messageId: string | null; day: string; message: string }, at: Date): number | null {
+  startTurn(turn: { channel: string; profileId: string; messageId: string | null; day: string; message: string }, at: Date): number | null {
     const { changes, lastInsertRowid } = this.#db
       .prepare(
-        `INSERT INTO chat_turns (channel, message_id, day, asked_at, message)
-         VALUES (@channel, @messageId, @day, @at, @message) ON CONFLICT (channel, message_id) DO NOTHING`,
+        `INSERT INTO chat_turns (channel, profile_id, message_id, day, asked_at, message)
+         VALUES (@channel, @profileId, @messageId, @day, @at, @message) ON CONFLICT (channel, message_id) DO NOTHING`,
       )
       .run({ ...turn, at: at.toISOString() });
     return changes === 0 ? null : Number(lastInsertRowid);
   }
 
-  saveReply(turnId: number, reply: Reply, shown: readonly string[], at: Date): void {
+  saveReply(turnId: number, reply: Reply, { shown = [], rest = [] }: { shown?: readonly string[]; rest?: readonly string[] }, at: Date): void {
     this.#db
-      .prepare('UPDATE chat_turns SET reply = ?, shown = ?, replied_at = ? WHERE id = ?')
-      .run(JSON.stringify(reply), JSON.stringify(shown), at.toISOString(), turnId);
+      .prepare('UPDATE chat_turns SET reply = ?, shown = ?, rest = ?, replied_at = ? WHERE id = ?')
+      .run(JSON.stringify(reply), JSON.stringify(shown), JSON.stringify(rest), at.toISOString(), turnId);
   }
 
   getTurn(id: number): Turn | null {
@@ -84,14 +93,14 @@ export class ChatStore {
     return row ? toTurn(row as TurnRow) : null;
   }
 
-  /** The last answered turns before this one, oldest first. */
+  /** The last answered turns about the same profile before this one, oldest first. */
   turnsBefore(id: number, since: Date, count: number): Turn[] {
     const rows = this.#db
       .prepare(
         `SELECT ${TURN_COLUMNS} FROM chat_turns
-         WHERE id < ? AND asked_at >= ? AND reply IS NOT NULL ORDER BY id DESC LIMIT ?`,
+         WHERE id < ? AND profile_id = (SELECT profile_id FROM chat_turns WHERE id = ?) AND asked_at >= ? AND reply IS NOT NULL ORDER BY id DESC LIMIT ?`,
       )
-      .all(id, since.toISOString(), count) as TurnRow[];
+      .all(id, id, since.toISOString(), count) as TurnRow[];
     return rows.map(toTurn).reverse();
   }
 
@@ -103,7 +112,7 @@ export class ChatStore {
     return rows.map(toTurn);
   }
 
-  /** `parts` is how many arrived so far, or -1 for all. */
+  /** `parts` is how many arrived so far, or `DELIVERED` or `GIVEN_UP`. */
   setDelivered(turnId: number, parts: number): void {
     this.#db.prepare('UPDATE chat_turns SET delivered = ? WHERE id = ?').run(parts, turnId);
   }
@@ -149,7 +158,7 @@ export class ChatStore {
    */
   currentProfile(file: Profile): { profile: Profile; fileChanged: boolean } {
     const row = this.#db
-      .prepare('SELECT after, file FROM profile_changes WHERE profile_id = ? AND accepted = 1 ORDER BY id DESC LIMIT 1')
+      .prepare('SELECT after, file FROM profile_changes WHERE profile_id = ? AND accepted = 1 ORDER BY answered_at DESC, id DESC LIMIT 1')
       .get(file.id) as { after: string; file: string } | undefined;
     if (!row) return { profile: file, fileChanged: false };
     return { profile: ProfileSchema.parse(JSON.parse(row.after)), fileChanged: row.file !== JSON.stringify(file) };

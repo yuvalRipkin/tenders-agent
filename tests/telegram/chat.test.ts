@@ -88,6 +88,25 @@ describe('TelegramChat', () => {
     expect(model.asked).toHaveLength(1);
   });
 
+  it('shows that a change was saved also when the press is too old to answer', async () => {
+    model.answers.push(change('חדשה'));
+    await chat.receive(telegram.write('שנה', ME));
+    const yes = telegram.calls.at(-1)?.reply_markup?.inline_keyboard[0]?.[0]?.callback_data ?? '';
+    telegram.failures.push(FakeTelegram.refusal(400));
+    await chat.receive(telegram.press(yes, ME));
+    expect(telegram.calls.at(-1)).toMatchObject({ method: 'editMessageText' });
+    expect(telegram.calls.at(-1)?.text).toContain('השינוי נשמר');
+  });
+
+  it('answers a new bot, whose message numbers start again', async () => {
+    model.answers.push(plan({ ask_back: 'one' }), plan({ ask_back: 'two' }));
+    const update = telegram.write('hmm ok then', ME);
+    await chat.receive(update);
+    db.prepare("UPDATE chat_turns SET channel = 'telegram:9:42'").run();
+    await chat.receive(update);
+    expect(telegram.texts).toEqual(['one', 'two']);
+  });
+
   it('gives up on an answer that Telegram will never take', async () => {
     model.answers.push(plan({ ask_back: 'Which one?' }));
     telegram.failures.push(null, FakeTelegram.refusal(400));

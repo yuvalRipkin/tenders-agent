@@ -2,7 +2,7 @@
 // CHAT_LIMITS, which it shares with Telegram. It reads the saved tenders and never asks mr.gov.il.
 //
 //   pnpm paid:chat --profile profiles/software.json
-import { createInterface } from 'node:readline/promises';
+import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { Conversation } from '../chat/conversation.ts';
 import { createLogger } from '../log.ts';
@@ -30,16 +30,28 @@ const conversation = new Conversation({
 });
 
 const terminal = createInterface({ input: process.stdin, output: process.stdout });
+// Each line keeps the time it was written, because a yes counts only after the change was shown.
+const lines: { text: string; sentAt: Date }[] = [];
+let wake = () => {};
+let isClosed = false;
+terminal.on('line', (text) => { lines.push({ text, sentAt: new Date() }); wake(); });
+terminal.on('close', () => { isClosed = true; wake(); });
 terminal.setPrompt('\n> ');
 terminal.prompt();
-for await (const line of terminal) {
-  if (line.trim()) {
-    const turn = await conversation.say({ channel: 'terminal', text: line });
+for (;;) {
+  const line = lines.shift();
+  if (!line) {
+    if (isClosed) break;
+    await new Promise<void>((resolve) => { wake = resolve; });
+    continue;
+  }
+  if (line.text.trim()) {
+    const turn = await conversation.say({ channel: 'terminal', ...line });
     if (turn?.reply) {
       console.log(`\n${unescapeMarkdown(turn.reply.text)}`);
       conversation.delivered(turn.id);
     }
   }
-  terminal.prompt();
+  if (!isClosed) terminal.prompt();
 }
 db.close();

@@ -116,8 +116,10 @@ export class ReportDelivery {
       store.saveReportAnswer(runId, approved, now());
       log.info({ runId, approved }, 'the report was answered');
     }
+    // Telegram refuses this for an old press. The message must still show the answer.
+    await bot.answerPress(query.id, isNew ? 'התקבל' : saved.exists ? 'כבר טופל' : 'הדוח כבר לא זמין לשליחה')
+      .catch((err: unknown) => log.debug({ runId, err }, 'could not answer a press'));
     try {
-      await bot.answerPress(query.id, isNew ? 'התקבל' : saved.exists ? 'כבר טופל' : 'הדוח כבר לא זמין לשליחה');
       if (isNew) {
         const result = approved ? 'אושר לשליחה.' : 'לא יישלח.';
         await bot.edit(query.message.message_id, `${saved.notice}\n\n${result}`);

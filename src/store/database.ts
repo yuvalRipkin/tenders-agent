@@ -173,6 +173,7 @@ const MIGRATIONS = [
   CREATE TABLE chat_turns (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     channel TEXT NOT NULL,
+    profile_id TEXT NOT NULL,
     -- The id of the message in its channel, so that a message that arrives twice is answered once.
     message_id TEXT,
     -- The date in Israel, for the limit of a day.
@@ -186,7 +187,9 @@ const MIGRATIONS = [
     replied_at TEXT,
     -- Publication numbers in the order the reply shows them.
     shown TEXT NOT NULL DEFAULT '[]',
-    -- How many parts of the reply reached the person. -1 when all did.
+    -- More numbers that answer the question, for when the person asks for the rest.
+    rest TEXT NOT NULL DEFAULT '[]',
+    -- How many parts of the reply reached the person. -1 when all did, -2 when it was given up.
     delivered INTEGER NOT NULL DEFAULT 0,
     UNIQUE (channel, message_id)
   ) STRICT;

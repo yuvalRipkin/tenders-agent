@@ -871,15 +871,15 @@ export class TenderStore {
     return rows.map((r) => ({ ...r, relevant: r.relevant === 1 }));
   }
 
-  /** The last report that the person approved for sending, as it was written. */
-  lastSentReport(): string | null {
+  /** The last report for this profile that the person approved for sending, as it was written. */
+  lastSentReport(profileId: string): string | null {
     const report = this.#db
       .prepare(
         `SELECT r.report FROM runs r JOIN report_answers a ON a.run_id = r.id
-         WHERE a.approved = 1 AND r.report IS NOT NULL ORDER BY a.answered_at DESC LIMIT 1`,
+         WHERE r.profile_id = ? AND a.approved = 1 AND r.report IS NOT NULL ORDER BY a.answered_at DESC LIMIT 1`,
       )
       .pluck()
-      .get() as string | undefined;
+      .get(profileId) as string | undefined;
     return report ?? null;
   }
 

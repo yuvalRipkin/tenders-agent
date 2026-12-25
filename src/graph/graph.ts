@@ -2,7 +2,7 @@ import { END, START, StateGraph, type BaseCheckpointSaver } from '@langchain/lan
 import { quote, quoteNumber, type Logger } from '../log.ts';
 import type { Profile } from '../profile.ts';
 import type { Tender } from '../source/tender.ts';
-import type { TenderStore } from '../store/store.ts';
+import type { Opinion, TenderStore } from '../store/store.ts';
 import { filterTenders } from './filter.ts';
 import type { AgentModels } from './models.ts';
 import { renderReport } from './report.ts';
@@ -23,8 +23,10 @@ export const DEFAULT_LIMITS: Limits = {
   evaluateBatch: 10,
 };
 
-/** Enough to show what the person wants, at a cost of about $0.0002 a step. */
+/** Enough to show what the person wants. With the length limits in `withOpinions`, they add at most about $0.0005 to a step. */
 const MAX_OPINIONS = 20;
+/** Fewer for the stronger model, where these add at most about $0.003. */
+const MAX_OPINIONS_INVESTIGATE = 10;
 
 export interface GraphDeps {
   /** The graph reads tenders only from here, and never from the site. See `syncTenders`. */
@@ -147,7 +149,20 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
   const nextSteps: NextStep[] = ['evaluate', 'investigate', 'compose_report'];
   /** The tenders as they are saved now. */
   const current = (numbers: readonly string[]) => numbers.flatMap((number) => store.getTender(number) ?? []);
-  const opinions = ({ profile }: AgentStateValue) => store.recentOpinions(profile.id, MAX_OPINIONS);
+  /**
+   * Asks with the newest opinions of the person. The text of one of them can make the provider refuse
+   * every request, so a refused one, which costs nothing, is asked again without them.
+   */
+  const withOpinions = async <T extends { problem?: string }>(profile: Profile, most: number, ask: (opinions: Opinion[]) => Promise<T>): Promise<T> => {
+    const opinions = store.recentOpinions(profile.id, most);
+    try {
+      return await ask(opinions);
+    } catch (error) {
+      if (!isRefused(error) || opinions.length === 0) throw error;
+      const answer = await ask([]);
+      return { ...answer, problem: ['refused with the opinions of the person, so asked without them', answer.problem].filter(Boolean).join('; ') };
+    }
+  };
   // A resumed run can reach a step days after the last one, when deadlines have passed, a sync has
   // changed the tenders and another run has decided on them. So each step that depends on these
   // facts checks them again.
@@ -180,7 +195,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       if (batch.length === 0) return { ...found, steps: 1 };
       let answer;
       try {
-        answer = await models.evaluate(state.profile, batch, opinions(state));
+        answer = await withOpinions(state.profile, MAX_OPINIONS, (opinions) => models.evaluate(state.profile, batch, opinions));
       } catch (error) {
         const [first, ...others] = batch.map((t) => t.publicationNumber);
         if (!isRefused(error) || first === undefined) throw error;
@@ -221,7 +236,7 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       }
       let answer;
       try {
-        answer = await models.investigate(state.profile, details, opinions(state));
+        answer = await withOpinions(state.profile, MAX_OPINIONS_INVESTIGATE, (opinions) => models.investigate(state.profile, details, opinions));
       } catch (error) {
         if (!isRefused(error)) throw error;
         return { ...read, problems: [`investigate: the provider refused the request about ${number}: ${quote(String(error))}`] };
@@ -244,7 +259,9 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
           (decision?.verdict === 'unclear' && decision.decidedBy === 'investigate');
         return show ? [{ tender, decision }] : [];
       });
-      const updates = store.changedSinceReported(state.profile, now());
+      // A tender that the person called relevant after a rejection can be a new match too. Show it once.
+      const isNew = new Set(entries.map((e) => e.tender.publicationNumber));
+      const updates = store.changedSinceReported(state.profile, now()).filter((u) => !isNew.has(u.tender.publicationNumber));
       if (entries.length === 0 && updates.length === 0) return { decided, reported: [], updates, report: null, steps: 1 };
       const reported = entries.map((e) => e.tender.publicationNumber);
       return { decided, reported, updates, report: renderReport(entries, updates), steps: 1 };

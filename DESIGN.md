@@ -172,13 +172,14 @@ flowchart LR
 - **All open tenders, not a word search:** `answer` sees one line for each open tender that fits the dates of the question, up to 100 KB, and picks those that fit. A search in titles missed tenders (see Graph). When the list is too long it takes the nearest deadlines and says so.
 - **Facts by code:** title, publisher, deadline, link, the count and the time of the last read come from the database. The words of the model are left out when they state a condition for bidding or a full date.
 - **Memory:** `plan` sees what the person wrote in the last 5 messages of the last 24 hours, and the numbers of the tenders that each answer showed, so "the second one" works. It also gets the numbers of the last approved report. It never sees earlier answers or titles.
+- **Long lists:** an answer shows 10 tenders and saves the other numbers, so "the rest" goes on from there without `answer`.
 - **Feedback** needs a tender that is certain: a number that the person wrote or was shown, or words that fit one title among those. Otherwise the agent asks. The note is what the person wrote.
 - **Limits:** $0.02 for a message and $0.10 for a day in Israel, apart from the daily run and shared by all channels (`CHAT_LIMITS`). Before each request, the most it can cost is saved and checked, and a request that could pass a limit is not sent. On 2026-12-25 a message cost $0.0003 to $0.0015 with `gpt-6-luna`, on 226 saved tenders.
 - **Failures:** a message is saved before it is answered, and an answer before it is sent. So a message that Telegram gives twice is answered once, and an answer that did not arrive is sent again without a new question to a model. After a crash in the middle, the agent says that it was stopped, and does not pay again by itself.
 
 ### How feedback is used
 
-- `evaluate` and `investigate` see the 20 newest opinions of the person, with the title and the note, as examples of what fits. Without any, the prompt is exactly the one that was measured (see Accuracy evaluation). How much this improves the results is not measured yet.
+- `evaluate` sees the 20 newest opinions of the person and `investigate` the 10 newest, with the title and the start of the note, as examples of what fits. If the provider refuses a request because of their text, it is asked again without them. Without any, the prompt is exactly the one that was measured (see Accuracy evaluation). How much this improves the results is not measured yet.
 - A tender called not relevant is not judged, reported, updated or reminded of again. One called relevant is followed in reports when it changes, also when the model rejected it.
 - New feedback does not cause rejected tenders to be judged again, because that could use up the budget of a run each time. A change of the profile does.
 - Only feedback with the source `person` counts for any of this.

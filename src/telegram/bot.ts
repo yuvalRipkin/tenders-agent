@@ -108,9 +108,12 @@ export class TelegramBot {
   readonly #token: string;
   readonly #fetch: typeof fetch;
   readonly chatId: number;
+  /** The number of the bot. It is public, unlike the rest of the token. */
+  readonly id: string;
 
   constructor({ token, chatId }: TelegramSettings, fetcher: typeof fetch = fetch) {
     this.#token = token;
+    this.id = token.split(':')[0] ?? '';
     this.chatId = chatId;
     this.#fetch = fetcher;
   }
