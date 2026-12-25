@@ -3,7 +3,7 @@ import type { AgentModels, Paid } from '../graph/models.ts';
 import type { Profile } from '../profile.ts';
 import type { Tender, TenderDetails } from '../source/tender.ts';
 import type { Answer, AskModel } from './ask.ts';
-import { dropConditions } from './conditions.ts';
+import { statesCondition } from './conditions.ts';
 
 // The graph checks the limits of each value (`JudgmentSchema`), because providers may ignore them.
 const Judgment = z.object({
@@ -91,13 +91,16 @@ function orElse<T, F>({ value, ...rest }: Answer<T>, fallback: F): Paid<T | F> {
   return { ...rest, value: value ?? fallback };
 }
 
-/** Removes bidding conditions that the model could not have read (see `dropConditions`). */
-function checkReason(judgment: Judgment, source: object | undefined): { judgment: Judgment; problem?: string } {
-  const { text, dropped } = dropConditions(judgment.reason, JSON.stringify(source ?? ''));
-  if (dropped.length === 0) return { judgment };
+/**
+ * Withholds a reason that states a condition for bidding, which the model cannot know. The verdict
+ * may rest on it, so it becomes unclear: `evaluate` hands the tender to `investigate`, and after
+ * that a person is asked to check it.
+ */
+function checkReason(judgment: Judgment): { judgment: Judgment; problem?: string } {
+  if (!statesCondition(judgment.reason)) return { judgment };
   return {
-    judgment: { ...judgment, reason: text || 'הנימוק הוסר, כי הזכיר תנאי שלא נקרא ממקור.' },
-    problem: `${judgment.publicationNumber}: removed a condition with no source: ${dropped.join(' ')}`,
+    judgment: { ...judgment, verdict: 'unclear', reason: 'הנימוק הוסר, כי הזכיר תנאי שלא נקרא ממקור.' },
+    problem: `${judgment.publicationNumber}: withheld a ${judgment.verdict} with a condition that has no source: ${judgment.reason}`,
   };
 }
 
@@ -140,10 +143,7 @@ export function createAgentModels(ask: AskModel): AgentModels {
         maxOutputTokens: 16_000,
       });
       const paid = orElse(answer, { judgments: [] });
-      const checked = paid.value.judgments.map((judgment) => {
-        const tender = tenders.find((t) => t.publicationNumber === judgment.publicationNumber);
-        return checkReason(judgment, tender && basics(tender));
-      });
+      const checked = paid.value.judgments.map(checkReason);
       const problem = checked.flatMap((c) => c.problem ?? []).join('; ');
       return { ...paid, value: checked.map((c) => c.judgment), ...(problem ? { problem } : {}) };
     },
@@ -165,7 +165,7 @@ export function createAgentModels(ask: AskModel): AgentModels {
         maxOutputTokens: 8_000,
       });
       if (answer.value === null) return orElse(answer, null);
-      const { judgment, problem } = checkReason(answer.value, shown);
+      const { judgment, problem } = checkReason(answer.value);
       return { value: judgment, costUsd: answer.costUsd, ...(problem ? { problem } : {}) };
     },
   };

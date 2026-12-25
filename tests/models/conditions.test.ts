@@ -1,25 +1,28 @@
 import { expect, it } from 'vitest';
-import { dropConditions } from '../../src/models/conditions.ts';
+import { statesCondition } from '../../src/models/conditions.ts';
 
 it.each([
-  'נדרש ניסיון של 3 שנים',
-  'והניסיון הנדרש רב',
+  'פיתוח מערכת. נדרש ניסיון קודם. לפחות 3 שנים.',
+  'הניסיון הנדרש רב',
   'יש להגיש ערבות מכרז',
-  'מחזור שנתי של מיליון ש"ח',
-  'דרוש סיווג ביטחוני',
-  'נדרש תקן ISO 27001',
+  'המחזור הכספי הנדרש הוא 5 מיליון ש"ח',
+  'נדרשות הסמכות מתאימות',
+  'נדרש סיווג ביטחוני שאין לעסק',
+  'ותק של 5 שנים',
+  'חובה לעמוד בתקן ISO 27001',
+  'העסק לא עומד בתנאי הסף',
   'Requires 3 years of experience',
-])('drops %s', (sentence) => {
-  expect(dropConditions(`פיתוח מערכת. ${sentence}`, '')).toEqual({ text: 'פיתוח מערכת.', dropped: [sentence] });
+])('finds the condition in: %s', (reason) => {
+  expect(statesCondition(reason)).toBe(true);
 });
 
-it.each(['המערכת מותקנת בענן', 'תוכנית התערבות חינוכית', 'איסוף ומחזור פסולת', 'פיתוח ב-ASP.NET. מתאים לעסק'])(
-  'keeps %s',
-  (reason) => {
-    expect(dropConditions(reason, '')).toEqual({ text: reason, dropped: [] });
-  },
-);
-
-it('keeps a word that the tender itself uses', () => {
-  expect(dropConditions('מערכת לניהול ערבויות', 'פיתוח מערכת ערבויות').dropped).toEqual([]);
+it.each([
+  'מערכת לניהול ערבויות, שהעסק יודע לפתח',
+  'העבודה מתאימה לניסיון של החברה במערכות מידע',
+  'נדרשת מערכת שתהיה מותקנת בענן',
+  'נדרשת תוכנית התערבות חינוכית',
+  'נדרש איסוף ומחזור פסולת, ולא פיתוח תוכנה',
+  'Web development and user experience design',
+])('finds none in: %s', (reason) => {
+  expect(statesCondition(reason)).toBe(false);
 });

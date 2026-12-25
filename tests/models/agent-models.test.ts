@@ -65,28 +65,18 @@ describe('the questions', () => {
 });
 
 describe('a reason that states a condition for bidding', () => {
-  const claim = 'פיתוח מערכת מידע. נדרש ניסיון של 3 שנים.';
-  const judgment = { publicationNumber: '1', verdict: 'match', score: 80, confidence: 0.9, reason: claim };
-
-  it('loses the sentence, and the run records it', async () => {
-    const many = await setUp({ judgments: [judgment] }).models.evaluate(profile, [tender('1')]);
-    expect(many.value[0]?.reason).toBe('פיתוח מערכת מידע.');
-    expect(many.problem).toBe('1: removed a condition with no source: נדרש ניסיון של 3 שנים.');
+  it.each(['match', 'reject'])('is withheld, and the %s that may rest on it becomes unclear', async (verdict) => {
+    const reason = 'פיתוח מערכת מידע. נדרש ניסיון של 3 שנים.';
+    const judgment = { publicationNumber: '1', verdict, score: 80, confidence: 0.9, reason };
+    const fine = { ...judgment, publicationNumber: '2', reason: 'פיתוח מערכת מידע.' };
+    const many = await setUp({ judgments: [judgment, fine] }).models.evaluate(profile, [tender('1'), tender('2')]);
     const one = await setUp(judgment).models.investigate(profile, details('1'));
-    expect(one.value?.reason).toBe('פיתוח מערכת מידע.');
-    expect(one.problem).toContain('נדרש ניסיון');
-  });
-
-  it('is judged by the page of its own tender', async () => {
-    const other = tender('2', { title: 'ניהול ניסיון מצטבר' });
-    const { models } = setUp({ judgments: [judgment, { ...judgment, publicationNumber: '2' }] });
-    const { value } = await models.evaluate(profile, [tender('1'), other]);
-    expect(value.map((j) => j.reason)).toEqual(['פיתוח מערכת מידע.', claim]);
-  });
-
-  it('is replaced when nothing else is left', async () => {
-    const { models } = setUp({ ...judgment, reason: 'נדרשת ערבות בנקאית' });
-    expect((await models.investigate(profile, details('1'))).value?.reason).toMatch(/^הנימוק הוסר/);
+    expect(many.value[1]).toEqual(fine);
+    for (const [checked, problem] of [[many.value[0], many.problem], [one.value, one.problem]] as const) {
+      expect(checked?.verdict).toBe('unclear');
+      expect(checked?.reason).not.toContain('ניסיון');
+      expect(problem).toContain(reason);
+    }
   });
 });
 

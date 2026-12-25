@@ -66,3 +66,28 @@ export function readAnswer<T>(text: string, schema: z.ZodType<T>, cost: number):
   if (checked.success) return { value: checked.data, costUsd: cost };
   return { value: null, problem: `the answer has the wrong shape: ${checked.error.message}`, costUsd: cost };
 }
+
+/** Refusals to take a request at all: too many requests (429), or overloaded (529, from Claude). */
+const NOT_TAKEN = new Set([429, 529]);
+const WAITS_MS = [5_000, 20_000, 60_000];
+
+/**
+ * Asks again only after the provider refused to take the question, which costs nothing. After any
+ * other failure, such as a timeout, the first attempt may be billed, so asking again would spend
+ * money that the budget does not count.
+ */
+export function retryNotTaken(ask: AskModel, sleep: (ms: number) => Promise<unknown>): AskModel {
+  return async (question) => {
+    for (const wait of WAITS_MS) {
+      try {
+        return await ask(question);
+      } catch (error) {
+        const { status, code } = error as { status?: number; code?: string | null };
+        // Waiting does not bring more credit.
+        if (status === undefined || !NOT_TAKEN.has(status) || code === 'insufficient_quota') throw error;
+        await sleep(wait);
+      }
+    }
+    return ask(question);
+  };
+}

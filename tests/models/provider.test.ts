@@ -136,6 +136,32 @@ it.each(['openai', 'anthropic'])('sends a failed request to %s once, because a l
   }
 });
 
+it.each([
+  ['openai', 429],
+  ['anthropic', 429],
+  ['anthropic', 529],
+])('asks %s again after a %i, because it did not take the request', async (name, status) => {
+  const env = { MODEL_PROVIDER: name, OPENAI_API_KEY: 'k', ANTHROPIC_API_KEY: 'a' };
+  const waits: number[] = [];
+  const answers = [Response.json({ error: { message: 'busy' } }, { status }), Response.json(name === 'openai' ? openai(good) : anthropic(good))];
+  const ask = modelFromEnvironment(env, () => Promise.resolve(answers.shift() ?? Response.error()), (ms) => {
+    waits.push(ms);
+    return Promise.resolve();
+  });
+  expect((await ask(question)).value).toEqual({ answer: 'yes' });
+  expect(waits).toEqual([5_000]);
+});
+
+it.each([['insufficient_quota', 1], ['rate_limit_exceeded', 4]])('gives up on a lasting 429 (%s) after %i requests', async (code, expected) => {
+  let requests = 0;
+  const ask = modelFromEnvironment({ OPENAI_API_KEY: 'k' }, () => {
+    requests += 1;
+    return Promise.resolve(Response.json({ error: { message: 'no', code } }, { status: 429 }));
+  }, () => Promise.resolve());
+  await expect(ask(question)).rejects.toThrow('429');
+  expect(requests).toBe(expected);
+});
+
 it('says why OpenAI failed when it reports no usage', async () => {
   const failed = openai('', { status: 'failed', output: [], usage: null, error: { code: 'server_error', message: 'try later' } });
   expect(await connect({ OPENAI_API_KEY: 'k' }, failed).ask(question)).toEqual({

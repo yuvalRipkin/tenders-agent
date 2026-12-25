@@ -1,4 +1,5 @@
-import type { AskModel, ModelChoice, Tier } from './ask.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { retryNotTaken, type AskModel, type ModelChoice, type Tier } from './ask.ts';
 import { askAnthropic } from './anthropic.ts';
 import { askOpenAI } from './openai.ts';
 
@@ -66,6 +67,7 @@ const PROVIDERS = {
 export function modelFromEnvironment(
   env: Record<string, string | undefined> = process.env,
   fetchFn?: typeof fetch,
+  sleepFn: (ms: number) => Promise<unknown> = sleep,
 ): AskModel {
   const name = env['MODEL_PROVIDER'] || 'openai';
   if (!Object.hasOwn(PROVIDERS, name)) {
@@ -74,13 +76,13 @@ export function modelFromEnvironment(
   const provider: Provider = PROVIDERS[name as keyof typeof PROVIDERS];
   const apiKey = env[provider.keyVariable];
   if (!apiKey) throw new Error(`Set ${provider.keyVariable} to use ${name}`);
-  return provider.ask(provider.models, {
+  const ask = provider.ask(provider.models, {
     apiKey,
     baseURL: provider.baseURL,
-    // The clients send a failed request again by default, and a lost attempt may be billed without
-    // being counted. So one question is one request. A failed run continues with `--resume`.
+    // The clients would send any failed request again, also one that was billed. See `retryNotTaken`.
     maxRetries: 0,
     timeout: 10 * 60_000,
     ...(fetchFn ? { fetch: fetchFn } : {}),
   });
+  return retryNotTaken(ask, sleepFn);
 }
