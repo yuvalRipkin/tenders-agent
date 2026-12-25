@@ -1,4 +1,4 @@
-// Runs the agent once a day, until it is stopped. PAID: each run calls a model, up to the budget.
+// Reads the site and runs the agent once a day, until it is stopped. PAID: each run calls a model, up to the budget.
 // This is what the Docker image starts. The settings come from the environment: see env.example.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { lookup } from 'node:dns/promises';
@@ -21,18 +21,18 @@ loadProfile(profile);
 modelFromEnvironment();
 readMaxCost();
 
-let run: ChildProcess | null = null;
+let child: ChildProcess | null = null;
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
   process.once(signal, () => {
-    run?.kill(signal);
+    child?.kill(signal);
     process.exit(0);
   });
 }
 
-function ranOn(day: Date): boolean {
+function fromStore<T>(read: (store: TenderStore) => T): T {
   const db = openDatabase('data/agent.sqlite');
   try {
-    return new TenderStore(db).hasRunOn(day);
+    return read(new TenderStore(db));
   } finally {
     db.close();
   }
@@ -43,21 +43,23 @@ async function isOnline(): Promise<boolean> {
   return lookup('mr.gov.il').then(() => true, () => false);
 }
 
-async function runAgent(): Promise<string | null> {
-  // It reads the budget from the environment by itself.
-  const script = path.join(import.meta.dirname, 'run-agent.ts');
-  run = spawn(process.execPath, [script, '--profile', profile], { stdio: 'inherit' });
-  const [code, signal] = (await once(run, 'exit')) as [number | null, string | null];
-  run = null;
-  return code === 0 ? null : (signal ?? `exit code ${code}`);
+/** Runs a script in its own process. Gives null when it worked, or how it ended. */
+async function runScript(name: string, ...args: string[]): Promise<string | null> {
+  child = spawn(process.execPath, [path.join(import.meta.dirname, name), ...args], { stdio: 'inherit' });
+  const [code, signal] = (await once(child, 'exit')) as [number | null, string | null];
+  child = null;
+  return code === 0 ? null : `${name}: ${signal ?? `exit code ${code}`}`;
 }
 
 await runDaily({
   runMinute,
   now: () => new Date(),
   sleep,
-  ranOn,
+  isDone: (day) => fromStore((store) => store.isDayDone(day)),
   isOnline,
-  run: runAgent,
+  isSynced: (day) => fromStore((store) => store.syncedOn(day) !== null),
+  sync: () => runScript('sync-tenders.ts'),
+  // It reads the budget from the environment by itself.
+  run: () => runScript('run-agent.ts', '--profile', profile),
   log: createLogger(),
 });

@@ -3,8 +3,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fingerprint, shownToEvaluate } from '../../src/graph/shown.ts';
 import type { Decision, RunMetrics } from '../../src/graph/state.ts';
 import type { Profile } from '../../src/profile.ts';
+import type { Tender } from '../../src/source/tender.ts';
 import { openDatabase } from '../../src/store/database.ts';
 import { TenderStore, type RunResult } from '../../src/store/store.ts';
 import { NOW, tender } from '../helpers/tenders.ts';
@@ -13,11 +15,12 @@ const profile: Profile = { id: 'p1', goal: 'מטרה', description: 'תיאור'
 const metrics: RunMetrics = {
   fetched: 1, removed: { not_open: 2 }, evaluated: 1, investigated: 0, matched: 1, steps: 5, costUsd: 0.01,
 };
+const seen = (t: Tender) => fingerprint(shownToEvaluate(t));
 const decision = (publicationNumber: string, overrides: Partial<Decision> = {}): Decision => ({
-  publicationNumber, verdict: 'match', score: 80, confidence: 0.9, reason: 'מתאים', decidedBy: 'evaluate', ...overrides,
+  publicationNumber, verdict: 'match', score: 80, confidence: 0.9, reason: 'מתאים', decidedBy: 'evaluate', seen: seen(tender(publicationNumber)), ...overrides,
 });
 const result = (overrides: Partial<RunResult> = {}): RunResult => ({
-  runId: 'r1', profile, at: NOW, tenders: [tender('1')], decisions: [decision('1')], metrics, report: 'דוח', sourceFailure: null, pagesRead: [], pagesFailed: [], ...overrides,
+  runId: 'r1', profile, at: NOW, tenders: [tender('1')], decisions: [decision('1')], metrics, updates: [], report: 'דוח', ...overrides,
 });
 
 let dir: string;
@@ -29,21 +32,41 @@ beforeEach(() => {
   file = path.join(dir, 'new-folder', 'agent.sqlite');
   db = openDatabase(file);
   store = new TenderStore(db);
+  store.saveList([tender('1'), tender('2')], true, NOW);
 });
 afterEach(() => {
   db.close();
   rmSync(dir, { recursive: true });
 });
 
-describe('hasRunOn', () => {
-  it('counts any run of that UTC day, also a failed one, and no run of another day', () => {
-    expect(store.hasRunOn(NOW)).toBe(false);
-    const nextMonth = new Date(NOW.getTime() + 30 * 24 * 60 * 60_000);
-    store.startRun('future', 'p2', nextMonth);
-    expect(store.hasRunOn(NOW)).toBe(false);
-    store.startRun('r1', 'p1', NOW);
-    store.failRun('r1', 'stopped', null, NOW);
-    expect(store.hasRunOn(NOW)).toBe(true);
+describe('isDayDone', () => {
+  const at = (time: string) => new Date(`2026-12-26T${time}:00Z`);
+  const sync = (from: string, to: string, status: 'completed' | 'failed') =>
+    store.finishSync(store.startSync(at(from)), { status, error: null, metrics: null }, at(to));
+
+  it('needs a run after the first sync of the day, whether it succeeded or not', () => {
+    // A person can run the agent at any hour. That must not cancel the sync.
+    store.startRun('night', 'p1', at('01:00'));
+    expect(store.isDayDone(NOW)).toBe(false);
+    sync('04:15', '04:20', 'completed');
+    store.startRun('tomorrow', 'p1', new Date('2026-12-27T05:00:00Z'));
+    expect(store.isDayDone(NOW)).toBe(false);
+    store.startRun('r1', 'p1', at('04:21'));
+    store.failRun('r1', 'stopped', null, at('04:22'));
+    expect(store.isDayDone(NOW)).toBe(true);
+    // A second sync by hand must not start a second paid run.
+    sync('07:00', '07:10', 'completed');
+    expect(store.isDayDone(NOW)).toBe(true);
+  });
+
+  it('is true when the site could not be read, until a person syncs', () => {
+    store.startSync(at('04:10'));
+    expect(store.isDayDone(NOW)).toBe(false);
+    sync('04:15', '04:16', 'failed');
+    expect(store.isDayDone(NOW)).toBe(true);
+    expect(store.lastSync()).toBeNull();
+    sync('05:00', '05:05', 'completed');
+    expect(store.isDayDone(NOW)).toBe(false);
   });
 });
 
@@ -113,43 +136,9 @@ describe('TenderStore', () => {
     }
   });
 
-  it('lists pages that failed, oldest failure first, until they are read', () => {
-    const tenders = [tender('1'), tender('2'), tender('3')];
-    const save = (day: string, pages: Partial<RunResult>) =>
-      store.completeRun(result({ tenders, at: new Date(`2026-12-${day}T05:00:00Z`), ...pages }));
-    save('26', { pagesFailed: ['1'] });
-    save('27', { pagesFailed: ['2'] });
-    expect(store.unreadableNumbers()).toEqual(['1', '2']);
-    save('28', { pagesFailed: ['1'], pagesRead: ['3'] });
-    expect(store.unreadableNumbers()).toEqual(['2', '1']);
-    save('29', { pagesRead: ['2'] });
-    expect(store.unreadableNumbers()).toEqual(['1']);
-  });
-
-  it('updates a tender but keeps when it was first seen and what the decision was based on', () => {
-    store.completeRun(result());
-    const later = new Date('2026-12-27T05:00:00Z');
-    store.startRun('r2', 'p1', later);
-    const extended = tender('1', { deadline: '2027-02-28T10:00:00.000Z' });
-    store.completeRun(result({ runId: 'r2', at: later, tenders: [extended], decisions: [] }));
-    expect(db.prepare('SELECT deadline, first_seen_at, last_seen_at FROM tenders').get()).toEqual({
-      deadline: extended.deadline,
-      first_seen_at: NOW.toISOString(),
-      last_seen_at: later.toISOString(),
-    });
-    expect(db.prepare('SELECT deadline FROM matches').pluck().get()).toBe(tender('1').deadline);
-  });
-
-  it('does not replace a tender with an older record', () => {
-    store.completeRun(result({ tenders: [tender('1', { updatedOn: '2026-12-25', title: 'חדש' })] }));
-    store.completeRun(result({ tenders: [tender('1', { updatedOn: '2026-12-24', title: 'ישן' })] }));
-    expect(db.prepare('SELECT title FROM tenders').pluck().get()).toBe('חדש');
-  });
-
   it('saves nothing when one decision cannot be saved', () => {
-    expect(() => store.completeRun(result({ decisions: [decision('1'), decision('2')] }))).toThrow(/unknown tender 2/);
+    expect(() => store.completeRun(result({ decisions: [decision('1'), decision('9')] }))).toThrow(/unknown tender 9/);
     expect(store.decidedNumbers(profile).size).toBe(0);
-    expect(db.prepare('SELECT count(*) FROM tenders').pluck().get()).toBe(0);
     expect(store.getRun('r1')?.status).toBe('running');
   });
 

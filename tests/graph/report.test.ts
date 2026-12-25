@@ -6,7 +6,7 @@ import { tender } from '../helpers/tenders.ts';
 const entry = (number: string, decision: Partial<Decision>, title = `מכרז ${number}`): ReportEntry => ({
   tender: tender(number, { title }),
   decision: {
-    publicationNumber: number, verdict: 'match', score: 70, confidence: 0.8, reason: 'סיבה', decidedBy: 'evaluate', ...decision,
+    publicationNumber: number, verdict: 'match', score: 70, confidence: 0.8, reason: 'סיבה', decidedBy: 'evaluate', seen: '', ...decision,
   },
 });
 

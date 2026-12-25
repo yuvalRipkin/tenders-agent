@@ -108,15 +108,20 @@ export class MrGovIlSource {
     };
   }
 
-  async getTenderDetails(publicationNumber: string): Promise<TenderDetails> {
-    return this.#fetcher.get(detailUrl(publicationNumber), (html) => {
-      const details = parseDetailPage(html);
-      if (details.publicationNumber !== publicationNumber) {
-        throw new UnexpectedPageError(
-          `Asked for tender ${publicationNumber} and got ${details.publicationNumber}`,
-        );
-      }
-      return details;
-    });
+  /** `fresh` asks the site also when the page was read in the last hours. */
+  async getTenderDetails(publicationNumber: string, options: { fresh?: boolean } = {}): Promise<TenderDetails> {
+    return this.#fetcher.get(
+      detailUrl(publicationNumber),
+      (html) => {
+        const details = parseDetailPage(html);
+        if (details.publicationNumber !== publicationNumber) {
+          throw new UnexpectedPageError(
+            `Asked for tender ${publicationNumber} and got ${details.publicationNumber}`,
+          );
+        }
+        return details;
+      },
+      options,
+    );
   }
 }

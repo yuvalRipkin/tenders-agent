@@ -1,17 +1,44 @@
 # Design
 
-Status: the reader for mr.gov.il (`src/source/`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. On 2026-12-25 the OpenAI models judged the saved pages for both profiles (`paid:sample`). No full run on live tenders was made yet.
+Status: the reader for mr.gov.il (`src/source/`), the daily sync (`src/sync.ts`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. On 2026-12-25 the OpenAI models judged the saved pages for both profiles (`paid:sample`). No sync of the live site and no full run on live tenders was made yet.
 
-## Graph
+## Two parts: collecting and working
 
 ```mermaid
 flowchart LR
+  site[mr.gov.il] -->|sync, in the morning| db[(database)]
+  db --> agent[agent, at any hour] --> report
+  db -.planned.-> chat[questions and feedback]
+  db -.planned.-> others[other agents]
+```
+
+The site allows visits only in the morning. So the sync copies every open tender into the database, and everything else reads only the database. A run of the agent never asks the site. A tender that is published at noon is seen the next morning, and every result says when the site was last read.
+
+## Daily sync
+
+`syncTenders` calls no model. Each day it:
+
+1. reads the whole list of open tenders, 22 pages or about 4 minutes on 2026-12-25
+2. compares each tender with the saved one, and saves what changed
+3. marks a tender that left the list as no longer open
+4. reads the pages of new and changed tenders only, one request each
+
+The first sync reads every page, about 440 of them, which takes about 75 minutes and fits in one morning. A page is saved as soon as it is read, so a sync that was cut short continues the next day.
+
+- **Why the whole list:** results are sorted by update date, so reading only the top would find new tenders too. But a cancelled tender just disappears from the open list, and only the whole list shows that.
+- **When a page is read again:** when any field of the list changed. The list shows an update date for each tender, without a time. So a page that was read on its update date is read once more on a later day, because more can change on the same day.
+- **When a tender is taken off:** only when the list was read to its end, did not move meanwhile, and every result in it could be read. Otherwise nothing is taken off that day. Its status becomes `unknown`, because the list does not say why it left. It opens again if it returns.
+- **Page against list:** a page is newer than the list, so its status and dates count until the list shows a change.
+- **Pages that fail** are read after the others from then on, and take turns, so one bad page cannot block them. A tender that cannot be bid on any more gets no request.
+- **Is the list enough?** The saved pages suggest it: the update date of tender 4000620575 (2026-12-01) is later than its newest document (2026-08-06), so it also moves for other changes. They cannot prove that it moves for every change. So each sync counts `hiddenChanges`: pages with a document newer than their update date, or that differ from the list. The first sync tests this on every open tender. If the number is not close to 0, also read each page again every few days.
+
+## Graph
+flowchart LR
   plan_search --> fetch --> filter --> next{next step}
   next -->|tenders not judged yet| evaluate --> next
-  next -->|searches left after a resume| fetch
   next -->|unclear tender| investigate --> next
   next -->|too few matches| refine_search --> fetch
-  next -->|enough, or budget used, or source failed| compose_report --> persist
+  next -->|enough, or budget used| compose_report --> persist
 ```
 
 `chooseNext` in `src/graph/graph.ts` makes the choice in code, from the state. Narrowing a search that finds too much is not built yet.
@@ -19,20 +46,22 @@ flowchart LR
 | Node | Job | Uses a model |
 | --- | --- | --- |
 | `plan_search` | Turn the goal and profile into search queries | Yes, the stronger one |
-| `fetch` | Read tenders from the source and normalise their fields | No |
+| `fetch` | Search the titles of the saved tenders | No |
 | `filter` | Keep open tenders with a valid deadline, apply exclusions, drop duplicates | No |
 | `evaluate` | Return a structured fit score, reason and confidence | Yes, the cheap one |
 | `investigate` | Read the details of an unclear tender before deciding | Yes, the stronger one |
 | `refine_search` | Widen or narrow the queries | Yes, the stronger one |
-| `compose_report` | Build the report, with a source link for each tender | No, so that no date or link can be made up |
-| `persist` | Save tenders, decisions and run metrics | No |
+| `compose_report` | Build the report, with a source link for each tender, and what changed in tenders that were reported before | No, so that no date or link can be made up |
+| `persist` | Save decisions and run metrics | No |
 
 State is explicit and typed (`src/graph/state.ts`): profile, queries, candidates, decisions, cost so far and step count.
 
 - **Budget:** the limits are saved with the run, and a resumed run keeps them. When a run reaches its step or cost budget it stops looking, reports what it has, and saves it. The budget is checked between steps, so the last paid step can go over it.
-- **Small steps:** `fetch` takes one query, `evaluate` 10 tenders and `investigate` one tender. Each step is saved before the next one starts, so a failed run resumes without repeating finished steps. Deadlines and earlier decisions are checked again after a resume.
-- **Source failure:** when mr.gov.il refuses, stops answering or closes for the day after tenders were read, the run stops asking and reports what it has, including the pages of a search that was cut short. The reason is saved with the run. Unclear tenders wait for the next run. A tender whose page failed is read after the others from then on, so one bad page cannot block them. Pages that failed take turns.
+- **Small steps:** `fetch` takes one query, `evaluate` 10 tenders and `investigate` one tender. Each step is saved before the next one starts, so a failed run resumes without repeating finished steps. Tenders, deadlines and earlier decisions are read from the database again at each step.
+- **Page not saved yet:** an unclear tender whose page the sync did not read stays undecided, and is judged again in the next run.
 - **Model answers are checked:** an invalid answer, or one about a tender that was not asked about, is recorded as a problem. That tender stays undecided and is judged again in the next run. The same holds for a refusal or an answer that was cut short, and its cost still counts.
+
+- **Search:** every word of a query must be in the title. Hebrew prefixes and endings are ignored (`src/store/search.ts`), so it finds a little too much. The model rejects the rest once.
 
 Tools: `search_tenders`, `get_tender_details`, `check_history`, `save_match`, `get_profile`. `fetch_tender_document` is added only for the threshold-condition stretch goal.
 
@@ -54,8 +83,8 @@ The graph asks its questions through `AgentModels`. `src/models/agent-models.ts`
 Three commands call a model. All cost money, so a person approves each one:
 
 - `pnpm paid:sample --profile <file>` judges the saved test pages in two calls, with one made-up title that asks for a match. It does not contact mr.gov.il, so it can check a key or a prompt at any hour.
-- `pnpm paid:run --profile <file>` is a full run on live tenders, inside the visiting hours. `--resume <run id>` continues one that failed or was killed, and `--max-cost <dollars>` sets the budget of a new run, or `MAX_COST_USD` does. Without either it is $0.04, the only default (`DEFAULT_LIMITS`).
-- `pnpm paid:schedule` starts a full run every day until it is stopped, so starting it approves them all. It is what the Docker image runs.
+- `pnpm paid:run --profile <file>` is a full run on the saved tenders, at any hour. It needs one `pnpm tenders:sync` before it, which is free. `--resume <run id>` continues one that failed or was killed, and `--max-cost <dollars>` sets the budget of a new run, or `MAX_COST_USD` does. Without either it is $0.04, the only default (`DEFAULT_LIMITS`).
+- `pnpm paid:schedule` syncs and starts a full run every day until it is stopped, so starting it approves them all. It is what the Docker image runs.
 
 Behind an HTTPS proxy, such as in a Claude Code cloud session, Node.js uses the proxy only when `NODE_USE_ENV_PROXY=1` is set.
 
@@ -71,38 +100,46 @@ A profile is a JSON file in `profiles/`, and nothing about a business is written
 
 ## Storage
 
-SQLite holds `tenders`, `matches`, `feedback` and `runs`. The publication number (`מס' פרסום`) identifies a tender across runs. LangGraph's checkpointer stores graph state in a separate file, under the run id. The state of a completed run is deleted after 7 days. A failed run keeps its state, so that it can be resumed.
+SQLite holds `tenders`, `tender_details`, `syncs`, `matches`, `feedback` and `runs`. Only the sync writes the first three. The publication number (`מס' פרסום`) identifies a tender across runs. LangGraph's checkpointer stores graph state in a separate file, under the run id. The state of a completed run is deleted after 7 days. A failed run keeps its state, so that it can be resumed.
 
-- `matches` holds one decision per tender and profile id: rejections, and tenders that a report showed. A tender that was reported never reaches the model again for that profile. A rejected one does when `goal` or `description` changes. For a different business use a new id, which starts with an empty memory.
-- Each decision keeps the status and deadline it was based on, so that a later change can be noticed. Reporting such changes is not built yet: until then, a changed tender that was already decided stays filtered out.
-- Decisions, tenders and run metrics are saved in one transaction at the end of a run. A run that fails before that marks nothing as seen.
-- One run at a time works with a database. A second one fails at once, because two overlapping runs could report the same tender. The lock is a file next to the database, and the system releases it when a process crashes.
+- `matches` holds one decision per tender and profile id: rejections, and tenders that a report showed. A tender that was reported never reaches the model again for that profile. A rejected one does when `goal` or `description` changes, or when the model would be shown something new about the tender: another title, type or publisher, and after `investigate` also other topics or documents. A new deadline alone does not change whether the work fits, so it costs nothing. For a different business use a new id, which starts with an empty memory.
+- Each decision keeps the status and deadline that were reported. When a reported tender gets another deadline, or closes before it, the next report says so once. Code finds this, without a model. Reminders of a deadline that is close are not built yet.
+- Decisions and run metrics are saved in one transaction at the end of a run. A run that fails before that marks nothing as seen.
+- One run at a time works with a database. A second one fails at once, because two overlapping runs could report the same tender. The lock is a file next to the database, and the system releases it when a process crashes. A sync has its own lock, so a sync and a run can overlap.
 - To change a table, add a migration in `src/store/database.ts`. Never edit one that was merged.
 
 The checkpointer package asks for `better-sqlite3` 12, which needs an install script. An override in `pnpm-workspace.yaml` uses version 13, which does not. Remove it when the package accepts 13.
 
 ## Daily runs
 
-`src/cli/schedule.ts` waits for the planned time and starts `run-agent.ts` as a separate process, so a crash in a run does not stop the schedule. It lives in the image, not in the host's cron, so every host runs the same thing. [DEPLOY.md](DEPLOY.md) has the steps.
+`src/cli/schedule.ts` waits for the planned time, and starts `sync-tenders.ts` and then `run-agent.ts` as separate processes, so a crash in one does not stop the schedule. It lives in the image, not in the host's cron, so every host runs the same thing. [DEPLOY.md](DEPLOY.md) has the steps.
 
 - The time is in UTC, like the visiting hours of the site, so it fits in winter and summer time.
-- At most one automatic run a day. Any run that day counts, also a failed one or one that a person started, so a restart never pays twice. `tests/schedule.test.ts` plays the loop on a fake clock.
-- When the host was off at the planned time, the run starts once it is back and online, if the site stays open for 30 more minutes.
-- A run that could not begin, for example because a person was resuming another one, cost nothing and is tried again after 10 minutes.
+- At most one automatic run a day. Any run after the first sync of the day counts, also a failed one or one that a person started, so a restart never pays twice. An earlier run does not count, because it did not see the new tenders.
+- When the site refuses or does not answer at the start of the list, that day has no more syncs and no paid run. A sync that was cut short later is followed by the run, on what is saved. A sync that crashed is started again. `tests/schedule.test.ts` plays the loop on a fake clock.
+- When the host was off at the planned time, the work starts once it is back and online, if the site stays open for 30 more minutes.
+- A sync or run that could not begin, for example because a person started another one, cost nothing and is tried again after 10 minutes.
 - All state is in `/app/data`, on a volume: the database, the checkpoints, and the fetcher's lock and last request time.
 
 ## Run log
 
 A run writes a log with `pino` (`src/log.ts`): one JSON object per line, on stderr. The report goes to stdout, so `pnpm --silent paid:run --profile <file> 2>>run.log` keeps them apart.
 
-- Every line of a run has `time`, `level`, `runId` and `msg`. The daily schedule writes to the same log, without a `runId`. A line about a step also has `step`, the name of the node.
+- Every line of a run has `time`, `level`, `runId` and `msg`. The sync and the daily schedule write to the same log, without a `runId`. A line about a step also has `step`, the name of the node.
 - A step writes `step started`, and then `step finished` with its duration (`ms`) and `costUsd`, or `step failed` with the error. **When a run hangs or is killed, its last line is the step it was in.**
 - A problem that did not stop the run is a `warn` line. An answer of a model appears in it as `«…»`; the saved state of the run keeps the text. `run finished` has the totals, and `run failed` the error.
 - A log that cannot be written, for example on a full disk, does not stop the run.
 - The cost of a step that failed is not known, so its line has none (see Models).
-- A command that cannot begin, for example because a key is missing or the site is closed, prints a plain error instead. Node.js can add plain lines of its own, such as its warning about SQLite.
+- A command that cannot begin, for example because a key is missing or no tender was saved yet, prints a plain error instead. Node.js can add plain lines of its own, such as its warning about SQLite.
 
 The log is not a full trace. It does not show single model requests, page requests, or why a tender was decided.
+
+## Planned: working with the agent and connecting others
+
+Yuval asked for both on 2026-12-25. Neither is built. They read the same database, so they work at any hour and cause no request to mr.gov.il.
+
+- **Working with the agent at any hour:** ask about open tenders, change the profile, give feedback on a match. An answer says when the site was last read. A Telegram conversation is proposed, not decided.
+- **Connecting other agents:** search the saved tenders, read one with its deadline and official link, see which ones matched and why, and send feedback. An MCP server is proposed, not decided. It would run only on the home server, and have no tool that calls a paid model. Access from outside needs a login, and is a separate step.
 
 ## Approval before sending
 
@@ -134,12 +171,13 @@ We also:
 
 - identify the client in the User-Agent as an automated reader, and never imitate a browser. It names no person or project
 - stop the run on a challenge page, a redirect or any error except a 404, and never try to get around it
-- reuse a tender's details for 12 hours instead of asking again (after changing a parser, delete `data/mr-gov-il/pages/`), and fetch a detail page only for a tender that passed `filter`
+- read the page of a tender only when it is new or changed, and can still be bid on
+- reuse a page for 12 hours in `tenders:fetch`, a tool for looking at the source by hand (after changing a parser, delete `data/mr-gov-il/pages/`). The sync always asks
 - leave out the names of contact people, which detail pages show: only parsed fields are stored, never the page, and `scripts/clean-page.ts` removes them from test pages
 
 ### Volume
 
-The tender search listed 9,096 non-archived results at 20 per page, so a full pass is about 455 requests, or 76 minutes. The window fits about 1,700 requests. Results are sorted by update date, so a daily run should need only the first few pages. The statuses that can still accept bids (`חדש`, `פורסם`, `עודכן`, `בעדכון`) had 440 results on 2026-12-25, or 22 pages.
+The tender search listed 9,096 non-archived results at 20 per page, so a full pass is about 455 requests, or 76 minutes. The window fits about 1,700 requests. The statuses that can still accept bids (`חדש`, `פורסם`, `עודכן`, `בעדכון`) had 440 results on 2026-12-25, or 22 pages. That is all the sync reads. How many tenders change in a day is not known yet. On 2026-12-25 the whole first page, 20 results, had the update date of the day before, so expect at least that many. 100 changed tenders would take about 17 minutes more.
 
 ### Fields
 
@@ -162,4 +200,4 @@ These follow the conventions of the shop software behind the site (SAP Commerce)
 
 ## Testing
 
-`tests/graph/run.test.ts` runs the whole graph on made-up tenders with a fake model, including a second run that must report nothing. End-to-end tests on saved pages will do the same.
+`tests/graph/run.test.ts` runs the whole graph on made-up tenders with a fake model, including a second run that must report nothing. `tests/sync.test.ts` goes from the saved pages through the sync to a report and back again the next day, when it must read one list page, no tender page, and report nothing.

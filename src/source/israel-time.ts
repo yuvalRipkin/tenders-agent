@@ -29,6 +29,13 @@ function utcMs(year: number, month: number, day: number, hour = 0, minute = 0): 
   return valid ? ms : null;
 }
 
+const ISRAEL_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', dateStyle: 'short' });
+
+/** The calendar date in Israel at this instant, `YYYY-MM-DD`. */
+export function israelDate(at: Date): string {
+  return ISRAEL_DATE.format(at);
+}
+
 /** `24/12/2026` to `2026-12-24`. Null when the text is not a real date. */
 export function parseIsraelDate(text: string): string | null {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text.trim());

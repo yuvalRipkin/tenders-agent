@@ -17,6 +17,8 @@ export type Judgment = z.output<typeof JudgmentSchema>;
 
 export const DecisionSchema = JudgmentSchema.extend({
   decidedBy: z.enum(['evaluate', 'investigate']),
+  /** What the model was shown. See `fingerprint`. */
+  seen: z.string(),
 });
 export type Decision = z.output<typeof DecisionSchema>;
 
@@ -32,12 +34,11 @@ export const LimitsSchema = z.object({
   evaluateBatch: z.number(),
   /** Queries kept from one answer of `plan_search` or `refine_search`. */
   maxQueries: z.number(),
-  pagesPerQuery: z.number(),
 });
 export type Limits = z.output<typeof LimitsSchema>;
 
 export interface RunMetrics {
-  /** Different tenders read from the source. */
+  /** Different tenders the searches found. */
   fetched: number;
   /** Tenders removed before a model saw them, by reason. */
   removed: Partial<Record<RemovalReason, number>>;
@@ -73,7 +74,7 @@ export const AgentState = new StateSchema({
   searched: list(),
   refinements: total(),
 
-  /** Every tender read in this run, once per publication number. */
+  /** Every tender found in this run, once per publication number. */
   fetched: z.array(z.custom<Tender>()).default(() => []),
   /** The fetched tenders that a model may see. */
   candidates: z.array(z.custom<Tender>()).default(() => []),
@@ -82,10 +83,6 @@ export const AgentState = new StateSchema({
   /** Publication numbers a model was asked about, also when it gave no usable answer. */
   evaluated: list(),
   investigated: list(),
-  /** Publication numbers whose page failed this run. */
-  failedPages: list(),
-  /** The same from this run and earlier ones, oldest failure first. They are read after the others. */
-  unreadable: z.array(z.string()).default(() => []),
   /** The latest decision for each publication number. */
   decisions: new ReducedValue(
     z.record(z.string(), DecisionSchema).default(() => ({})),
@@ -94,11 +91,10 @@ export const AgentState = new StateSchema({
     },
   ),
 
-  /** Why the source cannot be asked again. Null while it can. Resuming the run clears it. */
-  sourceFailure: z.string().nullable().default(null),
-
   /** Publication numbers that the report includes. */
   reported: z.array(z.string()).default(() => []),
+  /** Reported in an earlier run and changed since, as they are now. The report shows the change. */
+  updates: z.array(z.custom<Tender>()).default(() => []),
   report: z.string().nullable().default(null),
   /** What went wrong without stopping the run. */
   problems: list(),

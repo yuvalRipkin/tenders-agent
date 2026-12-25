@@ -9,17 +9,26 @@ import Database from 'better-sqlite3';
  * function that releases it.
  */
 export function lockRuns(databaseFile: string): () => void {
+  return lock(databaseFile, 'run-lock', 'Another run is still working with this database');
+}
+
+/** Lets one sync at a time work with a database. It does not wait for a run, nor a run for it. */
+export function lockSync(databaseFile: string): () => void {
+  return lock(databaseFile, 'sync-lock', 'Another sync is still working with this database');
+}
+
+function lock(databaseFile: string, name: string, busy: string): () => void {
   // The real path, so that a run that opens the database through a link gets the same lock.
-  const file = databaseFile === ':memory:' ? databaseFile : `${realpathSync(databaseFile)}.run-lock`;
-  const lock = new Database(file, { timeout: 0 });
+  const file = databaseFile === ':memory:' ? databaseFile : `${realpathSync(databaseFile)}.${name}`;
+  const held = new Database(file, { timeout: 0 });
   try {
-    lock.exec('BEGIN EXCLUSIVE');
+    held.exec('BEGIN EXCLUSIVE');
   } catch (error) {
-    lock.close();
+    held.close();
     if ((error as { code?: string }).code === 'SQLITE_BUSY') {
-      throw new Error('Another run is still working with this database', { cause: error });
+      throw new Error(busy, { cause: error });
     }
     throw error;
   }
-  return () => lock.close();
+  return () => held.close();
 }

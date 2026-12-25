@@ -8,7 +8,10 @@ export type TenderStatus =
   | 'cancelled'
   | 'contract_active'
   | 'contract_ended'
-  /** The source used a status we do not know. Never treat it as open. */
+  /**
+   * The source used a status we do not know, or the tender left the list of open tenders and we
+   * did not see why. Never treat it as open.
+   */
   | 'unknown';
 
 export interface Tender {
