@@ -9,11 +9,11 @@ import { Conversation } from './Conversation.tsx';
 
 export function Agent({ question }: { question: string | undefined }) {
   const { t } = useLanguage();
-  const { say } = useSource();
+  const { chat } = useSource();
   return (
     <>
-      <h1>{say ? t('Talk with the agent', 'לדבר עם הסוכן') : t('Questions the agent can answer', 'שאלות שהסוכן יודע לענות עליהן')}</h1>
-      {say ? <Conversation /> : <SavedAnswers question={question} />}
+      <h1>{chat ? t('Talk with the agent', 'לדבר עם הסוכן') : t('Questions the agent can answer', 'שאלות שהסוכן יודע לענות עליהן')}</h1>
+      {chat ? <Conversation provider={chat.provider} /> : <SavedAnswers question={question} />}
     </>
   );
 }

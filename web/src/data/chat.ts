@@ -1,6 +1,6 @@
-import type { ChatReply, Company, Reply, Text, Words } from './types.ts';
+import type { ChatReply, Company, Refusal, Reply, Text, Words } from './types.ts';
 import type { Language } from '../route.ts';
-import type { TenderSource } from './source.ts';
+import type { Chat, TenderSource } from './source.ts';
 
 /** The company facts as the agent keeps them. The same as in `src/company.ts`, without the id. */
 interface Facts {
@@ -20,13 +20,14 @@ const APPROVALS: Record<keyof Company['approvals'], { yes: Text; no: Text }> = {
 };
 const KEYS = Object.keys(APPROVALS) as (keyof Company['approvals'])[];
 
-/** Null when it is no number. */
-const numberOf = (text: string) => (/\d/.test(text) ? Number(text.replace(/[^\d.]/g, '')) : null);
+/** Null when it is not a whole number, such as 3,600,000. The form accepts nothing else. */
+const numberOf = (text: string) => (/^\d[\d,\s]*$/.test(text.trim()) ? Number(text.replace(/[,\s]/g, '')) : null);
+/** Words for a project that did not end. One year without them is the year of the whole project. */
+const ONGOING = /since|now|today|מאז|מ-|היום|עכשיו/i;
 
 function yearsOf(text: string): { fromYear: number; toYear: number | null } {
   const years = (text.match(/(?:19|20)\d\d/g) ?? []).map(Number);
-  const isOngoing = years.length === 1 && !/^\d{4}$/.test(text);
-  return { fromYear: Math.min(...years), toYear: isOngoing ? null : Math.max(...years) };
+  return { fromYear: Math.min(...years), toYear: years.length === 1 && ONGOING.test(text) ? null : Math.max(...years) };
 }
 
 const toYears = (from: number, to: number | null): Words => {
@@ -83,31 +84,42 @@ export function toCompany(facts: Facts, example: Company): Company {
   };
 }
 
-type Answer = { visitor: string; text: string; asksYes: boolean; company?: Facts } | { refused: string };
+type Answer = { visitor: string; text: string; asksYes: boolean; company: Facts } | { refused: string };
+const REFUSALS: readonly Refusal[] = ['too_many_messages', 'busy', 'ended', 'company'];
 
 /**
  * The conversation of the agent, on the server that this page came from. The server knows the conversation
  * by a number that is kept only here, so closing the page ends it.
  */
-export function connectChat(example: TenderSource['company'], send: typeof fetch = (...request) => fetch(...request)): NonNullable<TenderSource['say']> {
+export function connectChat(example: TenderSource['company'], send: typeof fetch = (...request) => fetch(...request)): Chat['say'] {
   let visitor: string | null = null;
-  // The facts stay in the language of the first message, so that a switch of the language is no change of them.
+  /** What the agent said last about the company, and the same facts as the app has them. */
+  let known: { facts: Facts; company: Company } | undefined;
+  /** The facts stay in the language of the first message, so that a switch of the language is no change of them. */
   let factsIn: Language | undefined;
-  return async (message, company, language): Promise<ChatReply> => {
+  return async (text, company, language): Promise<ChatReply> => {
     factsIn ??= language;
+    // The facts of the agent go back exactly as they came, until the person saves the form.
+    const companyChanged = known !== undefined && known.company !== company;
+    const facts = known?.company === company ? known.facts : toFacts(company, factsIn);
     const response = await send('api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ visitor, message, company: toFacts(company, factsIn) }),
-      signal: AbortSignal.timeout(90_000),
+      body: JSON.stringify({ visitor, text, company: facts, companyChanged }),
+      // Longer than the server takes for its two questions to the model.
+      signal: AbortSignal.timeout(150_000),
     });
     const answer = await response.json() as Answer;
     if ('refused' in answer) {
-      if (answer.refused === 'too_many_messages' || answer.refused === 'busy') return { refused: answer.refused };
-      throw new Error(`The message was refused: ${answer.refused}`);
+      const refused = REFUSALS.find((one) => one === answer.refused);
+      if (!refused) throw new Error(`The message was refused: ${answer.refused}`);
+      // The next message starts a new conversation.
+      if (refused === 'ended') visitor = null;
+      return { refused };
     }
     visitor = answer.visitor;
-    const { text, asksYes } = answer;
-    return { text, asksYes, ...(answer.company ? { company: toCompany(answer.company, await example()) } : {}) };
+    const isSame = JSON.stringify(answer.company) === JSON.stringify(facts);
+    known = { facts: answer.company, company: isSame ? company : toCompany(answer.company, await example()) };
+    return { text: answer.text, asksYes: answer.asksYes, company: known.company };
   };
 }

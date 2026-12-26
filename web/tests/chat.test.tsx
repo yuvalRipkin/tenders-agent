@@ -8,7 +8,7 @@ import { open } from './helpers.tsx';
 
 const example = await savedSource(0).company();
 const CYBER = '4000624393';
-const answer = (reply: Partial<Extract<ChatReply, { text: string }>>): ChatReply => ({ text: 'ok', asksYes: false, ...reply });
+const answer = (reply: Partial<Extract<ChatReply, { text: string }>>): ChatReply => ({ text: 'ok', asksYes: false, company: example, ...reply });
 
 /** The app with an agent that gives these answers. */
 async function talk(hash: string, ...replies: (ChatReply | Error)[]) {
@@ -16,7 +16,7 @@ async function talk(hash: string, ...replies: (ChatReply | Error)[]) {
     const reply = replies.shift();
     return reply instanceof Error || !reply ? Promise.reject(reply ?? new Error('Nothing more to say')) : Promise.resolve(reply);
   });
-  await open(hash, { ...savedSource(0), say: said });
+  await open(hash, { ...savedSource(0), chat: { provider: 'OpenAI', say: said } });
   return said;
 }
 const write = (text: string) => userEvent.type(screen.getByRole('textbox', { name: 'Write to the agent' }), text);
@@ -46,7 +46,8 @@ describe('the conversation', () => {
   });
 
   it('changes the company only after a yes, and the form shows it', async () => {
-    const said = await talk('#/en/agent', answer({ asksYes: true }), answer({ company: { ...example, certificates: 'ISO 9001, ISO 27001' } }), answer({}));
+    const changed = { ...example, certificates: 'ISO 9001, ISO 27001' };
+    const said = await talk('#/en/agent', answer({ asksYes: true }), answer({ company: changed }), answer({ company: changed }));
     await write('We got ISO 27001{Enter}');
     await userEvent.click(await screen.findByRole('button', { name: 'Yes, save' }));
     await waitFor(() => expect(said).toHaveBeenLastCalledWith('Yes', example, 'en'));
@@ -76,7 +77,7 @@ describe('the conversation', () => {
 
   it('says where the messages go, and does not say that nothing runs a model', async () => {
     await talk('#/en/agent');
-    expect(within(document.querySelector('.talk')!).getByText(/go to a model of OpenAI/)).toBeTruthy();
+    expect(within(document.querySelector('.talk')!).getByText(/^Your messages and the company details go to a model of OpenAI/)).toBeTruthy();
     expect(screen.queryByText(/Nothing here runs a model/)).toBeNull();
   });
 });
@@ -107,20 +108,53 @@ describe('the company facts', () => {
   });
 });
 
-describe('the connection', () => {
-  const reply = (body: object, status = 200) => Response.json(body, { status });
+describe('what a person types in the form', () => {
+  it.each([['2024', 2024, 2024], ['March 2024', 2024, 2024], ['until 2023', 2023, 2023], ['2022 to today', 2022, null], ['מ-2022', 2022, null], ['2021-2023', 2021, 2023]])('%s', (years, fromYear, toYear) => {
+    const { projects } = toFacts({ ...example, projects: [{ ...example.projects[0]!, years }] }, 'en');
+    expect(projects[0]).toMatchObject({ fromYear, toYear });
+  });
 
-  it('goes on with the same conversation', async () => {
-    const send = vi.fn<typeof fetch>(() => Promise.resolve(reply({ visitor: 'v1', text: 'Hi', asksYes: false, shown: [] })));
-    const say = connectChat(() => Promise.resolve(example), send);
-    expect(await say('a', example, 'en')).toEqual({ text: 'Hi', asksYes: false });
+  it('is never read as another number', () => {
+    const { foundedYear, turnover } = toFacts({ ...example, founded: 'c. 2018', turnover: ['3.600.000', '2 million', '1,200'].map((nis, index) => ({ year: 2020 + index, nis })) }, 'en');
+    expect(foundedYear).toBeNull();
+    expect(turnover).toEqual([{ year: 2022, nis: 1200 }]);
+  });
+});
+
+describe('the connection', () => {
+  const facts = toFacts(example, 'en');
+  /** A server that answers with these bodies, and what it was asked. */
+  function server(...bodies: object[]) {
+    const asked: { visitor: string | null; company: unknown; companyChanged: boolean }[] = [];
+    const say = connectChat(() => Promise.resolve(example), (_, request) => {
+      asked.push(JSON.parse(request!.body as string) as (typeof asked)[number]);
+      return Promise.resolve(Response.json(bodies.shift()));
+    });
+    return { say, asked };
+  }
+  const hi = { visitor: 'v1', text: 'Hi', asksYes: false, shown: [], company: facts };
+
+  it('goes on with the same conversation, and starts a new one when that ended', async () => {
+    const { say, asked } = server(hi, { refused: 'ended' }, hi);
+    expect(await say('a', example, 'en')).toEqual({ text: 'Hi', asksYes: false, company: example });
+    expect(await say('b', example, 'he')).toEqual({ refused: 'ended' });
     await say('b', example, 'he');
-    expect(send.mock.calls.map(([, request]) => (JSON.parse(request!.body as string) as { visitor: string }).visitor)).toEqual([null, 'v1']);
+    expect(asked.map(({ visitor }) => visitor)).toEqual([null, 'v1', null]);
+  });
+
+  it('sends the facts of the agent back as they came, until the form is saved', async () => {
+    const told = { ...facts, certificates: ['ISO 27001, cloud services'] };
+    const { say, asked } = server({ ...hi, company: told }, hi, hi);
+    const reply = await say('a', example, 'en');
+    if ('refused' in reply) throw new Error(reply.refused);
+    await say('b', reply.company, 'en');
+    await say('c', { ...example, founded: '2015' }, 'en');
+    expect(asked[1]).toMatchObject({ company: told, companyChanged: false });
+    expect(asked[2]).toMatchObject({ company: { foundedYear: 2015 }, companyChanged: true });
   });
 
   it('knows a limit from an error', async () => {
-    const say = (body: object, status: number) => connectChat(() => Promise.resolve(example), () => Promise.resolve(reply(body, status)))('a', example, 'en');
-    expect(await say({ refused: 'busy' }, 503)).toEqual({ refused: 'busy' });
-    await expect(say({ refused: 'failed' }, 500)).rejects.toThrow('failed');
+    expect(await server({ refused: 'busy' }).say('a', example, 'en')).toEqual({ refused: 'busy' });
+    await expect(server({ refused: 'failed' }).say('a', example, 'en')).rejects.toThrow('failed');
   });
 });

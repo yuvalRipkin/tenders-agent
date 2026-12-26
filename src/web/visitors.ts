@@ -3,7 +3,8 @@ import Database from 'better-sqlite3';
 import { Conversation, type ConversationDeps } from '../chat/conversation.ts';
 import { CompanySchema, type Company } from '../company.ts';
 import { israelDate } from '../israel-time.ts';
-import { DELIVERED, type ChatStore, type SpendLimits } from '../store/chat.ts';
+import { ChatStore, DELIVERED, type SpendLimits } from '../store/chat.ts';
+import { applyEdits, type CompanyEdits } from '../models/company-edits.ts';
 import { Store } from '../store/store.ts';
 
 export interface VisitorLimits {
@@ -34,7 +35,8 @@ export interface VisitorsDeps extends Pick<ConversationDeps, 'connect' | 'profil
   limits?: VisitorLimits;
 }
 
-export type Refusal = 'too_many_messages' | 'busy';
+/** `ended`: the conversation was deleted. `company`: the facts are too long, or not possible, such as a year to come. */
+export type Refusal = 'too_many_messages' | 'busy' | 'ended' | 'company';
 /** The facts of a company, as they travel. Which profile they belong to is decided here. */
 export const FactsSchema = CompanySchema.omit({ id: true });
 export type Facts = Omit<Company, 'id'>;
@@ -47,8 +49,18 @@ export interface Said {
   shown: string[];
   /** The reply proposes a change, and waits for a yes or a no. */
   asksYes: boolean;
-  /** The facts of the company, when this message changed them. */
-  company?: Facts;
+  /** The facts of the company after this message. */
+  company: Facts;
+}
+
+export interface Message {
+  /** What an earlier answer returned. Null starts a new conversation. */
+  visitor: string | null;
+  text: string;
+  /** What the app shows about the company. A new conversation starts with it. */
+  company: Facts;
+  /** The person changed the company in the form since the last answer. Otherwise the conversation knows better. */
+  companyChanged: boolean;
 }
 
 interface Visitor {
@@ -72,6 +84,22 @@ export const networkOf = (address: string) => {
   return whole.slice(0, 4).map((part) => part.toLowerCase().replace(/^0+(?=.)/, '')).join(':');
 };
 
+/** Starts with facts that count, although nobody told them in the conversation, so they are no change to undo. */
+class VisitorChat extends ChatStore {
+  readonly #start: Company;
+
+  constructor(db: Database.Database, start: Company) {
+    super(db);
+    this.#start = start;
+  }
+
+  override savedCompany(profileId: string): Company {
+    return super.savedCompany(profileId) ?? this.#start;
+  }
+}
+
+const NO_EDITS: CompanyEdits = { founded_year: null, turnover: [], staff: [], certificates: [], projects: [], other: [] };
+
 /**
  * A conversation for each visitor of the web app. Each has a copy of the demo database in memory, so
  * nothing that one visitor says can reach another, and it is gone when they leave.
@@ -87,29 +115,29 @@ export class Visitors {
     this.#limits = deps.limits ?? WEB_LIMITS;
   }
 
-  /**
-   * `id` is what an earlier answer returned. An unknown one starts a new conversation. `facts` are what
-   * the app shows about the company, so that the conversation knows what was changed in the form.
-   */
-  async say(id: string | null, address: string, message: string, facts: Facts): Promise<Said | { refused: Refusal }> {
+  async say({ visitor: id, text, company, companyChanged }: Message, address: string): Promise<Said | { refused: Refusal }> {
     this.forgetIdle();
     const known = id === null ? undefined : this.#visitors.get(id);
+    // The person still sees the old messages, so a new conversation must not pass for the same one.
+    if (id !== null && !known) return { refused: 'ended' };
+    // In the order of the schema, because the conversation compares facts as text.
+    const facts = CompanySchema.parse({ ...company, id: this.#deps.profile.id });
+    // The conversation has its own rules for them, and would refuse every change after impossible ones.
+    if ((!known || companyChanged) && !applyEdits(facts, NO_EDITS, Number(israelDate(this.#deps.now()).slice(0, 4))).company) return { refused: 'company' };
     const isFull = [...this.#visitors.values()].filter((one) => one.isBusy).length >= this.#limits.atOnce;
     if (known?.isBusy || isFull) return { refused: 'busy' };
     if (!this.#count(address)) return { refused: 'too_many_messages' };
     const visitorId = known && id !== null ? id : randomUUID();
-    const visitor = known ?? this.#open(visitorId);
+    const visitor = known ?? this.#open(visitorId, facts);
     visitor.isBusy = true;
     try {
-      this.#saveFacts(visitor.store, facts);
-      const before = JSON.stringify(this.#facts(visitor.store));
-      const turn = await visitor.conversation.say({ channel: CHANNEL, text: message });
+      if (companyChanged) this.#saveFacts(visitor.store, facts);
+      const turn = await visitor.conversation.say({ channel: CHANNEL, text });
       if (!turn?.reply) throw new Error('A message was not answered');
       visitor.conversation.delivered(turn.id);
-      const now = this.#facts(visitor.store);
       return {
         visitor: visitorId, text: turn.reply.text, shown: turn.shown, asksYes: turn.reply.proposalId !== undefined,
-        ...(JSON.stringify(now) === before ? {} : { company: now }),
+        company: factsOf(visitor.store.chat.currentDetails(this.#deps.profile).company),
       };
     } finally {
       visitor.isBusy = false;
@@ -117,20 +145,15 @@ export class Visitors {
     }
   }
 
-  #facts(store: Store): Facts {
-    return factsOf(store.chat.currentDetails(this.#deps.profile).company);
-  }
-
   /** The person saved them in the form, so they count without another yes. */
-  #saveFacts(store: Store, facts: Facts): void {
-    if (JSON.stringify(this.#facts(store)) === JSON.stringify(facts)) return;
+  #saveFacts({ chat }: Store, facts: Company): void {
     const { profile, now } = this.#deps;
-    const { chat } = store;
     const at = now();
     const { company: before } = chat.currentDetails(profile);
+    if (JSON.stringify(before) === JSON.stringify(facts)) return;
     const turn = chat.startTurn({ channel: 'form', profileId: profile.id, messageId: null, day: israelDate(at), message: '' }, at);
     if (turn === null) throw new Error('The company facts could not be saved');
-    const change = chat.propose(turn, { before: { company: before }, after: { company: { ...facts, id: before.id } } }, profile);
+    const change = chat.propose(turn, { before: { company: before }, after: { company: facts } }, profile);
     chat.answerProposal(change, true, profile, at);
     chat.setDelivered(turn, DELIVERED, at);
   }
@@ -161,7 +184,7 @@ export class Visitors {
     return true;
   }
 
-  #open(id: string): Visitor {
+  #open(id: string, start: Company): Visitor {
     const { demo, profile, now, log, connect, spending } = this.#deps;
     if (this.#visitors.size >= this.#limits.visitors) {
       const [oldest] = [...this.#visitors].filter(([, one]) => !one.isBusy).sort(([, a], [, b]) => a.lastSeen - b.lastSeen);
@@ -169,7 +192,7 @@ export class Visitors {
     }
     const db = new Database(demo);
     db.pragma('foreign_keys = ON');
-    const store = new Store(db);
+    const store = Object.assign(new Store(db), { chat: new VisitorChat(db, start) });
     const conversation = new Conversation({
       store, profile, now, log, limits: this.#limits.spend,
       // Every request also counts in the spending of all visitors. That record holds no words of theirs.

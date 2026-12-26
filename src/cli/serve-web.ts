@@ -35,9 +35,13 @@ const visitors = new Visitors({
   demo: demoDatabase(JSON.parse(readFileSync(values.tenders, 'utf8')), profile),
   spending: new ChatStore(db), connect: connectChatModel, profile, now: () => new Date(), log,
 });
-const answer = site(readApp(values.app), visitors, log);
+/** As the page names the company that gets the messages. */
+const PROVIDER_NAMES: Record<string, string> = { openai: 'OpenAI', anthropic: 'Anthropic' };
+const provider = PROVIDER_NAMES[process.env['MODEL_PROVIDER'] || 'openai'];
+if (!provider) throw new Error('The page has no name for this model provider');
+const answer = site(readApp(values.app, provider), visitors, log);
 
-const MOST_BYTES = 40_000;
+const MOST_BYTES = 200_000;
 async function bodyOf(message: IncomingMessage): Promise<Buffer | null> {
   const parts: Buffer[] = [];
   let bytes = 0;

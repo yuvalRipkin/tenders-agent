@@ -30,6 +30,7 @@ a { color: var(--link); }
 a:hover { color: var(--text); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 :focus-visible { outline: 2px solid var(--match); outline-offset: 2px; }
 main:focus { outline: none; }
 

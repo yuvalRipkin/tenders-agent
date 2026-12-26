@@ -9,13 +9,20 @@ import { useCompany, useSession } from '../session.ts';
 import { useCompanyParts } from './use-company-parts.ts';
 
 /** The facts that every tender is compared with. `triageOf` is the tender whose triage starts after saving. */
-export function CompanyPage({ triageOf }: { triageOf: string | undefined }) {
+export function CompanyPage(props: { triageOf: string | undefined }) {
+  const company = useCompany();
+  const { talk } = useSession();
+  const isWaiting = talk.open?.state === 'waiting';
+  return <CompanyForm key={String(isWaiting)} company={company} isWaiting={isWaiting} {...props} />;
+}
+
+function CompanyForm({ triageOf, company, isWaiting }: { triageOf: string | undefined; company: Company; isWaiting: boolean }) {
   const { t, language } = useLanguage();
   const { saveCompany, startTriage, started } = useSession();
   // A return to this page must not start a triage again that is running or done.
   const toStart = triageOf && !started[triageOf] ? triageOf : undefined;
-  const [facts, setFacts] = useState(useCompany());
-  const { say } = useSource();
+  const [facts, setFacts] = useState(company);
+  const { chat } = useSource();
   const parts = useCompanyParts();
   const back: Route = { language, page: 'triage', ...(triageOf ? { tenderId: triageOf } : {}), params: {} };
   const change = (some: Partial<Company>) => setFacts((all) => ({ ...all, ...some }));
@@ -32,8 +39,8 @@ export function CompanyPage({ triageOf }: { triageOf: string | undefined }) {
       <h1>{t('Your company', 'החברה שלך')}</h1>
       <p className="lead">
         {t(
-          'The agent compares each tender with these facts, so check them once. This example is a made-up company.' + (say ? ' You can also change them by writing to the agent.' : ''),
-          'הסוכן משווה כל מכרז לעובדות האלה, ולכן צריך לבדוק אותן פעם אחת. הדוגמה כאן היא חברה בדויה.' + (say ? ' אפשר גם לשנות אותן בכתיבה לסוכן.' : ''),
+          'The agent compares each tender with these facts, so check them once. This example is a made-up company.' + (chat ? ' You can also change them by writing to the agent.' : ''),
+          'הסוכן משווה כל מכרז לעובדות האלה, ולכן צריך לבדוק אותן פעם אחת. הדוגמה כאן היא חברה בדויה.' + (chat ? ' אפשר גם לשנות אותן בכתיבה לסוכן.' : ''),
         )}
       </p>
       <form
@@ -45,79 +52,94 @@ export function CompanyPage({ triageOf }: { triageOf: string | undefined }) {
           goBack(back);
         }}
       >
-        <Part name={parts.founded}>
-          <div className="fields"><Field name={t('Year', 'שנה')} size="third" numeric value={facts.founded} onChange={(founded) => change({ founded })} /></div>
-        </Part>
-        <Part name={parts.turnover}>
-          <div className="fields">
-            {turnover.map(({ year, nis }, index) => (
-              <Field key={year} name={String(year)} size="third" numeric value={nis} onChange={(value) => change({ turnover: turnover.with(index, { year, nis: value }) })} />
-            ))}
-          </div>
-        </Part>
-        <Part name={parts.staff}>
-          <Several
-            items={staff}
-            empty={{ role: '', count: '', detail: '' }}
-            nameOf={({ role }) => role}
-            add={t('Add a role', 'להוסיף תפקיד')}
-            onChange={(all) => change({ staff: all })}
-            fields={(one, set) => (
-              <>
-                <Field name={t('Role', 'תפקיד')} size="most" required value={one.role} onChange={(role) => set({ ...one, role })} />
-                <Field name={t('How many', 'כמה')} size="third" numeric required pattern="[0-9]+" value={one.count} onChange={(count) => set({ ...one, count })} />
-                <Field name={t('Experience and education', 'ניסיון והשכלה')} value={one.detail} onChange={(detail) => set({ ...one, detail })} />
-              </>
+        {/* The agent may be changing the same facts. Its answer brings a form with the new ones. */}
+        <fieldset disabled={isWaiting}>
+          <Part name={parts.founded}>
+            <div className="fields"><Field name={t('Year', 'שנה')} size="third" numeric pattern="(1[89]|20)[0-9]{2}" value={facts.founded} onChange={(founded) => change({ founded })} /></div>
+          </Part>
+          <Part name={parts.turnover}>
+            <div className="fields">
+              {turnover.map(({ year, nis }, index) => (
+                <Field key={year} name={String(year)} size="third" numeric pattern={MONEY} value={nis} onChange={(value) => change({ turnover: turnover.with(index, { year, nis: value }) })} />
+              ))}
+            </div>
+          </Part>
+          <Part name={parts.staff}>
+            <Several
+              items={staff}
+              empty={{ role: '', count: '', detail: '' }}
+              nameOf={({ role }) => role}
+              add={t('Add a role', 'להוסיף תפקיד')}
+              onChange={(all) => change({ staff: all })}
+              fields={(one, set) => (
+                <>
+                  <Field name={t('Role', 'תפקיד')} size="most" required value={one.role} onChange={(role) => set({ ...one, role })} />
+                  <Field name={t('How many', 'כמה')} size="third" numeric required pattern="[0-9]{1,6}" value={one.count} onChange={(count) => set({ ...one, count })} />
+                  <Field name={t('Experience and education', 'ניסיון והשכלה')} value={one.detail} onChange={(detail) => set({ ...one, detail })} />
+                </>
+              )}
+            />
+          </Part>
+          <Part name={parts.certificates}>
+            <div className="fields"><Field name={t('Names', 'שמות')} value={facts.certificates} onChange={(certificates) => change({ certificates })} /></div>
+          </Part>
+          <Part name={parts.projects}>
+            <Several
+              items={projects}
+              empty={{ customer: '', customerType: '', what: '', years: '', nis: '' }}
+              nameOf={({ customer }) => customer}
+              add={t('Add a project', 'להוסיף פרויקט')}
+              onChange={(all) => change({ projects: all })}
+              fields={(one, set) => (
+                <>
+                  <Field name={t('Customer', 'לקוח')} required value={one.customer} onChange={(customer) => set({ ...one, customer })} />
+                  <Field name={t('Kind of customer', 'סוג הלקוח')} required value={one.customerType} onChange={(customerType) => set({ ...one, customerType })} />
+                  <Field name={t('What you did', 'מה נעשה')} required value={one.what} onChange={(what) => set({ ...one, what })} />
+                  <Field name={t('Years', 'שנים')} size="half" required pattern=".*(19|20)[0-9]{2}.*" value={one.years} onChange={(years) => set({ ...one, years })} />
+                  <Field name={t('Value in shekels', 'היקף בשקלים')} size="half" numeric pattern={MONEY} value={one.nis} onChange={(nis) => set({ ...one, nis })} />
+                </>
+              )}
+            />
+          </Part>
+          <Part name={parts.approvals}>
+            {approval('registered', t('Registered in Israel', 'רשומה בישראל'))}
+            {approval('books', t('Valid bookkeeping certificate', 'אישור ניהול פנקסים בתוקף'))}
+            {approval('clearance', t('Security clearance', 'סיווג ביטחוני'))}
+          </Part>
+          <Part name={parts.other}>
+            <Several
+              items={other}
+              empty=""
+              nameOf={(fact) => fact}
+              add={t('Add a fact', 'להוסיף עובדה')}
+              onChange={(all) => change({ other: all })}
+              fields={(fact, set) => <Field name={t('Fact', 'עובדה')} required value={fact} onChange={set} />}
+            />
+          </Part>
+          <p className="note">
+            {t(
+              'Leave empty what you don’t know. The demo keeps changes only until you close the page, and they don’t change its saved triages.',
+              'מה שלא ידוע אפשר להשאיר ריק. ההדגמה שומרת שינויים רק עד שסוגרים את הדף, והם לא משנים את הטריאזים השמורים.',
             )}
-          />
-        </Part>
-        <Part name={parts.certificates}>
-          <div className="fields"><Field name={t('Names', 'שמות')} value={facts.certificates} onChange={(certificates) => change({ certificates })} /></div>
-        </Part>
-        <Part name={parts.projects}>
-          <Several
-            items={projects}
-            empty={{ customer: '', customerType: '', what: '', years: '', nis: '' }}
-            nameOf={({ customer }) => customer}
-            add={t('Add a project', 'להוסיף פרויקט')}
-            onChange={(all) => change({ projects: all })}
-            fields={(one, set) => (
-              <>
-                <Field name={t('Customer', 'לקוח')} required value={one.customer} onChange={(customer) => set({ ...one, customer })} />
-                <Field name={t('Kind of customer', 'סוג הלקוח')} required value={one.customerType} onChange={(customerType) => set({ ...one, customerType })} />
-                <Field name={t('What you did', 'מה נעשה')} required value={one.what} onChange={(what) => set({ ...one, what })} />
-                <Field name={t('Years', 'שנים')} size="half" required pattern=".*(19|20)[0-9]{2}.*" value={one.years} onChange={(years) => set({ ...one, years })} />
-                <Field name={t('Value in shekels', 'היקף בשקלים')} size="half" numeric value={one.nis} onChange={(nis) => set({ ...one, nis })} />
-              </>
-            )}
-          />
-        </Part>
-        <Part name={parts.approvals}>
-          {approval('registered', t('Registered in Israel', 'רשומה בישראל'))}
-          {approval('books', t('Valid bookkeeping certificate', 'אישור ניהול פנקסים בתוקף'))}
-          {approval('clearance', t('Security clearance', 'סיווג ביטחוני'))}
-        </Part>
-        <Part name={parts.other}>
-          <Several
-            items={other}
-            empty=""
-            nameOf={(fact) => fact}
-            add={t('Add a fact', 'להוסיף עובדה')}
-            onChange={(all) => change({ other: all })}
-            fields={(fact, set) => <Field name={t('Fact', 'עובדה')} required value={fact} onChange={set} />}
-          />
-        </Part>
-        <p className="note">
-          {t(
-            'Leave empty what you don’t know. The demo keeps changes only until you close the page, and they don’t change its saved triages.',
-            'מה שלא ידוע אפשר להשאיר ריק. ההדגמה שומרת שינויים רק עד שסוגרים את הדף, והם לא משנים את הטריאזים השמורים.',
+          </p>
+          {chat && (
+            <p className="note">
+              {t(
+                `When you write to the agent, these details go to a model of ${chat.provider} too.`,
+                `כשכותבים לסוכן, גם הפרטים האלה נשלחים למודל של ${chat.provider}.`,
+              )}
+            </p>
           )}
-        </p>
-        <button type="submit" className="button">{toStart ? t('Save and run triage', 'לשמור ולהריץ טריאז') : t('Save', 'לשמור')}</button>
+          {isWaiting && <p className="note" role="status">{t('The agent is answering you. You can save after that.', 'הסוכן עונה לך עכשיו. אפשר לשמור אחר כך.')}</p>}
+          <button type="submit" className="button">{toStart ? t('Save and run triage', 'לשמור ולהריץ טריאז') : t('Save', 'לשמור')}</button>
+        </fieldset>
       </form>
     </>
   );
 }
+
+const MONEY = '[0-9][0-9,]*';
+const NOT_BLANK = '.*\\S.*';
 
 function Part({ name, children }: { name: string; children: ReactNode }) {
   return <section><h2>{name}</h2>{children}</section>;
@@ -137,7 +159,7 @@ function Field({ name, value, onChange, size, numeric = false, required = false,
   return (
     <label className={size}>
       <span>{name}</span>
-      <input value={pick(value)} inputMode={numeric ? 'numeric' : undefined} autoComplete="off" maxLength={200} required={required} pattern={pattern} onChange={(event) => onChange(event.target.value)} />
+      <input value={pick(value)} inputMode={numeric ? 'numeric' : undefined} autoComplete="off" maxLength={200} required={required} pattern={pattern ?? (required ? NOT_BLANK : undefined)} onChange={(event) => onChange(event.target.value)} />
     </label>
   );
 }

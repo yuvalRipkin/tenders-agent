@@ -19,12 +19,18 @@ export interface TenderSource {
   judge(tenderId: string, replies: Replies, company: Company): Promise<Triage>;
   company(): Promise<Company>;
   /** The conversation with the agent. A host that has only files has none. */
-  say?: (message: string, company: Company, language: Language) => Promise<ChatReply>;
+  chat?: Chat;
   /** Questions with a saved answer, for when there is no conversation. */
   questions(): Promise<Text[]>;
   /** Null when there is no answer. */
   ask(question: string): Promise<Answer | null>;
   runs(): Promise<Runs>;
+}
+
+export interface Chat {
+  /** The company whose model reads the messages, as the page names it. */
+  provider: string;
+  say: (message: string, company: Company, language: Language) => Promise<ChatReply>;
 }
 
 export const SourceContext = createContext<TenderSource | null>(null);

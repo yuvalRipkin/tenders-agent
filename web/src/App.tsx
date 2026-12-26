@@ -95,13 +95,13 @@ function Header({ route }: { route: Route }) {
 
 function Footer() {
   const { t } = useLanguage();
-  const { say } = useSource();
+  const { chat } = useSource();
   return (
     <footer>
       <p>
         {t(
-          'This is a demo. The tenders are real and were saved on 26 December 2026, and the company is made up.' + (say ? '' : ' Nothing here runs a model.'),
-          'זו הדגמה. המכרזים אמיתיים ונשמרו ב-26 בדצמבר 2026, והחברה בדויה.' + (say ? '' : ' שום דבר כאן לא מפעיל מודל.'),
+          'This is a demo. The tenders are real and were saved on 26 December 2026, and the company is made up.' + (chat ? '' : ' Nothing here runs a model.'),
+          'זו הדגמה. המכרזים אמיתיים ונשמרו ב-26 בדצמבר 2026, והחברה בדויה.' + (chat ? '' : ' שום דבר כאן לא מפעיל מודל.'),
         )}
       </p>
       <a href={CODE}>{t('Source code', 'קוד המקור')}</a>

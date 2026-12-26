@@ -15,7 +15,7 @@ const EXAMPLES: Text[] = [
 const MAX_LENGTH = 1000;
 
 /** The real conversation. The agent answers with a model, and remembers what was said before. */
-export function Conversation() {
+export function Conversation({ provider }: { provider: string }) {
   const { t, pick, language } = useLanguage();
   const { tenders } = use(useSource().tenders());
   const { talk: { turns, open }, say } = useSession();
@@ -56,7 +56,7 @@ export function Conversation() {
           <section key={turns.length} ref={newest}>
             <h2 dir="auto">{open.said}</h2>
             <p className="muted"><Status state={open.state} /></p>
-            {(open.state === 'failed' || open.state === 'busy') && <button type="button" className="link" onClick={() => send(open.said)}>{t('Send again', 'לשלוח שוב')}</button>}
+            {open.state !== 'waiting' && open.state !== 'too_many_messages' && <button type="button" className="link" onClick={() => send(open.said)}>{t('Send again', 'לשלוח שוב')}</button>}
           </section>
         )}
         {count === 0 && (
@@ -89,8 +89,8 @@ export function Conversation() {
       </form>
       <p className="note">
         {t(
-          'Your messages go to a model of OpenAI, so leave out personal details. We delete the conversation after 30 minutes without a message.',
-          'ההודעות נשלחות למודל של OpenAI, ולכן לא כדאי לכתוב פרטים אישיים. אצלנו השיחה נמחקת אחרי 30 דקות בלי הודעה.',
+          `Your messages and the company details go to a model of ${provider}, so leave out personal details. We delete the conversation after 30 minutes without a message.`,
+          `ההודעות ופרטי החברה נשלחים למודל של ${provider}, ולכן לא כדאי לכתוב פרטים אישיים. אצלנו השיחה נמחקת אחרי 30 דקות בלי הודעה.`,
         )}
       </p>
     </div>
@@ -103,6 +103,8 @@ function Status({ state }: { state: NonNullable<Talk['open']>['state'] }) {
     waiting: t('Looking for an answer…', 'מחפש תשובה…'),
     failed: t('This message got no answer.', 'ההודעה הזו לא קיבלה תשובה.'),
     busy: t('Many people are asking right now.', 'הרבה אנשים שואלים כרגע.'),
+    ended: t('The agent deleted this conversation and does not remember the messages above. You can start a new one.', 'הסוכן מחק את השיחה הזו ולא זוכר את ההודעות שלמעלה. אפשר להתחיל שיחה חדשה.'),
+    company: t('The agent cannot use the company details. Check the years, and shorten long texts.', 'הסוכן לא יכול להשתמש בפרטי החברה. כדאי לבדוק את השנים ולקצר טקסטים ארוכים.'),
     too_many_messages: t('That was the last message for today. You can go on tomorrow.', 'זו הייתה ההודעה האחרונה להיום. אפשר להמשיך מחר.'),
   }[state];
 }

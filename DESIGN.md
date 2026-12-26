@@ -263,8 +263,8 @@ flowchart LR
 `pnpm paid:web` builds the web app and serves it with a real conversation. It is a program of its own (`src/cli/serve-web.ts`), apart from the daily agent, and nothing starts it by itself.
 
 - **The tenders that the app shows.** `src/web/demo-store.ts` turns the saved tenders of the app into a database in memory. The real one is never opened.
-- **A copy for each visitor.** Each gets a `Conversation` on a copy of that database, so a change that one saves reaches nobody else. It is deleted after 30 minutes without a message, and when the server stops. The page holds the number of its conversation in memory only, so closing the page ends it.
-- **The form and the conversation show the same company.** Each message brings the facts of the form, and an answer brings them back when the conversation changed them. The app starts with the made-up company.
+- **A copy for each visitor.** Each gets a `Conversation` on a copy of that database, so a change that one saves reaches nobody else. It is deleted after 30 minutes without a message, and when the server stops. The page holds the number of its conversation in memory only, so closing the page ends it. After the server deleted a conversation, the page says that the agent does not remember it.
+- **The form and the conversation show the same company.** A conversation starts with the facts of the app, the made-up company. A message says if the form was saved since the last answer. Only then do its facts replace those of the conversation, so an answer that got lost on the way takes nothing back.
 - **A limit for all visitors together:** $0.02 for a message and $0.10 for a day (`WEB_LIMITS`), apart from the limits of Telegram and the terminal. Each request is also reserved in `data/web-spending.sqlite`, with no words in it, so a restart does not start the day again. Each address can send 20 messages a day, 4 messages are answered at once, and 100 conversations are kept.
 - **Only links that the app knows become rows.** The page shows an answer as text, headings, lists and links, and shows a tender that it knows as it does everywhere else.
 

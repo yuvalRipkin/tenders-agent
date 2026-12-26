@@ -113,10 +113,13 @@ export type ChatReply =
     text: string;
     /** It proposes a change, and waits for a yes or a no. */
     asksYes: boolean;
-    /** The facts of the company, when the message changed them. */
-    company?: Company;
+    /** The facts of the company after the message. The same object when it changed nothing. */
+    company: Company;
   }
-  | { refused: 'too_many_messages' | 'busy' };
+  | { refused: Refusal };
+
+/** `ended`: the agent deleted the conversation. `company`: it cannot use the facts of the form. */
+export type Refusal = 'too_many_messages' | 'busy' | 'ended' | 'company';
 
 export interface Answer {
   question: Text;

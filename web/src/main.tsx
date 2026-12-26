@@ -12,7 +12,8 @@ const root = document.getElementById('root');
 if (!root) throw new Error('The page has no element for the app.');
 const source = savedSource();
 // The server writes this on the page. A host that has only files has no agent to talk with.
-if (document.documentElement.hasAttribute('data-chat')) source.say = connectChat(() => source.company());
+const provider = document.documentElement.dataset['chat'];
+if (provider) source.chat = { provider, say: connectChat(() => source.company()) };
 createRoot(root).render(
   <StrictMode>
     <App source={source} />

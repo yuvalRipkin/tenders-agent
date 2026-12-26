@@ -185,6 +185,15 @@ describe('one tender', () => {
 });
 
 describe('the company', () => {
+  it('is not saved with facts that nobody can read', async () => {
+    await open('#/en/company');
+    const year = await screen.findByLabelText<HTMLInputElement>('Year');
+    await userEvent.type(year, '9');
+    await press('Save');
+    expect(year.checkValidity()).toBe(false);
+    expect(screen.getByRole('heading', { name: 'Your company' })).toBeTruthy();
+  });
+
   it('keeps what was changed, added and removed after saving, and drops it on the way back', async () => {
     await open('#/en/triage');
     const edit = async () => userEvent.click(await screen.findByRole('link', { name: /^Facts/ }));

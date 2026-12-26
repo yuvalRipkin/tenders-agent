@@ -1,7 +1,7 @@
 import { createContext, use, useContext, useState } from 'react';
 import type { Language } from './route.ts';
 import { useSource, type TenderSource } from './data/source.ts';
-import type { ChatReply, Company, Question, Replies, Triage } from './data/types.ts';
+import type { ChatReply, Company, Question, Refusal, Replies, Triage } from './data/types.ts';
 
 /** A triage that was started here. Its questions stay, so that the answers can be changed. */
 export type Progress =
@@ -13,7 +13,7 @@ export type Progress =
 export interface Talk {
   turns: { said: string; reply: Extract<ChatReply, { text: string }> }[];
   /** A message that has no answer yet, and why it got none. */
-  open?: { said: string; state: 'waiting' | 'failed' | 'busy' | 'too_many_messages' };
+  open?: { said: string; state: 'waiting' | 'failed' | Refusal };
 }
 
 /** What happened since the app was opened. Nothing of it is kept. Only `say` sends something. */
@@ -95,13 +95,15 @@ export function useNewSession(source: TenderSource): Session {
       setChecked(true);
     },
     say(message, language) {
-      if (!source.say || talk.open?.state === 'waiting') return;
+      const { chat } = source;
+      if (!chat || talk.open?.state === 'waiting') return;
       const { turns } = talk;
       setTalk({ turns, open: { said: message, state: 'waiting' } });
       (async () => {
-        const reply = await source.say!(message, changed ?? await source.company(), language);
+        const before = changed ?? await source.company();
+        const reply = await chat.say(message, before, language);
         if ('refused' in reply) return setTalk({ turns, open: { said: message, state: reply.refused } });
-        if (reply.company) setChanged(reply.company);
+        if (reply.company !== before) setChanged(reply.company);
         setTalk({ turns: [...turns, { said: message, reply }] });
       })().catch((error: unknown) => {
         console.error(error);
