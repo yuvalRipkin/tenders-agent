@@ -1,0 +1,677 @@
+{
+  "$defs": {
+    "Answer": {
+      "additionalProperties": false,
+      "properties": {
+        "answer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Answer"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "pagesToCheck": {
+          "items": {
+            "$ref": "#/$defs/PageToCheck"
+          },
+          "title": "Pagestocheck",
+          "type": "array"
+        },
+        "unreadDocuments": {
+          "items": {
+            "$ref": "#/$defs/UnreadDocument"
+          },
+          "title": "Unreaddocuments",
+          "type": "array"
+        },
+        "costUsd": {
+          "minimum": 0,
+          "title": "Costusd",
+          "type": "number"
+        }
+      },
+      "required": [
+        "answer",
+        "sources",
+        "pagesToCheck",
+        "unreadDocuments",
+        "costUsd"
+      ],
+      "title": "Answer",
+      "type": "object"
+    },
+    "Card": {
+      "additionalProperties": false,
+      "properties": {
+        "recommendation": {
+          "$ref": "#/$defs/Recommendation"
+        },
+        "conditions": {
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "title": "Conditions",
+          "type": "array"
+        },
+        "criteria": {
+          "items": {
+            "$ref": "#/$defs/Point"
+          },
+          "title": "Criteria",
+          "type": "array"
+        },
+        "risks": {
+          "items": {
+            "$ref": "#/$defs/Point"
+          },
+          "title": "Risks",
+          "type": "array"
+        },
+        "unmatchedChanges": {
+          "items": {
+            "$ref": "#/$defs/Point"
+          },
+          "title": "Unmatchedchanges",
+          "type": "array"
+        },
+        "pagesToCheck": {
+          "items": {
+            "$ref": "#/$defs/PageToCheck"
+          },
+          "title": "Pagestocheck",
+          "type": "array"
+        },
+        "unreadDocuments": {
+          "items": {
+            "$ref": "#/$defs/UnreadDocument"
+          },
+          "title": "Unreaddocuments",
+          "type": "array"
+        },
+        "pages": {
+          "title": "Pages",
+          "type": "integer"
+        },
+        "costUsd": {
+          "minimum": 0,
+          "title": "Costusd",
+          "type": "number"
+        }
+      },
+      "required": [
+        "recommendation",
+        "conditions",
+        "criteria",
+        "risks",
+        "unmatchedChanges",
+        "pagesToCheck",
+        "unreadDocuments",
+        "pages",
+        "costUsd"
+      ],
+      "title": "Card",
+      "type": "object"
+    },
+    "CardRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "documents": {
+          "items": {
+            "$ref": "#/$defs/Document"
+          },
+          "minItems": 1,
+          "title": "Documents",
+          "type": "array"
+        },
+        "company": {
+          "$ref": "#/$defs/Company"
+        },
+        "today": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "title": "Today",
+          "type": "string"
+        },
+        "deadline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Deadline"
+        },
+        "maxCostUsd": {
+          "exclusiveMinimum": 0,
+          "title": "Maxcostusd",
+          "type": "number"
+        }
+      },
+      "required": [
+        "documents",
+        "company",
+        "today",
+        "deadline",
+        "maxCostUsd"
+      ],
+      "title": "CardRequest",
+      "type": "object"
+    },
+    "Company": {
+      "additionalProperties": false,
+      "description": "What is known about the company. A fact that is missing is unknown, and never a no.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "foundedYear": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Foundedyear"
+        },
+        "turnover": {
+          "items": {
+            "$ref": "#/$defs/YearTurnover"
+          },
+          "title": "Turnover",
+          "type": "array"
+        },
+        "staff": {
+          "items": {
+            "$ref": "#/$defs/StaffGroup"
+          },
+          "title": "Staff",
+          "type": "array"
+        },
+        "certificates": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Certificates",
+          "type": "array"
+        },
+        "projects": {
+          "items": {
+            "$ref": "#/$defs/Project"
+          },
+          "title": "Projects",
+          "type": "array"
+        },
+        "other": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Other",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "foundedYear",
+        "turnover",
+        "staff",
+        "certificates",
+        "projects",
+        "other"
+      ],
+      "title": "Company",
+      "type": "object"
+    },
+    "Condition": {
+      "additionalProperties": false,
+      "properties": {
+        "requirement": {
+          "minLength": 1,
+          "title": "Requirement",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "status": {
+          "$ref": "#/$defs/Status"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "missingFact": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Missingfact"
+        },
+        "replaced": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Source"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "alsoAt": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "title": "Alsoat",
+          "type": "array"
+        },
+        "group": {
+          "$ref": "#/$defs/Group"
+        }
+      },
+      "required": [
+        "requirement",
+        "source",
+        "status",
+        "reason",
+        "missingFact",
+        "replaced",
+        "alsoAt",
+        "group"
+      ],
+      "title": "Condition",
+      "type": "object"
+    },
+    "Document": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "file": {
+          "minLength": 1,
+          "title": "File",
+          "type": "string"
+        },
+        "publishedAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Publishedat"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "file",
+        "publishedAt"
+      ],
+      "title": "Document",
+      "type": "object"
+    },
+    "Failure": {
+      "additionalProperties": false,
+      "description": "Sent with an error status. What was spent is known also then.",
+      "properties": {
+        "error": {
+          "minLength": 1,
+          "title": "Error",
+          "type": "string"
+        },
+        "costUsd": {
+          "minimum": 0,
+          "title": "Costusd",
+          "type": "number"
+        }
+      },
+      "required": [
+        "error",
+        "costUsd"
+      ],
+      "title": "Failure",
+      "type": "object"
+    },
+    "Group": {
+      "enum": [
+        "decides",
+        "paper",
+        "described"
+      ],
+      "title": "Group",
+      "type": "string"
+    },
+    "PageProblem": {
+      "enum": [
+        "no_text",
+        "picture",
+        "garbled",
+        "not_read",
+        "quote_not_found",
+        "words_only"
+      ],
+      "title": "PageProblem",
+      "type": "string"
+    },
+    "PageToCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "documentId": {
+          "minLength": 1,
+          "title": "Documentid",
+          "type": "string"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Section"
+        },
+        "why": {
+          "$ref": "#/$defs/PageProblem"
+        }
+      },
+      "required": [
+        "documentId",
+        "page",
+        "section",
+        "why"
+      ],
+      "title": "PageToCheck",
+      "type": "object"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        }
+      },
+      "required": [
+        "text",
+        "source"
+      ],
+      "title": "Point",
+      "type": "object"
+    },
+    "Project": {
+      "additionalProperties": false,
+      "properties": {
+        "customer": {
+          "minLength": 1,
+          "title": "Customer",
+          "type": "string"
+        },
+        "customerType": {
+          "minLength": 1,
+          "title": "Customertype",
+          "type": "string"
+        },
+        "fromYear": {
+          "title": "Fromyear",
+          "type": "integer"
+        },
+        "toYear": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Toyear"
+        },
+        "nis": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Nis"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "customer",
+        "customerType",
+        "fromYear",
+        "toYear",
+        "nis",
+        "description"
+      ],
+      "title": "Project",
+      "type": "object"
+    },
+    "QuestionRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "documents": {
+          "items": {
+            "$ref": "#/$defs/Document"
+          },
+          "minItems": 1,
+          "title": "Documents",
+          "type": "array"
+        },
+        "question": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        },
+        "maxCostUsd": {
+          "exclusiveMinimum": 0,
+          "title": "Maxcostusd",
+          "type": "number"
+        }
+      },
+      "required": [
+        "documents",
+        "question",
+        "maxCostUsd"
+      ],
+      "title": "QuestionRequest",
+      "type": "object"
+    },
+    "Recommendation": {
+      "enum": [
+        "go",
+        "check_first",
+        "no"
+      ],
+      "title": "Recommendation",
+      "type": "string"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "description": "Where a quote is. Code found it there, so it is never the word of a model.",
+      "properties": {
+        "documentId": {
+          "minLength": 1,
+          "title": "Documentid",
+          "type": "string"
+        },
+        "quote": {
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Section"
+        }
+      },
+      "required": [
+        "documentId",
+        "quote",
+        "page",
+        "section"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "StaffGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "minLength": 1,
+          "title": "Role",
+          "type": "string"
+        },
+        "count": {
+          "minimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Detail"
+        }
+      },
+      "required": [
+        "role",
+        "count",
+        "detail"
+      ],
+      "title": "StaffGroup",
+      "type": "object"
+    },
+    "Status": {
+      "enum": [
+        "met",
+        "unmet",
+        "unknown",
+        "cancelled"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "UnreadDocument": {
+      "additionalProperties": false,
+      "properties": {
+        "documentId": {
+          "minLength": 1,
+          "title": "Documentid",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "documentId",
+        "reason"
+      ],
+      "title": "UnreadDocument",
+      "type": "object"
+    },
+    "YearTurnover": {
+      "additionalProperties": false,
+      "properties": {
+        "year": {
+          "title": "Year",
+          "type": "integer"
+        },
+        "nis": {
+          "minimum": 0,
+          "title": "Nis",
+          "type": "number"
+        }
+      },
+      "required": [
+        "year",
+        "nis"
+      ],
+      "title": "YearTurnover",
+      "type": "object"
+    }
+  }
+}

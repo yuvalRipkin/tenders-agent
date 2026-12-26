@@ -233,6 +233,25 @@ const MIGRATIONS = [
   ALTER TABLE tenders ADD COLUMN page_first_failed_at TEXT;
   UPDATE tenders SET page_first_failed_at = page_failed_at;
   `,
+  `
+  -- Questions about the documents of tenders, and tender cards. Each one is paid for.
+  CREATE TABLE triage_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    publication_number TEXT NOT NULL REFERENCES tenders,
+    kind TEXT NOT NULL CHECK (kind IN ('card', 'question')),
+    -- Whose facts a card compares with.
+    company_id TEXT CHECK ((kind = 'card') = (company_id IS NOT NULL)),
+    question TEXT CHECK ((kind = 'question') = (question IS NOT NULL)),
+    -- JSON, as src/tender/card.ts describes it.
+    result TEXT,
+    error TEXT,
+    -- The highest cost until the request ends.
+    cost_usd REAL NOT NULL,
+    started_at TEXT NOT NULL,
+    finished_at TEXT
+  ) STRICT;
+  CREATE INDEX triage_requests_by_tender ON triage_requests (publication_number, kind);
+  `,
 ];
 
 /** Opens the database, creates it when missing, and brings its tables up to date. */

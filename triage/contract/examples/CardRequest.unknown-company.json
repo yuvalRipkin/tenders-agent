@@ -1,0 +1,22 @@
+{
+  "documents": [
+    {
+      "id": "0A1B",
+      "name": "חוברת המכרז",
+      "file": "4000000001/0A1B.pdf",
+      "publishedAt": "2026-12-01T08:00:00.000Z"
+    }
+  ],
+  "company": {
+    "id": "new",
+    "foundedYear": null,
+    "turnover": [],
+    "staff": [],
+    "certificates": [],
+    "projects": [],
+    "other": []
+  },
+  "today": "2026-12-26",
+  "deadline": null,
+  "maxCostUsd": 0.1
+}

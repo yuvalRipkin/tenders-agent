@@ -11,3 +11,6 @@ export function parseDollars(value: string | number, name: string): number {
   if (!(usd > 0 && usd < Infinity)) throw new Error(`${name} must be a number of dollars above 0`);
   return usd;
 }
+
+/** Where the triage service is. compose.yaml sets it, and `pnpm paid:triage-service` listens on the other one. */
+export const triageUrl = (env: Record<string, string | undefined> = process.env) => env['TRIAGE_URL'] || 'http://127.0.0.1:8020';

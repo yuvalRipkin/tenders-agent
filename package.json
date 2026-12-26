@@ -13,13 +13,18 @@
     "test": "vitest run",
     "tenders:sync": "node src/cli/sync-tenders.ts",
     "tenders:fetch": "node src/cli/fetch-tenders.ts",
+    "tenders:documents": "node src/cli/fetch-documents.ts",
     "runs:show": "node src/cli/show-runs.ts",
     "paid:run": "node --env-file-if-exists=.env src/cli/run-agent.ts",
     "paid:chat": "node --env-file-if-exists=.env src/cli/chat.ts",
     "paid:schedule": "node --env-file-if-exists=.env src/cli/schedule.ts",
     "paid:sample": "node --env-file-if-exists=.env src/cli/judge-sample.ts",
     "paid:evaluate": "node --env-file-if-exists=.env src/cli/evaluate.ts",
+    "paid:card": "node --env-file-if-exists=.env src/cli/make-card.ts",
+    "paid:ask": "node --env-file-if-exists=.env src/cli/ask-tender.ts",
+    "paid:triage-service": "cd triage && uv run $(test -f ../.env && echo --env-file=../.env) --locked uvicorn --factory triage.server:main --port 8020",
     "send:telegram-test": "node --env-file-if-exists=.env src/cli/send-telegram-test.ts",
+    "triage:verify": "cd triage && uv sync --locked && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q",
     "verify": "pnpm run lint && pnpm run typecheck && pnpm run test"
   },
   "devDependencies": {

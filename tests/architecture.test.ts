@@ -10,7 +10,7 @@ const LAYERS = [
   ['source', 'store'],
   ['models'],
   ['graph'],
-  ['daily', 'chat', 'eval', 'mcp'],
+  ['daily', 'chat', 'eval', 'mcp', 'triage'],
   ['telegram'],
   ['cli'],
 ];

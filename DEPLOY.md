@@ -1,6 +1,6 @@
 # Deploy
 
-The agent runs as one Docker container. Every day it copies the open tenders from mr.gov.il, which is free, and then starts a run. The home server and a cloud machine use the same files and the same commands. Only `.env` differs.
+The agent runs as one Docker container. A second one is optional (see Triage of a tender). Every day it copies the open tenders from mr.gov.il, which is free, and then starts a run. The home server and a cloud machine use the same files and the same commands. Only `.env` differs.
 
 **Starting it approves a paid run every day**, until it is stopped. With Telegram it also approves up to $0.10 a day for conversation. With the default budget of $0.04, a run costs up to about $0.09, because the last step can go over the budget. Usually it should cost less. As a second safeguard, also set a spending limit at the model provider.
 
@@ -88,6 +88,26 @@ docker compose exec agent node src/cli/chat.ts --profile profiles/software.json
 
 The alert is sent by this server. When it is off, the alert about the missed days comes only once it is back.
 
+## Triage of a tender
+
+Optional. A second container reads the documents of a tender. Starting it costs nothing. Each card costs up to $0.15 and each question up to $0.02. It uses OpenAI, so it needs `OPENAI_API_KEY` also when `MODEL_PROVIDER` is `anthropic`.
+
+```sh
+docker compose --profile triage up -d --build
+docker compose exec agent node src/cli/fetch-documents.ts 4000627050          # free, from 04:00 to 08:45 UTC, not during the sync
+docker compose exec agent node src/cli/make-card.ts 4000627050
+docker compose exec agent node src/cli/ask-tender.ts 4000627050 "מה סכום הערבות?"
+```
+
+The card compares the tender with a made-up company. For yours, copy `companies/example.json`, fill it in, and put it on the server's data volume, which no one else sees:
+
+```sh
+docker compose cp my-company.json agent:/app/data/company.json
+docker compose exec agent node src/cli/make-card.ts 4000627050 --company data/company.json
+```
+
+Documents are kept until you delete them, in the volume `tenders-agent_documents`. The volume `tenders-agent_library` saves money when a card is made again, and can be deleted.
+
 ## Update
 
 ```sh
@@ -95,7 +115,7 @@ git pull
 docker compose up -d --build
 ```
 
-Update when no sync or run is working, because replacing the container stops it.
+With the triage container, add `--profile triage` to the second command. Update when no sync or run is working, because replacing the container stops it.
 
 ## Reports and failed runs
 

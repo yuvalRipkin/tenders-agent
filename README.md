@@ -117,7 +117,7 @@ These numbers use the labels given before the owner saw any result. The owner th
 ## Design choices
 
 - **Code decides facts, models decide fit.** Status, deadline and duplicates never depend on a model, so a page cannot talk the agent past them. The report is written by code, so a date or a link cannot be made up.
-- **No invented conditions.** The model never sees the tender documents. If its reason seems to mention a requirement for bidding, that reason is withheld and the tender becomes unclear.
+- **No invented conditions.** In the daily run the model never sees the tender documents. If its reason seems to mention a requirement for bidding, that reason is withheld and the tender becomes unclear.
 - **A budget that survives a crash.** A run stops looking at $0.04, and the last step can go over it. The highest possible cost of a request is saved before it is sent, so a resumed run counts it even if the answer was lost.
 - **Tender text is untrusted input.** It reaches the model as marked data, apart from the instructions.
 - **Nothing is sent without approval.** The graph stops at a LangGraph `interrupt()` until a person presses a button. The two fixed messages that are exempt are listed in [SECURITY.md](SECURITY.md).
@@ -142,6 +142,15 @@ pnpm runs:show                                     # the last runs and their num
 pnpm runs:show <run id> --trace                    # what one of them did, and why
 ```
 
+To read the documents of one tender, with [uv](https://docs.astral.sh/uv/) installed. It was tried only on made-up documents so far:
+
+```sh
+pnpm paid:triage-service                           # in another terminal. Starting it is free
+pnpm tenders:documents <number>                    # free, in the hours of the site
+pnpm paid:card <number>                            # threshold conditions with quotes and pages
+pnpm paid:ask <number> "<question>"
+```
+
 To use it for another business, write another file like [profiles/software.json](profiles/software.json). No code changes. To run it every day with Docker, see [DEPLOY.md](DEPLOY.md).
 
 ## Find your way around
@@ -155,6 +164,7 @@ To use it for another business, write another file like [profiles/software.json]
 | `src/daily/` | The morning sync, the schedule, the day checks and the reminders |
 | `src/store/` | The SQLite tables and what the agent remembers |
 | `src/chat/` | The conversation in free language, for Telegram and the terminal |
+| `src/triage/`, `triage/` | The tender card and questions about a tender: the agent's side, and the Python service that reads the documents and searches them (RAG) |
 | `src/telegram/`, `src/mcp/` | Approved reports, deadline reminders and alerts, and the connection for other agents |
 
 [PRODUCT.md](PRODUCT.md) has the scope and the success measures, [DESIGN.md](DESIGN.md) the reasoning behind each part, and [SECURITY.md](SECURITY.md) the hard limits and what enforces them.

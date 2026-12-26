@@ -7,8 +7,11 @@ services:
     image: tenders-agent
     restart: unless-stopped
     env_file: .env
+    environment:
+      TRIAGE_URL: http://triage:8020
     volumes:
       - data:/app/data
+      - documents:/app/data/documents
     # The agent needs to write only to its data.
     read_only: true
     tmpfs: /tmp
@@ -35,6 +38,34 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
+  # Reads the documents of tenders for the agent (triage/). Starts only with `--profile triage`. It gets
+  # one key and no other setting, cannot see the database, and only the agent can reach it.
+  triage:
+    profiles: [triage]
+    build: triage
+    image: tenders-triage
+    restart: unless-stopped
+    # The value comes from .env.
+    environment:
+      - OPENAI_API_KEY
+    volumes:
+      - documents:/documents:ro
+      - library:/library
+    read_only: true
+    tmpfs: /tmp
+    mem_limit: 2g
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
 volumes:
+  # Documents that were downloaded from mr.gov.il.
+  documents:
+  # What the triage service read and paid for. It can be deleted, and is then paid for again.
+  library:
   # The database, the saved runs, and the time of the last request to mr.gov.il.
   data:

@@ -16,8 +16,9 @@ COPY --from=dependencies /app/node_modules ./node_modules
 COPY --chown=node:node package.json ./
 COPY --chown=node:node src ./src
 COPY --chown=node:node profiles ./profiles
+COPY --chown=node:node companies ./companies
 # A new volume takes its owner from this folder, so the agent can write to it without being root.
-RUN mkdir data && chown node:node data
+RUN mkdir -p data/documents && chown -R node:node data
 USER node
 VOLUME /app/data
 CMD ["node", "src/cli/schedule.ts"]

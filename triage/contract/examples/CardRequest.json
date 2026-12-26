@@ -1,0 +1,52 @@
+{
+  "documents": [
+    {
+      "id": "0A1B",
+      "name": "חוברת המכרז",
+      "file": "4000000001/0A1B.pdf",
+      "publishedAt": "2026-12-01T08:00:00.000Z"
+    },
+    {
+      "id": "0C2D",
+      "name": "נספח",
+      "file": "4000000001/0C2D.docx",
+      "publishedAt": null
+    }
+  ],
+  "company": {
+    "id": "example",
+    "foundedYear": 2018,
+    "turnover": [
+      {
+        "year": 2025,
+        "nis": 3600000.0
+      }
+    ],
+    "staff": [
+      {
+        "role": "מפתחי תוכנה",
+        "count": 8,
+        "detail": null
+      }
+    ],
+    "certificates": [
+      "ISO 9001"
+    ],
+    "projects": [
+      {
+        "customer": "עיריית הדוגמה",
+        "customerType": "רשות מקומית",
+        "fromYear": 2024,
+        "toYear": null,
+        "nis": 650000.0,
+        "description": "אתר לניהול פניות"
+      }
+    ],
+    "other": [
+      "אין סיווג ביטחוני"
+    ]
+  },
+  "today": "2026-12-26",
+  "deadline": "2027-02-15T10:00:00.000Z",
+  "maxCostUsd": 0.1
+}

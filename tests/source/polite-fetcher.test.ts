@@ -4,7 +4,9 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  FileNotTakenError,
   isVisitAllowed,
+  MAX_FILE_BYTES,
   OutsideVisitWindowError,
   PoliteFetcher,
   SourceBlockedError,
@@ -197,4 +199,81 @@ describe('PoliteFetcher', () => {
     await expect(fetcher.get(url, echo)).rejects.toThrow();
     expect(fetchPage).not.toHaveBeenCalled();
   });
+});
+
+describe('download', () => {
+  const document = (n: number) => `https://mr.gov.il/ilgstorefront/he/p/attachment/00${n}F/booklet`;
+  const pdf = () => new Response('%PDF-1.7');
+
+  it('returns the bytes of the file', async () => {
+    const { fetcher, fetchPage } = create(pdf);
+    expect(Buffer.from(await fetcher.download(document(1))).toString()).toBe('%PDF-1.7');
+    expect(fetchPage.mock.calls[0]?.[1]).toMatchObject({ redirect: 'manual' });
+  });
+
+  it('shares the queue and the 10 seconds with pages', async () => {
+    const { fetcher } = create(pdf);
+    await Promise.all([fetcher.get(page(1), echo), fetcher.download(document(1)), fetcher.download(document(2))]);
+    expect(requestTimes.map((time) => time - requestTimes[0]!)).toEqual([0, 10_000, 20_000]);
+  });
+
+  it('sends nothing outside the visiting hours', async () => {
+    clock = Date.parse('2026-12-26T11:00:00Z');
+    const { fetcher, fetchPage } = create(pdf);
+    await expect(fetcher.download(document(1))).rejects.toThrow(OutsideVisitWindowError);
+    expect(fetchPage).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a web page', () => new Response('\n<!DOCTYPE html><html>challenge'), UnexpectedPageError],
+    ['a page without a doctype', () => new Response('<meta http-equiv="refresh" content="1">'), UnexpectedPageError],
+    ['an XHTML page', () => new Response('<?xml version="1.0"?><!DOCTYPE html>'), UnexpectedPageError],
+    ['a page of plain words', () => new Response('Access denied', { headers: { 'content-type': 'text/html' } }), UnexpectedPageError],
+    ['a refusal', () => new Response(null, { status: 403 }), SourceBlockedError],
+  ])('sends nothing more after %s', async (_, respond, error) => {
+    const { fetcher, fetchPage } = create(respond);
+    await expect(fetcher.download(document(1))).rejects.toThrow(error);
+    await expect(fetcher.get(page(1), echo)).rejects.toThrow(SourceBlockedError);
+    expect(fetchPage).toHaveBeenCalledOnce();
+  });
+
+  it('gives up on a file that is too large, and goes on with the next', async () => {
+    const answers = [new Response(new Uint8Array(MAX_FILE_BYTES + 1)), pdf()];
+    const { fetcher } = create(() => answers.shift()!);
+    await expect(fetcher.download(document(1))).rejects.toThrow(FileNotTakenError);
+    await expect(fetcher.download(document(2))).resolves.toHaveLength(8);
+  });
+
+  const slow = () =>
+    new Response(new ReadableStream({ pull: (stream) => stream.error(new DOMException('too slow', 'TimeoutError')) }));
+
+  it('takes an RTF file, which starts like JSON', async () => {
+    const { fetcher } = create(() => new Response('{\\rtf1 text}'));
+    await expect(fetcher.download(document(1))).resolves.toHaveLength(12);
+  });
+
+  it.each([['empty', () => new Response('')], ['too slow', slow]])('gives up on a file that is %s, and goes on', async (_, bad) => {
+    const answers = [bad(), pdf()];
+    const { fetcher } = create(() => answers.shift()!);
+    await expect(fetcher.download(document(1))).rejects.toThrow(FileNotTakenError);
+    await expect(fetcher.download(document(2))).resolves.toHaveLength(8);
+  });
+
+  it('cuts off a file that is still on its way when the visiting hours end', async () => {
+    clock = Date.parse('2026-12-26T08:44:50Z');
+    const limit = vi.spyOn(AbortSignal, 'timeout');
+    const { fetcher } = create(slow);
+    await expect(fetcher.download(document(1))).rejects.toThrow(OutsideVisitWindowError);
+    expect(limit).toHaveBeenCalledWith(10_000);
+    limit.mockRestore();
+  });
+
+  it.each([page(1), 'https://example.com/ilgstorefront/he/p/attachment/00F/x', 'https://mr.gov.il/ilgstorefront/he/cart'])(
+    'refuses %s',
+    async (url) => {
+      const { fetcher, fetchPage } = create(pdf);
+      await expect(fetcher.download(url)).rejects.toThrow();
+      expect(fetchPage).not.toHaveBeenCalled();
+    },
+  );
 });

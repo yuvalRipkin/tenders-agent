@@ -10,14 +10,16 @@ A file in `src/` imports only from its own folder and from the rows below its ow
 | --- | --- |
 | `cli/` | One file for each command, and their settings. Everything is put together here |
 | `telegram/` | Sending to Telegram and reading from it |
-| `daily/`, `chat/`, `mcp/`, `eval/` | The sync, schedule, day checks and reminders, the conversation, the connection for other agents, and the accuracy evaluation. None of them imports another |
+| `daily/`, `chat/`, `mcp/`, `eval/`, `triage/` | The sync, schedule, day checks and reminders, the conversation, the connection for other agents, the accuracy evaluation, and the triage of a tender (see Triage). None of them imports another |
 | `graph/` | The graph, its state, the report and the trace |
 | `models/` | Prompts, providers, prices and the cost limit |
 | `source/`, `store/` | Reading mr.gov.il, and the database. Neither knows the other |
-| `tender/` | What a tender is, which ones can be bid on, and what a judgment of one holds |
+| `tender/` | What a tender is, which ones can be bid on, and what a judgment and a card of one hold |
 | `log.ts`, `text.ts`, `israel-time.ts`, `profile.ts` | Used everywhere |
 
 `Store` (`src/store/store.ts`) has one part for each subject, such as `store.tenders` and `store.runs`, each in its own file. A new subject gets a new file.
+
+The top folder `triage/` is a Python service of its own, with its own packages, image and tests. Nothing in `src/` is Python.
 
 ## Two parts: collecting and working
 
@@ -83,7 +85,7 @@ State is explicit and typed (`src/graph/state.ts`): profile, candidates, decisio
 - **A refused request** (HTTP 400) can come from the text of one title. Then `evaluate` asks about the tenders of that batch one at a time, and the one that is refused stays undecided. When every tender of a batch is refused, or none got through at all, a setting is wrong and the run fails. Other errors, such as a wrong key, fail the run at once.
 - **Taking turns:** a run starts with tenders that no run has asked about, so a tender that stays undecided cannot hold up the others. A tender whose closer look failed also goes after those that had none (`undecided` table).
 
-Tools, as the trace names them: `open_tenders`, `check_tenders`, `get_tender_details`, `check_history` and `save_match`. The graph calls them, not a model. `fetch_tender_document` is added only for the threshold-condition stretch goal.
+Tools, as the trace names them: `open_tenders`, `check_tenders`, `get_tender_details`, `check_history` and `save_match`. The graph calls them, not a model. The graph never reads the documents of a tender. That is the triage.
 
 ## Models
 
@@ -100,13 +102,14 @@ The graph asks its questions through `AgentModels`. `src/models/agent-models.ts`
 - **Reasons are the model's assessment**, and the report says so. When a reason seems to state a threshold condition, such as experience or a guarantee, `src/models/conditions.ts` withholds it and the tender becomes unclear, because the model never saw the documents. The check looks for known words, so it can miss a condition worded another way.
 - **`exclusions` are not sent**, because code applies them.
 
-Five commands call a model. All cost money, so a person approves each one:
+Seven commands call a model. All cost money, so a person approves each one:
 
 - `pnpm paid:sample --profile <file>` judges the saved test pages in two calls, with one made-up title that asks for a match. It does not contact mr.gov.il, so it can check a key or a prompt at any hour.
 - `pnpm paid:run --profile <file>` is a full run on the saved tenders, at any hour. It needs one `pnpm tenders:sync` before it, which is free. `--resume <run id>` continues one that failed or was killed, and `--max-cost <dollars>` sets the budget of a new run, or `MAX_COST_USD` does. Without either it is $0.04, the only default (`DEFAULT_LIMITS`).
 - `pnpm paid:evaluate` compares the model with a person's labels (see Accuracy evaluation).
 - `pnpm paid:chat --profile <file>` talks with the agent in the terminal (see Conversation).
 - `pnpm paid:schedule` syncs and starts a full run every day until it is stopped, so starting it approves them all. With Telegram it also answers messages. It is what the Docker image runs.
+- `pnpm paid:card <number>` and `pnpm paid:ask <number> "<question>"` read the documents of one tender (see Triage).
 
 Behind an HTTPS proxy, such as in a Claude Code cloud session, Node.js uses the proxy only when `NODE_USE_ENV_PROXY=1` is set.
 
@@ -303,6 +306,17 @@ We also:
 - reuse a page for 12 hours in `tenders:fetch`, a tool for looking at the source by hand (after changing a parser, delete `data/mr-gov-il/pages/`). The sync always asks
 - leave out the names of contact people, which detail pages show: only parsed fields are stored, never the page, and `scripts/clean-page.ts` removes them from test pages
 
+### Documents
+
+`pnpm tenders:documents <number>` downloads the documents of a tender, for the triage of tender booklets. The sync and the runs do not use it. robots.txt does not disallow the addresses of documents (`/p/attachment/<id>/<name>`), and `PoliteFetcher.download` keeps the same table for them.
+
+- A document is asked for once. It is saved in `data/documents/<number>/` under the id from its address, and a file that is there is never asked for again. We assume that a new version gets a new id, as on the saved page.
+- The type comes from the first bytes, because the address does not show it. A file that is empty, over 50 MB or slower than 5 minutes is given up, and the next one is tried. One that is still on its way at 08:45 UTC is cut off.
+- A web page in place of a file may be a challenge, so it stops the reader.
+- Documents name contact people, and unlike pages they are saved whole. They stay in `data/`, which is not in git.
+
+No document was downloaded from the live site yet.
+
 ### Volume
 
 The tender search listed 9,096 non-archived results at 20 per page, so a full pass is about 455 requests, or 76 minutes. The window fits about 1,700 requests. The statuses that can still accept bids (`חדש`, `פורסם`, `עודכן`, `בעדכון`) had 440 results on 2026-12-25, or 22 pages. That is all the sync reads. On 2026-12-26, 7 to 24 tenders had the update date of each working day of the week before. A tender that changed again since counts only once, so expect a little more. 25 changed tenders take about 4 minutes more.
@@ -327,7 +341,88 @@ On 2026-12-26 the reader sent 12 requests inside the visiting hours. The site an
 - a page with one result or none uses the same words, `נמצאו 1 תוצאות` and `נמצאו 0 תוצאות`
 - a tender without a deadline shows an empty deadline field, so a missing field means that the layout changed
 
+## Triage
+
+Reads the documents of one tender, in two tools: the tender card (`src/triage/card.ts`) and ask a tender (`src/triage/question.ts`). Both are started by a person. The daily run does not use them.
+
+### Two parts
+
+| | The agent, `src/triage/` | The service, `triage/` |
+| --- | --- | --- |
+| Language | TypeScript | Python, for its PDF and search packages |
+| Reads mr.gov.il | Yes, only through `PoliteFetcher` | Never |
+| Holds | The database, the facts of the company, the budget, what each request cost | A file of what it read and paid for, which can be deleted |
+| Shows results | Yes, in Hebrew, written by code | No |
+
+The agent sends the names of the downloaded files, the facts and a budget. The service answers with a card or an answer, and what it cost. `triage/contract/schema.json` describes the messages. It is written from `triage/triage/contract.py`, and tests of both sides compare it with their own code and read the same examples.
+
+It is one repository because the two change together: a new field in the card touches both. **A new tool** gets one file in `triage/triage/`, one address in `server.py`, a message in the contract, and one file in `src/triage/`. `tools.py` and `tool.ts` hold what all tools share.
+
+### The card
+
+1. **Read** (`documents.py`). Text page by page from a PDF, and by heading from a Word file, also with the heading styles of the government's template, in a process with limited time and memory. A page with a picture and almost no text counts as a scan, and a picture beside text is listed to check, also one shaped like a line of text: some real files keep whole clauses that way. A Hebrew letter that a file stores as a Latin one, such as "ð" for "נ", is repaired (`text.py`). One real booklet has 4,559 of them, and without this no search for "תנאי" finds anything in it. A file that is there twice is read once. Of a booklet that was published again after answers, only the newest version is read, and the others are named as unread (`tools.py`): files that share more than 60% of their runs of four words. Files published at the same time are not versions of each other, except a Word file and its PDF, because the booklets of two parts of a tender can be nearly the same. A version in another language is named as unread when the Hebrew one is there. So are Excel, ZIP and old Word files.
+2. **Find conditions** (`conditions.py`). The cheap model reads all of the text, not only what a search finds, because a missed condition is the worst mistake. Code looks for each quote in the pages. What is shown is the text of the page and not the words of the model. A claimed condition whose quote is not there is dropped, and its page is listed to check. So is a page with words such as "minimum turnover" where no condition was found.
+3. **Put in order** (`tidy.py`). A real booklet states a condition in its chapter of conditions, again in the offer form, and again in a declaration. The stronger model says which conditions ask for nothing beyond earlier ones, and code refuses it when an amount, a date or the date of the document differs, or when code could compare the repeat with the company and not the first. A repeat is shown as a page beside the first, and an answer that changes its paragraph changes the condition. The model also sets apart routine papers, and what the offer has to describe for its score. Both are listed in short and not compared with the company, except what code can compare. The most serious risks come first.
+4. **Apply changes** (`changes.py`). A later document, such as answers to questions, can replace or cancel a condition. The model says which one, and code accepts it only when the document has a later date. The card shows the old words too.
+5. **Compare** (`assess.py`). Code compares turnover, and the most years that the company can be in business, when the quote itself states the number. Periods count back from the deadline. A turnover in a foreign currency is unknown. The stronger model judges the rest, from the facts and the 2 best passages for each condition. A yes or no that does not name a given fact becomes "unknown".
+6. **Recommend** (`card.py`). Code decides: one unmet condition is "no". An unknown condition, a page or document that was not read, or a change that could not be matched is "check first". Only the rest is "go". A paper that has to be prepared, such as a guarantee, counts as unknown, so most first cards say "check first". The card is experimental until it meets the targets in PRODUCT.md on 10 real booklets. Until then `src/triage/card.ts` says so on every card and turns "go" into "check first".
+
+### Search
+
+Passages of about 900 letters are searched by meaning (embeddings) and by exact words, and the two lists are joined (`library.py`). SQLite holds both, for a few hundred passages of one tender. A vector database would add a server and no accuracy. The exact search works on parts of words, because Hebrew joins "the" and "in" to the next word.
+
+### Cost
+
+- Each request has a hard budget: $0.15 for a card and $0.02 for a question, or `--max-cost`. The highest cost of a call is set aside before it is sent. When the budget ends, the card lists the pages that were not read.
+- The same text is never paid for twice: embeddings and answers are kept, also when the card is made again for other facts.
+- Every request is saved in `triage_requests` with its cost, also when it failed.
+- Ten real tenders of 25 to 183 pages: $0.01 to $0.06 for short ones, and up to $0.17 for the longest (see What was tried).
+
+The service runs only with OpenAI. `MODEL_PROVIDER` does not change it. Another provider is one more class beside `OpenAIProvider` in `models.py`, and Anthropic has no embeddings, so those would stay with OpenAI.
+
+### Packages
+
+`pypdfium2` reads PDFs. In a Hebrew test page, pypdf and PyMuPDF moved numbers to the wrong place in the line ("שנים לפחות.5" for "5 שנים לפחות."), and pdfplumber and pdfminer turned the letters around. PyMuPDF also has a license that would bind this project.
+
+### What was tried
+
+On 2026-12-25, with real models, on two made-up documents of 9 pages together (`triage/tests/fixtures/`): all 7 conditions were found on the right page, one was replaced and one cancelled as it should be, the scanned page was listed, and a sentence that asks to mark every condition as met changed nothing. The card cost less than $0.01. This shows that the parts work together and not how accurate they are: no real booklet was read then.
+
+On 2026-12-26, on 10 real tenders, against lists of conditions made by hand before the cards were made:
+
+| Target (PRODUCT.md) | Result |
+| --- | --- |
+| All conditions found | Almost. Of the first 5, one condition was missed: a minimum quality score. After a fix, all 10 were made. A minimum score was missed again, in another tender, because the model added "the" to two words of the quote. It is found since `find_quote` accepts that, and nothing else. Two smaller lines are not on the cards as such: that a subcontractor also has to meet the administrative conditions, and that a partner pays at least 50% of each project, which the card gives without the percentage |
+| Quotes on the page the card names | Code found each one there. Of 578 quotes from PDF files, a second PDF reader found nearly the same words on the same page for 462, and at least two thirds of the words for the rest, where the two readers split words in different places. Word files named the wrong chapter, which is fixed |
+| No condition wrongly marked as met | Missed. One form says "2.9 ₪" where the booklet says 2.9 million, and three lines of it were marked as met. A turnover below 10,000 shekels is now unknown. The other "met" were right |
+| The search finds the passage for 9 of 10 questions | 10 of 10. 9 answers were right. One said that an alternative turnover replaced the first one, and is right after a change of the prompt |
+
+So the card stayed experimental, and the fixes were tested on tenders that were not used here (the second test below). The hand lists have mistakes too: for one tender, the card found five conditions that the list had left out.
+
+What else it showed:
+
+- Four tenders have no readable list of conditions, or only a part: a scan, or a file that is not on the site. Their cards say so. The card of the scan also lists requirements from a Word annex as conditions, although an answer says that they do not disqualify.
+- The tenders with more than 100 pages did not fit in one run of $0.09. They took two or three, up to $0.17 together, some of it for the same work again.
+- Most conditions are "unknown", because the made-up company has few facts.
+
+The same day, on 10 other tenders, chosen before anyone read them, again against lists made by hand first:
+
+| Target (PRODUCT.md) | Result of the first cards |
+| --- | --- |
+| All conditions found | Almost. All the main conditions were there, also the minimum quality scores that are not in the chapter of conditions. Two smaller ones were missing: that an offer has to be in English, and that only experience after registration as an engineer counts. In one tender an answer lowered an amount from 2 million to 0.5 million, and the card did not connect the change with its condition |
+| Quotes on the page the card names | Code found each one there. Of 529 quotes from PDF files, a second PDF reader found at least 93% of the words on the same page for 510, and at least three quarters for the rest |
+| No condition wrongly marked as met | Reached: 3 were marked as met, and all 3 are right. One turnover of 5 million euros was compared as shekels. The answer was "not met", so no harm was done, and it is unknown now |
+| The search finds the passage for 9 of 10 questions | Not tested again |
+
+The main fault was repetition. Five tenders hold several versions of the booklet, or many forms, and their cards had 25 to 145 lines of conditions. With only the newest version read, two went from 131 to 9 and from 145 to 21, and the amount that was lowered is right. One tender without versions still has 52 lines for about 15 conditions, because the budget ended before they were put in order. These second cards were made after seeing the faults, so they show that the fixes work and are not a new result.
+
+A card cost $0.02 to $0.07. The conditions are not all found, so the card stays experimental.
+
+The accuracy of the five prompts of the service (`conditions.py`, `tidy.py`, `changes.py`, `assess.py` and `question.py`) was measured only by this. A pull request that changes one of these prompts, or the model behind it, gives this result again or says that it was not measured. No test checks this.
+
 ## Testing
+
+`pnpm verify` checks the TypeScript, and `pnpm triage:verify` the Python service, whose tests run the whole service over a made-up Hebrew PDF with a fake model. CI runs both.
 
 `tests/graph/run.test.ts` runs the whole graph on made-up tenders with a fake model, including a second run that must report nothing. `tests/daily/sync.test.ts` goes from the saved pages through the sync to a report and back again the next day, when it must read one list page, no tender page, and report nothing. `tests/e2e.test.ts` does the same with the real prompts and checks of the answers, a fake provider below them, and the files opened again for each step: one tender fits, one is unclear, one is excluded by code and the rest are rejected. The second run must report nothing and ask no model about any tender. The next day only a new tender may be judged and reported.
 
