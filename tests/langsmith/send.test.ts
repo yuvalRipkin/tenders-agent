@@ -115,6 +115,22 @@ describe('a trace in LangSmith', () => {
     expect(JSON.parse(answer?.content ?? '')).toMatchObject({ judgments: [{ reason: 'פיתוח מערכת, לשאלות:\n[mail]\n[phone]' }] });
   });
 
+  it('names the workspace only when one is set, and says what a refused key may need', async () => {
+    await agent().start(profile, 'r1');
+    await send(403);
+    expect(requests[0]?.init.headers).not.toHaveProperty('x-tenant-id');
+    expect(log).toContain('LANGSMITH_WORKSPACE_ID');
+    expect(langSmithFromEnvironment({ LANGSMITH_API_KEY: 'k', LANGSMITH_WORKSPACE_ID: 'w' })?.workspaceId).toBe('w');
+    await sendTraces({
+      store, settings: { ...settings, workspaceId: 'w' }, now: () => NOW, log: logger,
+      fetch: (_, init) => {
+        expect(init?.headers).toMatchObject({ 'x-tenant-id': 'w' });
+        return Promise.resolve(new Response('{}'));
+      },
+    });
+    expect(store.runs.runsToTrace(new Date(0))).toEqual([]);
+  });
+
   it('is sent once', async () => {
     await agent().start(profile, 'r1');
     await send();
