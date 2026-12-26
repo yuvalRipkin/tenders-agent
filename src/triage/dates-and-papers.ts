@@ -58,7 +58,7 @@ export function renderDatesAndPapers(list: DatesAndPapers, files: TenderFiles, t
   return [
     `# מועדים וניירות: ${shown(tender.title)}`,
     `**המועד האחרון להגשה בעמוד הרשמי: ${tender.deadline === null ? 'לא ידוע' : formatIsraelTime(tender.deadline, 'he')}**`,
-    'רשימה ניסיונית: הדיוק שלה עוד לא נמדד על חוברות אמיתיות.',
+    'רשימה ניסיונית: ייתכן שחסר בה מסמך. לפני הגשה יש לעבור גם על רשימת הנספחים שבחוברת.',
     ...section('## מועדים', dates),
     ...section('### מועדים קודמים שהוחלפו', replaced.map((d) => renderDate(d, documents, today))),
     `## ניירות (${papers.length})`,

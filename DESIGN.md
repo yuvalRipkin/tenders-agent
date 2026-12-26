@@ -372,7 +372,7 @@ It is one repository because the two change together: a new field in the card to
 1. **Read and find** (`dates_and_papers.py`). The same reading as the card, with a prompt of its own. The cheap model reads all pages once, for dates, papers, and what later documents change. A claim whose quote is not in the pages is dropped, and its page is listed to check.
 2. **Dates** (`dates.py`). The model says what a date is for, and code reads the date and the hour from the quote. A period such as "90 days after the last date" is counted by code, from the deadline of the official page, and only when the quote itself counts plain days or months from handing in offers. Real booklets also count from other days, and those stay without a date.
 3. **Which date stands.** For handing in offers, the official page decides, and not the latest document: in one real tender the answers, published a week after a notice that put the deadline off to 10 January, still say 20 December. When no document agrees with the official page, all are marked as unclear. For the others the latest document decides, except for a conference: a later document may have moved it or added another, so both are marked as unclear.
-4. **Papers.** The stronger model says which entries are the same paper, and code refuses it when an amount, a year or the date of the document differs. The paper then has the earliest stage that any place gives it. `changes.py` applies later documents, as for the card. Each paper is for the offer, on request, or only for the winner.
+4. **Papers.** The offer booklet is one paper, and its headings and tables are not papers of their own. The stronger model says which entries are the same paper, and code refuses it when both name an amount or a year and these differ, or when a document in between changed a paper. The paper then has the earliest stage that any place gives it. `changes.py` applies later documents, as for the card. Each paper is for the offer, on request, or only for the winner.
 5. **What may be missing.** Code lists every page with a date that follows words such as "last date" and is not in the list, and every page that asks to attach something and has no paper in the list. The report also says when no date was found for questions, for handing in offers or for how long the offer binds.
 
 ### Search
@@ -413,7 +413,22 @@ What else it showed:
 - The tenders with more than 100 pages did not fit in one run of $0.09. They took two or three, up to $0.17 together, some of it for the same work again.
 - Most conditions are "unknown", because the made-up company has few facts.
 
-Dates and papers was not run with a real model yet, so its accuracy and cost are not known. On 2026-12-26 the code around the model was tried on the same 10 tenders, with 31 dates and periods read by hand in place of the answers of the model: every quote was found, every date that a quote states was read right, and the words that code looks for were on every page with one of these dates. It showed two things that the official page has differently: one booklet gives a deadline in January 2026, a year too early, and one advertisement says 14:00 where the page says 12:00.
+Dates and papers was tried on the same 10 tenders on 2026-12-26, against 31 dates and periods and 142 papers listed by hand before the first run. The prompt was changed after each of the first two runs, so only the first one was made without knowing these tenders:
+
+| Run | Dates found | Papers found | Of those for the offer | Entries in the lists |
+| --- | --- | --- | --- | --- |
+| First | 31 of 31 | 126 of 142 | 75 of 81 | 283 |
+| Second | 31 of 31 | 136 of 142 | 78 of 81 | 256 |
+| Third, with the code as it is now | 31 of 31 | 138 of 142 | 80 of 81 | 240 |
+
+- The first run missed mostly the declaration of a reservist's business and, for the winner, the certificate of an authorised dealer. The prompt names both now.
+- In the third run it missed the experience of the supplier in one tender, and three papers that only a winner hands in. One of the four is on a page that the report says to check. The other three are missed without a sign, and the second run had found all three, so the cheap model does not find the same papers each time.
+- The lists have more entries than papers: some papers stand twice, and some entries are parts of the contract or a general statement. In the third run, two annexes of a contract stood among the papers of the offer.
+- The hand lists have mistakes too. They leave out that a winner that is a company shows that it is not registered as breaking the law, which the tool found in all 9 tenders that ask for it.
+- A tender costs $0.004 to $0.04, and $0.02 on average.
+- The official page has two dates differently: one booklet gives a deadline in January 2026, a year too early, and one advertisement says 14:00 where the page says 12:00. Both are marked as unclear.
+
+So the list stays experimental, and says that it may miss a paper. A new result needs tenders that were not used here.
 
 The accuracy of the five prompts of the card and of questions (`conditions.py`, `tidy.py`, `changes.py`, `assess.py` and `question.py`) was measured only by this. A pull request that changes one of these prompts, or the model behind it, gives this result again or says that it was not measured. No test checks this.
 
