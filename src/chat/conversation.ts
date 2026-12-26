@@ -3,18 +3,20 @@ import type { Logger } from '../log.ts';
 import type { Answer, AskModel } from '../models/ask.ts';
 import { statesCondition } from '../models/conditions.ts';
 import type { OnRequest } from '../models/provider.ts';
+import { applyEdits, hasEdits } from '../models/company-edits.ts';
 import { ProfileSchema, type Profile } from '../profile.ts';
-import { DELIVERED, SpendLimitError, type Reply, type SpendLimits, type Turn } from '../store/chat.ts';
+import { DELIVERED, SpendLimitError, type Change, type Details, type Reply, type SpendLimits, type Turn } from '../store/chat.ts';
 import type { SavedMatch } from '../store/matches.ts';
 import { titleMatches } from '../store/search.ts';
 import type { Store } from '../store/store.ts';
 import type { SyncRecord } from '../store/tenders.ts';
 import { filterTenders, isBeforeDeadline, canBid, mayBeOpen } from '../tender/filter.ts';
 import type { Tender } from '../tender/tender.ts';
-import { outsideText, plain } from '../text.ts';
+import { outsideText, plain, shorten, unescapeMarkdown } from '../text.ts';
 import { statesTime } from './dates.ts';
+import { renderChanges, renderDetails, renderDifferences, renderMissing, renderProposal } from './details-text.ts';
 import { askAnswer, askPlan, type Plan } from './questions.ts';
-import { languageOf, renderFreshness, renderProposal, renderTender, TEXTS, type Language } from './text.ts';
+import { languageOf, renderFreshness, renderTender, TEXTS, type Language } from './text.ts';
 
 /**
  * What the conversation may spend, apart from the daily run. A request that could pass a limit is not
@@ -30,6 +32,10 @@ const MOST_DOCUMENTS = 40;
 const MAX_TENDER_BYTES = 100_000;
 const EARLIER_TURNS = 5;
 const REMEMBER_MS = 24 * 60 * 60_000;
+/** Saved changes that a model sees and that one answer shows, the newest ones. */
+const MOST_CHANGES = 8;
+/** What a model sees of one saved change. */
+const MAX_CHANGE_TEXT = 400;
 const PROFILE_LIMITS = { goal: 500, description: 2_000, exclusion: 60, exclusions: 50 };
 
 /** The whole message must be made of these, so that "yes, but" is not a yes. */
@@ -73,6 +79,36 @@ interface Response {
   rest?: string[];
 }
 
+interface Proposed {
+  text: string;
+  proposalId?: number;
+}
+
+/** Null when the text of a model is no valid profile. */
+function checkProfile(wanted: NonNullable<Plan['new_profile']>, before: Profile): Profile | null {
+  const { goal, description, exclusion, exclusions } = PROFILE_LIMITS;
+  // Cleaned like it will be shown, so that the person accepts exactly what is saved. Parts that did not
+  // change stay as they are.
+  const text = (value: string, old: string, most: number) => (value === old ? old : outsideText(value, most + 1));
+  const { data: after } = ProfileSchema.safeParse({
+    id: before.id,
+    goal: text(wanted.goal, before.goal, goal),
+    description: text(wanted.description, before.description, description),
+    exclusions: [...new Set(wanted.exclusions.map((e) => (before.exclusions.includes(e) ? e : outsideText(e, exclusion + 1))))],
+  });
+  const length = (value: string) => [...value].length;
+  const isValid = after && length(after.goal) <= goal && length(after.description) <= description
+    && after.exclusions.length <= exclusions
+    // One letter would leave out nearly every tender.
+    && after.exclusions.every((e) => before.exclusions.includes(e) || (length(e) >= 2 && length(e) <= exclusion));
+  return isValid ? after : null;
+}
+
+/** The order of the exclusions does not count. */
+const isSameProfile = (a: Profile, b: Profile) =>
+  a.goal === b.goal && a.description === b.description
+  && a.exclusions.length === b.exclusions.length && a.exclusions.every((e) => b.exclusions.includes(e));
+
 /** The model gave no usable answer. */
 class NoAnswer extends Error {
   override name = 'NoAnswer';
@@ -87,7 +123,7 @@ const shownIn = (report: string | null) => [...(report ?? '').matchAll(OFFICIAL_
  *
  * Each message costs at most two questions to a model, and code decides which. The first sees the
  * words of the person and no text of others, and only it can lead to feedback or a proposed change
- * of the profile. The second reads tenders, and its answer is only shown. So text of a tender cannot
+ * of the profile or of the facts of the company. The second reads tenders, and its answer is only shown. So text of a tender cannot
  * change anything or cause more questions.
  */
 export class Conversation {
@@ -162,8 +198,15 @@ export class Conversation {
     const proposal = store.chat.proposal(proposalId);
     const asked = proposal && store.chat.getTurn(proposal.turnId);
     const result = store.chat.answerProposal(proposalId, accept, profile, now());
-    log.info({ proposalId, result }, 'a change of the profile was answered');
-    return { text: TEXTS[languageOf(asked?.message ?? '')].answered[result], asked };
+    log.info({ proposalId, result }, 'a change was answered');
+    return { text: this.#answered(result, proposal?.after, languageOf(asked?.message ?? '')), asked };
+  }
+
+  /** Short, because Telegram shows at most 200 characters for a press. */
+  #answered(result: 'saved' | 'declined' | 'answered_before' | 'outdated', after: Partial<Details> | undefined, language: Language): string {
+    const t = TEXTS[language];
+    if (result !== 'saved') return t.answered[result];
+    return [t.answered.saved, ...(after?.profile ? [t.countsForProfile] : []), ...(after?.company ? [t.countsForCompany] : []), t.canUndo].join(' ');
   }
 
   /** The change that the last reply in this channel proposed, while nobody answered it. */
@@ -188,14 +231,15 @@ export class Conversation {
     if (!wasSeen || followed) return { reply };
     this.answerProposal(open.proposal.id, isYes);
     const { accepted } = this.#deps.store.chat.proposal(open.proposal.id) ?? {};
-    return { reply: { text: TEXTS[language].answered[accepted ? 'saved' : isYes ? 'outdated' : 'declined'] } };
+    return { reply: { text: this.#answered(accepted ? 'saved' : isYes ? 'outdated' : 'declined', open.proposal.after, language) } };
   }
 
   /** Works out what the person wants and does it. When a part fails, the parts before it still count. */
   async #respond(turnId: number, message: string, language: Language): Promise<Response> {
     const { store, now, log } = this.#deps;
     const t = TEXTS[language];
-    const profile = this.#profile();
+    const current = store.chat.currentDetails(this.#deps.profile);
+    const { profile } = current;
     const earlier = store.chat.turnsBefore(turnId, new Date(now().getTime() - REMEMBER_MS), EARLIER_TURNS);
     const lastReport = shownIn(store.runs.lastSentReport(profile.id));
     const texts: string[] = [];
@@ -210,18 +254,28 @@ export class Conversation {
         lastReport,
         profile,
         original: this.#deps.profile,
-        openChange: open?.proposal.after ?? null,
+        openChange: open?.proposal.after.profile ?? null,
+        company: open?.proposal.after.company ?? current.company,
+        savedChanges: store.chat.savedChanges(profile.id, MOST_CHANGES).map((change) => ({
+          number: change.number,
+          saved: israelDate(new Date(change.savedAt)),
+          what: shorten(unescapeMarkdown(renderDifferences(change, 'en').join('\n')), MAX_CHANGE_TEXT),
+        })),
       }));
       const known = [...new Set([...earlier.flatMap((turn) => turn.shown), ...lastReport])];
       texts.push(...this.#saveOpinions(plan.opinions, message, known, profile, language));
-      if (plan.show_rest || plan.question) {
+      // Shown by code, in full, so no model has to tell what is written.
+      const showsAll = plan.show !== 'nothing' && plan.look_in === 'nothing';
+      if (plan.show === 'details') texts.push(renderDetails(current, language));
+      if (plan.show === 'changes') texts.push(this.#showChanges(language));
+      if (plan.show_rest || (plan.question && !showsAll)) {
         part = plan.show_rest || !plan.question
           ? this.#showRest(earlier.findLast((turn) => turn.shown.length > 0)?.rest ?? [], profile, language)
           : await this.#answer(plan, plan.question, profile, language);
         texts.push(part.text);
       }
-      if (plan.new_profile) {
-        const proposed = this.#propose(turnId, plan.new_profile, profile, language);
+      const proposed = this.#change(turnId, plan, current, open?.proposal.after ?? {}, language);
+      if (proposed) {
         texts.push(proposed.text);
         proposalId = proposed.proposalId;
       }
@@ -236,10 +290,6 @@ export class Conversation {
       }
     }
     return { ...part, reply: { text: texts.join('\n\n'), ...(proposalId === undefined ? {} : { proposalId }) } };
-  }
-
-  #profile(): Profile {
-    return this.#deps.store.chat.currentProfile(this.#deps.profile).profile;
   }
 
   #usable<T>({ value, problem }: Answer<T>): T {
@@ -278,35 +328,58 @@ export class Conversation {
     return [...this.#judged(profile).values()].filter((m) => m.verdict !== 'reject');
   }
 
-  /** Saves the proposal, but not the profile: that needs `answerProposal`. */
-  #propose(turnId: number, wanted: NonNullable<Plan['new_profile']>, before: Profile, language: Language): { text: string; proposalId?: number } {
-    const { store, now, profile: file } = this.#deps;
+  #showChanges(language: Language): string {
+    const { store, profile } = this.#deps;
+    return renderChanges(store.chat.savedChanges(profile.id, MOST_CHANGES), language);
+  }
+
+  /**
+   * Proposes what the plan changes, or what it takes back. Null when it does neither. A change that still
+   * waits for an answer is part of the new one, so that one yes saves all of it.
+   */
+  #change(turnId: number, plan: Plan, current: Details, waiting: Partial<Details>, language: Language): Proposed | null {
+    const { store, now } = this.#deps;
     const t = TEXTS[language];
-    const { goal, description, exclusion, exclusions } = PROFILE_LIMITS;
-    // Cleaned like it will be shown, so that the person accepts exactly what is saved. Parts that did not
-    // change stay as they are.
-    const text = (value: string, old: string, most: number) => (value === old ? old : outsideText(value, most + 1));
-    const checked = ProfileSchema.safeParse({
-      id: before.id,
-      goal: text(wanted.goal, before.goal, goal),
-      description: text(wanted.description, before.description, description),
-      exclusions: [...new Set(wanted.exclusions.map((e) => (before.exclusions.includes(e) ? e : outsideText(e, exclusion + 1))))],
-    });
-    const after = checked.data;
-    const length = (value: string) => [...value].length;
-    const isValid = after && length(after.goal) <= goal && length(after.description) <= description
-      && after.exclusions.length <= exclusions
-      // One letter would leave out nearly every tender.
-      && after.exclusions.every((e) => before.exclusions.includes(e) || (length(e) >= 2 && length(e) <= exclusion));
-    if (!isValid) return { text: t.invalidProfile };
-    const isSame = after.goal === before.goal && after.description === before.description
-      && after.exclusions.length === before.exclusions.length && after.exclusions.every((e) => before.exclusions.includes(e));
-    if (isSame) return { text: t.noChange };
-    const kept = (rules: Profile) => filterTenders(store.tenders.openTenders(), { now: now(), exclusions: rules.exclusions, decided: new Set() }).kept.length;
-    const added = { ...before, exclusions: [...before.exclusions, ...after.exclusions] };
+    if (plan.undo !== null) {
+      const saved = store.chat.savedChanges(current.profile.id, MOST_CHANGES).find(({ number }) => number === plan.undo);
+      return saved ? this.#propose(turnId, current, { ...current, ...saved.before }, language) : { text: this.#showChanges(language) };
+    }
+    const edits = plan.company_edits && hasEdits(plan.company_edits) ? plan.company_edits : null;
+    if (!plan.new_profile && !edits) return null;
+    const after = { ...current, ...waiting };
+    if (plan.new_profile) {
+      const profile = checkProfile(plan.new_profile, current.profile);
+      if (!profile) return { text: t.invalidProfile };
+      after.profile = profile;
+    }
+    if (!edits) return this.#propose(turnId, current, after, language);
+    const { company, missing } = applyEdits(after.company, edits, Number(israelDate(now()).slice(0, 4)));
+    if (!company) return { text: t.invalidCompany };
+    after.company = company;
+    if (missing.length === 0) return this.#propose(turnId, current, after, language);
+    const { text, proposalId } = this.#propose(turnId, current, after, language);
+    // What is missing comes first, because the end of the message asks for a yes.
+    return { text: [renderMissing(missing, language), ...(proposalId === undefined ? [] : [text])].join('\n\n'), ...(proposalId === undefined ? {} : { proposalId }) };
+  }
+
+  /** Saves the proposal, but not the details: that needs `answerProposal`. */
+  #propose(turnId: number, current: Details, wanted: Details, language: Language): Proposed {
+    const { store, now, profile: file } = this.#deps;
+    const change: Change = { before: {}, after: {} };
+    if (!isSameProfile(current.profile, wanted.profile)) {
+      change.before.profile = current.profile;
+      change.after.profile = wanted.profile;
+    }
+    if (JSON.stringify(current.company) !== JSON.stringify(wanted.company)) {
+      change.before.company = current.company;
+      change.after.company = wanted.company;
+    }
+    if (!change.after.profile && !change.after.company) return { text: TEXTS[language].noChange };
+    const kept = (exclusions: string[]) => filterTenders(store.tenders.openTenders(), { now: now(), exclusions, decided: new Set() }).kept.length;
+    const old = current.profile.exclusions;
     return {
-      text: renderProposal(before, after, kept(before) - kept(added), language),
-      proposalId: store.chat.propose(turnId, before, after, file),
+      text: renderProposal(change, kept(old) - kept([...old, ...wanted.profile.exclusions]), language),
+      proposalId: store.chat.propose(turnId, change, file),
     };
   }
 

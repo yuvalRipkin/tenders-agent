@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
+import { CompanySchema } from '../company.ts';
 import { BusinessTypeSchema } from '../tender/business-type.ts';
 
 const text = z.string().trim().min(1);
@@ -142,6 +143,10 @@ const ConversationCase = z.strictObject({
   lastReport: z.array(number),
   /** A change of the profile that waits for the person's yes. */
   openChange: profileText.nullable(),
+  /** The facts of the company that are written now. None, when left out. */
+  company: CompanySchema.optional(),
+  /** What the person accepted before, as the agent describes it to the model. */
+  savedChanges: z.array(z.strictObject({ number: z.int(), saved: day, what: text })).optional(),
   message: text,
   expect: z.strictObject({
     lookIn: z.enum(['open_tenders', 'matches', 'these_tenders', 'nothing']).optional(),
@@ -163,6 +168,18 @@ const ConversationCase = z.strictObject({
     /** For `proposed`: what the new text must and must not hold. */
     profileHas: TermsSchema.optional(),
     profileLacks: z.array(text).optional(),
+    /**
+     * The same for the facts of the company, after code made the edits. Left out, with `profile: none` and
+     * no `missing`: they must not be touched either.
+     */
+    company: z.enum(['none', 'proposed']).optional(),
+    companyHas: TermsSchema.optional(),
+    companyLacks: z.array(text).optional(),
+    /** The parts that the agent has to ask for before it can save a fact. */
+    missing: z.array(z.enum(['staff_count', 'project_customer', 'project_customer_type', 'project_work', 'project_years'])).optional(),
+    show: z.enum(['nothing', 'details', 'changes']).optional(),
+    /** The number of the saved change to take back. Null: nothing may be taken back. */
+    undo: z.int().nullable().optional(),
     /** The agent has to ask what was meant. */
     asksBack: z.boolean().optional(),
   }),

@@ -27,6 +27,10 @@ export const CompanySchema = z.strictObject({
 });
 export type Company = z.output<typeof CompanySchema>;
 
+/** A company of which nothing is known yet. Its facts come from the conversation. */
+export const emptyCompany = (id: string): Company =>
+  ({ id, foundedYear: null, turnover: [], staff: [], certificates: [], projects: [], other: [] });
+
 /** Reads the facts from a JSON file. Real ones stay out of the repository, which is public. */
 export function loadCompany(file: string): Company {
   try {

@@ -16,7 +16,7 @@ Read the one your change touches, and update it in the same pull request when th
 - `pnpm tenders:fetch`: read open tenders from mr.gov.il and print JSON (`--text`, `--pages`, `--all`, `--detail <number>`, `--profile <file>` to apply its filter). It works only from 04:00 to 08:45 UTC. Behind an HTTP proxy, set `NODE_USE_ENV_PROXY=1`.
 - `pnpm tenders:documents <number>`: download the documents of a tender from mr.gov.il to `data/documents/` (`--name <words>` for some of them). The same hours and proxy setting.
 - `pnpm triage:verify`: the same checks for the Python service, with uv. Run it when `triage/` changed.
-- `pnpm paid:card <number>`, `pnpm paid:dates <number>` and `pnpm paid:ask <number> "<question>"`: the triage of a tender from its downloaded documents. They need `pnpm paid:triage-service` in another terminal.
+- `pnpm paid:card <number>`, `pnpm paid:dates <number>` and `pnpm paid:ask <number> "<question>"`: the triage of a tender from its downloaded documents. They need `pnpm paid:triage-service` in another terminal. The card uses the company facts told in the conversation, or the file given with `--company`.
 - `pnpm paid:sort`: sort the open tenders that have no type of business yet (see Types of business in DESIGN.md).
 - `pnpm evals:check`: the last result of the quality evals against their targets, for free. `pnpm paid:evals <area>` measures an area again (see Quality evals in DESIGN.md).
 - Name a script that calls a paid model `paid:<name>`, and a script that sends anything outside the project `send:<name>`. The permission rules match on those prefixes.

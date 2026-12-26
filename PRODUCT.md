@@ -20,7 +20,8 @@ The person can write to it at any hour, in free language, in Hebrew or English:
 
 - **Ask**, such as which cyber tenders close this month, what a tender includes, or what it found so far
 - **Say what is relevant.** Later tenders are judged with that in mind, and a tender that is not relevant gets no more updates or reminders
-- **Change the profile.** The agent shows the change, and saves it only after a yes
+- **Tell what changed**, in the search or in the company, such as "we hired two testers and got ISO 27001". The agent works out which details to change, asks for what is missing, and saves them only after a yes. A new business is described the same way
+- **See and take back.** The agent shows what is written about the business and which changes were saved, and goes back to what was there before one
 
 It answers in Telegram, or in a terminal. There are no commands to learn. See Conversation in [DESIGN.md](DESIGN.md).
 
@@ -48,7 +49,7 @@ In scope:
 - Discovery, filtering, investigation of unclear tenders, and a reasoned report
 - Memory, duplicate prevention and deadline reminders
 - Accuracy evaluation and run metrics
-- Triage of one tender from its documents, on request, with made-up company facts
+- Triage of one tender from its documents, on request, with the company facts that the person told the agent, or made-up ones for a demo
 
 Out of scope: municipalities and government companies, a web interface, multiple users, payments, OCR, and writing or submitting bids.
 

@@ -165,7 +165,7 @@ To use it for another business, write another file like [profiles/software.json]
 | `src/source/` | Reading mr.gov.il |
 | `src/daily/` | The morning sync, the sorting into types of business, the schedule, the day checks and the reminders |
 | `src/store/` | The SQLite tables and what the agent remembers |
-| `src/chat/` | The conversation in free language, for Telegram and the terminal |
+| `src/chat/` | The conversation in free language, for Telegram and the terminal. It also updates what is known about the business |
 | `src/triage/`, `triage/` | The tender card, dates and papers, and questions about a tender: the agent's side, and the Python service that reads the documents and searches them (RAG) |
 | `src/telegram/`, `src/mcp/` | Approved reports, deadline reminders and alerts, and the connection for other agents |
 
