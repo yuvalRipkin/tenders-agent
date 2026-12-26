@@ -1,0 +1,1173 @@
+[
+ {
+  "tenderId": "4000626416",
+  "verdict": {
+   "en": "Check the conditions and papers before you decide",
+   "he": "לבדוק את התנאים והמסמכים לפני שמחליטים"
+  },
+  "conditions": {
+   "notMet": {
+    "total": 0,
+    "items": []
+   },
+   "unknown": {
+    "total": 11,
+    "items": [
+     {
+      "text": {
+       "en": "One company must submit the offer alone and meet every condition by the closing date.",
+       "he": "ההצעה תוגש על ידי מציע יחיד שעומד בתנאי הסף במועד האחרון להגשה."
+      },
+      "quote": "רשאי להשתתף במכרז מציע אשר עומד, במועד האחרון להגשת ההצעות, בתנאי הסף להשתתפות במכרז המנויים להלן. כל הצעה תוגש בידי מציע אחד בלבד. הסתייעות במקורות מימון חיצוניים לפי פרק ג׳ לא תהפוך את המממן למציע נוסף ולא תגרע מאחריות המציע למלוא התחייבויותיו.",
+      "source": {
+       "en": "Tender booklet, p. 6",
+       "he": "חוברת המכרז, עמ' 6"
+      },
+      "why": {
+       "en": "Your company is registered in Israel, but there is not enough information to say that it meets every condition.",
+       "he": "החברה רשומה בישראל, אך אין די מידע לקבוע שהיא עומדת בכל תנאי הסף או שההצעה תוגש בידי מציע אחד בלבד."
+      },
+      "missing": {
+       "en": "Check every condition, and how the offer is submitted",
+       "he": "עמידה בכל תנאי הסף ואופן הגשת ההצעה"
+      }
+     },
+     {
+      "text": {
+       "en": "Missing the interview can disqualify the offer.",
+       "he": "אי-הגעה לראיון עלולה להביא לפסילת ההצעה."
+      },
+      "quote": "עורך המכרז יהיה רשאי לפסול את הצעתו של מציע אשר לא יגיע לראיון במועד שנקבע לו, או לחלופין לאפשר לו ראיון במועד חלופי, וזאת בהתאם לשיקול דעתו הבלעדי, ולנסיבות המכרז.",
+      "source": {
+       "en": "Tender booklet, p. 15",
+       "he": "חוברת המכרז, עמ' 15"
+      },
+      "why": {
+       "en": "There is no information about the date of the interview.",
+       "he": "אין מידע על מועד הראיון או על הגעת המציע אליו."
+      },
+      "missing": {
+       "en": "The date of the interview",
+       "he": "מועד הראיון והיערכות להגעה"
+      }
+     },
+     {
+      "text": {
+       "en": "The proposed staff must come to the interview.",
+       "he": "המציע נדרש להגיע לראיון עם בעלי התפקידים המוצעים."
+      },
+      "quote": "על המציע להגיע לראיון יחד עם מרכז השותפות ורכז התפעול והפרויקטים המוצעים, כמפורט בנספח .4",
+      "source": {
+       "en": "Tender booklet, p. 15",
+       "he": "חוברת המכרז, עמ' 15"
+      },
+      "why": {
+       "en": "You have a project manager, but the candidates for the two roles are not known.",
+       "he": "בחברה מנהלת פרויקטים, אך לא ידוע מי המועמדים המוצעים לשני התפקידים ואם יגיעו לראיון."
+      },
+      "missing": {
+       "en": "Name the candidates for both roles",
+       "he": "מינוי המועמדים והיערכות להגעתם לראיון"
+      }
+     },
+     {
+      "text": {
+       "en": "The company is not in insolvency and has no major claims against it.",
+       "he": "המציע מצהיר שאינו בהליכי חדלות פירעון ושאין נגדו תביעות מהותיות שעלולות לפגוע בתפקודו."
+      },
+      "quote": "10.1.2המציע אינו מצוי בהליכי פשיטת רגל או פירוק ולא מתנהלות נגד המציע תביעות מהותיות, שעלולות לפגוע בתפקודו אם יזכה במכרז.",
+      "source": {
+       "en": "Tender booklet, p. 24",
+       "he": "חוברת המכרז, עמ' 24"
+      },
+      "why": {
+       "en": "There is no information about insolvency or major claims.",
+       "he": "אין מידע על הליכי פשיטת רגל או פירוק או על תביעות מהותיות נגד החברה."
+      },
+      "missing": {
+       "en": "Check for insolvency proceedings and claims",
+       "he": "בדיקת הליכי חדלות פירעון ותביעות מהותיות"
+      }
+     },
+     {
+      "text": {
+       "en": "The company does not hold another bidder, and no bidder holds it.",
+       "he": "המציע מצהיר שאינו מחזיק במציע אחר ושאינו מוחזק על ידו."
+      },
+      "quote": "המציע אינו מחזיק או מוחזק על ידי מציע אחר במכרז.",
+      "source": {
+       "en": "Tender booklet, p. 25",
+       "he": "חוברת המכרז, עמ' 25"
+      },
+      "why": {
+       "en": "There is no information about holdings between your company and other bidders.",
+       "he": "לא נמסר מידע על החזקות ישירות או עקיפות בין החברה למציעים אחרים במכרז."
+      },
+      "missing": {
+       "en": "Check holdings of 25% or more",
+       "he": "לבדוק החזקות של 25% ומעלה באמצעי שליטה בין המציעים"
+      }
+     },
+     {
+      "text": {
+       "en": "Nobody holds 25% or more of both this company and another bidder.",
+       "he": "אין גורם שמחזיק לפחות 25% מאמצעי השליטה במציע ובמתמודד נוסף."
+      },
+      "quote": "גורם אחד אינו מחזיק ב25%- או יותר מאמצעי שליטה בו ובמציע נוסף במכרז.",
+      "source": {
+       "en": "Tender booklet, p. 25",
+       "he": "חוברת המכרז, עמ' 25"
+      },
+      "why": {
+       "en": "There is no information about who holds shares in your company and in other bidders.",
+       "he": "לא נמסר מידע על גורמים המחזיקים באמצעי שליטה בחברה ובמציעים אחרים במכרז."
+      },
+      "missing": {
+       "en": "Check shared holdings of 25% or more",
+       "he": "לבדוק החזקות משותפות של 25% ומעלה באמצעי שליטה"
+      }
+     },
+     {
+      "text": {
+       "en": "The company is not a subcontractor of another bidder in this tender.",
+       "he": "המציע אינו רשאי להיות קבלן משנה של מתמודד אחר ביחס לשירותים במכרז."
+      },
+      "quote": "10.3.3המציע אינו קבלן משנה של מציע אחר במכרז, בקשר עם ביצוע השירותים במכרז זה.",
+      "source": {
+       "en": "Tender booklet, p. 25",
+       "he": "חוברת המכרז, עמ' 25"
+      },
+      "why": {
+       "en": "It is not known whether your company is a subcontractor of another bidder.",
+       "he": "לא נמסר אם החברה משמשת קבלן משנה של מציע אחר לשירותים במכרז זה."
+      },
+      "missing": {
+       "en": "Check subcontracting ties",
+       "he": "לבדוק קשרי קבלנות משנה עם מציעים אחרים"
+      }
+     },
+     {
+      "text": {
+       "en": "The offer must commit at least ₪16 million a year, the same sum every year.",
+       "he": "ההצעה חייבת לכלול התחייבות שנתית של לפחות 16 מיליון ש״ח, זהה בכל שנה."
+      },
+      "quote": "סכום ההתחייבות השנתי לא יפחת משש עשרה [16] מיליון ש\"ח. הצעה שתנקוב בסכום נמוך מכך – תיפסל. סכום ההתחייבות השנתי יהיה זהה לכל שנה. לא ניתן לנקוב בסכום שונה לכל שנה.",
+      "source": {
+       "en": "Tender booklet, p. 29",
+       "he": "חוברת המכרז, עמ' 29"
+      },
+      "why": {
+       "en": "No commitment was given. Your turnover is not an offer of funding.",
+       "he": "לא נמסרה הצעת סכום ההתחייבות השנתי. מחזורי החברה אינם מהווים הצעת התחייבות למימון."
+      },
+      "missing": {
+       "en": "Prepare a commitment of at least ₪16 million a year",
+       "he": "להכין הצעת התחייבות של לפחות 16 מיליון ש״ח בשנה, בסכום זהה לכל שנה"
+      }
+     },
+     {
+      "text": {
+       "en": "Propose one candidate for partnership coordinator and one for operations and projects coordinator.",
+       "he": "יש להציע מועמד אחד לתפקיד מרכז השותפות ומועמד אחד לתפקיד רכז תפעול ופרויקטים."
+      },
+      "quote": "4.2.1 מרכז השותפות ורכז תפעול ופרויקטים – כמפורט בפרק ג', בתחילת הפעילות, על המציע להעמיד לכל הפחות את מרכז השותפות ורכז תפעול ופרויקטים אחד. על המציע להציג מועמד אחד לכל אחד מהתפקידים האלה.",
+      "source": {
+       "en": "Tender booklet, p. 36",
+       "he": "חוברת המכרז, עמ' 36"
+      },
+      "why": {
+       "en": "You have a project manager, but it is not known who would fill the two roles.",
+       "he": "לחברה מנהלת פרויקטים, אך לא ידוע אם תוצג מועמדת מתאימה לכל אחד משני התפקידים ואם יועמדו בעלי התפקידים בתחילת הפעילות."
+      },
+      "missing": {
+       "en": "One candidate for each role",
+       "he": "מועמד לכל תפקיד והתחייבות להעמדתם בתחילת הפעילות"
+      }
+     },
+     {
+      "text": {
+       "en": "Propose one or two candidates for each further role in chapter C.",
+       "he": "יש להציע מועמד אחד או שניים לכל תפקיד נוסף המוגדר בפרק ג'."
+      },
+      "quote": "4.2.2 בעלי תפקידים נדרשים נוספים – על מנת להתרשם מצוות המציע ויכולתו להפעיל מגוון בעלי תפקידים בהתאם לצורך, בנוסף לבעלי התפקידים המצוינים לעיל, על המציע להציג מועמד אחד עד שניים ביחס לכל אחד מהתפקידים הנוספים שמוגדרים בפרק ג'.",
+      "source": {
+       "en": "Tender booklet, p. 37",
+       "he": "חוברת המכרז, עמ' 37"
+      },
+      "why": {
+       "en": "It is not known whether you would propose candidates for each role.",
+       "he": "לא ידוע אם החברה תציג מועמד אחד או שניים לכל אחד מהתפקידים הנוספים המוגדרים בפרק ג'."
+      },
+      "missing": {
+       "en": "Candidates for the further roles",
+       "he": "מועמדים לכל התפקידים הנוספים לפי פרק ג'"
+      }
+     },
+     {
+      "text": {
+       "en": "Attach a CV and supporting documents for each candidate.",
+       "he": "יש לצרף קורות חיים ומסמכים תומכים לכל מועמד."
+      },
+      "quote": "4.2.4 עבור כל מועמד יש להציג קורות חיים וכל מסמך תומך רלוונטי נוסף.",
+      "source": {
+       "en": "Tender booklet, p. 37",
+       "he": "חוברת המכרז, עמ' 37"
+      },
+      "why": {
+       "en": "No CVs were given.",
+       "he": "לא נמסרו קורות חיים ומסמכים תומכים עבור המועמדים."
+      },
+      "missing": {
+       "en": "CVs and supporting documents",
+       "he": "קורות חיים ומסמכים תומכים לכל מועמד"
+      }
+     }
+    ]
+   },
+   "met": {
+    "total": 1,
+    "items": [
+     {
+      "text": {
+       "en": "The company is registered in Israel.",
+       "he": "המציע נדרש להיות תאגיד הרשום בישראל."
+      },
+      "quote": "המציע הינו תאגיד הרשום בישראל.",
+      "source": {
+       "en": "Tender booklet, p. 31",
+       "he": "חוברת המכרז, עמ' 31"
+      },
+      "why": {
+       "en": "Your company is registered in Israel.",
+       "he": "החברה היא תאגיד הרשום בישראל."
+      }
+     }
+    ]
+   }
+  },
+  "dates": {
+   "total": 5,
+   "items": [
+    {
+     "text": {
+      "en": "Meeting for bidders, online",
+      "he": "כנס או סיור מציעים: כנס המציעים יתקיים בתאריך ובשעה הנקובים."
+     },
+     "quote": "כנס מציעים יתקיים כ- Webinar ביום 12.01.2027 בשעה .12:00",
+     "source": {
+      "en": "Press notice in Hebrew, p. 1",
+      "he": "מודעה לעיתונות בעברית, עמ' 1"
+     },
+     "when": "2027-01-12T12:00"
+    },
+    {
+     "text": {
+      "en": "Last day for questions",
+      "he": "שאלות הבהרה, מועד אחרון: זהו המועד האחרון להגשת שאלות הבהרה."
+     },
+     "quote": "מועד אחרון להגשת שאלות הבהרה: 20.01.2027 בשעה .13:00",
+     "source": {
+      "en": "Press notice in Hebrew, p. 1",
+      "he": "מודעה לעיתונות בעברית, עמ' 1"
+     },
+     "when": "2027-01-20T13:00"
+    },
+    {
+     "text": {
+      "en": "Offers close",
+      "he": "הגשת הצעות, מועד אחרון: זהו המועד האחרון להגשת הצעות לתיבת המכרזים הדיגיטלית."
+     },
+     "quote": "מועד אחרון להגשת הצעות לתיבת המכרזים הדיגיטלית: 17.02.2027 בשעה .13:00",
+     "source": {
+      "en": "Press notice in Hebrew, p. 1",
+      "he": "מודעה לעיתונות בעברית, עמ' 1"
+     },
+     "when": "2027-02-17T13:00"
+    },
+    {
+     "text": {
+      "en": "The offer stays valid until this day, 90 days after closing",
+      "he": "תוקף ההצעה: ההצעה תהיה בתוקף במשך 90 יום מהמועד האחרון להגשת הצעות."
+     },
+     "quote": "תוקף ההצעה הוא 90 יום לאחר המועד האחרון להגשת הצעות.",
+     "source": {
+      "en": "Tender booklet, p. 18",
+      "he": "חוברת המכרז, עמ' 18"
+     },
+     "when": "2027-05-18"
+    },
+    {
+     "text": {
+      "en": "If no winner was chosen by then, the offer is extended by 60 days",
+      "he": "תוקף ההצעה: אם ההליך טרם הושלם, תוקף ההצעה יוארך אוטומטית ב-60 ימים נוספים."
+     },
+     "quote": "לאחר תקופה זו, אם טרם הושלם הליך המכרז, יוארך תוקף ההצעה באופן אוטומטי לתקופה נוספת של 60 ימים לצורך בחירת זוכה במכרז.",
+     "source": {
+      "en": "Tender booklet, p. 18",
+      "he": "חוברת המכרז, עמ' 18"
+     },
+     "when": null
+    }
+   ]
+  },
+  "papers": {
+   "withOffer": {
+    "total": 13,
+    "items": [
+     {
+      "text": {
+       "en": "The offer booklet",
+       "he": "חוברת ההצעה"
+      },
+      "quote": "פרק ב' – חוברת ההצעה, אשר תוגש על ידי מציע המתמודד במכרז.",
+      "source": {
+       "en": "Tender booklet, p. 3",
+       "he": "חוברת המכרז, עמ' 3"
+      }
+     },
+     {
+      "text": {
+       "en": "A plan for running the programme",
+       "he": "תוכנית הפעלה להאצת האשכול"
+      },
+      "quote": "על המציע להגיש תוכנית הפעלה להאצת האשכול אשר על בסיסה יחושב הציון בגין מדד זה.",
+      "source": {
+       "en": "Tender booklet, p. 7",
+       "he": "חוברת המכרז, עמ' 7"
+      }
+     },
+     {
+      "text": {
+       "en": "Commitment form (appendix 1)",
+       "he": "טופס הצעת סכום התחייבות (נספח 1 לפרק ב')"
+      },
+      "quote": "מציע במכרז נדרש לנקוב בסכום ההתחייבות השנתי להשתתפות במימון הפרויקטים (להלן: \"סכום ההתחייבות\"), בהתאם ל\"טופס הצעת סכום התחייבות\" (נספח 1 לפרק ב",
+      "source": {
+       "en": "Tender booklet, p. 7",
+       "he": "חוברת המכרז, עמ' 7"
+      }
+     },
+     {
+      "text": {
+       "en": "Certificate from an authorised official (appendix 2)",
+       "he": "נספח 2 – אישור פקיד מורשה"
+      },
+      "quote": "לצורך הוכחת עמידה בתנאי סף זה על המציע לצרף אישור פקיד מורשה ולסמנו כנספח .2",
+      "source": {
+       "en": "Tender booklet, p. 22",
+       "he": "חוברת המכרז, עמ' 22"
+      }
+     },
+     {
+      "text": {
+       "en": "Lawyer’s affidavit of no convictions (appendix 3)",
+       "he": "נספח 3 – תצהיר עו״ד בדבר היעדר הרשעות"
+      },
+      "quote": "לצורך הוכחת עמידה בתנאי סף זה על המציע לצרף את התצהיר המפורט בנספח .3",
+      "source": {
+       "en": "Tender booklet, p. 23",
+       "he": "חוברת המכרז, עמ' 23"
+      }
+     },
+     {
+      "text": {
+       "en": "If you ask for preference as a business controlled by a woman: accountant’s certificate and affidavit",
+       "he": "אם מבקש העדפה כעסק בשליטת אישה – אישור רו״ח ותצהיר"
+      },
+      "quote": "11.2.2לתמיכה בהצהרה זו, וכתנאי לקבלת העדפה על המציע לצרף אישור רו\"ח ותצהיר כהגדרתם בחוק חובת המכרזים, המעידים על כך שהעסק הוא בשליטת אישה.",
+      "source": {
+       "en": "Tender booklet, p. 25",
+       "he": "חוברת המכרז, עמ' 25"
+      }
+     },
+     {
+      "text": {
+       "en": "If you ask for preference as a reservist: declaration and certificates",
+       "he": "אם מבקש העדפה כמשרת מילואים – הצהרה ואישורים נדרשים"
+      },
+      "quote": "11.3.1מציע שמחזיק בשליטה בו הוא חייל מילואים כהגדרתו בחוק שירות המילואים, התשס\"ח- ,2008 ששירת שירות מילואים 20 ימים לפחות במהלך 12 החודשים לפני המועד האחרון להגשת הצעות במכרז, ומעונין שתינתן לו העדפה בשל כך יצהיר כלהלן (יש לסמן X במקום המתאים",
+      "source": {
+       "en": "Tender booklet, p. 26",
+       "he": "חוברת המכרז, עמ' 26"
+      }
+     },
+     {
+      "text": {
+       "en": "If you rely on another legal entity’s record: documents that prove the change",
+       "he": "אם מבקש הכרה בנתוני אישיות משפטית אחרת – מסמכים להוכחת השינוי והשתלבות הפעילות"
+      },
+      "quote": "ולצרף כל מסמך שיכול להוכיח על השינוי המבני, ועל השתלבות הפעילות הרלוונטית אצלו.",
+      "source": {
+       "en": "Tender booklet, p. 26",
+       "he": "חוברת המכרז, עמ' 26"
+      }
+     },
+     {
+      "text": {
+       "en": "If you ask to keep parts secret: the pages and the reason",
+       "he": "אם מבקש חיסיון – פירוט העמודים, הסעיפים או המסמכים ונימוק"
+      },
+      "quote": "להלן העמודים, הסעיפים או המסמכים הכלולים בהצעה אשר המציע מבקש למנוע ממציעים אחרים במכרז לעיין בהם",
+      "source": {
+       "en": "Tender booklet, p. 26",
+       "he": "חוברת המכרז, עמ' 26"
+      }
+     },
+     {
+      "text": {
+       "en": "Approval and commitment, signed by an authorised signatory",
+       "he": "אישור והתחייבות בחתימת מורשה החתימה"
+      },
+      "quote": "אישור והתחייבות בחתימתנו אנו מאשרים כי",
+      "source": {
+       "en": "Tender booklet, p. 27",
+       "he": "חוברת המכרז, עמ' 27"
+      }
+     },
+     {
+      "text": {
+       "en": "Appendix 5, if you ask for one of the two preferences above",
+       "he": "נספח 5 – אם מבקש העדפה כעסק בשליטת אישה או כמשרת מילואים פעיל: אישורים והצהרות"
+      },
+      "quote": "מציע המבקש העדפה כעסק בשליטת אישה או כעסק בשליטת משרת מילואים פעיל יצרף את האישורים וההצהרות הנדרשים לפי סעיפים 2ב או 2ד לחוק חובת המכרזים, כמפורט בסעיף \"בקשות\".",
+      "source": {
+       "en": "Tender booklet, p. 28",
+       "he": "חוברת המכרז, עמ' 28"
+      }
+     },
+     {
+      "text": {
+       "en": "VAT declaration, if you are not liable for VAT",
+       "he": "הצהרת חבות במע״מ — אם המציע אינו חב במע״מ"
+      },
+      "quote": "חבות במע\"מ – למילוי רק על ידי מציע שאינו חב במע\"מ על פי דין במסגרת ההתקשרות .1 מציע שאינו חב בתשלום מע\"מ במסגרת ביצוע התקשרות זו על פי דין, יצהיר על כך כלהלן (יש לסמן X במקום המתאים): ◻ המציע מצהיר כי במסגרת התקשרות לפי מכרז זה, אם יזכה, לא יהיה חייב בתשלום מע\"מ וכי הוא פנה לרשות המיסים לקבלת אישור על כך.",
+      "source": {
+       "en": "Tender booklet, p. 30",
+       "he": "חוברת המכרז, עמ' 30"
+      }
+     },
+     {
+      "text": {
+       "en": "A CV and supporting documents for each candidate",
+       "he": "קורות חיים ומסמכים תומכים רלוונטיים לכל מועמד"
+      },
+      "quote": "עבור כל מועמד יש להציג קורות חיים וכל מסמך תומך רלוונטי נוסף.",
+      "source": {
+       "en": "Tender booklet, p. 37",
+       "he": "חוברת המכרז, עמ' 37"
+      }
+     }
+    ]
+   },
+   "ifAsked": 2,
+   "fromWinner": 17
+  },
+  "scoring": {
+   "total": 3,
+   "items": [
+    {
+     "text": {
+      "en": "Price counts for 85% and quality for 15%.",
+      "he": "המחיר מקבל 85% מהניקוד והאיכות 15%."
+     },
+     "quote": "מחיר –85% .5.1.1.2 איכות – 15%",
+     "source": {
+      "en": "Tender booklet, p. 7",
+      "he": "חוברת המכרז, עמ' 7"
+     }
+    },
+    {
+     "text": {
+      "en": "The plan for running the programme is 85% of the quality score.",
+      "he": "תוכנית ההפעלה להאצת האשכול מקבלת 85% ממשקל מדדי האיכות."
+     },
+     "quote": "תוכנית הפעלה להאצת האשכול על המציע להגיש תוכנית הפעלה להאצת האשכול אשר על בסיסה יחושב הציון בגין מדד זה. כחלק מהערכת תוכנית ההפעלה, ייבחנו תפיסת העבודה, הגישה והמתודולוגיה המוצעות על ידי המציע, כוח האדם המוצע וניסיונו, תקציב המנהלה המוצע ותוערך באופן כללי התאמת התכנית המוצעת ליעדי האשכול. 85%",
+     "source": {
+      "en": "Tender booklet, p. 7",
+      "he": "חוברת המכרז, עמ' 7"
+     }
+    },
+    {
+     "text": {
+      "en": "The interview is 15% of the quality score.",
+      "he": "הראיון מקבל 15% ממשקל מדדי האיכות."
+     },
+     "quote": "ראיון הראיון ישמש להתרשמות כללית מהמציע והערכת יכולותיו לתת מענה על דרישות המכרז. 15%",
+     "source": {
+      "en": "Tender booklet, p. 7",
+      "he": "חוברת המכרז, עמ' 7"
+     }
+    }
+   ]
+  },
+  "risks": {
+   "total": 37,
+   "items": [
+    {
+     "text": {
+      "en": "The yearly commitment is high and fixed, so the winner carries a large financial exposure.",
+      "he": "התחייבות המימון השנתית הגבוהה והמינימום הקבוע עלולים ליצור חשיפה כספית ניכרת לזוכה."
+     },
+     "quote": "סכום ההתחייבות השנתי לא יפחת משש עשרה [16] מיליון ש\"ח. הצעה שתנקוב בסכום נמוך מכך – תיפסל. סכום ההתחייבות השנתי יהיה זהה לכל שנה. לא ניתן לנקוב בסכום שונה לכל שנה.",
+     "source": {
+      "en": "Tender booklet, p. 29",
+      "he": "חוברת המכרז, עמ' 29"
+     }
+    },
+    {
+     "text": {
+      "en": "The supplier pays every recognised cost that the headquarters does not fund.",
+      "he": "הספק נושא בכל יתרת עלות מוכרת שאינה ממומנת על ידי המטה."
+     },
+     "quote": "הספק יישא ביתרת העלות המוכרת שאינה ממומנת על ידי המטה.",
+     "source": {
+      "en": "Tender booklet, p. 59",
+      "he": "חוברת המכרז, עמ' 59"
+     }
+    },
+    {
+     "text": {
+      "en": "The supplier must pay its contractor even before it receives the headquarters’ share.",
+      "he": "חובת התשלום לספק הביצוע אינה תלויה בכך שהספק קיבל את חלק המטה."
+     },
+     "quote": "הספק ישלם לספק הביצוע את מלוא התשלומים לפי הסכם הביצוע, במועדים הקבועים בו, ויהיה אחראי לתשלום לכל צד שלישי אחר שהתקשר עמו. חובת הספק לשלם לספק הביצוע במועד אינה מותנית בקבלת חלק המטה.",
+     "source": {
+      "en": "Tender booklet, p. 61",
+      "he": "חוברת המכרז, עמ' 61"
+     }
+    },
+    {
+     "text": {
+      "en": "The contract can end at once if the client has no approved budget.",
+      "he": "ההתקשרות עלולה להסתיים מיד אם לא יהיה למזמין תקציב מאושר."
+     },
+     "quote": "תוקפה של ההתקשרות מותנה בקיומו של תקציב מאושר של עורך המכרז. במקרה שבמהלך תקופת ההתקשרות לא יהיה תקציב מאושר כאמור תופסק ההתקשרות לאלתר.",
+     "source": {
+      "en": "Tender booklet, p. 79",
+      "he": "חוברת המכרז, עמ' 79"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "tenderId": "4000624935",
+  "verdict": {
+   "en": "Does not fit right now: one condition is not met",
+   "he": "לא מתאים כרגע: תנאי סף אחד לא מתקיים"
+  },
+  "conditions": {
+   "notMet": {
+    "total": 1,
+    "items": [
+     {
+      "text": {
+       "en": "A turnover of at least ₪2.9 million in each year from 2023 to 2026.",
+       "he": "המציע נדרש למחזור שנתי של לפחות 2.9 מיליון ש״ח בכל אחת מהשנים 2023–2026."
+      },
+      "quote": "מחזור כספי – על המציע להיות בעל מחזור כספי שנתי של לפחות 2.9 מיליון ₪ (כולל מע\"מ) לשנה בשנים .2023-2026",
+      "source": {
+       "en": "Tender booklet, p. 5",
+       "he": "חוברת המכרז, עמ' 5"
+      },
+      "why": {
+       "en": "Your turnover was ₪2.4 million in 2023, ₪3.1 million in 2024 and ₪3.6 million in 2025.",
+       "he": "נדרש מחזור של 2,900,000 ש\"ח בכל שנה. מחזור החברה: 2023: 2,400,000, 2024: 3,100,000, 2025: 3,600,000"
+      }
+     }
+    ]
+   },
+   "unknown": {
+    "total": 83,
+    "items": [
+     {
+      "text": {
+       "en": "The company meets the Public Bodies Transactions Law.",
+       "he": "המציע נדרש לעמוד בדרישות חוק עסקאות גופים ציבוריים."
+      },
+      "quote": "המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 (\"חוק עסקאות גופים ציבוריים\"",
+      "source": {
+       "en": "Tender booklet, p. 5",
+       "he": "חוברת המכרז, עמ' 5"
+      },
+      "why": {
+       "en": "Your bookkeeping certificate is valid, but the other requirements of the law were not shown.",
+       "he": "לחברה אישור ניהול פנקסים בתוקף, אך יתר דרישות החוק והמסמכים הנדרשים לא הוכחו."
+      },
+      "missing": {
+       "en": "The other certificates and the affidavit",
+       "he": "בירור יתר דרישות החוק והכנת האישורים והתצהיר הנדרשים"
+      }
+     },
+     {
+      "text": {
+       "en": "Representatives of the company took part in the meeting for bidders.",
+       "he": "נציגי המציע נדרשו להשתתף בכנס המציעים."
+      },
+      "quote": "נציגי המציע השתתפו בכנס המציעים כמפורט להלן במסמכי המכרז.",
+      "source": {
+       "en": "Tender booklet, p. 5",
+       "he": "חוברת המכרז, עמ' 5"
+      },
+      "why": {
+       "en": "It is not known whether you took part.",
+       "he": "לא נמסר אם נציגי החברה השתתפו בכנס המציעים."
+      },
+      "missing": {
+       "en": "Check who took part",
+       "he": "בירור ההשתתפות ופרטי הנציגים שנכחו"
+      }
+     },
+     {
+      "text": {
+       "en": "Propose a dedicated team that meets the requirements of each role, with one project manager.",
+       "he": "המציע נדרש להציע צוות ייעודי העומד בדרישות התפקידים, ולמנות מנהל פרויקט אחד בלבד."
+      },
+      "quote": "על המציע להעמיד צוות ייעודי בעל ניסיון מוכח בפרויקטים ובמענה לאירועי חירום. המציע רשאי להציע יותר מאדם אחד לכל אחד מהתפקידים המפורטים להלן, למעט לתפקיד מנהל/ת פרויקט (בו ימונה/תמונה בעל/ת תפקיד אחד/ת בלבד). ככל שהוצעו מספר אנשים לתפקיד מסוים (למעט מנהל/ת פרויקט), נדרש כי עמידתם בתנאי הסף והניסיון הנדרש לאותו תפקיד תהיה מלאה ( 100%) – בין אם באופן פרטני על ידי כל אחד מהם, ובין אם באופן מצטבר ומשלים על ידי כלל בעלי התפקיד המוצעים יחד באותו התפקיד.",
+      "source": {
+       "en": "Tender booklet, p. 6",
+       "he": "חוברת המכרז, עמ' 6"
+      },
+      "why": {
+       "en": "You have staff and projects, but no team with proven emergency experience was shown.",
+       "he": "לחברה אנשי צוות ופרויקטים, אך לא הוכח צוות ייעודי העומד בדרישות התפקידים ובעל ניסיון בפרויקטים ובמענה לאירועי חירום."
+      },
+      "missing": {
+       "en": "The proposed team, and proof of its experience",
+       "he": "הרכב הצוות המוצע והוכחת הניסיון והעמידה בדרישות לכל תפקיד"
+      }
+     },
+     {
+      "text": {
+       "en": "The partner or senior manager has at least three years in a senior management role.",
+       "he": "השותף או המנהל הבכיר נדרש לניסיון ניהולי בכיר של שלוש שנים לפחות."
+      },
+      "quote": "א. ניסיון של 3 שנים לפחות בתפקיד ניהולי בכיר.",
+      "source": {
+       "en": "Tender booklet, p. 6",
+       "he": "חוברת המכרז, עמ' 6"
+      },
+      "why": {
+       "en": "Your project manager has nine years of experience, but it does not say whether three were in senior management.",
+       "he": "למנהלת הפרויקטים תשע שנות ניסיון, אך לא צוין אם הניסיון כולל שלוש שנים בתפקיד ניהולי בכיר."
+      },
+      "missing": {
+       "en": "The candidate’s experience in senior management",
+       "he": "ניסיון המועמד לתפקיד בניהול בכיר"
+      }
+     },
+     {
+      "text": {
+       "en": "They managed two relevant government projects in the last seven years.",
+       "he": "נדרש ניסיון בניהול או בפיקוח אסטרטגי על שני פרויקטים ממשלתיים רלוונטיים בשבע השנים האחרונות."
+      },
+      "quote": "ב. ניסיון בניהול או פיקוח אסטרטגי של לפחות 2 פרויקטים במגזר הממשלתי, אשר כללו ייעוץ אסטרטגי, ניהול סיכונים, מוכנות לחירום או ניהול משברי סייבר, במהלך 7 השנים האחרונות.",
+      "source": {
+       "en": "Tender booklet, p. 6",
+       "he": "חוברת המכרז, עמ' 6"
+      },
+      "why": {
+       "en": "One project for a local authority is on record, but not two government projects.",
+       "he": "תועד פרויקט לרשות מקומית, אך לא תועדו שני פרויקטים ממשלתיים מתאימים בניהולו או בפיקוחו של המועמד לתפקיד הבכיר."
+      },
+      "missing": {
+       "en": "Two matching government projects",
+       "he": "ניסיון המועמד בשני פרויקטים ממשלתיים מתאימים בשבע השנים האחרונות"
+      }
+     },
+     {
+      "text": {
+       "en": "The project manager has at least three years of managing projects in cyber or continuity.",
+       "he": "מנהל הפרויקט נדרש לניסיון של שלוש שנים לפחות בניהול פרויקטים בתחומים המנויים."
+      },
+      "quote": "א. ניסיון של 3 שנים לפחות בניהול פרויקטים בתחומי הסייבר, אירועי חירום סייבר או המשכיות תפקודית עסקית (DRP/BCP(.",
+      "source": {
+       "en": "Tender booklet, p. 6",
+       "he": "חוברת המכרז, עמ' 6"
+      },
+      "why": {
+       "en": "There is experience, but not three years of managing projects in these fields.",
+       "he": "למנהלת הפרויקטים ולמומחה אבטחת המידע יש ניסיון, אך לא צוין ניסיון של שלוש שנים בניהול פרויקטים בתחומים הנדרשים."
+      },
+      "missing": {
+       "en": "The project manager’s experience in these fields",
+       "he": "ניסיון מנהל הפרויקט בתחומים הנדרשים"
+      }
+     }
+    ]
+   },
+   "met": {
+    "total": 1,
+    "items": [
+     {
+      "text": {
+       "en": "The company is registered in Israel, if it has to be.",
+       "he": "המציע נדרש להיות רשום כדין בישראל אם חלה עליו חובת רישום."
+      },
+      "quote": "ככל שחלה על המציע חובת רישום, על פי דין, בישראל, עליו להיות רשום כדין.",
+      "source": {
+       "en": "Tender booklet, p. 5",
+       "he": "חוברת המכרז, עמ' 5"
+      },
+      "why": {
+       "en": "Your company is registered in Israel.",
+       "he": "החברה היא תאגיד רשום בישראל."
+      }
+     }
+    ]
+   }
+  },
+  "dates": {
+   "total": 4,
+   "items": [
+    {
+     "text": {
+      "en": "Offers close. The advertisement says 14:00 and the official page says 12:00, so rely on the official page",
+      "he": "הגשת הצעות, מועד אחרון: המועד האחרון להגשת הצעות הוא 4 בפברואר 2027 בשעה 14:00."
+     },
+     "quote": "המועד האחרון להגשת הצעות יהיה ביום: 04.02.2027 בשעה: 14:00",
+     "source": {
+      "en": "Press notice in Hebrew, p. 1",
+      "he": "מודעה לעיתונות בעברית, עמ' 1"
+     },
+     "when": "2027-02-04T14:00"
+    },
+    {
+     "text": {
+      "en": "The offer stays valid until this day, 90 days after closing",
+      "he": "תוקף ההצעה: ההצעה תקפה במשך 90 יום ממועד הגשת ההצעות האחרון."
+     },
+     "quote": "תוקף ההצעה הוא 90 יום לאחר המועד האחרון להגשת הצעות.",
+     "source": {
+      "en": "Tender booklet, p. 20",
+      "he": "חוברת המכרז, עמ' 20"
+     },
+     "when": "2027-05-05"
+    },
+    {
+     "text": {
+      "en": "The offer guarantee is valid for 90 days from the day it is requested",
+      "he": "תוקף ערבות ההצעה: תוקף ערבות ההצעה הוא 90 יום ממועד יצירת הדרישה."
+     },
+     "quote": "תוקפה של הערבות יפורט בדרישת עורך המכרז להגשתה, ויהיה 90 יום ממועד ממועד יצירת דרישת הערבות.",
+     "source": {
+      "en": "Tender booklet, p. 8",
+      "he": "חוברת המכרז, עמ' 8"
+     },
+     "when": null
+    },
+    {
+     "text": {
+      "en": "The offer guarantee is due within 7 working days of the request",
+      "he": "מועד נוסף: יש להגיש את ערבות ההצעה בתוך שבעה ימי עבודה מקבלת הדרישה."
+     },
+     "quote": "כל מציע שהגיש הצעה, יידרש להגיש ערבות הצעה אוטונומית ובלתי מותנית כבטוחה לקיום הצעתו במכרז בסך של 100,000 ,₪ תוך 7 ימי עבודה מיום קבלת דרישה מעורך המכרז.",
+     "source": {
+      "en": "Tender booklet, p. 8",
+      "he": "חוברת המכרז, עמ' 8"
+     },
+     "when": null
+    }
+   ]
+  },
+  "papers": {
+   "withOffer": {
+    "total": 11,
+    "items": [
+     {
+      "text": {
+       "en": "The offer booklet",
+       "he": "חוברת ההצעה"
+      },
+      "quote": "פרק ב' – חוברת ההצעה, אשר תוגש על ידי מציע המתמודד במכרז.",
+      "source": {
+       "en": "Tender booklet, p. 2",
+       "he": "חוברת המכרז, עמ' 2"
+      }
+     },
+     {
+      "text": {
+       "en": "Price form (appendix 1)",
+       "he": "נספח 1 – טופס הצעת המחיר"
+      },
+      "quote": "מציע במכרז נדרש לתת הצעת מחיר בהתאם למפורט ב\"טופס הצעת המחיר\" (ראה נספח 1 בפרק ב' של המכרז",
+      "source": {
+       "en": "Tender booklet, p. 10",
+       "he": "חוברת המכרז, עמ' 10"
+      }
+     },
+     {
+      "text": {
+       "en": "Certificate from an authorised official (appendix 2)",
+       "he": "אישור פקיד מורשה (נספח 2)"
+      },
+      "quote": "לצורך הוכחת עמידה בתנאי סף זה על המציע לצרף אישור פקיד מורשה ולסמנו כנספח .2",
+      "source": {
+       "en": "Tender booklet, p. 25",
+       "he": "חוברת המכרז, עמ' 25"
+      }
+     },
+     {
+      "text": {
+       "en": "Affidavit (appendix 3)",
+       "he": "התצהיר המפורט (נספח 3)"
+      },
+      "quote": "לצורך הוכחת עמידה בתנאי סף זה על המציע לצרף את התצהיר המפורט בנספח .3",
+      "source": {
+       "en": "Tender booklet, p. 25",
+       "he": "חוברת המכרז, עמ' 25"
+      }
+     },
+     {
+      "text": {
+       "en": "Details of subcontractors, if you plan to use any",
+       "he": "פרטי קבלן משנה, אם המציע מתכוון להשתמש בקבלן משנה"
+      },
+      "quote": "במידה ואזכה במכרז, בכוונתי להשתמש בקבלן משנה, בהתאם לכללי המכרז וזאת כמפורט להלן ( יש למלא טבלה זו עבור כל קבלן משנה",
+      "source": {
+       "en": "Tender booklet, p. 33",
+       "he": "חוברת המכרז, עמ' 33"
+      }
+     },
+     {
+      "text": {
+       "en": "If you ask for preference as a business controlled by a woman: accountant’s certificate and affidavit",
+       "he": "אישור רו״ח ותצהיר, אם המציע מבקש העדפה כעסק בשליטת אישה"
+      },
+      "quote": "לתמיכה בהצהרה זו, וכתנאי לקבלת העדפה על המציע לצרף אישור רו\"ח ותצהיר כהגדרתם בחוק חובת המכרזים, המעידים על כך שהעסק הוא בשליטת אישה.",
+      "source": {
+       "en": "Tender booklet, p. 34",
+       "he": "חוברת המכרז, עמ' 34"
+      }
+     },
+     {
+      "text": {
+       "en": "If you ask for preference as a reservist: declaration",
+       "he": "הצהרת משרת מילואים, אם המציע מבקש העדפה"
+      },
+      "quote": "מציע שמחזיק בשליטה בו הוא חייל מילואים כהגדרתו בחוק שירות המילואים, התשס\"ח- ,2008 ששירת שירות מילואים 20 ימים לפחות במהלך 12 החודשים לפני המועד האחרון להגשת הצעות במכרז, ומעונין שתינתן לו העדפה בשל כך יצהיר כלהלן (יש לסמן X במקום המתאים",
+      "source": {
+       "en": "Tender booklet, p. 35",
+       "he": "חוברת המכרז, עמ' 35"
+      }
+     },
+     {
+      "text": {
+       "en": "If you rely on another legal entity’s record: documents that prove the change",
+       "he": "מסמכים להוכחת שינוי מבני והשתלבות פעילות, אם מבוקשת הכרה בנתוני אישיות משפטית אחרת"
+      },
+      "quote": "עליו לפרט את כלל הפרטים הרלוונטיים לצורך הכרה כאמור, ולצרף כל מסמך שיכול להוכיח על השינוי המבני, ועל השתלבות הפעילות הרלוונטית אצלו.",
+      "source": {
+       "en": "Tender booklet, p. 35",
+       "he": "חוברת המכרז, עמ' 35"
+      }
+     },
+     {
+      "text": {
+       "en": "If you ask to keep parts secret: the pages and the reason",
+       "he": "פירוט בקשה לחיסיון, אם המציע מבקש למנוע עיון בחלקים מהצעתו"
+      },
+      "quote": "להלן העמודים, הסעיפים או המסמכים הכלולים בהצעה אשר המציע מבקש למנוע ממציעים אחרים במכרז לעיין בהם",
+      "source": {
+       "en": "Tender booklet, p. 35",
+       "he": "חוברת המכרז, עמ' 35"
+      }
+     },
+     {
+      "text": {
+       "en": "Accountant’s certificate about the financial reports (appendix 4)",
+       "he": "נספח 4 – אישור רואה חשבון על אודות נתונים מהדוחות הכספיים"
+      },
+      "quote": "נספח 4 אישור רואה חשבון על אודות נתונים מהדוחות הכספיים על המציע לצרף תצהיר רואה חשבון בהתאם למפורט בנספח.",
+      "source": {
+       "en": "Tender booklet, p. 36",
+       "he": "חוברת המכרז, עמ' 36"
+      }
+     },
+     {
+      "text": {
+       "en": "A sample data report for each participant",
+       "he": "דוגמה לדו\"ח ריכוז נתונים (Dashboard / של כל משתתף)"
+      },
+      "quote": "נא לצרף דוגמה לדו\"ח ריכוז נתונים. )Dashboard / של כל משתתף",
+      "source": {
+       "en": "Tender booklet, p. 83",
+       "he": "חוברת המכרז, עמ' 83"
+      }
+     }
+    ]
+   },
+   "ifAsked": 3,
+   "fromWinner": 17
+  },
+  "scoring": {
+   "total": 26,
+   "items": [
+    {
+     "text": {
+      "en": "Quality counts for 70% and price for 30%.",
+      "he": "האיכות שוקלת 70% והמחיר 30% בציון ההצעה."
+     },
+     "quote": "איכות – 70%; .5.1.1.2 מחיר – .30%",
+     "source": {
+      "en": "Tender booklet, p. 8",
+      "he": "חוברת המכרז, עמ' 8"
+     }
+    },
+    {
+     "text": {
+      "en": "The interview is 25% of the quality score.",
+      "he": "הריאיון שוקל 25% מציון האיכות."
+     },
+     "quote": "במסגרת הריאיון תבחן ההתאמה של המציע לדרישות המכרז ויכולותיו ושל הנציגים המוצעים מטעמו וידיעותיו המקצועיות, כמו כן ישמש הריאיון להתרשמות כללית מהמציע. 25%",
+     "source": {
+      "en": "Tender booklet, p. 8",
+      "he": "חוברת המכרז, עמ' 8"
+     }
+    }
+   ]
+  },
+  "risks": {
+   "total": 50,
+   "items": [
+    {
+     "text": {
+      "en": "The client may grow or shrink the contract by up to 100% of its original size.",
+      "he": "המזמין רשאי להרחיב או לצמצם את ההתקשרות עד 100% מההיקף המקורי."
+     },
+     "quote": "המשרד שומר לעצמו את הזכות הבלעדית, לצמצם או להרחיב את היקף ההתקשרות ותכולתה בהיקף של עד 100% ביחס לתכנון והצעת המחיר המקוריים והכול בהתאם לצרכיו בפועל בתקופת ההתקשרות, הוראות חוק התקציב וכל דין.",
+     "source": {
+      "en": "Tender booklet, p. 2",
+      "he": "חוברת המכרז, עמ' 2"
+     }
+    },
+    {
+     "text": {
+      "en": "If the offer is extended and the guarantee is not, the offer can be disqualified and the guarantee collected.",
+      "he": "הארכת תוקף ההצעה מחייבת הארכת הערבות, ואי־הארכתה עלולה להביא לפסילה ולחילוט."
+     },
+     "quote": "אם המזמין יחליט על הארכת תוקף ההצעות, יידרש המציע להאריך את תוקף ה ערבות בהתאמה. אם הערבות לא תוארך כנדרש, יהיה רשאי המזמין לפסול את ההצעה ולחלט את ערבות ההצעה.",
+     "source": {
+      "en": "Tender booklet, p. 18",
+      "he": "חוברת המכרז, עמ' 18"
+     }
+    },
+    {
+     "text": {
+      "en": "The ministry may refuse an offer that is 20% above or below its estimate.",
+      "he": "המשרד רשאי שלא לקבל הצעה החורגת מהאומדן בטווח של 20% לכל כיוון."
+     },
+     "quote": "המשרד שומר לעצמו את הזכות בהתאם לשיקול דעתו שלא לקבל הצעה(או חלק ממנה) החורגת מכלל האומדן, או מחלק מרכיביו, בטווח של 20% לכל כיוון. למשרד שמורה הזכות לפנות למציעים בפנייה לקבלת הצעה משופרת, ככל שחרגו מהאומדן בהתאם לתקנה 21(א1) ותקנה23(א) לתקנות חובת המכרזים.",
+     "source": {
+      "en": "Tender booklet, p. 19",
+      "he": "חוברת המכרז, עמ' 19"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "tenderId": "4000627050",
+  "verdict": {
+   "en": "The conditions are not in the documents",
+   "he": "תנאי הסף לא מופיעים במסמכים"
+  },
+  "conditions": {
+   "notMet": {
+    "total": 0,
+    "items": []
+   },
+   "unknown": {
+    "total": 2,
+    "items": [
+     {
+      "text": {
+       "en": "The company meets the threshold conditions listed in the government system.",
+       "he": "המציע נדרש לעמוד בתנאי הסף המפורטים במערכת עד למועד האחרון להגשת ההצעות."
+      },
+      "quote": "2.1 רשאי להשתתף במכרז מציע אשר עומד, במועד האחרון ל הגשת ההצעות, בתנאי הסף להשתתפות במכרז כמפורט במערכת.",
+      "source": {
+       "en": "Tender rules, p. 1",
+       "he": "כללי המכרז, עמ' 1"
+      },
+      "why": {
+       "en": "The conditions are in the system and not in the documents, so they cannot be checked here.",
+       "he": "תנאי הסף מפורטים במערכת ואינם מובאים בנתונים, ולכן לא ניתן לקבוע אם החברה עומדת בכולם."
+      },
+      "missing": {
+       "en": "The conditions in the system",
+       "he": "תנאי הסף במערכת והוכחות לעמידה בהם במועד ההגשה"
+      }
+     },
+     {
+      "text": {
+       "en": "The company meets every threshold condition in the attached specification.",
+       "he": "המציע נדרש לעמוד בכל תנאי הסף שבמפרט המצורף."
+      },
+      "quote": "להבטחת רמה מקצועית עליונה ומהימנות ביטחונית ומשפטית, רשאי להשתתף בתיחור רק מציע העומד במלוא תנאי הסף המצטברים המפורטים במפרט המצ\"ב",
+      "source": {
+       "en": "Tender booklet, p. 1",
+       "he": "חוברת המכרז, עמ' 1"
+      },
+      "why": {
+       "en": "The specification is not among the documents, so its conditions cannot be checked here.",
+       "he": "תנאי הסף המצטברים במפרט אינם מובאים בנתונים, ולכן לא ניתן לקבוע אם החברה עומדת בכולם."
+      },
+      "missing": {
+       "en": "The full specification",
+       "he": "המפרט המלא והוכחות לעמידה בתנאי הסף"
+      }
+     }
+    ]
+   },
+   "met": {
+    "total": 0,
+    "items": []
+   }
+  },
+  "dates": {
+   "total": 0,
+   "items": []
+  },
+  "papers": {
+   "withOffer": {
+    "total": 3,
+    "items": [
+     {
+      "text": {
+       "en": "Answers about the administrative and professional conditions",
+       "he": "מסמך מענה עמידה בתנאי סף מינהליים ומקצועיים"
+      },
+      "quote": "מסמך מענה עמידה בתנאי סף מינהליים ומקצועיים",
+      "source": {
+       "en": "Tender booklet, p. 1",
+       "he": "חוברת המכרז, עמ' 1"
+      }
+     },
+     {
+      "text": {
+       "en": "Sample post-incident reports",
+       "he": "דו״חות דוגמה Incident-Post Reports"
+      },
+      "quote": "ודו\"חות הדוגמה( Reports Incident-Post( שיצורפו להצעה",
+      "source": {
+       "en": "Tender booklet, p. 3",
+       "he": "חוברת המכרז, עמ' 3"
+      }
+     },
+     {
+      "text": {
+       "en": "Methodology document and sample reports",
+       "he": "מסמך מתודולוגיה ודוחות לדוגמה"
+      },
+      "quote": "מסמך מתודולוגיה ודוחות לדוגמה",
+      "source": {
+       "en": "Tender booklet, p. 3",
+       "he": "חוברת המכרז, עמ' 3"
+      }
+     }
+    ]
+   },
+   "ifAsked": 0,
+   "fromWinner": 9
+  },
+  "scoring": {
+   "total": 4,
+   "items": [
+    {
+     "text": {
+      "en": "Experience of the company and the team, and quality of the answer: 40%.",
+      "he": "ניסיון החברה והצוות ואיכות המענה נבחנים במשקל של 40%."
+     },
+     "quote": "40% ניסיון החברה וצוות, התגובה והפורנזיקה המוצעת ייבחן ע\"פ ניסיון החברה ומובילי החקירה Leads Incident בסביבות דומות( Hosting ,GCP ו-Prem-On(, מתודולוגיית התגובה והפורנזיקה המוצעת, איכות התיעוד ודו\"חות הדוגמה( Reports Incident-Post( שיצורפו להצעה",
+     "source": {
+      "en": "Tender booklet, p. 3",
+      "he": "חוברת המכרז, עמ' 3"
+     }
+    },
+    {
+     "text": {
+      "en": "Methodology, documentation and sample reports: 50%.",
+      "he": "המתודולוגיה, התיעוד ודוחות הדוגמה נשקלים במשקל של 50%."
+     },
+     "quote": "50% מתודולוגיית התגובה והפורנזיקה המוצעת, איכות התיעוד ודו\"חות הדוגמה( Reports Incident-Post (שיצורפו להצעה",
+     "source": {
+      "en": "Tender booklet, p. 3",
+      "he": "חוברת המכרז, עמ' 3"
+     }
+    },
+    {
+     "text": {
+      "en": "Interview or presentation: 10%.",
+      "he": "התרשמות מהראיון המקצועי או מהצגת ההצעה נשקלת במשקל של 10%."
+     },
+     "quote": "10% התרשמות מראיון מקצועי/הצגת הצעה מול צוות הבדיקה של המנהל",
+     "source": {
+      "en": "Tender booklet, p. 3",
+      "he": "חוברת המכרז, עמ' 3"
+     }
+    }
+   ]
+  },
+  "risks": {
+   "total": 7,
+   "items": [
+    {
+     "text": {
+      "en": "The supplier fully compensates the client for a wide range of claims, with legal costs and interest.",
+      "he": "הספק מתחייב לשיפוי מלא, כולל הוצאות משפטיות וריבית, במגוון תביעות."
+     },
+     "quote": "12.5 הספק מתחייב לשפות את המזמין באופן מלא, במקרה שיחויב המזמין בפסק דין חלוט של ערכאה שיפוטית מוסמכת, ולשלם כל סכום בגין חיוב שעל פי הסכם זה חב בו הספק, ובתוספת כל הוצאותיו של המזמין, לרבות הוצאות משפטיות ושכר טרחת עורך דין שיהיו לו בקשר לתביעה בגין האמור, וכן בתוספת הפרשי הצמדה וריבית על פי דין. חובת השיפוי כאמור תחול בין אם השיפוי נובע מתביעתו של עובד של הספק או מי מטעמו של הספק (לרבות קבלני משנה) או עובד של המזמין או צד שלישי או של מבטח או מכל מקור אחר. הסכומים כאמור ישולמו למזמין מיד עם הגשת דרישתו בכתב ובה פירוט ההוצאות שנגרמו לו כאמור.",
+     "source": {
+      "en": "Contract, p. 8",
+      "he": "הסכם התקשרות, עמ' 8"
+     }
+    },
+    {
+     "text": {
+      "en": "The supplier is responsible for a wide range of damage caused by its work.",
+      "he": "הספק נושא באחריות לנזקים רחבים שנגרמו עקב פעולותיו או פעולות מי מטעמו."
+     },
+     "quote": "12.1 הספק יישא באחריות, לפי כל דין, בגין אובדן או נזק מכל סוג שהוא, שייגרם למזמין, לעובדיו וכל מי מטעמו וכן לכל גוף, אדם או צדדים שלישיים כלשהם, עקב מעשה או מחדל של הספק, עובדיו, שלוחיו, קבלני משנה שלו או כל מי שבא מכוחו או מטעמו, במסגרת ביצוע הסכם זה. הספק מתחייב לדווח למזמין על כל נזק או אובדן כאמור, באופן מידי.",
+     "source": {
+      "en": "Contract, p. 7",
+      "he": "הסכם התקשרות, עמ' 7"
+     }
+    },
+    {
+     "text": {
+      "en": "The contract can end at once if the client has no approved budget.",
+      "he": "ההתקשרות עשויה להיפסק מיד אם לא יהיה למזמין תקציב מאושר."
+     },
+     "quote": "15.2 תוקפה של ההתקשרות מותנה בקיומו של תקציב מאושר של המזמין. במקרה שבמהלך תקופת ההתקשרות לא יהיה תקציב מאושר כאמור תופסק ההתקשרות לאלתר.",
+     "source": {
+      "en": "Contract, p. 9",
+      "he": "הסכם התקשרות, עמ' 9"
+     }
+    },
+    {
+     "text": {
+      "en": "The client does not commit to any amount of work.",
+      "he": "המזמין אינו מתחייב להזמין היקף עבודה כלשהו."
+     },
+     "quote": "2.3 למען הסר ספק, המזמין אינו מתחייב להיקף זה או להיקף כלשהו, ומימוש ההתקשרות יהיה על פי שיקול דעתו הבלעדי.",
+     "source": {
+      "en": "Contract, p. 3",
+      "he": "הסכם התקשרות, עמ' 3"
+     }
+    },
+    {
+     "text": {
+      "en": "The client can end the contract for any reason with 90 days’ notice.",
+      "he": "המזמין רשאי להפסיק את ההתקשרות מכל סיבה בהודעה מוקדמת של 90 יום."
+     },
+     "quote": "15.1 המזמין יהיה רשאי להודיע לספק בהודעה מוקדמת של 90 יום על הפסקת ההתקשרות מכל סיבה, בהתאם לשיקול דעתו הבלעדי של המזמין.",
+     "source": {
+      "en": "Contract, p. 9",
+      "he": "הסכם התקשרות, עמ' 9"
+     }
+    }
+   ]
+  }
+ }
+]

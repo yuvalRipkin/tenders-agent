@@ -21,6 +21,8 @@ A file in `src/` imports only from its own folder and from the rows below its ow
 
 The top folder `triage/` is a Python service of its own, with its own packages, image and tests. Nothing in `src/` is Python.
 
+The top folder `web/` is the web app, also a package of its own. It is a public demo that shows saved data, and does not talk to the agent. [web/README.md](web/README.md) says what in it is real, and how to connect it to other data.
+
 ## Two parts: collecting and working
 
 ```mermaid

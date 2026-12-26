@@ -1,0 +1,4000 @@
+{
+ "readOn": "2026-12-26",
+ "notListed": {
+  "pastDeadline": 258,
+  "noDeadline": 15
+ },
+ "tenders": [
+  {
+   "id": "4000599061",
+   "title": {
+    "en": "Licences for a smart system to manage and plan transport for government ministries",
+    "he": "רכש רישיונות שימוש בשירותי מערכת חכמה לניהול ותכנון הסעות עבור משרדי הממשלה, יחידות הסמך וגופים נלווים"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Government Procurement",
+    "he": "משרד האוצר - מינהל הרכש הממשלתי"
+   },
+   "closesAt": "2026-12-26T13:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000599061",
+   "types": [],
+   "judgment": {
+    "verdict": "reject",
+    "score": 20,
+    "reason": {
+     "en": "It buys licences for a transport planning system, not development or integration. The document list also holds a notice that the tender was cancelled.",
+     "he": "המכרז עוסק ברכש רישיונות שימוש במערכת לניהול ותכנון הסעות, ולא בפיתוח תוכנה או באינטגרציה בין מערכות. ברשימת המסמכים מופיעה גם הודעה על ביטול המכרז."
+    }
+   }
+  },
+  {
+   "id": "4000626516",
+   "title": {
+    "en": "Digital screens, indoor and outdoor",
+    "he": "מסכים דיגיטליים- INDOOR & OUTDOOR"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Shaar Menashe Mental Health Center",
+    "he": "משרד הבריאות - המרכז לבריאות הנפש ש.מנשה"
+   },
+   "closesAt": "2026-12-27T09:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626516",
+   "types": [
+    "it"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 5,
+    "reason": {
+     "en": "Supplying digital screens, which is equipment and not software.",
+     "he": "המכרז עוסק באספקת מסכים דיגיטליים בתוך מבנים ומחוץ להם, כלומר ציוד ולא פיתוח תוכנה או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000624682",
+   "title": {
+    "en": "Supply of devices to repair heart defects and structural heart problems",
+    "he": "אספקת התקנים לתיקון מומי לב ובעיות מבניות של הלב"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Rambam Medical Center",
+    "he": "משרד הבריאות - הקריה הרפואית לבריאות האדם, ביה\"ח רמב\"ם"
+   },
+   "closesAt": "2026-12-27T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624682",
+   "types": [
+    "medical"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying heart devices, not software, automation or cyber.",
+     "he": "המכרז עוסק באספקת התקנים לתיקון מומי לב ובעיות מבניות בלב, ולא בשירותי התוכנה, האוטומציה או הסייבר של החברה."
+    }
+   }
+  },
+  {
+   "id": "4000624067",
+   "title": {
+    "en": "Supply of sedan cars for the Israel Police",
+    "he": "אספקת רכבים בתצורת סדאן עבור משטרת ישראל"
+   },
+   "publisher": {
+    "en": "Ministry of Public Security, Israel Police",
+    "he": "המשרד לביטחון פנים - משטרת ישראל"
+   },
+   "closesAt": "2026-12-27T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624067",
+   "types": [
+    "transport"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying cars, not software or information security.",
+     "he": "המכרז הוא לאספקת רכבי סדאן למשטרה, ולא לשירותי תוכנה או אבטחת מידע; העסק אינו מספק חומרה."
+    }
+   }
+  },
+  {
+   "id": "4000625875",
+   "title": {
+    "en": "Replacement for tender 03-2026: rollout of and training on advanced AI tools (tender 3584)",
+    "he": "מכרז מחליף למכרז 03-2026 עבור שירותי הטמעה והדרכה לכלי AI מתקדמים (מס' מכרז 3584, מס' פניית פרסום 4000623118)"
+   },
+   "publisher": {
+    "en": "Ministry of Finance",
+    "he": "משרד האוצר"
+   },
+   "closesAt": "2026-12-27T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625875",
+   "types": [
+    "software",
+    "training"
+   ],
+   "judgment": {
+    "verdict": "unclear",
+    "score": 50,
+    "reason": {
+     "en": "The tender is for rollout of and training on advanced AI tools. It is not clear whether the rollout includes development or connecting systems, which the company does, or is mostly user training.",
+     "he": "המכרז עוסק בהטמעה ובהדרכה לכלי AI מתקדמים. לא ברור אם ההטמעה כוללת פיתוח או חיבור בין מערכות, שהחברה מבצעת, או מתמקדת בהדרכת משתמשים."
+    }
+   }
+  },
+  {
+   "id": "4000624374",
+   "title": {
+    "en": "Tender to renovate the cold rooms in the medical center's main kitchen",
+    "he": "מכרז לשיפוץ חדרי הקירור במטבח המרכזי של המרכז הרפואי"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Beer Sheva Mental Health Center",
+    "he": "משרד הבריאות - מרכז לבריאות הנפש באר שבע"
+   },
+   "closesAt": "2026-12-27T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624374",
+   "types": [
+    "construction"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Renovating cold rooms, not software or cyber.",
+     "he": "המכרז הוא לשיפוץ חדרי קירור במטבח, כלומר עבודות שיפוץ ולא פיתוח תוכנה, מערכות מידע או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000625876",
+   "title": {
+    "en": "Quick online tender for underwriting services for the Compensation Fund",
+    "he": "מכרז ממוכן מהיר לשירותי חיתום -קרן הפיצויים"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Israel Tax Authority",
+    "he": "משרד האוצר - רשות המסים בישראל"
+   },
+   "closesAt": "2026-12-27T15:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625876",
+   "types": [
+    "office"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Underwriting, which is financial work and not software or cyber.",
+     "he": "המכרז הוא למתן שירותי חיתום לקרן הפיצויים, עבודה פיננסית שאינה פיתוח תוכנה, אינטגרציה או שירותי סייבר לפי המידע שנמסר."
+    }
+   }
+  },
+  {
+   "id": "4000625236",
+   "title": {
+    "en": "Challenge tender: an AI platform for analysing data, budget lines and databases in a classified, offline environment",
+    "he": "מכרז אתגר - פלטפורמת בינה מלאכותית לניתוח נתונים, שורות תקציב ומסדי נתונים בסביבה מסווגת ומנותקת"
+   },
+   "publisher": {
+    "en": "Ministry of Finance",
+    "he": "משרד האוצר"
+   },
+   "closesAt": "2026-12-27T17:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625236",
+   "types": [
+    "software"
+   ],
+   "judgment": {
+    "verdict": "match",
+    "score": 95,
+    "reason": {
+     "en": "Developing an AI platform that analyses data and databases is at the core of the company's software and AI development.",
+     "he": "פיתוח פלטפורמת בינה מלאכותית לניתוח נתונים ומסדי נתונים הוא עבודה בליבת פיתוח התוכנה וה-AI של החברה."
+    }
+   }
+  },
+  {
+   "id": "4000626738",
+   "title": {
+    "en": "Request for a price quote: laptops for the Ministry of Education in Jerusalem",
+    "he": "בקשה לקבלת הצעת מחיר - מחשבים ניידים עבור משרד החינוך בירושלים"
+   },
+   "publisher": {
+    "en": "Ministry of Education",
+    "he": "משרד החינוך"
+   },
+   "closesAt": "2026-12-28T10:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626738",
+   "types": [
+    "it"
+   ],
+   "judgment": {
+    "verdict": "excluded",
+    "word": "מחשבים ניידים"
+   }
+  },
+  {
+   "id": "4000623708",
+   "title": {
+    "en": "Public tender for surgical gowns for operating rooms: leasing of gown kits for the sterile supply department",
+    "he": "מכרז פומבי לחלוקי מנתחים לחדרי ניתוח עבור אספקה סטרילית השכרת ערכות חלוקי מנתחים \"בליסינג\""
+   },
+   "publisher": {
+    "en": "Ministry of Health, Sheba Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי ע\"ש חיים שיבא, תל השומר"
+   },
+   "closesAt": "2026-12-28T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000623708",
+   "types": [
+    "medical",
+    "goods"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying and leasing surgical gown kits, not software or cyber.",
+     "he": "המכרז עוסק באספקת חלוקי מנתחים והשכרת ערכות רפואיות, ולא בשירותי תוכנה או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000623763",
+   "title": {
+    "en": "Public tender to supply and prepare kits and textile products, with or without sterilisation",
+    "he": "מכרז פומבי לאספקה והכנת ערכות ללא עיקור/ עם עיקור ומוצרי טקסטיל רב פעמי / חד פעמי לאספקה סטרילית"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Sheba Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי ע\"ש חיים שיבא, תל השומר"
+   },
+   "closesAt": "2026-12-28T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000623763",
+   "types": [
+    "medical",
+    "goods"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying sterile kits and textiles, not software or information security.",
+     "he": "המכרז עוסק באספקת ערכות ומוצרי טקסטיל סטריליים, ולא בפיתוח תוכנה, אינטגרציה או שירותי אבטחת מידע."
+    }
+   }
+  },
+  {
+   "id": "4000625809",
+   "title": {
+    "en": "Purchase, supply and installation of high hanging shelving systems",
+    "he": "רכש, אספקה והתקנה של מערכות מידוף בגובה (מערכות מידוף תלויות)."
+   },
+   "publisher": {
+    "en": "Ministry of Finance",
+    "he": "משרד האוצר"
+   },
+   "closesAt": "2026-12-28T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625809",
+   "types": [
+    "goods"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying and installing shelving, not software or cyber.",
+     "he": "המכרז עוסק ברכש, אספקה והתקנה של מערכות מידוף, ולא בעבודה בתחום התוכנה, מערכות המידע או הסייבר."
+    }
+   }
+  },
+  {
+   "id": "4000622609",
+   "title": {
+    "en": "Supply of absorbent products to welfare facilities nationwide",
+    "he": "אספקת מוצרי ספיגה למסגרות משרד ‏הרווחה בפריסה ארצית"
+   },
+   "publisher": {
+    "en": "Ministry of Welfare",
+    "he": "משרד הרווחה"
+   },
+   "closesAt": "2026-12-28T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000622609",
+   "types": [
+    "medical"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying absorbent products, not software or cyber services.",
+     "he": "המכרז עוסק באספקת מוצרי ספיגה למסגרות רווחה, ולא בפיתוח תוכנה, מערכות מידע, אינטגרציה או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000624885",
+   "title": {
+    "en": "Supply of furniture and plastic products for the prison service and the police",
+    "he": "אספקת ריהוט ומוצרי פלסטיק עבור שירות בתי הסוהר ומשטרת ישראל"
+   },
+   "publisher": {
+    "en": "Ministry of National Security, Prison Service",
+    "he": "המשרד לביטחון לאומי - שירות בתי הסוהר"
+   },
+   "closesAt": "2026-12-28T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624885",
+   "types": [
+    "goods"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying furniture and plastic products. The company does not supply physical goods.",
+     "he": "המכרז עוסק באספקת ריהוט ומוצרי פלסטיק, ואינו מתאים לעסק שאינו מספק חומרה או מוצרים פיזיים."
+    }
+   }
+  },
+  {
+   "id": "4000623439",
+   "title": {
+    "en": "Public tender to supply, install, license, maintain and service network packet broker (NPB) systems",
+    "he": "מכרז פומבי לאספקה, התקנה, הטמעה, רישוי ,תחזוקה ושירות של מערכותNETWORK PACKET BROKER (NPB)"
+   },
+   "publisher": {
+    "en": "National Digital Agency",
+    "he": "מערך הדיגיטל הלאומי"
+   },
+   "closesAt": "2026-12-28T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000623439",
+   "types": [
+    "it",
+    "software"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 15,
+    "reason": {
+     "en": "Mainly network equipment, with licences and maintenance. The company does not supply hardware.",
+     "he": "המכרז כולל אספקה והתקנה של מערכות Network Packet Broker, לצד רישוי, הטמעה ותחזוקה. עיקרו מערכות ציוד רשת, שהחברה אינה מספקת."
+    }
+   }
+  },
+  {
+   "id": "4000625125",
+   "title": {
+    "en": "Public tender 19/2026 for consulting that supports the spatial planning division",
+    "he": "מכרז פומבי מס' 19/2026 למתן שירותי ייעוץ לליווי וקידום תכנון לחטיבת תכנון מרחבי"
+   },
+   "publisher": {
+    "en": "Planning Administration",
+    "he": "מנהל התכנון"
+   },
+   "closesAt": "2026-12-28T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625125",
+   "types": [
+    "engineering"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Consulting on spatial planning, not software, automation or cyber.",
+     "he": "המכרז עוסק בייעוץ לליווי ולקידום תכנון מרחבי, ולא בפיתוח תוכנה, אוטומציה, אינטגרציה או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000625142",
+   "title": {
+    "en": "Public tender 18/2026 for consulting that supports planning in the Southern District",
+    "he": "מכרז פומבי מס' 18/2026 למתן שירותי ייעוץ לליווי וקידום תכנון עבור מחוז דרום"
+   },
+   "publisher": {
+    "en": "Planning Administration",
+    "he": "מנהל התכנון"
+   },
+   "closesAt": "2026-12-28T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625142",
+   "types": [
+    "engineering"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Consulting on planning, not information systems or cyber.",
+     "he": "המכרז עוסק בייעוץ לליווי ולקידום תכנון עבור מחוז דרום, ולא בעבודת מערכות מידע או בשירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000625424",
+   "title": {
+    "en": "Public tender 17/2026 for consulting that supports planning in the Tel Aviv District",
+    "he": "מכרז פומבי מס' 17/2026 למתן שירותי ייעוץ לליווי וקידום תכנון עבור מחוז תל אביב"
+   },
+   "publisher": {
+    "en": "Planning Administration",
+    "he": "מנהל התכנון"
+   },
+   "closesAt": "2026-12-28T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625424",
+   "types": [
+    "engineering"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Consulting on planning, not software, automation or cyber.",
+     "he": "המכרז עוסק בייעוץ לליווי ולקידום תכנון במחוז תל אביב, ולא בשירותי התוכנה, האוטומציה, האינטגרציה או הסייבר של החברה."
+    }
+   }
+  },
+  {
+   "id": "4000626184",
+   "title": {
+    "en": "Challenge tender: test challenge tender #9846",
+    "he": "מכרז אתגר - בדיקה מכרז אתגר #9846"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Government Procurement",
+    "he": "משרד האוצר - מינהל הרכש הממשלתי"
+   },
+   "closesAt": "2026-12-28T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626184",
+   "types": [],
+   "judgment": {
+    "verdict": "unclear",
+    "score": 50,
+    "reason": {
+     "en": "The title and the names of the documents do not make clear what work is asked for. Computing and communications may fit the company, but that is not enough to decide.",
+     "he": "הכותרת ושמות המסמכים אינם מבהירים מהי העבודה המבוקשת. תחום המחשוב והתקשורת עשוי להתאים לעסק, אך אינו מספיק כדי לקבוע זאת."
+    }
+   }
+  },
+  {
+   "id": "4000625351",
+   "title": {
+    "en": "Water treatment for air conditioning, heating and hot water systems at Shamir Medical Center, tender 848-26",
+    "he": "טיפול במים עבור מערכות מ''א, הסקה ומים חמים במרכז הרפואי שמיר אסף הרופא באמצעות מכרז 848-26"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Shamir Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי אסף הרופא"
+   },
+   "closesAt": "2026-12-29T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625351",
+   "types": [
+    "construction"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Treating water for hospital systems, outside the company's field.",
+     "he": "העבודה היא טיפול במים למערכות מיזוג, הסקה ומים חמים בבית חולים; זה אינו תחום השירותים של החברה."
+    }
+   }
+  },
+  {
+   "id": "4000623960",
+   "title": {
+    "en": "Land interpretation services for the Civil Administration",
+    "he": "שירותי פיענוח קרקע עבור המנהל האזרחי"
+   },
+   "publisher": {
+    "en": "Coordinator of Government Activities, Civil Administration",
+    "he": "מתאם פעולות הממשלה בשטחים - מינהל אזרחי איו\"ש"
+   },
+   "closesAt": "2026-12-29T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000623960",
+   "types": [
+    "engineering"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Interpreting land from imagery, not software development, integration or cyber.",
+     "he": "המכרז עוסק בפענוח קרקע, ולא בשירותי פיתוח תוכנה, אינטגרציה או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000622083",
+   "title": {
+    "en": "Public tender 10/2026 to choose planning firms for the Planning Administration",
+    "he": "מכרז פומבי מס' 10/2026 לבחירת חברות מתכננות עבור מינהל התכנון"
+   },
+   "publisher": {
+    "en": "Planning Administration",
+    "he": "מנהל התכנון"
+   },
+   "closesAt": "2026-12-29T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000622083",
+   "types": [
+    "engineering"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Choosing planning firms, not software or information systems.",
+     "he": "המכרז מיועד לבחירת חברות מתכננות עבור מינהל התכנון, ולא לפיתוח תוכנה או למערכות מידע."
+    }
+   }
+  },
+  {
+   "id": "4000624072",
+   "title": {
+    "en": "Tender 11/2026 for consulting and expert opinions on innovation, technology and advanced manufacturing for the Investment Authority",
+    "he": "מכרז 11/2026 לרכישת שירותי יעוץ וקבלת חוו\"ד בתחומי החדשנות, הטכנולוגיה והייצור התעשייתי/המתקדם עבור הרשות להש"
+   },
+   "publisher": {
+    "en": "Ministry of Economy",
+    "he": "משרד הכלכלה"
+   },
+   "closesAt": "2026-12-30T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624072",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 15,
+    "reason": {
+     "en": "Consulting and expert opinions on innovation and manufacturing, not software development or cyber.",
+     "he": "המכרז עוסק בייעוץ ובמתן חוות דעת בתחומי החדשנות, הטכנולוגיה והייצור התעשייתי, ולא בפיתוח תוכנה או בשירותי הסייבר שהחברה מציעה."
+    }
+   }
+  },
+  {
+   "id": "4000624781",
+   "title": {
+    "en": "Yard contractor for construction work, including building systems",
+    "he": "קבלן חצר לעבודות בינוי כולל ביצוע מערכות"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Ichilov Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי תל אביב ע\"ש סוראסקי, איכילוב"
+   },
+   "closesAt": "2026-12-31T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624781",
+   "types": [
+    "construction"
+   ],
+   "judgment": {
+    "verdict": "excluded",
+    "word": "עבודות בינוי"
+   }
+  },
+  {
+   "id": "4000625505",
+   "title": {
+    "en": "Lobby renovation and a guard booth at the Maale HaCarmel Mental Health Center",
+    "he": "לשיפוץ לובי ותוספת בניה ביתן שומר מבנה מנהלה המרכז לבריאות הנפש מעלה הכרמל"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Tirat Carmel Mental Health Center",
+    "he": "משרד הבריאות - מרכז לבריאות הנפש טירת כרמל"
+   },
+   "closesAt": "2026-12-31T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625505",
+   "types": [
+    "construction"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Renovation and building work, not software or cyber.",
+     "he": "המכרז עוסק בשיפוץ לובי ובתוספת בנייה, ולא בפיתוח תוכנה, מערכות מידע או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000623680",
+   "title": {
+    "en": "Quick online tender to buy rugged tablets for fire engines",
+    "he": "מכרז ממוכן מהיר לרכש טאבלטים מוקשחים לרכבי כיבוי"
+   },
+   "publisher": {
+    "en": "Ministry of National Security, Fire and Rescue",
+    "he": "המשרד לביטחון לאומי - נציבות כבאות והצלה"
+   },
+   "closesAt": "2026-12-31T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000623680",
+   "types": [
+    "it"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Buying rugged tablets, which is hardware. The company does not supply it.",
+     "he": "המכרז הוא לרכישת טאבלטים מוקשחים, כלומר חומרה, שהחברה אינה מספקת."
+    }
+   }
+  },
+  {
+   "id": "4000620424",
+   "title": {
+    "en": "Tender 19/2024 for testing products against standards as part of market inspections",
+    "he": "מכרז 19/2024 לרכישת שירותי ביצוע בדיקות התאמה לדרישות התקינה של מצרכים במסגרת פעולות פיקוח בשווקים"
+   },
+   "publisher": {
+    "en": "Ministry of Economy",
+    "he": "משרד הכלכלה"
+   },
+   "closesAt": "2026-12-31T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000620424",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 5,
+    "reason": {
+     "en": "Testing products against standards, not software testing.",
+     "he": "המכרז הוא לביצוע בדיקות התאמה של מוצרים לדרישות תקינה במסגרת פיקוח בשווקים, ולא לבדיקות תוכנה או למערכות מידע."
+    }
+   }
+  },
+  {
+   "id": "4000612793",
+   "title": {
+    "en": "List of suppliers for a programme of businesses supported by people with disabilities, nationwide, December 2026",
+    "he": "רשימת ספקים להפעלת תוכנית ענ\"ן - עסקים נתמכי אנשים עם מוגבלות, בפריסה ארצית - דצמבר 2026"
+   },
+   "publisher": {
+    "en": "Ministry of Welfare",
+    "he": "משרד הרווחה"
+   },
+   "closesAt": "2026-12-31T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000612793",
+   "types": [
+    "care"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Running a programme for supported businesses, not software or cyber services.",
+     "he": "המכרז עוסק בהפעלת תוכנית לעסקים נתמכי אנשים עם מוגבלות, ולא בשירותי תוכנה, מערכות מידע או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000624518",
+   "title": {
+    "en": "Tender 89-2026 to supply, install and roll out a system for managing a simulation centre at the Ministry of Justice",
+    "he": "מכרז 89-2026- למכרז פומבי לאספקה, התקנה והטמעה של מערכת לניהול מרכז סימולציה במשרד המשפטים"
+   },
+   "publisher": {
+    "en": "Ministry of Justice",
+    "he": "משרד המשפטים"
+   },
+   "closesAt": "2026-12-31T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624518",
+   "types": [
+    "software"
+   ],
+   "judgment": {
+    "verdict": "match",
+    "score": 78,
+    "reason": {
+     "en": "The tender covers supplying, installing and rolling out a system that manages a simulation centre. It is an information system, so the work may fit system development and connecting it to the organisation's processes.",
+     "he": "המכרז כולל אספקה, התקנה והטמעה של מערכת לניהול מרכז סימולציה. מדובר במערכת מידע, ולכן העבודה עשויה להתאים לפיתוח מערכות ולחיבורן לתהליכי הארגון."
+    }
+   }
+  },
+  {
+   "id": "4000605833",
+   "title": {
+    "en": "Central tender for allocating positions and managing national service in government ministries",
+    "he": "מכרז מרכזי להקצאת תקינה וניהול השירות הלאומי במשרדי הממשלה וביחידות הסמך"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Accountant General",
+    "he": "משרד האוצר - החשב הכללי"
+   },
+   "closesAt": "2026-12-31T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000605833",
+   "types": [
+    "office"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Managing national service positions, which is staffing. The company does not supply staff.",
+     "he": "המכרז עוסק בהקצאת תקינה ובניהול השירות הלאומי במשרדי הממשלה, כלומר בניהול כוח אדם שהעסק אינו מספק."
+    }
+   }
+  },
+  {
+   "id": "4000607280",
+   "title": {
+    "en": "Call for proposals: research for the police forensics division in forensic science",
+    "he": "קול קורא - מחקר למז\"פ בתחום המדע הפורנזי"
+   },
+   "publisher": {
+    "en": "Ministry of Public Security, Israel Police",
+    "he": "המשרד לביטחון פנים - משטרת ישראל"
+   },
+   "closesAt": "2026-12-31T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000607280",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 10,
+    "reason": {
+     "en": "Research in forensic science for the police. Nothing points to software or cyber work.",
+     "he": "מדובר במחקר בתחום המדע הפורנזי עבור המשטרה; הפרטים אינם מצביעים על עבודה בתחום התוכנה או הסייבר שהחברה מספקת."
+    }
+   }
+  },
+  {
+   "id": "4000626436",
+   "title": {
+    "en": "Maintenance of low-voltage systems",
+    "he": "שירותי תחזוקה למערכות מתח נמוך"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Jerusalem Mental Health Center",
+    "he": "משרד הבריאות - המרכז הירושלמי לבריאות הנפש, כפר שאול ואיתנים"
+   },
+   "closesAt": "2027-01-03T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626436",
+   "types": [
+    "security",
+    "construction"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Maintaining low-voltage systems, not software or cyber.",
+     "he": "מדובר בתחזוקת מערכות מתח נמוך, עבודה שאינה פיתוח תוכנה, מערכות מידע, אינטגרציה או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000625883",
+   "title": {
+    "en": "Tender 11/2026 to teach and run preparation courses for the accounting licence exams",
+    "he": "מכרז 11/2026 למתן שירותי הוראה, הפעלה וניהול של קורסי הכנה לבחינות הרישוי בראיית חשבון וקורס טרמינולוגיה מקצוע"
+   },
+   "publisher": {
+    "en": "Ministry of Aliyah and Integration",
+    "he": "משרד העלייה והקליטה"
+   },
+   "closesAt": "2027-01-03T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625883",
+   "types": [
+    "training"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Teaching and running exam courses, not software or automation.",
+     "he": "העבודה היא הוראה, הפעלה וניהול של קורסי הכנה לבחינות ולקורס טרמינולוגיה, ולא פיתוח תוכנה או שירותי אוטומציה וסייבר."
+    }
+   }
+  },
+  {
+   "id": "4000623716",
+   "title": {
+    "en": "Purchase of meteorological equipment",
+    "he": "לרכש ציוד מטאורולוגי"
+   },
+   "publisher": {
+    "en": "Ministry of Transport and Road Safety",
+    "he": "משרד התחבורה והבטיחות בדרכים"
+   },
+   "closesAt": "2027-01-03T13:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000623716",
+   "types": [
+    "goods"
+   ],
+   "judgment": {
+    "verdict": "excluded",
+    "word": "רכש ציוד"
+   }
+  },
+  {
+   "id": "4000625373",
+   "title": {
+    "en": "Comparison microscope",
+    "he": "מכשיר מיקרוסקופ השוואתי"
+   },
+   "publisher": {
+    "en": "Ministry of Public Security, Israel Police",
+    "he": "המשרד לביטחון פנים - משטרת ישראל"
+   },
+   "closesAt": "2027-01-03T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625373",
+   "types": [
+    "goods"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Buying a microscope, which is equipment. The company does not supply hardware.",
+     "he": "המכרז הוא לרכישת מכשיר מיקרוסקופ השוואתי, כלומר ציוד ולא שירותי תוכנה, מערכות מידע או סייבר; העסק גם אינו מספק חומרה."
+    }
+   }
+  },
+  {
+   "id": "4000624547",
+   "title": {
+    "en": "Accredited metrology lab for comparison tests and expert opinions on an average speed enforcement system",
+    "he": "מעבדה מטרולוגית מוסמכת לביצוע בדיקות השוואתיות ומתן חוו\"ד מומחה למערכת אכיפת מהירות ממוצעת"
+   },
+   "publisher": {
+    "en": "Ministry of Public Security, Israel Police",
+    "he": "המשרד לביטחון פנים - משטרת ישראל"
+   },
+   "closesAt": "2027-01-03T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624547",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 5,
+    "reason": {
+     "en": "Metrology tests and expert opinions, not software development or software testing.",
+     "he": "העבודה היא בדיקות מטרולוגיות השוואתיות ומתן חוות דעת מומחה למערכת אכיפת מהירות, ולא פיתוח תוכנה או שירותי בדיקות תוכנה לעסק."
+    }
+   }
+  },
+  {
+   "id": "4000623755",
+   "title": {
+    "en": "Installing natural gas infrastructure and converting hospital systems at Ziv Medical Center",
+    "he": "להתקנת תשתיות לגז טבעי ולהסבת מערכות בית החולים במרכז הרפואי זיו"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Ziv Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי זיו"
+   },
+   "closesAt": "2027-01-03T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000623755",
+   "types": [
+    "construction",
+    "energy"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Gas infrastructure in a hospital, not software or cyber.",
+     "he": "המכרז עוסק בהתקנת תשתיות גז טבעי ובהסבת מערכות בית חולים, ולא בפיתוח תוכנה, מערכות מידע או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000624992",
+   "title": {
+    "en": "Tender 91-2026 for internal mail delivery for the Ministry of Justice",
+    "he": "מכרז 91-2026- למתן שירותי הפצת דואר פנימי עבור משרד המשפטים"
+   },
+   "publisher": {
+    "en": "Ministry of Justice",
+    "he": "משרד המשפטים"
+   },
+   "closesAt": "2027-01-04T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624992",
+   "types": [
+    "transport"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Delivering internal mail, not information systems or software.",
+     "he": "העבודה היא הפצת דואר פנימי עבור משרד המשפטים, ולא פיתוח מערכות מידע או שירותי תוכנה."
+    }
+   }
+  },
+  {
+   "id": "4000624294",
+   "title": {
+    "en": "Supply of disposable nappies for adults and babies",
+    "he": "אספקת חיתולים חד - פעמיים למבוגרים וחיתולים חד פעמיים לתינוקות"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Ichilov Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי תל אביב ע\"ש סוראסקי, איכילוב"
+   },
+   "closesAt": "2027-01-04T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624294",
+   "types": [
+    "medical"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying nappies, not software or cyber.",
+     "he": "המכרז עוסק באספקת חיתולים חד-פעמיים, ולא בפיתוח תוכנה, מערכות מידע או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000624686",
+   "title": {
+    "en": "Tender to sell a state property at 257 Dizengoff Street, Tel Aviv",
+    "he": "מכרז למכירת נכס מדינה ברחוב דיזינגוף 257 תל אביב"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Government Housing",
+    "he": "משרד האוצר - מינהל הדיור הממשלתי"
+   },
+   "closesAt": "2027-01-05T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624686",
+   "types": [
+    "property"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Selling a state property, not software or cyber.",
+     "he": "המכרז עוסק במכירת נכס מדינה, ולא בפיתוח תוכנה, מערכות מידע או בשירותים שהחברה מציעה."
+    }
+   }
+  },
+  {
+   "id": "4000624244",
+   "title": {
+    "en": "Tender to rent a state property at 42 Jaffa Street, unit 6, Jerusalem",
+    "he": "מכרז לשכירת נכס מדינה ברחוב יפו 42 יחידה מס' 6, ירושלים"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Government Housing",
+    "he": "משרד האוצר - מינהל הדיור הממשלתי"
+   },
+   "closesAt": "2027-01-05T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624244",
+   "types": [
+    "property"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Renting a state property, not software or cyber.",
+     "he": "המכרז הוא לשכירת נכס מדינה, ולא לשירותי תוכנה, מערכות מידע או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000625099",
+   "title": {
+    "en": "Central tender for scanning, indexing and digitisation services 04-2026, version 1",
+    "he": "מכרז מרכזי לאספקת שירותי סריקה, מפתוח ודיגיטציה 04-2026 - גרסה 1"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Government Procurement",
+    "he": "משרד האוצר - מינהל הרכש הממשלתי"
+   },
+   "closesAt": "2027-01-05T13:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625099",
+   "types": [
+    "it"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 20,
+    "reason": {
+     "en": "Scanning, indexing and digitisation services, not developing software or information systems.",
+     "he": "המכרז הוא לאספקת שירותי סריקה, מפתוח ודיגיטציה. לפי הכותרת מדובר בשירותי דיגיטציה ולא בפיתוח תוכנה, מערכות מידע או שירותי סייבר שהחברה מציעה."
+    }
+   }
+  },
+  {
+   "id": "4000624393",
+   "title": {
+    "en": "RFI: a system that stops malicious SMS messages",
+    "he": "RFI מערכת מניעת הפצת SMS זדוניים"
+   },
+   "publisher": {
+    "en": "Prime Minister's Office, National Cyber Directorate",
+    "he": "משרד ראש הממשלה - מערך הסייבר הלאומי"
+   },
+   "closesAt": "2027-01-05T16:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624393",
+   "types": [
+    "software"
+   ],
+   "judgment": {
+    "verdict": "match",
+    "score": 82,
+    "reason": {
+     "en": "The RFI is about a system that stops malicious SMS messages. That is a cyber topic and a software system, which fits the company's information security and system development.",
+     "he": "ה-RFI עוסק במערכת למניעת הפצת הודעות SMS זדוניות. מדובר בנושא סייבר ובמערכת תוכנה, המתאימים לתחומי אבטחת המידע ופיתוח המערכות של העסק."
+    }
+   }
+  },
+  {
+   "id": "4000626315",
+   "title": {
+    "en": "Supply of a stiff non-hydrophilic 0.035 guidewire",
+    "he": "אספקת מוליך קשיח לא הידרופילי 0.035"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Ichilov Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי תל אביב ע\"ש סוראסקי, איכילוב"
+   },
+   "closesAt": "2027-01-06T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626315",
+   "types": [
+    "medical"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying a medical guidewire, not software or cyber.",
+     "he": "מדובר באספקת מוליך רפואי, מוצר שאינו תוכנה או שירותי סייבר והחברה אינה מספקת חומרה."
+    }
+   }
+  },
+  {
+   "id": "4000626313",
+   "title": {
+    "en": "Supply of a stiff non-hydrophilic 0.018 guidewire",
+    "he": "אספקת מוליך קשיח לא הידרופילי 0.018"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Ichilov Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי תל אביב ע\"ש סוראסקי, איכילוב"
+   },
+   "closesAt": "2027-01-06T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626313",
+   "types": [
+    "medical"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying a medical guidewire, not software or information security.",
+     "he": "המכרז הוא לאספקת מוליך רפואי, ולא לעבודה בתחום התוכנה, האינטגרציה או אבטחת המידע."
+    }
+   }
+  },
+  {
+   "id": "4000624713",
+   "title": {
+    "en": "Tender 4/2026 for medical or medico-legal opinions or consulting for the Holocaust Survivors' Rights Authority",
+    "he": "מכרז 4/2026 למתן שירותי חוות דעת רפואית או רפואית משפטית או שירותי ייעוץ לרשות לזכויות ניצולי השואה"
+   },
+   "publisher": {
+    "en": "Holocaust Survivors' Rights Authority",
+    "he": "הרשות לזכויות ניצולי השואה"
+   },
+   "closesAt": "2027-01-07T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624713",
+   "types": [
+    "care",
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Medical opinions and consulting, not software or technology.",
+     "he": "המכרז עוסק בחוות דעת רפואיות או רפואיות-משפטיות ובייעוץ בתחום זה, שאינם שירותי התוכנה והטכנולוגיה של העסק."
+    }
+   }
+  },
+  {
+   "id": "4000627054",
+   "title": {
+    "en": "Updating the supplier pools for food for the kitchen of Eshel HaNasi youth village",
+    "he": "עדכון מאגרי ספקים לאספקת מוצרי מזון לשימוש מטבח כפר הנוער אשל הנשיא"
+   },
+   "publisher": {
+    "en": "Ministry of Education, Rural Education and Youth Aliyah",
+    "he": "משרד החינוך - המינהל לחינוך התיישבותי פנימייתי ועליית הנוער"
+   },
+   "closesAt": "2027-01-07T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000627054",
+   "types": [
+    "food"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying food to a kitchen, not software or cyber.",
+     "he": "המכרז עוסק באספקת מוצרי מזון למטבח, ולא בפיתוח תוכנה, מערכות מידע או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626153",
+   "title": {
+    "en": "F-18 NOTA + GA DOTATATE",
+    "he": "F-18 NOTA + GA DOTATATE"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Ichilov Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי תל אביב ע\"ש סוראסקי, איכילוב"
+   },
+   "closesAt": "2027-01-07T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626153",
+   "types": [
+    "medical"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "The title names medical materials and does not say what the work is. Nothing points to software or cyber.",
+     "he": "הכותרת מציינת חומרים רפואיים, אך אינה מפרטת את העבודה המבוקשת. אין בה אינדיקציה לפיתוח תוכנה, מערכות מידע או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000620566",
+   "title": {
+    "en": "Operational support for the national programme for children and youth at risk, 360",
+    "he": "הפעלת מעטפות תפעוליות־מקצועיות לתכנית הלאומית לילדים ונוער בסיכון 360"
+   },
+   "publisher": {
+    "en": "Ministry of Welfare",
+    "he": "משרד הרווחה"
+   },
+   "closesAt": "2027-01-07T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000620566",
+   "types": [
+    "care"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Running support for a programme for children at risk, not software or cyber.",
+     "he": "המכרז עוסק בהפעלת מעטפות תפעוליות־מקצועיות לתכנית לילדים ונוער בסיכון, ולא בפיתוח תוכנה, מערכות מידע, אינטגרציה או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000625370",
+   "title": {
+    "en": "Tender 69/2026 for health and nutrition surveys for the Center for Disease Control",
+    "he": "מכרז 69/2026 לביצוע סקרי בריאות וסקרי תזונה בעבור המרכז הלאומי לבקרת מחלות (מלבם)"
+   },
+   "publisher": {
+    "en": "Ministry of Health",
+    "he": "משרד הבריאות"
+   },
+   "closesAt": "2027-01-07T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625370",
+   "types": [
+    "consulting",
+    "care"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Running health surveys, not developing information systems.",
+     "he": "המכרז עוסק בביצוע סקרי בריאות ותזונה, ולא בפיתוח מערכות מידע או בשירותי התוכנה של החברה."
+    }
+   }
+  },
+  {
+   "id": "4000626465",
+   "title": {
+    "en": "Supply of muslin nappies",
+    "he": "אספקת חיתולי טטרה"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Ichilov Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי תל אביב ע\"ש סוראסקי, איכילוב"
+   },
+   "closesAt": "2027-01-07T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626465",
+   "types": [
+    "goods"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying nappies, not software or cyber.",
+     "he": "מדובר באספקת חיתולי טטרה, ולא בשירותי תוכנה או סייבר שהחברה מספקת."
+    }
+   }
+  },
+  {
+   "id": "4000624441",
+   "title": {
+    "en": "Tender 94/2026 for consulting on safety measures for the patient safety division",
+    "he": "מכרז מס' 94/2026 לייעוץ בתחום מדדי הבטיחות עבור המערך לבטיחות הטיפול"
+   },
+   "publisher": {
+    "en": "Ministry of Health",
+    "he": "משרד הבריאות"
+   },
+   "closesAt": "2027-01-07T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624441",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Consulting on patient safety measures, not software or cyber.",
+     "he": "המכרז עוסק בייעוץ בתחום מדדי בטיחות הטיפול, ולא בפיתוח תוכנה, מערכות מידע, אינטגרציה או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626154",
+   "title": {
+    "en": "Pathology blades",
+    "he": "סכינים לפתולוגיה"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Ichilov Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי תל אביב ע\"ש סוראסקי, איכילוב"
+   },
+   "closesAt": "2027-01-07T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626154",
+   "types": [
+    "medical"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying pathology blades, which is medical equipment.",
+     "he": "המכרז הוא לאספקת סכינים לפתולוגיה, כלומר ציוד רפואי ולא שירותי תוכנה או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000623700",
+   "title": {
+    "en": "System for calculating tax on crypto sales",
+    "he": "מערכת לחישוב מס ממימוש קריפטו"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Israel Tax Authority",
+    "he": "משרד האוצר - רשות המסים בישראל"
+   },
+   "closesAt": "2027-01-10T10:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000623700",
+   "types": [
+    "software"
+   ],
+   "judgment": {
+    "verdict": "match",
+    "score": 85,
+    "reason": {
+     "en": "The tender is for a system that calculates tax on crypto sales, so most of the work is developing or supplying an information system, which the company says it does.",
+     "he": "המכרז הוא למערכת לחישוב מס ממימוש קריפטו, ולכן עיקר העבודה הוא פיתוח או אספקת מערכת מידע — תחום שהחברה מציינת שהיא עוסקת בו."
+    }
+   }
+  },
+  {
+   "id": "4000624931",
+   "title": {
+    "en": "Tender 94/2026 for internet access (ISP) and related services for the Ministry of Justice",
+    "he": "מכרז 94/2026- לאספקת שירותי גישה לאינטרנט (ISP) ושירותים נלווים עבור משרד המשפטים"
+   },
+   "publisher": {
+    "en": "Ministry of Justice",
+    "he": "משרד המשפטים"
+   },
+   "closesAt": "2027-01-10T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624931",
+   "types": [
+    "it"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 5,
+    "reason": {
+     "en": "Supplying internet access and related services, not software development, integration or information security.",
+     "he": "המכרז עוסק באספקת גישה לאינטרנט ושירותים נלווים, ולא בפיתוח תוכנה, אינטגרציה או שירותי אבטחת מידע שהעסק מתאר."
+    }
+   }
+  },
+  {
+   "id": "4000626563",
+   "title": {
+    "en": "Sanitation tests (food and water sampling) at the Jerusalem Mental Health Center",
+    "he": "בדיקות תברואה (דיגום מזון ומים) במרכז הירושלמי לבריאות הנפש, כפר שאול - איתנים"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Jerusalem Mental Health Center",
+    "he": "משרד הבריאות - המרכז הירושלמי לבריאות הנפש, כפר שאול ואיתנים"
+   },
+   "closesAt": "2027-01-10T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626563",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Sampling food and water, not software testing.",
+     "he": "המכרז עוסק בדיגום מזון ומים ובבדיקות תברואה, ולא בבדיקות תוכנה או בשירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626247",
+   "title": {
+    "en": "Tender 12-2026 to supply fresh fruit and vegetables in two baskets",
+    "he": "מכרז ט-12-2026 לאספקת מוצרי מזון עבור שני סלים (סל פירות וירקות טריים וסל ירקות ועלים מגידול ללא חרקים"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Barzilai Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי ע\"ש ברזילי, אשקלון"
+   },
+   "closesAt": "2027-01-10T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626247",
+   "types": [
+    "food"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying fruit and vegetables, not software or cyber.",
+     "he": "המכרז הוא לאספקת סלי פירות וירקות, ולא לעבודה בתחום התוכנה, מערכות המידע או הסייבר של החברה."
+    }
+   }
+  },
+  {
+   "id": "4000626157",
+   "title": {
+    "en": "Public tender to supply frozen food in 3 baskets",
+    "he": "מכרז פומבי לאספקת מוצרי מזון עבור 3 סלים למוצרי מזון קפואים"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Barzilai Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי ע\"ש ברזילי, אשקלון"
+   },
+   "closesAt": "2027-01-10T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626157",
+   "types": [
+    "food"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying frozen food, not software or cyber.",
+     "he": "המכרז הוא לאספקת מוצרי מזון קפואים, ולא לעבודה מתחומי התוכנה, מערכות המידע או הסייבר של החברה."
+    }
+   }
+  },
+  {
+   "id": "4000626195",
+   "title": {
+    "en": "Public tender to supply food: meat, poultry, fish and frozen food, processed",
+    "he": "מכרז פומבי לאספקת מוצרי מזון: בשר, עופות, דגים ומוצרי מזון קפואים - מעובד"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Barzilai Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי ע\"ש ברזילי, אשקלון"
+   },
+   "closesAt": "2027-01-10T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626195",
+   "types": [
+    "food"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying meat, fish and frozen food, not software or cyber.",
+     "he": "המכרז הוא לאספקת מוצרי בשר, עופות, דגים ומזון קפוא, ולא לשירותים שהחברה מספקת בתחום התוכנה והסייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626192",
+   "title": {
+    "en": "Public tender to supply food (meat, fish, poultry and frozen food), unprocessed",
+    "he": "פרסום מכרז פומבי לאספקת מוצרי מזון (בשר, דגים, עופות ומוצרי מזון קפואים)- לא מעובד"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Barzilai Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי ע\"ש ברזילי, אשקלון"
+   },
+   "closesAt": "2027-01-10T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626192",
+   "types": [
+    "food"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying unprocessed food, not software or cyber.",
+     "he": "המכרז הוא לאספקת מוצרי מזון לא מעובדים, ולא לפיתוח תוכנה, מערכות מידע, אינטגרציה או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000625126",
+   "title": {
+    "en": "Tender 42/2026 to set up and run acute care rooms",
+    "he": "מכרז 42/2026 להקמת והפעלת חדרים אקוטיים"
+   },
+   "publisher": {
+    "en": "Ministry of Health",
+    "he": "משרד הבריאות"
+   },
+   "closesAt": "2027-01-10T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625126",
+   "types": [
+    "care"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Setting up and running acute care rooms, not software or cyber.",
+     "he": "המכרז עוסק בהקמה ובהפעלה של חדרים אקוטיים; אין כאן עבודה בתחום התוכנה, מערכות המידע או הסייבר של החברה."
+    }
+   }
+  },
+  {
+   "id": "4000625375",
+   "title": {
+    "en": "Tender 63-2026 for examination halls for the Ministry of Justice",
+    "he": "מכרז 63-2026- למתן שירותי אולמות בחינה עבור משרד המשפטים"
+   },
+   "publisher": {
+    "en": "Ministry of Justice",
+    "he": "משרד המשפטים"
+   },
+   "closesAt": "2027-01-10T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625375",
+   "types": [
+    "training"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Providing examination halls, not software or cyber.",
+     "he": "המכרז עוסק בשירותי אולמות בחינה, ולא בפיתוח או באספקת שירותי תוכנה, מידע או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000622313",
+   "title": {
+    "en": "Purchase of skin protection cream",
+    "he": "רכש קרם הגנה לעור"
+   },
+   "publisher": {
+    "en": "Ministry of Public Security, Israel Police",
+    "he": "המשרד לביטחון פנים - משטרת ישראל"
+   },
+   "closesAt": "2027-01-10T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000622313",
+   "types": [
+    "goods"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Buying skin cream, not software or cyber services.",
+     "he": "המכרז עוסק ברכש קרם הגנה לעור, ולא בשירותי התוכנה, האינטגרציה או הסייבר של העסק."
+    }
+   }
+  },
+  {
+   "id": "4000624161",
+   "title": {
+    "en": "Purchase of sports, leisure and krav maga equipment, and gym installations, for the police, fire and prison services",
+    "he": "רכש ציוד ספורט ופנאי , ציוד קרב מגע, התקנות בחדר כושר וציוד ייחודי עבור מ\"י , כב\"ה ושב\"ס"
+   },
+   "publisher": {
+    "en": "Ministry of Public Security, Israel Police",
+    "he": "המשרד לביטחון פנים - משטרת ישראל"
+   },
+   "closesAt": "2027-01-10T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624161",
+   "types": [
+    "goods"
+   ],
+   "judgment": {
+    "verdict": "excluded",
+    "word": "רכש ציוד"
+   }
+  },
+  {
+   "id": "4000623453",
+   "title": {
+    "en": "Single-eye thermal observation device",
+    "he": "אמצעי תצפית תרמי חד עיני"
+   },
+   "publisher": {
+    "en": "Ministry of Public Security, Israel Police",
+    "he": "המשרד לביטחון פנים - משטרת ישראל"
+   },
+   "closesAt": "2027-01-10T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000623453",
+   "types": [
+    "security"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying a thermal device, which is equipment and not software.",
+     "he": "מדובר באספקת אמצעי תצפית תרמי, כלומר ציוד ולא פיתוח תוכנה, אינטגרציה או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626275",
+   "title": {
+    "en": "Tender 13-2026 to supply milk, cheese and dairy products",
+    "he": "מכרז ט-13-2026 לאספקת מוצרי מזון: חלב, גבינות ומוצרי חלב"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Barzilai Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי ע\"ש ברזילי, אשקלון"
+   },
+   "closesAt": "2027-01-10T14:02",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626275",
+   "types": [
+    "food"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying dairy products, not related to the company's services.",
+     "he": "המכרז הוא לאספקת מוצרי מזון, שאינם קשורים לשירותים ולפתרונות שהעסק מספק."
+    }
+   }
+  },
+  {
+   "id": "4000625243",
+   "title": {
+    "en": "Supply, installation and maintenance of videoscope devices",
+    "he": "אספקה, התקנה ותחזוקה של מכשירי וידיאוסקופ"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Customs and VAT",
+    "he": "משרד האוצר - אגף המכס ומע\"מ"
+   },
+   "closesAt": "2027-01-10T14:30",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625243",
+   "types": [
+    "security"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying and maintaining medical devices, not software or information security.",
+     "he": "המכרז עוסק באספקה, התקנה ותחזוקה של מכשירי וידיאוסקופ — ציוד רפואי ולא שירותי תוכנה או אבטחת מידע."
+    }
+   }
+  },
+  {
+   "id": "4000626372",
+   "title": {
+    "en": "Oncology implants for hip replacement procedures",
+    "he": "משתלים אונקולוגים פרוצדורות החלפת ירך"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Sheba Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי ע\"ש חיים שיבא, תל השומר"
+   },
+   "closesAt": "2027-01-11T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626372",
+   "types": [
+    "medical"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying implants, which the company does not do.",
+     "he": "מדובר באספקת משתלים אונקולוגיים להחלפות ירך, ולא בשירותים או במוצרים שהעסק מספק."
+    }
+   }
+  },
+  {
+   "id": "4000624858",
+   "title": {
+    "en": "Finding, checking and verifying data about the education system",
+    "he": "לאיתור, בדיקה ואימות נתונים בנוגע למערכת החינוך"
+   },
+   "publisher": {
+    "en": "Ministry of Education",
+    "he": "משרד החינוך"
+   },
+   "closesAt": "2027-01-11T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624858",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 15,
+    "reason": {
+     "en": "Finding and verifying education data, not developing systems.",
+     "he": "המכרז עוסק באיתור, בדיקה ואימות של נתוני מערכת החינוך, ולא בפיתוח מערכות או בשירותי הטכנולוגיה שהחברה מציעה."
+    }
+   }
+  },
+  {
+   "id": "4000624295",
+   "title": {
+    "en": "10/2026: consulting and expert opinions on the environment for the Investment Authority",
+    "he": "10/2026 - לרכישת שירותי יעוץ וקבלת חוות דעת בתחום הסביבה, עבור הרשות להשקעות במשרד הכלכלה והתעשייה"
+   },
+   "publisher": {
+    "en": "Ministry of Economy",
+    "he": "משרד הכלכלה"
+   },
+   "closesAt": "2027-01-11T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624295",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Consulting on the environment, not software or cyber.",
+     "he": "המכרז עוסק בייעוץ ובחוות דעת בתחום הסביבה, ולא בעבודת תוכנה, מערכות מידע, אינטגרציה או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626228",
+   "title": {
+    "en": "Installation, service and warranty for low-voltage and security systems at the Ministry of Tourism",
+    "he": "למתן שירותי התקנה, שירות ואחריות למערכות מתח נמוך ואבטחה במתקני משרד התיירות"
+   },
+   "publisher": {
+    "en": "Ministry of Tourism",
+    "he": "משרד התיירות"
+   },
+   "closesAt": "2027-01-12T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626228",
+   "types": [
+    "security",
+    "construction"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 2,
+    "reason": {
+     "en": "Installing and servicing low-voltage and physical security systems, not software or cyber.",
+     "he": "המכרז עוסק בהתקנה, שירות ואחריות למערכות מתח נמוך ואבטחה פיזית, ולא בפיתוח תוכנה או בשירותי סייבר שהחברה מציעה."
+    }
+   }
+  },
+  {
+   "id": "4000627052",
+   "title": {
+    "en": "Instruction and guidance in various fields of the arts",
+    "he": "למתן שירותי הדרכה והנחייה בתחומי האמנויות השונים"
+   },
+   "publisher": {
+    "en": "Ministry of Education, Rural Education and Youth Aliyah",
+    "he": "משרד החינוך - המינהל לחינוך התיישבותי פנימייתי ועליית הנוער"
+   },
+   "closesAt": "2027-01-12T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000627052",
+   "types": [
+    "training"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Instruction in the arts, not software, automation or information security.",
+     "he": "המכרז עוסק בהדרכה והנחיה בתחומי האמנויות, ולא בעבודת תוכנה, אוטומציה או אבטחת מידע."
+    }
+   }
+  },
+  {
+   "id": "4000624628",
+   "title": {
+    "en": "Call for quotes 38 under framework tender 5-2021: cars for families with many children",
+    "he": "תיחור מספר 38 מכח מכרז מסגרת 5-2021 לרכש רכבים למשפחות ברוכות ילדים"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Government Vehicles",
+    "he": "משרד האוצר - מינהל הרכב הממשלתי"
+   },
+   "closesAt": "2027-01-12T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624628",
+   "types": [
+    "transport"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Buying cars, not software or cyber.",
+     "he": "מדובר ברכש רכבים למשפחות, ולא בעבודת תוכנה, מערכות מידע, אינטגרציה או סייבר; העסק אינו מספק חומרה."
+    }
+   }
+  },
+  {
+   "id": "4000626734",
+   "title": {
+    "en": "Yard contractor for ongoing electrical work",
+    "he": "קבלן חצר לעבודות חשמל שוטפות"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Ichilov Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי תל אביב ע\"ש סוראסקי, איכילוב"
+   },
+   "closesAt": "2027-01-12T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626734",
+   "types": [
+    "construction"
+   ],
+   "judgment": {
+    "verdict": "excluded",
+    "word": "עבודות חשמל"
+   }
+  },
+  {
+   "id": "4000626722",
+   "title": {
+    "en": "Maintenance and supply of LPG",
+    "he": "אספקת שירותי תחזוקה ואספקת גפ\"מ (גז פחמימני מעובה)"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Ichilov Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי תל אביב ע\"ש סוראסקי, איכילוב"
+   },
+   "closesAt": "2027-01-12T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626722",
+   "types": [
+    "energy",
+    "construction"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Maintaining and supplying gas, not information systems or cyber.",
+     "he": "המכרז עוסק בתחזוקה ואספקת גפ״מ, ולא בפיתוח מערכות מידע או בשירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000625428",
+   "title": {
+    "en": "Works to add a lane at Rambam Medical Center in Haifa",
+    "he": "ביצוע עבודות הוספת נתיב במרכז הרפואי רמב\"ם בחיפה"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Rambam Medical Center",
+    "he": "משרד הבריאות - הקריה הרפואית לבריאות האדם, ביה\"ח רמב\"ם"
+   },
+   "closesAt": "2027-01-12T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625428",
+   "types": [
+    "construction"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Roadworks at a hospital, not software or cyber.",
+     "he": "המכרז עוסק בעבודות הוספת נתיב במרכז רפואי, כלומר בעבודות תשתית ולא בעבודת תוכנה או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000625019",
+   "title": {
+    "en": "Consulting on pay and organisational structure in water and sewage corporations",
+    "he": "ייעוץ בנושאי שכר ומבנה ארגוני בתאגידי מים וביוב ובאיגודי ערים למים וביוב"
+   },
+   "publisher": {
+    "en": "Ministry of National Infrastructure, Water Authority",
+    "he": "משרד התשתיות הלאומיות, האנרגיה והמים - רשות המים"
+   },
+   "closesAt": "2027-01-12T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625019",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Consulting on pay and structure, not software or cyber.",
+     "he": "המכרז עוסק בייעוץ בנושאי שכר ומבנה ארגוני בתאגידי מים וביוב, ולא בעבודת תוכנה או סייבר המתוארת בעסק."
+    }
+   }
+  },
+  {
+   "id": "4000626392",
+   "title": {
+    "en": "Tender to buy desktop and laptop computers for the information systems division",
+    "he": "מכרז לרכש אספקה ואחריות של מחשבים נייחים ומחשבים ניידים עבור אגף מערכות מידע"
+   },
+   "publisher": {
+    "en": "Ministry of Interior, Population Authority",
+    "he": "משרד הפנים - רשות האוכלוסין וההגירה"
+   },
+   "closesAt": "2027-01-13T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626392",
+   "types": [
+    "it"
+   ],
+   "judgment": {
+    "verdict": "excluded",
+    "word": "מחשבים ניידים"
+   }
+  },
+  {
+   "id": "4000625315",
+   "title": {
+    "en": "Public tender for oversight of the housing assistance administration",
+    "he": "מכרז פומבי למתן שירותי בקרה על פעילות מינהל סיוע בדיור"
+   },
+   "publisher": {
+    "en": "Ministry of Construction and Housing",
+    "he": "משרד הבינוי והשיכון"
+   },
+   "closesAt": "2027-01-13T16:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625315",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 5,
+    "reason": {
+     "en": "Oversight of housing assistance, not software, integration or cyber.",
+     "he": "המכרז עוסק בשירותי בקרה על פעילות מינהל סיוע בדיור, ולא בפיתוח תוכנה, אינטגרציה או שירותי סייבר שהחברה מספקת."
+    }
+   }
+  },
+  {
+   "id": "4000626560",
+   "title": {
+    "en": "Disposable bronchoscopes and screens for adults and children",
+    "he": "ברונכוסקופים חד פעמיים ומסכים עבור מבוגרים וילדים"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Ichilov Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי תל אביב ע\"ש סוראסקי, איכילוב"
+   },
+   "closesAt": "2027-01-14T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626560",
+   "types": [
+    "medical"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying medical devices, not software.",
+     "he": "המכרז הוא לאספקת ברונכוסקופים ומסכים רפואיים, ולא לפיתוח או לשירותי תוכנה; החברה גם אינה מספקת חומרה."
+    }
+   }
+  },
+  {
+   "id": "4000620575",
+   "title": {
+    "en": "Central tender 2-2026 for consulting on policy planning and related matters",
+    "he": "מכרז מרכזי 2-2026 לשירותי ייעוץ בתחומי תכנון מדיניות והיבטים נלויים"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Government Procurement",
+    "he": "משרד האוצר - מינהל הרכש הממשלתי"
+   },
+   "closesAt": "2027-01-14T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000620575",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 5,
+    "reason": {
+     "en": "Consulting on policy planning. Nothing says that it is about software or cyber.",
+     "he": "מדובר בייעוץ לתכנון מדיניות ובהיבטים נלווים, ולא מצוין שהייעוץ עוסק בפיתוח תוכנה, מערכות מידע או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000624714",
+   "title": {
+    "en": "Public tender 3/26 for mental and emotional care for Holocaust survivors",
+    "he": "מכרז פומבי 3/26 אספקת שירותי טיפול נפשי ורגשי לניצולי שואה עבור הרשות לזכויות ניצולי השואה במשרד ראש הממשלה"
+   },
+   "publisher": {
+    "en": "Holocaust Survivors' Rights Authority",
+    "he": "הרשות לזכויות ניצולי השואה"
+   },
+   "closesAt": "2027-01-14T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624714",
+   "types": [
+    "care"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Mental and emotional care, not software or cyber.",
+     "he": "המכרז עוסק במתן טיפול נפשי ורגשי לניצולי שואה, ולא בשירותי תוכנה, מידע או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626568",
+   "title": {
+    "en": "Managing and coordinating a construction project to extend a building (floors 5-6) for the Ministry of Foreign Affairs",
+    "he": "מכרז לשירותי ניהול, ליווי, תיאום והובלת פרויקט בינוי להרחבת מבנה (תוספת קומות 5-6) עבור משרד החוץ"
+   },
+   "publisher": {
+    "en": "Ministry of Foreign Affairs",
+    "he": "משרד החוץ"
+   },
+   "closesAt": "2027-01-14T13:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626568",
+   "types": [
+    "engineering"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Managing a construction project, not software or information security.",
+     "he": "העבודה היא ניהול ותיאום של פרויקט בינוי להרחבת מבנה משרד החוץ, ולא שירותי תוכנה או אבטחת מידע."
+    }
+   }
+  },
+  {
+   "id": "4000626993",
+   "title": {
+    "en": "Tender 39/2026 for courier, light haulage and distribution services for the Ministry of Foreign Affairs",
+    "he": "מכרז 39/2026 לשירותי שליחויות, הובלות קלות וסבבי חלוקה עבור משרד החוץ"
+   },
+   "publisher": {
+    "en": "Ministry of Foreign Affairs",
+    "he": "משרד החוץ"
+   },
+   "closesAt": "2027-01-15T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626993",
+   "types": [
+    "transport"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Courier and haulage services, not software, integration or cyber.",
+     "he": "שירותי שליחויות, הובלות וחלוקה אינם מתחומי התוכנה, האינטגרציה או הסייבר של החברה."
+    }
+   }
+  },
+  {
+   "id": "4000626285",
+   "title": {
+    "en": "Assembly, transport, upkeep and storage of a structure for hanging lights at the Independence Day torch ceremony",
+    "he": "שירותי הרכבה, פירוק, הובלה, תחזוקה ואחסון מבנה קונסטרוקציה לתליית ציוד תאורה ועזרים נוספים בטקס הדלקת המשואות"
+   },
+   "publisher": {
+    "en": "Prime Minister's Office",
+    "he": "משרד ראש הממשלה"
+   },
+   "closesAt": "2027-01-17T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626285",
+   "types": [
+    "transport",
+    "construction"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Assembling and storing a lighting structure, not software or information security.",
+     "he": "מדובר בשירותי הרכבה, פירוק, הובלה, תחזוקה ואחסון של מבנה לתליית ציוד תאורה, ולא בעבודה בתחום התוכנה או אבטחת המידע."
+    }
+   }
+  },
+  {
+   "id": "4000624861",
+   "title": {
+    "en": "Public tender 10/2026 to maintain clean rooms and isolation rooms at Hillel Yaffe Medical Center",
+    "he": "מכרז פומבי מספר 10/2026 לאחזקת חדרים נקיים וחדרי בידוד עבור המרכז הרפואי הלל יפה"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Hillel Yaffe Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי הלל יפה"
+   },
+   "closesAt": "2027-01-17T13:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624861",
+   "types": [
+    "construction"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Maintaining clean rooms in a hospital, not software or cyber.",
+     "he": "המכרז הוא לאחזקת חדרים נקיים וחדרי בידוד בבית חולים, עבודה שאינה קשורה לשירותי התוכנה והסייבר של החברה."
+    }
+   }
+  },
+  {
+   "id": "4000625964",
+   "title": {
+    "en": "Development and production of textile equipment, carriers and protective gear",
+    "he": "פיתוח וייצור ציוד טקסטיל, מנשאים ומיגון"
+   },
+   "publisher": {
+    "en": "Ministry of Public Security, Israel Police",
+    "he": "המשרד לביטחון פנים - משטרת ישראל"
+   },
+   "closesAt": "2027-01-17T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625964",
+   "types": [
+    "goods",
+    "security"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Producing textile and protective gear, which the company does not supply.",
+     "he": "העבודה היא פיתוח וייצור ציוד טקסטיל, מנשאים ומיגון; החברה אינה מספקת חומרה או ציוד מסוג זה."
+    }
+   }
+  },
+  {
+   "id": "4000626925",
+   "title": {
+    "en": "Opening, towing, moving and storing vehicles and heavy machinery",
+    "he": "לשירותי פתיחה, גרירה, העברה, אחסון רכבים וציוד מכני כבד"
+   },
+   "publisher": {
+    "en": "Israel Land Authority",
+    "he": "רשות מקרקעי ישראל"
+   },
+   "closesAt": "2027-01-17T15:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626925",
+   "types": [
+    "transport"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Towing and storing vehicles, not software or cyber.",
+     "he": "העבודה היא פתיחה, גרירה ואחסון של כלי רכב וציוד מכני כבד, ולא פיתוח תוכנה, מערכות מידע או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000623425",
+   "title": {
+    "en": "Public tender for electrical work to replace a 3.3 kilovolt switchboard",
+    "he": "מכרז פומבי לעבודות חשמל להחלפת לוח חשמל מ\"ג מסדר 3.3 קילו וולט"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Sheba Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי ע\"ש חיים שיבא, תל השומר"
+   },
+   "closesAt": "2027-01-18T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000623425",
+   "types": [
+    "construction"
+   ],
+   "judgment": {
+    "verdict": "excluded",
+    "word": "עבודות חשמל"
+   }
+  },
+  {
+   "id": "4000626462",
+   "title": {
+    "en": "Anti-slip surface for an operating table",
+    "he": "משטח נגד החלקה על גבי שולחן ניתוחים"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Sheba Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי ע\"ש חיים שיבא, תל השומר"
+   },
+   "closesAt": "2027-01-18T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626462",
+   "types": [
+    "medical"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying an anti-slip surface, not software or information systems.",
+     "he": "המכרז עוסק באספקת משטח נגד החלקה לשולחן ניתוחים, ולא בפיתוח תוכנה או בשירותי מערכות מידע."
+    }
+   }
+  },
+  {
+   "id": "4000623890",
+   "title": {
+    "en": "Public tender for taxi services for interns at Sheba Medical Center, Tel Hashomer",
+    "he": "מכרז פומבי למתן שירות הסעות במוניות למתמחים במרכז הרפואי שיבא תל השומר"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Sheba Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי ע\"ש חיים שיבא, תל השומר"
+   },
+   "closesAt": "2027-01-18T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000623890",
+   "types": [
+    "transport"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Taxi services for interns, not software or technology.",
+     "he": "מדובר בשירותי הסעות במוניות למתמחים, ולא בשירות תוכנה או טכנולוגיה מתחומי העסק."
+    }
+   }
+  },
+  {
+   "id": "4000623838",
+   "title": {
+    "en": "Public tender for taxi services for Sheba Medical Center, Tel Hashomer",
+    "he": "מכרז פומבי למתן שירות הסעות במוניות למרכז הרפואי שיבא תל השומר"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Sheba Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי ע\"ש חיים שיבא, תל השומר"
+   },
+   "closesAt": "2027-01-18T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000623838",
+   "types": [
+    "transport"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Taxi services for a hospital, not software or cyber.",
+     "he": "מדובר בשירותי הסעות במוניות למרכז הרפואי, ולא בפיתוח תוכנה, מערכות מידע, אינטגרציה או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626386",
+   "title": {
+    "en": "Cover for a Mitaka microscope",
+    "he": "כיסוי למיקרוסקופ מיטקה"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Sheba Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי ע\"ש חיים שיבא, תל השומר"
+   },
+   "closesAt": "2027-01-18T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626386",
+   "types": [
+    "medical"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "A cover for a microscope, which is medical equipment.",
+     "he": "מדובר בכיסוי למיקרוסקופ, כלומר באספקת ציוד רפואי ולא בפיתוח תוכנה, מערכות מידע או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000627050",
+   "title": {
+    "en": "Call for quotes for cyber incident response (IR) and digital forensics (DFIR) services",
+    "he": "תיחור לקבלת שירותי תגובה לאירועי סייבר (INCIDENT RESPONSE – IR) ופורנזיקה דיגיטלית (DFIR)"
+   },
+   "publisher": {
+    "en": "Ministry of Education, Rural Education and Youth Aliyah",
+    "he": "משרד החינוך - המינהל לחינוך התיישבותי פנימייתי ועליית הנוער"
+   },
+   "closesAt": "2027-01-18T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000627050",
+   "types": [
+    "software"
+   ],
+   "judgment": {
+    "verdict": "match",
+    "score": 98,
+    "reason": {
+     "en": "Cyber incident response and digital forensics fit the cyber services that the company offers.",
+     "he": "שירותי תגובה לאירועי סייבר ופורנזיקה דיגיטלית מתאימים לשירותי הסייבר שהחברה מציעה."
+    }
+   }
+  },
+  {
+   "id": "4000625957",
+   "title": {
+    "en": "Supply of card printers and cards for the prison service",
+    "he": "אספקת מדפסות כרטיסים ואספקת כרטיסים עבור שירות בתי הסוהר"
+   },
+   "publisher": {
+    "en": "Ministry of Public Security, Prison Service",
+    "he": "המשרד לבטחון פנים - שירות בתי הסוהר"
+   },
+   "closesAt": "2027-01-18T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625957",
+   "types": [
+    "it"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying card printers and cards, not software or automation.",
+     "he": "המכרז הוא לאספקת מדפסות כרטיסים וכרטיסים, כלומר ציוד ומוצרים ולא שירותי תוכנה או אוטומציה."
+    }
+   }
+  },
+  {
+   "id": "4000624213",
+   "title": {
+    "en": "Purchase and maintenance of electric forklifts for the prison service and the police",
+    "he": "רכש ותחזוקת מלגזות חשמליות לשירות בתי הסוהר ולמשטרת ישראל"
+   },
+   "publisher": {
+    "en": "Ministry of Public Security, Prison Service",
+    "he": "המשרד לבטחון פנים - שירות בתי הסוהר"
+   },
+   "closesAt": "2027-01-18T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624213",
+   "types": [
+    "transport"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Buying and maintaining forklifts, outside the company's field.",
+     "he": "מדובר ברכש ותחזוקת מלגזות חשמליות, כלומר ציוד ושירות תחזוקה שאינם בתחום פעילות החברה."
+    }
+   }
+  },
+  {
+   "id": "4000624794",
+   "title": {
+    "en": "Supply of metal fittings and production materials to prison service units",
+    "he": "אספקת פריטי פרזול וחומרי עזר לייצור לכלל יחידות שירות בתי הסוהר"
+   },
+   "publisher": {
+    "en": "Ministry of National Security, Prison Service",
+    "he": "המשרד לביטחון לאומי - שירות בתי הסוהר"
+   },
+   "closesAt": "2027-01-18T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624794",
+   "types": [
+    "goods"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying fittings and materials, not software or systems.",
+     "he": "המכרז הוא לאספקת פריטי פרזול וחומרי עזר לייצור, ולא לעבודה בתחום התוכנה והמערכות."
+    }
+   }
+  },
+  {
+   "id": "4000624659",
+   "title": {
+    "en": "Joint tender for disposable medical supplies for the prison, police and fire services",
+    "he": "מכרז משותף לאספקת ציוד רפואי מתכלה לשגרה ולחירום עבור שירות בתי הסוהר, משטרת ישראל והרשות הארצית לכבאות והצלה"
+   },
+   "publisher": {
+    "en": "Ministry of National Security, Prison Service",
+    "he": "המשרד לביטחון לאומי - שירות בתי הסוהר"
+   },
+   "closesAt": "2027-01-18T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624659",
+   "types": [
+    "medical"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying disposable medical equipment, not software or cyber.",
+     "he": "המכרז הוא לאספקת ציוד רפואי מתכלה, שאינו חלק משירותי התוכנה, האינטגרציה או הסייבר של החברה."
+    }
+   }
+  },
+  {
+   "id": "4000626461",
+   "title": {
+    "en": "Tender for consulting on land matters",
+    "he": "מכרז למתן שירותי ייעוץ בענייני מקרקעין"
+   },
+   "publisher": {
+    "en": "Ministry of Science, Culture and Sport",
+    "he": "משרד המדע התרבות והספורט"
+   },
+   "closesAt": "2027-01-18T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626461",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Consulting on land, not software or cyber.",
+     "he": "המכרז עוסק בייעוץ בענייני מקרקעין, ולא בפיתוח תוכנה, מערכות מידע, אינטגרציה או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626463",
+   "title": {
+    "en": "Tender for tests and consulting for the coach training division",
+    "he": "מכרז לביצוע בדיקות ומתן שירותי ייעוץ עבור האגף להכשרת מאמנים"
+   },
+   "publisher": {
+    "en": "Ministry of Science, Culture and Sport",
+    "he": "משרד המדע התרבות והספורט"
+   },
+   "closesAt": "2027-01-18T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626463",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 5,
+    "reason": {
+     "en": "Tests and consulting for coach training. The title does not mention software testing.",
+     "he": "מדובר בבדיקות ובייעוץ עבור אגף להכשרת מאמנים; הכותרת אינה מציינת בדיקות תוכנה או שירותי מערכות מידע, ולכן העבודה אינה מתאימה לעסק."
+    }
+   }
+  },
+  {
+   "id": "4000626842",
+   "title": {
+    "en": "Public tender 12/2026 to place a cash machine at Hillel Yaffe Medical Center",
+    "he": "מכרז פומבי מספר 12/2026 להצבת מכשיר כספומט למשיכת כספים במרכז הרפואי הלל יפה"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Hillel Yaffe Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי הלל יפה"
+   },
+   "closesAt": "2027-01-18T13:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626842",
+   "types": [
+    "office",
+    "property"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 5,
+    "reason": {
+     "en": "Placing a cash machine, not software or digital services.",
+     "he": "המכרז הוא להצבת כספומט למשיכת כספים, ולא לעבודה בתחום התוכנה או השירותים הדיגיטליים של העסק."
+    }
+   }
+  },
+  {
+   "id": "4000623133",
+   "title": {
+    "en": "Tender 018/2026 to develop and run the training of the civil service cadets programme and its alumni network",
+    "he": "מכרז 018/2026 למתן שירותי פיתוח ותפעול מערך ההכשרה של תכנית הצוערים לשירות המדינה ורשת הבוגרים"
+   },
+   "publisher": {
+    "en": "Prime Minister's Office, Civil Service Commission",
+    "he": "משרד ראש הממשלה - נציבות שירות המדינה"
+   },
+   "closesAt": "2027-01-18T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000623133",
+   "types": [
+    "training"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 2,
+    "reason": {
+     "en": "Developing and running training and an alumni network, not software development.",
+     "he": "המכרז עוסק בפיתוח ותפעול מערך הכשרה ורשת בוגרים, ולא בפיתוח תוכנה או בשירותים הטכנולוגיים שהחברה מספקת."
+    }
+   }
+  },
+  {
+   "id": "4000624720",
+   "title": {
+    "en": "Tender to buy a property at 39 Jabotinsky Street, Jerusalem",
+    "he": "מכרז לרכישת נכס ברחוב ז'בוטינסקי 39, ירושלים"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Government Housing",
+    "he": "משרד האוצר - מינהל הדיור הממשלתי"
+   },
+   "closesAt": "2027-01-19T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624720",
+   "types": [
+    "property"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Buying a property, which is not work that the company does.",
+     "he": "המכרז הוא לרכישת נכס בירושלים, ואינו עוסק בעבודה שהעסק מספק."
+    }
+   }
+  },
+  {
+   "id": "4000624688",
+   "title": {
+    "en": "Tender to rent a property at 43 Krause Street, Holon",
+    "he": "מכרז לשכירת נכס ברחוב קראוזה 43 בחולון"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Government Housing",
+    "he": "משרד האוצר - מינהל הדיור הממשלתי"
+   },
+   "closesAt": "2027-01-19T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624688",
+   "types": [
+    "property"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Renting a property, not software, automation or cyber.",
+     "he": "המכרז הוא לשכירת נכס בחולון, ולא לשירותי תוכנה, אוטומציה או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000624982",
+   "title": {
+    "en": "Tender to rent out a property at 4 Shvil HaMifal, Tel Aviv",
+    "he": "מכרז להשכרת נכס ברחוב שביל המפעל 4, תל אביב"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Government Housing",
+    "he": "משרד האוצר - מינהל הדיור הממשלתי"
+   },
+   "closesAt": "2027-01-19T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624982",
+   "types": [
+    "property"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Renting out a property, not software or cyber.",
+     "he": "המכרז הוא להשכרת נכס בתל אביב, ולא לפיתוח תוכנה, מערכות מידע או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000624302",
+   "title": {
+    "en": "Tender to buy a property at 5 Ben Gurion Street (flat 2), Ashkelon",
+    "he": "מכרז לרכישת נכס ברחוב בן גוריון 5 (דירה מס' 2), אשקלון"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Government Housing",
+    "he": "משרד האוצר - מינהל הדיור הממשלתי"
+   },
+   "closesAt": "2027-01-19T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624302",
+   "types": [
+    "property"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Buying a property, not software, integration or cyber.",
+     "he": "המכרז עוסק ברכישת נכס, שאינה מתחום פיתוח התוכנה, האינטגרציה או שירותי הסייבר של העסק."
+    }
+   }
+  },
+  {
+   "id": "4000624304",
+   "title": {
+    "en": "Tender to buy a state property at 5 Ben Gurion Street (flat 61), Ashkelon",
+    "he": "מכרז לרכישת נכס מדינה ברחוב בן גוריון 5 (דירה מס' 61), אשקלון"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Government Housing",
+    "he": "משרד האוצר - מינהל הדיור הממשלתי"
+   },
+   "closesAt": "2027-01-19T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624304",
+   "types": [
+    "property"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Buying a state property, not software or information security.",
+     "he": "מדובר ברכישת נכס מדינה, ולא בשירותי תוכנה, מערכות מידע או אבטחת מידע."
+    }
+   }
+  },
+  {
+   "id": "4000624305",
+   "title": {
+    "en": "Tender to buy a property at 5 Ben Gurion Street (flat 105), Ashkelon",
+    "he": "מכרז לרכישת נכס ברחוב בן גוריון 5 (דירה מס' 105), אשקלון"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Government Housing",
+    "he": "משרד האוצר - מינהל הדיור הממשלתי"
+   },
+   "closesAt": "2027-01-19T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624305",
+   "types": [
+    "property"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Buying a flat, not software, testing or cyber.",
+     "he": "מדובר ברכישת דירה, ולא בעבודת תוכנה, אינטגרציה, בדיקות או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626152",
+   "title": {
+    "en": "Oversight of medical secretary courses for the Ministry of Health",
+    "he": "מתן שירותי בקרה על הפעלת קורסי מזכירות רפואיות עבור משרד הבריאות"
+   },
+   "publisher": {
+    "en": "Ministry of Health",
+    "he": "משרד הבריאות"
+   },
+   "closesAt": "2027-01-19T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626152",
+   "types": [
+    "training"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Overseeing courses, not software or cyber.",
+     "he": "המכרז עוסק בבקרה על הפעלת קורסי מזכירות רפואיות, ולא בפיתוח תוכנה, מערכות מידע, אינטגרציה או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626762",
+   "title": {
+    "en": "Tender for removing infectious and cytotoxic waste, 859-26",
+    "he": "מכרז לאספקת שירותי פינוי פסולת זיהומית וציטוטוקסית 859-26"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Shamir Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי אסף הרופא"
+   },
+   "closesAt": "2027-01-19T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626762",
+   "types": [
+    "energy"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Removing medical waste, not software or cyber.",
+     "he": "המכרז עוסק בפינוי פסולת זיהומית וציטוטוקסית, שירות שאינו קשור לפיתוח תוכנה או לשירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000611926",
+   "title": {
+    "en": "Licences to operate public bus lines in the Haifa Urban East cluster",
+    "he": "קבלת רישיונות להפעלת קווי שירות בתחבורה הציבורית באוטובוסים בקווי אשכול חיפה עירוני מזרח"
+   },
+   "publisher": {
+    "en": "Ministry of Transport and Road Safety",
+    "he": "משרד התחבורה והבטיחות בדרכים"
+   },
+   "closesAt": "2027-01-20T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000611926",
+   "types": [
+    "transport"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Operating bus lines, not software, integration or cyber.",
+     "he": "המכרז עוסק בהפעלת קווי אוטובוס בתחבורה הציבורית, ולא בעבודת תוכנה, מערכות מידע, אינטגרציה או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000623872",
+   "title": {
+    "en": "Tender 09-2026 to supply display equipment to government ministries",
+    "he": "מכרז 09-2026 לאספקת אמצעי תצוגה למשרדי הממשלה"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Government Procurement",
+    "he": "משרד האוצר - מינהל הרכש הממשלתי"
+   },
+   "closesAt": "2027-01-20T13:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000623872",
+   "types": [
+    "it"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying displays, which is equipment. The company does not supply hardware.",
+     "he": "המכרז הוא לאספקת אמצעי תצוגה למשרדי ממשלה, כלומר ציוד ולא שירותי תוכנה או סייבר; העסק אינו מספק חומרה."
+    }
+   }
+  },
+  {
+   "id": "4000625970",
+   "title": {
+    "en": "Public tender 19/2026 for transporting LPG cylinders",
+    "he": "מכרז פומבי 19/2026 שירותי הובלה של תפוסי גפ\"מ"
+   },
+   "publisher": {
+    "en": "Ministry of Energy and Infrastructure",
+    "he": "משרד האנרגיה והתשתיות"
+   },
+   "closesAt": "2027-01-20T16:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625970",
+   "types": [
+    "transport"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Transporting gas cylinders, not software or cyber.",
+     "he": "המכרז עוסק בהובלת תפוסי גפ״מ, ולא בפיתוח תוכנה, מערכות מידע, אינטגרציה או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000625954",
+   "title": {
+    "en": "Public tender 20/2026 for storing LPG cylinders",
+    "he": "מכרז פומבי 20/2026 שירותי אחסון של תפוסי גפ\"מ"
+   },
+   "publisher": {
+    "en": "Ministry of Energy and Infrastructure",
+    "he": "משרד האנרגיה והתשתיות"
+   },
+   "closesAt": "2027-01-20T16:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625954",
+   "types": [
+    "transport",
+    "energy"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Storing gas cylinders, not software or cyber.",
+     "he": "המכרז עוסק באחסון תפוסי גפ״מ, ולא בפיתוח תוכנה, מערכות מידע, אינטגרציה או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626391",
+   "title": {
+    "en": "Public tender 90-2026 for translation, transcription and typing for the Ministry of Justice",
+    "he": "מכרז פומבי מס' 90-2026- למתן שירותי תרגום תמלול והקלדה עבור משרד המשפטים"
+   },
+   "publisher": {
+    "en": "Ministry of Justice",
+    "he": "משרד המשפטים"
+   },
+   "closesAt": "2027-01-21T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626391",
+   "types": [
+    "office"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Translation, transcription and typing, not software or cyber.",
+     "he": "המכרז עוסק בשירותי תרגום, תמלול והקלדה, ולא בפיתוח תוכנה, בדיקות תוכנה, אינטגרציה או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626257",
+   "title": {
+    "en": "Tender 119/2026 to run a programme for wellbeing at work in the health system",
+    "he": "מכרז 119/2026 להפעלה ולניהול של תוכנית להטמעת המודל הלאומי לשלומות תעסוקתית במערכת הבריאות"
+   },
+   "publisher": {
+    "en": "Ministry of Health",
+    "he": "משרד הבריאות"
+   },
+   "closesAt": "2027-01-21T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626257",
+   "types": [
+    "training",
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Running a wellbeing programme, not software, AI or cyber.",
+     "he": "המכרז עוסק בהפעלה ובניהול של תוכנית להטמעת מודל בתחום הרווחה התעסוקתית במערכת הבריאות, ולא בפיתוח תוכנה, מערכות מידע, בינה מלאכותית, אינטגרציה או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000549730",
+   "title": {
+    "en": "Building a pool of suppliers of programmes for the education system",
+    "he": "הקמת מאגר ספקי תכניות ומענים עבור מערכת החינוך"
+   },
+   "publisher": {
+    "en": "Ministry of Education",
+    "he": "משרד החינוך"
+   },
+   "closesAt": "2027-01-21T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000549730",
+   "types": [
+    "training"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 10,
+    "reason": {
+     "en": "A pool of education programme suppliers, not software development or cyber services.",
+     "he": "המכרז עוסק בהקמת מאגר ספקי תוכניות ומענים למערכת החינוך, ולא בפיתוח תוכנה או בשירותי סייבר שהחברה מספקת."
+    }
+   }
+  },
+  {
+   "id": "4000625248",
+   "title": {
+    "en": "Tender 14/2026 for upkeep of the Supreme Passover Authority's warehouses across the country",
+    "he": "מכרז 14 /2026 למתן שירותי אחזקה ותחזוקה של מחסני רשות פסח עליונה הפרוסים ברחבי הארץ"
+   },
+   "publisher": {
+    "en": "Ministry of Interior",
+    "he": "משרד הפנים"
+   },
+   "closesAt": "2027-01-21T20:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625248",
+   "types": [
+    "construction"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Maintaining warehouses, not software, integration or cyber.",
+     "he": "המכרז עוסק באחזקה ותחזוקה של מחסנים, ולא בעבודת תוכנה, אינטגרציה או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000625612",
+   "title": {
+    "en": "Framework tender for consulting services for the Budget Department",
+    "he": "מכרז מסגרת עבור שירותי ייעוץ לאגף תקציבים"
+   },
+   "publisher": {
+    "en": "Ministry of Finance",
+    "he": "משרד האוצר"
+   },
+   "closesAt": "2027-01-24T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625612",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 10,
+    "reason": {
+     "en": "Consulting for the Budget Department. Nothing says that it is about software, AI or cyber.",
+     "he": "מדובר בשירותי ייעוץ לאגף התקציבים; לא מצוין שהייעוץ נוגע לתוכנה, מערכות מידע, בינה מלאכותית, אינטגרציה או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626382",
+   "title": {
+    "en": "Construction and infrastructure work for the Israel Police",
+    "he": "ביצוע עבודות בינוי ותשתיות במשטרת ישראל"
+   },
+   "publisher": {
+    "en": "Ministry of Public Security, Israel Police",
+    "he": "המשרד לביטחון פנים - משטרת ישראל"
+   },
+   "closesAt": "2027-01-24T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626382",
+   "types": [
+    "construction"
+   ],
+   "judgment": {
+    "verdict": "excluded",
+    "word": "עבודות בינוי"
+   }
+  },
+  {
+   "id": "4000626293",
+   "title": {
+    "en": "Tender 85/2026 for consulting on augmentative and alternative communication",
+    "he": "מכרז 85/2026 – למתן שירותי ייעוץ בתחום תקשורת תומכת וחלופית"
+   },
+   "publisher": {
+    "en": "Ministry of Health",
+    "he": "משרד הבריאות"
+   },
+   "closesAt": "2027-01-24T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626293",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Consulting on alternative communication for people, not software or cyber.",
+     "he": "המכרז עוסק בייעוץ בתחום תקשורת תומכת וחלופית, ולא בפיתוח תוכנה או בשירותי סייבר ואינטגרציה."
+    }
+   }
+  },
+  {
+   "id": "4000625771",
+   "title": {
+    "en": "Platform that detects and signals when a gun is drawn #9822",
+    "he": "פלטפורמת זיהוי ואינדיקציה אקטיבית לשליפת אקדח #9822"
+   },
+   "publisher": {
+    "en": "Ministry of Public Security, Israel Police",
+    "he": "המשרד לביטחון פנים - משטרת ישראל"
+   },
+   "closesAt": "2027-01-24T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625771",
+   "types": [
+    "security",
+    "software"
+   ],
+   "judgment": {
+    "verdict": "unclear",
+    "score": 45,
+    "reason": {
+     "en": "A platform that detects and signals when a gun is drawn. The information does not make clear whether the work includes software development or is mostly supply of equipment.",
+     "he": "ההליך עוסק בפלטפורמה לזיהוי ומתן אינדיקציה אקטיבית לשליפת אקדח. לא ברור מהמידע אם העבודה כוללת פיתוח תוכנה או מתמקדת באספקת ציוד."
+    }
+   }
+  },
+  {
+   "id": "4000626992",
+   "title": {
+    "en": "Consulting services to advance land settlement procedures",
+    "he": "למתן שירותי יעוץ לקידום הליכי הסדר קרקעות"
+   },
+   "publisher": {
+    "en": "Israel Land Authority",
+    "he": "רשות מקרקעי ישראל"
+   },
+   "closesAt": "2027-01-24T15:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626992",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Consulting on land settlement, not software or information security.",
+     "he": "השירות המבוקש הוא ייעוץ לקידום הסדרי קרקעות, ולא עבודת תוכנה או אבטחת מידע."
+    }
+   }
+  },
+  {
+   "id": "4000626646",
+   "title": {
+    "en": "Tender to supply SMS fabric wraps to Sheba hospital",
+    "he": "מכרז לאספקת עטיפות בד SMS עבור ביה\"ח שיבא"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Sheba Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי ע\"ש חיים שיבא, תל השומר"
+   },
+   "closesAt": "2027-01-25T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626646",
+   "types": [
+    "goods"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying fabric wraps to a hospital, not software.",
+     "he": "המכרז הוא לאספקת עטיפות בד SMS לבית חולים, ולא לעבודה בתחום התוכנה או השירותים שהעסק מספק."
+    }
+   }
+  },
+  {
+   "id": "4000626964",
+   "title": {
+    "en": "Lockers for visitors' belongings and coin change machines in prison facilities",
+    "he": "אספקת שירותי הצבת ארוניות לאחסון ציוד מבקרים ומכונות לפריטת כסף עבור ארוניות אלו במתקני שב\"ס"
+   },
+   "publisher": {
+    "en": "Ministry of National Security, Prison Service",
+    "he": "המשרד לביטחון לאומי - שירות בתי הסוהר"
+   },
+   "closesAt": "2027-01-25T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626964",
+   "types": [
+    "goods"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Placing lockers and change machines, not software services.",
+     "he": "המכרז עוסק בהצבת ארוניות ובמכונות לפריטת כסף, כלומר באספקת מתקנים ולא בשירותי התוכנה של החברה."
+    }
+   }
+  },
+  {
+   "id": "4000626549",
+   "title": {
+    "en": "Supply of household equipment to the prison, police and fire services",
+    "he": "אספקת ציוד משקי לשירות בתי הסוהר, משטרת ישראל ושירות הכבאות וההצלה בישראל"
+   },
+   "publisher": {
+    "en": "Ministry of National Security, Prison Service",
+    "he": "המשרד לביטחון לאומי - שירות בתי הסוהר"
+   },
+   "closesAt": "2027-01-25T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626549",
+   "types": [
+    "goods",
+    "food",
+    "construction"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying household equipment, not software or cyber.",
+     "he": "המכרז עוסק באספקת ציוד משקי לגופים ציבוריים, ולא בשירותי תוכנה, אינטגרציה או סייבר; החברה אינה מספקת חומרה."
+    }
+   }
+  },
+  {
+   "id": "4000624991",
+   "title": {
+    "en": "Tender 19/16 for managing programmatic media buying for audiences in Israel",
+    "he": "מכרז 19/16 למתן שירותי ניהול רכש מדיה פרוגרמטית לקהל יעד בישראל"
+   },
+   "publisher": {
+    "en": "Government Advertising Agency",
+    "he": "לשכת הפרסום הממשלתית (לפ\"מ)"
+   },
+   "closesAt": "2027-01-25T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624991",
+   "types": [
+    "office"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 5,
+    "reason": {
+     "en": "Managing media buying, not software, integration or cyber.",
+     "he": "מדובר בניהול רכש מדיה פרוגרמטית, ולא בעבודת תוכנה, מערכות מידע, אינטגרציה או סייבר המתאימה לעסק."
+    }
+   }
+  },
+  {
+   "id": "4000626295",
+   "title": {
+    "en": "Tender 102/2026 for a consulting doctor in child development",
+    "he": "מכרז 102/2026 לקבלת שירותי רופא יועץ בתחום התפתחות הילד"
+   },
+   "publisher": {
+    "en": "Ministry of Health",
+    "he": "משרד הבריאות"
+   },
+   "closesAt": "2027-01-25T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626295",
+   "types": [
+    "care"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "A consulting doctor, not software or cyber.",
+     "he": "מדובר בשירותי רופא יועץ בתחום התפתחות הילד, ולא בשירותי תוכנה, מערכות מידע או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626054",
+   "title": {
+    "en": "Oversight of courses that count toward training pay for public sector employees, nationwide",
+    "he": "בקרה ע לקורסים המיועדים לגמול השתלמות לעובדי המגזר הציבורי בכל רחבי הארץ"
+   },
+   "publisher": {
+    "en": "Ministry of Education",
+    "he": "משרד החינוך"
+   },
+   "closesAt": "2027-01-26T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626054",
+   "types": [
+    "training"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Overseeing courses, outside the company's field.",
+     "he": "המכרז עוסק בבקרה על קורסים המיועדים לגמול השתלמות לעובדי המגזר הציבורי, ולא בתחום פעילותה של החברה."
+    }
+   }
+  },
+  {
+   "id": "4000626298",
+   "title": {
+    "en": "Tender 107/2026 to purchase emergency field tents for the Ministry of Health",
+    "he": "מכרז 107/2026 לרכש אוהלי שדה לחירום עבור משרד הבריאות"
+   },
+   "publisher": {
+    "en": "Ministry of Health",
+    "he": "משרד הבריאות"
+   },
+   "closesAt": "2027-01-26T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626298",
+   "types": [
+    "goods"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Buying tents, not software or information security.",
+     "he": "רכש אוהלי חירום הוא אספקת ציוד, ולא פיתוח תוכנה, אינטגרציה או שירותי אבטחת מידע."
+    }
+   }
+  },
+  {
+   "id": "4000626580",
+   "title": {
+    "en": "Support for licensing of water matters in the metro project",
+    "he": "לתמיכה בתהליכי רישוי של סוגיות מים בפרויקט מטרו"
+   },
+   "publisher": {
+    "en": "Ministry of National Infrastructure, Water Authority",
+    "he": "משרד התשתיות הלאומיות, האנרגיה והמים - רשות המים"
+   },
+   "closesAt": "2027-01-27T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626580",
+   "types": [
+    "engineering"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 5,
+    "reason": {
+     "en": "Support for water licensing, not software or technology services.",
+     "he": "המכרז עוסק בתמיכה בתהליכי רישוי של סוגיות מים בפרויקט מטרו, ולא בפיתוח תוכנה או בשירותים הטכנולוגיים שהחברה מציעה."
+    }
+   }
+  },
+  {
+   "id": "4000626834",
+   "title": {
+    "en": "Assessment services for job candidates at the Employment Service",
+    "he": "אספקת שירותי אבחון למועמדים למשרות בשירות התעסוקה"
+   },
+   "publisher": {
+    "en": "Employment Service",
+    "he": "שרות התעסוקה"
+   },
+   "closesAt": "2027-01-28T10:30",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626834",
+   "types": [
+    "office"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Assessing job candidates, not software, automation or cyber.",
+     "he": "המכרז עוסק בשירותי אבחון למועמדים למשרות, ולא בפיתוח תוכנה, אוטומציה או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000625614",
+   "title": {
+    "en": "Planning, organising, producing and accompanying hosted groups from abroad",
+    "he": "לתכנון, ארגון, הפקה וליווי קבוצות אירוח מחו\"ל"
+   },
+   "publisher": {
+    "en": "Ministry of Tourism",
+    "he": "משרד התיירות"
+   },
+   "closesAt": "2027-01-31T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625614",
+   "types": [
+    "training",
+    "transport"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Organising hosted groups, not software or technology.",
+     "he": "המכרז עוסק בתכנון, ארגון, הפקה וליווי של קבוצות אירוח מחו״ל, ולא בשירותי תוכנה או טכנולוגיה שהעסק מספק."
+    }
+   }
+  },
+  {
+   "id": "4000626296",
+   "title": {
+    "en": "Tender 106-2026 to buy an off-road forklift for the Ministry of Health",
+    "he": "מכרז 106-2026 לרכש מלגזת שטח עבור משרד הבריאות"
+   },
+   "publisher": {
+    "en": "Ministry of Health",
+    "he": "משרד הבריאות"
+   },
+   "closesAt": "2027-01-31T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626296",
+   "types": [
+    "transport"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Buying a forklift, outside the company's field.",
+     "he": "מדובר ברכישת מלגזת שטח, ציוד שאינו בתחום הפעילות של העסק."
+    }
+   }
+  },
+  {
+   "id": "4000626294",
+   "title": {
+    "en": "Tender 86/2026 for speech therapy services on hearing aids for children",
+    "he": "מכרז 86/2026 למתן שירותי קלינאות תקשורת בתחום מכשירי שמיעה לילדים ונוער"
+   },
+   "publisher": {
+    "en": "Ministry of Health",
+    "he": "משרד הבריאות"
+   },
+   "closesAt": "2027-01-31T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626294",
+   "types": [
+    "care"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Speech therapy, which is not work that the company does.",
+     "he": "המכרז הוא למתן שירותי קלינאות תקשורת בתחום מכשירי שמיעה לילדים ונוער, ולא לעבודה שהעסק מספק."
+    }
+   }
+  },
+  {
+   "id": "4000618858",
+   "title": {
+    "en": "Tender to rent a property at 58 Weizmann Street, Tel Aviv",
+    "he": "מכרז לשכירת נכס ברחוב ויצמן 58 בתל אביב"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Government Housing",
+    "he": "משרד האוצר - מינהל הדיור הממשלתי"
+   },
+   "closesAt": "2027-02-02T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000618858",
+   "types": [
+    "property"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Renting a property, not work that the company does.",
+     "he": "מדובר בשכירת נכס, ולא בעבודה שהעסק מספק בתחום התוכנה, האוטומציה או אבטחת המידע."
+    }
+   }
+  },
+  {
+   "id": "4000625270",
+   "title": {
+    "en": "Purchase of electrical appliances for the ministry's units and homes",
+    "he": "לרכישת מוצרי חשמל עבור יחידות ומעונות המשרד"
+   },
+   "publisher": {
+    "en": "Ministry of Welfare",
+    "he": "משרד הרווחה"
+   },
+   "closesAt": "2027-02-02T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625270",
+   "types": [
+    "goods"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Buying electrical appliances, not software or cyber.",
+     "he": "המכרז הוא לרכישת מוצרי חשמל, שאינם שירותי תוכנה, מערכות מידע או סייבר שהחברה מספקת."
+    }
+   }
+  },
+  {
+   "id": "4000626022",
+   "title": {
+    "en": "Public tender 22/2026: consulting on long-term storage of fuel products",
+    "he": "מכרז פומבי 22/2026 ייעוץ בנושא אחסון מוצרי דלק לטווח ארוך"
+   },
+   "publisher": {
+    "en": "Ministry of Energy and Infrastructure",
+    "he": "משרד האנרגיה והתשתיות"
+   },
+   "closesAt": "2027-02-02T16:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626022",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Consulting on fuel storage, not software or cyber.",
+     "he": "המכרז עוסק בייעוץ בנושא אחסון מוצרי דלק לטווח ארוך, ולא בפיתוח תוכנה, מערכות מידע, אינטגרציה או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626033",
+   "title": {
+    "en": "Public tender 21/2026 for inspecting LPG installations",
+    "he": "מכרז פומבי מס' 21/2026 לקבלת שירותי בדיקות מתקני גפ\"מ"
+   },
+   "publisher": {
+    "en": "Ministry of Energy and Infrastructure",
+    "he": "משרד האנרגיה והתשתיות"
+   },
+   "closesAt": "2027-02-02T16:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626033",
+   "types": [
+    "engineering"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Inspecting gas installations, not software testing or cyber.",
+     "he": "המכרז עוסק בבדיקת מתקני גפ״מ, ולא בבדיקות תוכנה או בשירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626018",
+   "title": {
+    "en": "Landline telephone services for government ministries #9543",
+    "he": "אספקת שירותי טלפוניה נייחת עבור משרדי הממשלה יחידות הסמך #9543"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Government Procurement",
+    "he": "משרד האוצר - מינהל הרכש הממשלתי"
+   },
+   "closesAt": "2027-02-03T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626018",
+   "types": [
+    "it"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 5,
+    "reason": {
+     "en": "Supplying landline telephone services, not software, integration or cyber.",
+     "he": "המכרז עוסק באספקת שירותי טלפוניה נייחת למשרדי הממשלה, ולא בפיתוח תוכנה, מערכות מידע, אינטגרציה או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000624935",
+   "title": {
+    "en": "Magen Revaha: cyber consulting to improve the ministry's preparedness and resilience",
+    "he": "מגן רווחה- שירותי יעוץ בעולמות הסייבר בתחום שיפור המוכנות, הערכות והחוסן הארגוני"
+   },
+   "publisher": {
+    "en": "Ministry of Welfare",
+    "he": "משרד הרווחה"
+   },
+   "closesAt": "2027-02-04T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624935",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "match",
+    "score": 78,
+    "reason": {
+     "en": "The tender is for cyber consulting that improves preparedness and organisational resilience, which is part of the cyber and information security services that the company offers.",
+     "he": "המכרז עוסק בייעוץ סייבר לשיפור מוכנות, היערכות וחוסן ארגוני, תחום שנכלל בשירותי הסייבר ואבטחת המידע שהעסק מציע."
+    }
+   }
+  },
+  {
+   "id": "4000626396",
+   "title": {
+    "en": "Master plan for winter pools in the Hadera, Alexander, Poleg, Yarkon and Ayalon basins",
+    "he": "תכנית אב לבריכות חורף באגני הנחלים חדרה, אלכסנדר, פולג, ירקון ואיילון"
+   },
+   "publisher": {
+    "en": "Ministry of Environmental Protection",
+    "he": "המשרד להגנת הסביבה"
+   },
+   "closesAt": "2027-02-04T16:30",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626396",
+   "types": [
+    "engineering"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Planning winter pools, not software or information systems.",
+     "he": "המכרז עוסק בתכנון אב לבריכות חורף באגני נחלים, ולא בעבודת תוכנה או מערכות מידע המתוארת כתחום פעילות של העסק."
+    }
+   }
+  },
+  {
+   "id": "4000626594",
+   "title": {
+    "en": "Public tender 11/2026 to supply textiles to Hillel Yaffe Medical Center and Shaar Menashe",
+    "he": "מכרז פומבי מספר 11/2026 לאספקת מוצרי טקסטיל עבור המרכז הרפואי הלל יפה והמרכז לבריאות הנפש שער מנשה"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Hillel Yaffe Medical Center",
+    "he": "משרד הבריאות - המרכז הרפואי הלל יפה"
+   },
+   "closesAt": "2027-02-07T13:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626594",
+   "types": [
+    "goods"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Supplying textiles to hospitals, not software or cyber.",
+     "he": "מדובר באספקת מוצרי טקסטיל לבתי חולים, תחום שאינו מתאים לשירותי תוכנה, אוטומציה או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000624493",
+   "title": {
+    "en": "Running an out-of-school programme on citizenship and Zionist-Jewish identity",
+    "he": "הפעלת תוכנית חינוכית חוץ בית ספרית להעמקת האזרחות והזהות הציונית יהודית"
+   },
+   "publisher": {
+    "en": "Ministry of Education",
+    "he": "משרד החינוך"
+   },
+   "closesAt": "2027-02-08T11:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000624493",
+   "types": [
+    "training"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Running an education programme, not software or cyber.",
+     "he": "המכרז עוסק בהפעלת תוכנית חינוכית, ולא בפיתוח תוכנה, מערכות מידע או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626489",
+   "title": {
+    "en": "Supply, installation, training, maintenance and support of e-ID personalisation systems",
+    "he": "SUPPLY, INSTALLATION, TRAINING, MAINTENANCE AND SUPPORT OF E-ID PERSONALIZATION SYSTEMS"
+   },
+   "publisher": {
+    "en": "Ministry of Interior, Population Authority",
+    "he": "משרד הפנים - רשות האוכלוסין וההגירה"
+   },
+   "closesAt": "2027-02-08T13:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626489",
+   "types": [
+    "it"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 10,
+    "reason": {
+     "en": "Supplying and supporting systems that personalise electronic ID cards. The topics point to industrial equipment, not software development.",
+     "he": "המכרז עוסק באספקה, התקנה, הדרכה, תחזוקה ותמיכה במערכות לפרסונליזציה של תעודות זהות אלקטרוניות. זהו אינו מכרז לפיתוח תוכנה או לשירותים שהחברה מתארת, ותחומי המכרז מצביעים על מערכות ציוד תעשייתי."
+    }
+   }
+  },
+  {
+   "id": "4000626176",
+   "title": {
+    "en": "Tender 17/2026: organisational and strategic consulting among employers, Equal Employment Opportunity Commission",
+    "he": "מכרז 17/2026 – מתן ייעוץ ארגוני ואסטרטגי בקרב מעסיקים, נציבות שיוויון הזדמנויות בעבודה"
+   },
+   "publisher": {
+    "en": "Ministry of Economy",
+    "he": "משרד הכלכלה"
+   },
+   "closesAt": "2027-02-09T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626176",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Organisational consulting for employers, not software or information security.",
+     "he": "מדובר בייעוץ ארגוני ואסטרטגי למעסיקים, ולא בשירותי תוכנה, אינטגרציה או אבטחת מידע."
+    }
+   }
+  },
+  {
+   "id": "4000626564",
+   "title": {
+    "en": "Catering at the firefighters' campus",
+    "he": "מתן שירותי הסעדה בקריית הכבאות"
+   },
+   "publisher": {
+    "en": "Ministry of National Security, Fire and Rescue",
+    "he": "המשרד לביטחון לאומי - נציבות כבאות והצלה"
+   },
+   "closesAt": "2027-02-15T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626564",
+   "types": [
+    "food"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Catering, which is not a service that the company offers.",
+     "he": "המכרז עוסק בשירותי הסעדה, שאינם בין השירותים שהחברה מציעה."
+    }
+   }
+  },
+  {
+   "id": "4000625722",
+   "title": {
+    "en": "Running community service for young and adult offenders, nationwide",
+    "he": "הפעלת מערך שירות לתועלת הציבור (של\"צ) עבור בני נוער ובגירים עוברי חוק, בפריסה ארצית"
+   },
+   "publisher": {
+    "en": "Ministry of Welfare",
+    "he": "משרד הרווחה"
+   },
+   "closesAt": "2027-02-15T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625722",
+   "types": [
+    "care"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Running community service, not software, automation or cyber.",
+     "he": "המכרז עוסק בהפעלת מערך שירות לתועלת הציבור עבור עוברי חוק, ולא בעבודה בתחומי התוכנה, האוטומציה או הסייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626545",
+   "title": {
+    "en": "Tender 16/2026: storing and refreshing oil owned by the service provider",
+    "he": "מכרז 16/2026 – אחסון וריענון שמן בבעלות נותן השירותים"
+   },
+   "publisher": {
+    "en": "Ministry of Economy",
+    "he": "משרד הכלכלה"
+   },
+   "closesAt": "2027-02-17T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626545",
+   "types": [
+    "food",
+    "transport"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Storing oil, not software or cyber.",
+     "he": "המכרז עוסק באחסון וריענון שמן, ולא בפיתוח תוכנה, מערכות מידע, אינטגרציה או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626547",
+   "title": {
+    "en": "Tender 15/2026 for storing and refreshing a sugar stock for emergencies",
+    "he": "מכרז 15/2026 לרכישת שירותי אחסון ורענון מלאי סוכר המצוי בבעלות נותן השירותים, לשימוש המדינה בעיתות חירום"
+   },
+   "publisher": {
+    "en": "Ministry of Economy",
+    "he": "משרד הכלכלה"
+   },
+   "closesAt": "2027-02-17T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626547",
+   "types": [
+    "food",
+    "transport"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Storing sugar, not software or cyber.",
+     "he": "המכרז עוסק באחסון וברענון מלאי סוכר לשימוש המדינה, ולא בפיתוח תוכנה או בשירותי מידע וסייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626156",
+   "title": {
+    "en": "Tender 14/26: storing and refreshing rice owned by the service provider",
+    "he": "מכרז 14/26 – אחסון וריענון אורז בבעלות נותן השירותים"
+   },
+   "publisher": {
+    "en": "Ministry of Economy",
+    "he": "משרד הכלכלה"
+   },
+   "closesAt": "2027-02-17T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626156",
+   "types": [
+    "transport",
+    "food"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Storing rice, not software or cyber.",
+     "he": "המכרז עוסק באחסון וריענון אורז, ולא בפיתוח תוכנה, מערכות מידע, אינטגרציה או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626416",
+   "title": {
+    "en": "National Institute for Impact-Driven AI (NIIA): finding a partner to accelerate AI-based solutions in society and human capital",
+    "he": "המכון הלאומי לבינה מלאכותית מונחית אימפקט (NIIA)- איתור שותף להאצת פתרונות מבוססי AI באשכול חברה והון אנושי"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Accountant General",
+    "he": "משרד האוצר - החשב הכללי"
+   },
+   "closesAt": "2027-02-17T13:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626416",
+   "types": [
+    "software",
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "match",
+    "score": 85,
+    "reason": {
+     "en": "The tender looks for a partner to accelerate AI-based solutions in society and human capital, which fits the company's development of AI solutions.",
+     "he": "המכרז מחפש שותף להאצת פתרונות מבוססי AI בתחום החברה וההון האנושי, תחום התואם לפיתוח פתרונות בינה מלאכותית של העסק."
+    }
+   }
+  },
+  {
+   "id": "4000626466",
+   "title": {
+    "en": "Public tender 20/26 for managing programmatic media buying for audiences abroad",
+    "he": "מכרז פומבי מס' 20/26 למתן שירותי ניהול רכש מדיה פרוגרמטית לקהל יעד בחו\"ל"
+   },
+   "publisher": {
+    "en": "Government Advertising Agency",
+    "he": "לשכת הפרסום הממשלתית (לפ\"מ)"
+   },
+   "closesAt": "2027-02-18T16:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626466",
+   "types": [
+    "office"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Managing media buying, not software, integration or cyber.",
+     "he": "המכרז עוסק בניהול רכש מדיה פרוגרמטית לקהל יעד בחו״ל, ולא בפיתוח תוכנה, אינטגרציה או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626311",
+   "title": {
+    "en": "Supply, installation and upkeep of security equipment and technological security systems in the ministry's units",
+    "he": "אספקה, התקנה, אחזקה של אמצעי ביטחון ומערכות אבטחה טכנולוגיות, ביחידות המשרד בכל רחבי הארץ"
+   },
+   "publisher": {
+    "en": "Ministry of Welfare",
+    "he": "משרד הרווחה"
+   },
+   "closesAt": "2027-02-22T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626311",
+   "types": [
+    "security"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 12,
+    "reason": {
+     "en": "Security equipment and systems. The description does not point to cyber services or software development.",
+     "he": "המכרז עוסק באספקה, התקנה ואחזקה של אמצעי ביטחון ומערכות אבטחה טכנולוגיות. התיאור אינו מצביע על שירותי סייבר או פיתוח תוכנה, אלא על מערכות אבטחה וציוד."
+    }
+   }
+  },
+  {
+   "id": "4000626727",
+   "title": {
+    "en": "Tender 137/2026 to manage the upkeep of server farm infrastructure in government medical centers",
+    "he": "מכרז 137/2026 לשירותי ניהול של תחזוקת תשתיות תקשוב של חוות השרתים במרכזים הרפואיים הממשלתיים"
+   },
+   "publisher": {
+    "en": "Ministry of Health",
+    "he": "משרד הבריאות"
+   },
+   "closesAt": "2027-02-23T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626727",
+   "types": [
+    "it"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 15,
+    "reason": {
+     "en": "Managing the upkeep of server farms, not software development, integration or cyber.",
+     "he": "המכרז עוסק בניהול תחזוקת תשתיות תקשוב בחוות שרתים, ולא בפיתוח תוכנה, אינטגרציה או שירותי סייבר שהם מתחומי פעילות החברה."
+    }
+   }
+  },
+  {
+   "id": "4000622406",
+   "title": {
+    "en": "Licences to operate public bus lines in the Hasmonean cluster",
+    "he": "לקבלת רישיונות להפעלת קווי שירות בתחבורה הציבורית באוטובוסים בקווי אשכול החשמונאים"
+   },
+   "publisher": {
+    "en": "Ministry of Transport and Road Safety",
+    "he": "משרד התחבורה והבטיחות בדרכים"
+   },
+   "closesAt": "2027-02-24T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000622406",
+   "types": [
+    "transport"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Operating bus lines, not software or cyber services.",
+     "he": "המכרז הוא לקבלת רישיונות להפעלת קווי אוטובוס בתחבורה הציבורית; העבודה היא בתחום התחבורה ולא בתחום שירותי התוכנה והסייבר של החברה."
+    }
+   }
+  },
+  {
+   "id": "4000626437",
+   "title": {
+    "en": "Tender for autonomous detection and identification of selected objects in aerial images",
+    "he": "מכרז לגילוי וזיהוי אוטונומי של עצמים נבחרים בתמונות אוויריות"
+   },
+   "publisher": {
+    "en": "Israel Land Authority",
+    "he": "רשות מקרקעי ישראל"
+   },
+   "closesAt": "2027-02-28T15:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626437",
+   "types": [
+    "software"
+   ],
+   "judgment": {
+    "verdict": "match",
+    "score": 90,
+    "reason": {
+     "en": "The tender is for developing an autonomous solution that detects and identifies objects in aerial images. It is based on software and AI, which are the company's fields.",
+     "he": "המכרז עוסק בפיתוח פתרון אוטונומי לגילוי וזיהוי עצמים בתמונות אוויריות. זהו פתרון מבוסס תוכנה ובינה מלאכותית, התואם את תחומי הפעילות של העסק."
+    }
+   }
+  },
+  {
+   "id": "4000621290",
+   "title": {
+    "en": "Pre-qualification: BOT project, Emek Hefer seawater desalination plant",
+    "he": "PRE-QUALIFICATION - BOT PROJECT - EMEK HEFER SWRO DESALINATION FACILITY"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Accountant General",
+    "he": "משרד האוצר - החשב הכללי"
+   },
+   "closesAt": "2027-03-30T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000621290",
+   "types": [
+    "energy"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "A seawater desalination plant, not software or cyber services.",
+     "he": "ההליך עוסק בפרויקט BOT למתקן התפלת מי ים בעמק חפר, ולא בפיתוח תוכנה, מערכות מידע או שירותי סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000623268",
+   "title": {
+    "en": "Pre-qualification: BOT project, Western Galilee B seawater desalination plant",
+    "he": "PRE-QUALIFICATION - BOT PROJECT - WESTERN GALILEE B SWRO DESALINATION FACILITY"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Accountant General",
+    "he": "משרד האוצר - החשב הכללי"
+   },
+   "closesAt": "2027-05-18T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000623268",
+   "types": [
+    "engineering",
+    "energy"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "A seawater desalination plant, not software or cyber.",
+     "he": "המכרז עוסק בפרויקט BOT למתקן התפלת מי ים, ולא בעבודה בתחום התוכנה, מערכות המידע או הסייבר."
+    }
+   }
+  },
+  {
+   "id": "4000603672",
+   "title": {
+    "en": "Intellectual property registration services: drafting patents",
+    "he": "שירותי רישום קניין רוחני - עריכת פטנטים"
+   },
+   "publisher": {
+    "en": "Ministry of Agriculture, Volcani Institute",
+    "he": "משרד החקלאות ופיתוח הכפר - מינהל המחקר החקלאי, מכון וולקני"
+   },
+   "closesAt": "2027-06-30T15:30",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000603672",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Registering intellectual property and drafting patents, not software or cyber.",
+     "he": "השירות המבוקש הוא רישום קניין רוחני ועריכת פטנטים, ולא פיתוח תוכנה, מערכות מידע, אינטגרציה או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000626548",
+   "title": {
+    "en": "19/2024 for testing products against standards as part of market inspections",
+    "he": "19/2024 לרכישת שירותי ביצוע בדיקות התאמה לדרישות התקינה של מצרכים במסגרת פעולות פיקוח בשווקים"
+   },
+   "publisher": {
+    "en": "Ministry of Economy",
+    "he": "משרד הכלכלה"
+   },
+   "closesAt": "2027-12-19T12:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000626548",
+   "types": [
+    "consulting"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Testing products against standards, not software testing.",
+     "he": "המכרז עוסק בבדיקת התאמה של מצרכים לדרישות תקינה במסגרת פיקוח בשווקים, ולא בבדיקות תוכנה או בשירותי החברה."
+    }
+   }
+  },
+  {
+   "id": "4000625161",
+   "title": {
+    "en": "Partial funding, design, construction and upkeep of the National Lookout project in Jerusalem",
+    "he": "מימון חלקי, תכנון, הקמה ותחזוקה של פרויקט מצפה הלאום בירושלים"
+   },
+   "publisher": {
+    "en": "Government Construction Administration",
+    "he": "מינהל הבינוי הממשלתי"
+   },
+   "closesAt": "2027-12-21T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000625161",
+   "types": [
+    "construction",
+    "engineering"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Funding, building and maintaining a lookout. Nothing says that it is a software project.",
+     "he": "המכרז כולל מימון, תכנון, הקמה ותחזוקה של פרויקט מצפה בירושלים; לא מצוין שמדובר בפרויקט תוכנה או מערכות מידע."
+    }
+   }
+  },
+  {
+   "id": "4000599650",
+   "title": {
+    "en": "Test test",
+    "he": "בדיקה בדיקה"
+   },
+   "publisher": {
+    "en": "Ministry of Finance, Government Procurement",
+    "he": "משרד האוצר - מינהל הרכש הממשלתי"
+   },
+   "closesAt": "2028-02-15T09:30",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000599650",
+   "types": [],
+   "judgment": {
+    "verdict": "not-judged"
+   }
+  },
+  {
+   "id": "4000552704",
+   "title": {
+    "en": "Requests for financial support from the Ministry of Energy for conferences, study days and exhibitions",
+    "he": "בקשות להשתתפות כספית של משרד האנרגיה בכנסים, ימי עיון ותערוכות"
+   },
+   "publisher": {
+    "en": "Ministry of National Infrastructure, Energy and Water",
+    "he": "משרד התשתיות הלאומיות, האנרגיה והמים"
+   },
+   "closesAt": "2029-12-31T14:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000552704",
+   "types": [
+    "training"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Financial support for conferences and exhibitions, not a purchase of software or cyber services.",
+     "he": "מדובר בהשתתפות כספית בכנסים, ימי עיון ותערוכות, ולא ברכישת שירותי תוכנה או סייבר מהחברה."
+    }
+   }
+  },
+  {
+   "id": "4000621659",
+   "title": {
+    "en": "Call to register in the pool of planners: safety inspectors",
+    "he": "קול קורא להרשמה למאגר המתכננים - בקרי בטיחות"
+   },
+   "publisher": {
+    "en": "Ministry of Health, Medical Building Planning",
+    "he": "משרד הבריאות - אגף לתיכנון ולבינוי מוסדות רפואה"
+   },
+   "closesAt": "2030-11-30T16:52",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000621659",
+   "types": [
+    "security"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 3,
+    "reason": {
+     "en": "A pool of safety planners for medical buildings, outside software and cyber.",
+     "he": "הקול הקורא עוסק ברישום למאגר מתכננים בתחום בקרת הבטיחות, בהקשר של תכנון ובינוי מוסדות רפואה. העבודה אינה בתחום התוכנה, האינטגרציה או הסייבר שהחברה מספקת."
+    }
+   }
+  },
+  {
+   "id": "4000550870",
+   "title": {
+    "en": "Two-stage public tender to complete the design and build a wastewater treatment plant for the Civil Administration",
+    "he": "מכרז פומבי דו-שלבי להשלמת תכנון והקמה של מתקן טיהור שפכים עבור המינהל האזרחי"
+   },
+   "publisher": {
+    "en": "Coordinator of Government Activities, Civil Administration",
+    "he": "מתאם פעולות הממשלה בשטחים - מינהל אזרחי איו\"ש"
+   },
+   "closesAt": "2033-06-22T23:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000550870",
+   "types": [
+    "construction",
+    "engineering"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Design and construction of a wastewater plant, not software, integration or cyber.",
+     "he": "המכרז הוא להשלמת תכנון והקמה של מתקן טיהור שפכים, ולא לפיתוח תוכנה, מערכות מידע, אינטגרציה או סייבר."
+    }
+   }
+  },
+  {
+   "id": "4000549157",
+   "title": {
+    "en": "Applications to provide certification services for slaughter professions",
+    "he": "הגשת מועמדות למתן שירותי הסמכה עבור מקצועות השחיטה"
+   },
+   "publisher": {
+    "en": "Ministry of Religious Services, Chief Rabbinate",
+    "he": "המשרד לשירותי דת - הרבנות הראשית לישראל"
+   },
+   "closesAt": "9999-01-01T18:00",
+   "url": "https://mr.gov.il/ilgstorefront/he/p/4000549157",
+   "types": [
+    "training"
+   ],
+   "judgment": {
+    "verdict": "reject",
+    "score": 0,
+    "reason": {
+     "en": "Certification for slaughter professions, which is not the company's field.",
+     "he": "המכרז מבקש מועמדות למתן שירותי הסמכה במקצועות השחיטה, עבודה שאינה בתחום פעילות החברה."
+    }
+   }
+  }
+ ]
+}

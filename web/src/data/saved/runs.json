@@ -1,0 +1,171 @@
+{
+ "ranOn": "2026-12-25",
+ "runs": [
+  {
+   "tenders": 38,
+   "steps": [
+    {
+     "name": "filter",
+     "ms": 3,
+     "costUsd": 0,
+     "removed": [
+      {
+       "reason": "excluded",
+       "count": 4
+      },
+      {
+       "reason": "deadline_passed",
+       "count": 13
+      }
+     ],
+     "judged": []
+    },
+    {
+     "name": "evaluate",
+     "ms": 4500,
+     "costUsd": 0.0003,
+     "removed": [],
+     "judged": [
+      "match",
+      "reject",
+      "match",
+      "reject",
+      "reject",
+      "reject",
+      "reject",
+      "reject",
+      "reject",
+      "reject"
+     ]
+    },
+    {
+     "name": "evaluate",
+     "ms": 5300,
+     "costUsd": 0.0004,
+     "removed": [],
+     "judged": [
+      "reject",
+      "reject",
+      "reject",
+      "reject",
+      "reject",
+      "reject",
+      "reject",
+      "unclear",
+      "match",
+      "unclear"
+     ]
+    },
+    {
+     "name": "evaluate",
+     "ms": 1200,
+     "costUsd": 0.0001,
+     "removed": [],
+     "judged": [
+      "unclear"
+     ]
+    },
+    {
+     "name": "investigate",
+     "ms": 1,
+     "costUsd": 0,
+     "removed": [],
+     "judged": []
+    },
+    {
+     "name": "investigate",
+     "ms": 1,
+     "costUsd": 0,
+     "removed": [],
+     "judged": []
+    },
+    {
+     "name": "investigate",
+     "ms": 0,
+     "costUsd": 0,
+     "removed": [],
+     "judged": []
+    },
+    {
+     "name": "compose_report",
+     "ms": 2,
+     "costUsd": 0,
+     "removed": [],
+     "judged": []
+    },
+    {
+     "name": "persist",
+     "ms": 1,
+     "costUsd": 0,
+     "removed": [],
+     "judged": []
+    }
+   ],
+   "ending": {
+    "en": "3 fit, 15 rejected and 3 still unclear, because this run had no detail pages to read. What happens if it runs again?",
+    "he": "3 מתאימים, 15 נדחו ו-3 עדיין לא ברורים, כי בהרצה הזו לא היו עמודי פרטים לקרוא. מה קורה אם מריצים שוב?"
+   }
+  },
+  {
+   "tenders": 38,
+   "steps": [
+    {
+     "name": "filter",
+     "ms": 3,
+     "costUsd": 0,
+     "removed": [
+      {
+       "reason": "already_decided",
+       "count": 18
+      },
+      {
+       "reason": "excluded",
+       "count": 4
+      },
+      {
+       "reason": "deadline_passed",
+       "count": 13
+      }
+     ],
+     "judged": []
+    },
+    {
+     "name": "evaluate",
+     "ms": 2200,
+     "costUsd": 0.0002,
+     "removed": [],
+     "judged": [
+      "reject",
+      "reject",
+      "unclear"
+     ]
+    },
+    {
+     "name": "investigate",
+     "ms": 1,
+     "costUsd": 0,
+     "removed": [],
+     "judged": []
+    },
+    {
+     "name": "compose_report",
+     "ms": 2,
+     "costUsd": 0,
+     "removed": [],
+     "judged": []
+    },
+    {
+     "name": "persist",
+     "ms": 1,
+     "costUsd": 0,
+     "removed": [],
+     "judged": []
+    }
+   ],
+   "ending": {
+    "en": "The second run judged only the 3 unclear tenders and showed nothing twice.",
+    "he": "ההרצה השנייה שפטה רק את 3 המכרזים הלא ברורים ולא הציגה שום דבר פעמיים."
+   }
+  }
+ ]
+}

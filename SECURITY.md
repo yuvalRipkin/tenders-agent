@@ -73,6 +73,8 @@ We use pnpm, not npm or Bun. Decided on 2026-12-25: a hijacked dependency would 
 
 The Python service in `triage/` follows the same rules with uv, set in `triage/pyproject.toml` and checked by the same test: a delay of 7 days, no package that has to run a build script, and `uv sync --locked` from the committed `uv.lock`.
 
+The web app in `web/` is a package of its own with the same settings and its own lockfile, which `tests/web.test.ts` checks.
+
 An urgent security fix can skip the delay through `minimumReleaseAgeExclude`, for one exact version.
 
 ## Agent configuration
@@ -95,6 +97,10 @@ With `deploy/update.sh install`, a server takes every merge to main. Yuval appro
 - **A merge has full control of the server.** The image gets the keys in `.env`, and `compose.yaml` and `deploy/update.sh` are read as root. So the protection of main, and Yuval's yes to each merge, protect the server too. Read a change to these two files, the `Dockerfile` and `.github/` with that in mind.
 - **Whoever can publish an image** under this account on GitHub can also run code with the keys. The server takes an image only if it names a commit that is on main, which prevents mistakes but not a forged image.
 - **Nothing is opened.** The server asks GitHub, and GitHub cannot reach the server.
+
+## The web app
+
+The demo in `web/` is only files. It has no server, no key and no login, and the built page can load nothing from another address (`web/vite.config.ts`). Its data is in `web/src/data/saved/` and is public, like the rest of the repository. The company in it is made up. `web/tests/saved-data.test.ts` looks for mail addresses, phone numbers and keys, but cannot recognise a person's name.
 
 ## What these do not cover
 

@@ -6,6 +6,7 @@ An agent that finds Israeli government tenders on mr.gov.il, judges how well eac
 - [DESIGN.md](DESIGN.md): the graph, the state, and the rules for reading mr.gov.il
 - [SECURITY.md](SECURITY.md): hard limits and what enforces each one
 - [DEPLOY.md](DEPLOY.md): how to run it every day with Docker, on any host
+- [web/README.md](web/README.md): the web app, which is a public demo with saved data
 
 Read the one your change touches, and update it in the same pull request when the change makes it wrong.
 
@@ -16,6 +17,7 @@ Read the one your change touches, and update it in the same pull request when th
 - `pnpm tenders:fetch`: read open tenders from mr.gov.il and print JSON (`--text`, `--pages`, `--all`, `--detail <number>`, `--profile <file>` to apply its filter). It works only from 04:00 to 08:45 UTC. Behind an HTTP proxy, set `NODE_USE_ENV_PROXY=1`.
 - `pnpm tenders:documents <number>`: download the documents of a tender from mr.gov.il to `data/documents/` (`--name <words>` for some of them). The same hours and proxy setting.
 - `pnpm triage:verify`: the same checks for the Python service, with uv. Run it when `triage/` changed.
+- `pnpm web:verify`: the same checks and a build for the web app, which is a package of its own. Run it when `web/` changed.
 - `pnpm paid:card <number>`, `pnpm paid:dates <number>` and `pnpm paid:ask <number> "<question>"`: the triage of a tender from its downloaded documents. They need `pnpm paid:triage-service` in another terminal.
 - `pnpm evals:check`: the last result of the quality evals against their targets, for free. `pnpm paid:evals <area>` measures an area again (see Quality evals in DESIGN.md).
 - Name a script that calls a paid model `paid:<name>`, and a script that sends anything outside the project `send:<name>`. The permission rules match on those prefixes.

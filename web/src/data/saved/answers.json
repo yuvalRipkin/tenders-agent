@@ -1,0 +1,110 @@
+[
+ {
+  "question": {
+   "en": "Which cyber tenders did the agent find?",
+   "he": "אילו מכרזי סייבר הסוכן מצא?"
+  },
+  "answer": {
+   "en": "Three of the tenders are about cyber, and all of them fit your company.",
+   "he": "שלושה מהמכרזים עוסקים בסייבר, וכולם מתאימים לחברה שלך."
+  },
+  "source": {
+   "en": "Tenders read from mr.gov.il on 26 December 2026",
+   "he": "מכרזים שנקראו מ-mr.gov.il ב-26 בדצמבר 2026"
+  },
+  "tenderIds": [
+   "4000624393",
+   "4000627050",
+   "4000624935"
+  ]
+ },
+ {
+  "question": {
+   "en": "Which matches close by 9 January 2027?",
+   "he": "אילו מהמכרזים המתאימים נסגרים עד 9 בינואר 2027?"
+  },
+  "answer": {
+   "en": "Three matches close by then.",
+   "he": "שלושה מכרזים מתאימים נסגרים עד אז."
+  },
+  "source": {
+   "en": "Tenders read from mr.gov.il on 26 December 2026",
+   "he": "מכרזים שנקראו מ-mr.gov.il ב-26 בדצמבר 2026"
+  },
+  "tenderIds": [
+   "4000625236",
+   "4000624518",
+   "4000624393"
+  ]
+ },
+ {
+  "question": {
+   "en": "Why was the internet access tender rejected?",
+   "he": "למה נדחה המכרז לגישה לאינטרנט?"
+  },
+  "answer": {
+   "en": "Supplying internet access and related services, not software development, integration or information security.",
+   "he": "המכרז עוסק באספקת גישה לאינטרנט ושירותים נלווים, ולא בפיתוח תוכנה, אינטגרציה או שירותי אבטחת מידע שהעסק מתאר."
+  },
+  "source": {
+   "en": "The agent’s judgment",
+   "he": "השיפוט של הסוכן"
+  },
+  "tenderIds": [
+   "4000624931"
+  ]
+ },
+ {
+  "question": {
+   "en": "What yearly turnover does the welfare ministry’s cyber tender ask for?",
+   "he": "איזה מחזור שנתי נדרש במכרז הסייבר של משרד הרווחה?"
+  },
+  "answer": {
+   "en": "At least ₪2.9 million in each year from 2023 to 2026, VAT included.",
+   "he": "לפחות 2.9 מיליון ש״ח בכל אחת מהשנים 2023 עד 2026, כולל מע״מ."
+  },
+  "quote": "מחזור כספי – על המציע להיות בעל מחזור כספי שנתי של לפחות 2.9 מיליון ₪ (כולל מע\"מ) לשנה בשנים .2023-2026",
+  "source": {
+   "en": "Tender booklet, p. 5",
+   "he": "חוברת המכרז, עמ' 5"
+  },
+  "tenderIds": [
+   "4000624935"
+  ]
+ },
+ {
+  "question": {
+   "en": "How much must the AI institute’s partner commit each year?",
+   "he": "כמה השותף של מכון הבינה המלאכותית חייב להתחייב בכל שנה?"
+  },
+  "answer": {
+   "en": "At least ₪16 million, the same sum every year.",
+   "he": "לפחות 16 מיליון ש״ח, אותו סכום בכל שנה."
+  },
+  "quote": "סכום ההתחייבות השנתי לא יפחת משש עשרה [16] מיליון ש\"ח. הצעה שתנקוב בסכום נמוך מכך – תיפסל. סכום ההתחייבות השנתי יהיה זהה לכל שנה. לא ניתן לנקוב בסכום שונה לכל שנה.",
+  "source": {
+   "en": "Tender booklet, p. 29",
+   "he": "חוברת המכרז, עמ' 29"
+  },
+  "tenderIds": [
+   "4000626416"
+  ]
+ },
+ {
+  "question": {
+   "en": "Does the welfare ministry’s cyber tender ask for ISO 27001?",
+   "he": "האם במכרז הסייבר של משרד הרווחה נדרש תקן ISO 27001?"
+  },
+  "answer": {
+   "en": "I did not find it in the pages that could be read. Check the official page before you rely on this.",
+   "he": "לא מצאתי את זה בעמודים שאפשר היה לקרוא. כדאי לבדוק בעמוד הרשמי לפני שמסתמכים על זה."
+  },
+  "source": {
+   "en": "Searched in the tender documents",
+   "he": "חיפוש במסמכי המכרז"
+  },
+  "tenderIds": [
+   "4000624935"
+  ]
+ }
+]

@@ -1,0 +1,145 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { savedSource } from '../src/data/saved.ts';
+import { open } from './helpers.tsx';
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date('2026-12-26T08:00:00Z'), toFake: ['Date'] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const rows = () => screen.getAllByRole('listitem').map((row) => row.textContent);
+const heading = () => screen.getByRole('heading', { level: 1 }).textContent;
+
+describe('tenders', () => {
+  it('shows what fits the company first, with the best score on top', async () => {
+    await open('');
+    expect(heading()).toBe('8 tenders fit your company');
+    expect(rows()).toHaveLength(8);
+    expect(rows()[0]).toMatch(/^Score 98Call for quotes for cyber incident response.*Closes 18 Jan 2027$/);
+    expect(rows()[1]).toMatch(/Closes tomorrow$/);
+  });
+
+  it('says what was rejected and why, and keeps the choice in the address', async () => {
+    await open('#/en/tenders');
+    await userEvent.click(screen.getByRole('button', { name: '155 rejected' }));
+    expect(rows()).toHaveLength(20);
+    await userEvent.click(screen.getByRole('button', { name: 'Show all 155' }));
+    expect(rows()).toHaveLength(155);
+    expect(rows().at(-1)).toContain('Your profile leaves out titles with');
+    expect(window.location.hash).toBe('#/en/tenders?tab=reject&show=all');
+  });
+
+  it('filters by type of business, without scores', async () => {
+    await open('#/en/tenders?tab=reject');
+    await userEvent.selectOptions(screen.getByLabelText('Type of business'), 'Medical supplies');
+    expect(heading()).toBe('14 tenders');
+    expect(rows()).toHaveLength(14);
+    expect(screen.queryByText('Score')).toBeNull();
+    expect(screen.getByText(/nobody has checked it yet/)).toBeTruthy();
+  });
+
+  it('shows tenders that could not be sorted instead of hiding them', async () => {
+    await open('#/en/tenders?type=none');
+    expect(rows()).toHaveLength(3);
+  });
+
+  it('never says that a tender is open after its deadline', async () => {
+    vi.setSystemTime(new Date('2027-01-05T14:00:00Z')); // 16:00 in Israel, the minute that the SMS tender closes
+    await open('#/en/tenders');
+    expect(rows().find((row) => row?.includes('malicious SMS'))).toMatch(/Closed 5 Jan 2027$/);
+    expect(rows().filter((row) => row?.includes('Closed'))).toHaveLength(3);
+  });
+
+  it('changes everything with the language, also the selected type', async () => {
+    await open('#/en/tenders?type=food');
+    await userEvent.click(screen.getByRole('button', { name: 'עברית' }));
+    expect(document.documentElement).toMatchObject({ lang: 'he', dir: 'rtl' });
+    expect(screen.getByLabelText<HTMLSelectElement>('סוג העסק').selectedOptions[0]?.textContent).toBe('מזון והסעדה');
+    expect(document.getElementById('type')?.textContent).not.toMatch(/[a-z]/i);
+    expect(window.location.hash).toBe('#/he/tenders?type=food');
+  });
+});
+
+describe('one tender', () => {
+  it('shows each condition with its quote, page and what is missing', async () => {
+    await open('#/en/triage/4000624935');
+    expect(screen.getByText('Does not fit right now: one condition is not met')).toBeTruthy();
+    const finding = screen.getByText(/^A turnover of at least/).closest('details');
+    expect(finding?.textContent).toContain('2.9 מיליון');
+    expect(finding?.textContent).toContain('Tender booklet, p. 5');
+    expect(screen.getByText('The demo shows 6 of 83.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Official page' }).getAttribute('href')).toBe('https://mr.gov.il/ilgstorefront/he/p/4000624935');
+    await userEvent.click(screen.getByRole('button', { name: '4 dates' }));
+    expect(screen.getByText('4 Feb 2027, 14:00')).toBeTruthy();
+  });
+
+  it('replays a saved triage after a press, and remembers it in the list', async () => {
+    await open('#/en/triage/4000626416');
+    expect(screen.queryByText(/conditions$/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Run triage' }));
+    expect(await screen.findByRole('button', { name: '12 conditions' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('link', { name: 'Triage' }));
+    const done = (await screen.findByRole('heading', { name: 'Triaged' })).closest('section')!;
+    expect(within(done).getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('gives the button back when a triage fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const source = { ...savedSource(0), triage: () => Promise.reject(new Error('no connection')) };
+    await open('#/en/triage/4000626416', source);
+    await userEvent.click(screen.getByRole('button', { name: 'Run triage' }));
+    expect(await screen.findByRole('button', { name: 'Run triage' })).toBeTruthy();
+    vi.restoreAllMocks();
+  });
+
+  it('offers no triage that the demo does not have', async () => {
+    await open('#/en/tenders/4000626437');
+    expect(screen.getByText('The demo has no saved triage of this tender.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Run triage' })).toBeNull();
+  });
+
+  it('says so when the number is unknown', async () => {
+    await open('#/en/tenders/123');
+    expect(heading()).toBe('This tender is not in the saved data');
+  });
+});
+
+describe('ask', () => {
+  it('answers a saved question with its quote and source', async () => {
+    await open('#/en/ask');
+    await userEvent.click(screen.getByRole('link', { name: /yearly turnover/ }));
+    expect(await screen.findByText(/^At least ₪2.9 million/)).toBeTruthy();
+    expect(screen.getByText(/2.9 מיליון ₪/)).toBeTruthy();
+    expect(screen.getByText(/Tender booklet, p. 5/)).toBeTruthy();
+  });
+
+  it('answers a typed question whatever its capitals and punctuation', async () => {
+    await open('#/en/ask');
+    await userEvent.type(screen.getByRole('textbox'), 'which cyber tenders did the agent find{Enter}');
+    expect(await screen.findByText(/^Three of the tenders are about cyber/)).toBeTruthy();
+  });
+
+  it('says that it has no answer instead of making one up', async () => {
+    await open('#/en/ask');
+    await userEvent.type(screen.getByRole('textbox'), 'Who won?{Enter}');
+    expect(await screen.findByRole('heading', { name: 'Who won?' })).toBeTruthy();
+    expect(screen.getByText('The demo has saved answers to the questions below only.')).toBeTruthy();
+  });
+});
+
+describe('when data does not load', () => {
+  it('says so, and another page still works', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const failed = Promise.reject<never>(new Error('no connection'));
+    failed.catch(() => undefined);
+    await open('#/en/how-it-works', { ...savedSource(0), runs: () => failed });
+    expect(heading()).toBe('This page did not load');
+    await userEvent.click(screen.getByRole('link', { name: 'Tenders' }));
+    expect(await screen.findByText('8 tenders fit your company')).toBeTruthy();
+    vi.restoreAllMocks();
+  });
+});
