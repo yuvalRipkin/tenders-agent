@@ -7,6 +7,8 @@ export interface Reply {
   text: string;
   /** Set when the reply asks the person to accept a change. */
   proposalId?: number;
+  /** Set when all or part of the message was outside the work of the agent, and was refused. */
+  refused?: 'all' | 'part';
 }
 
 export interface Turn {
