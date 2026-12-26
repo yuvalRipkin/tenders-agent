@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { BackLink } from '../components/BackLink.tsx';
 import { ReplyChoice } from '../components/ReplyChoice.tsx';
+import { useSource } from '../data/source.ts';
 import type { Company, Words } from '../data/types.ts';
 import { useLanguage } from '../language.ts';
 import { goBack, type Route } from '../route.ts';
@@ -14,10 +15,11 @@ export function CompanyPage({ triageOf }: { triageOf: string | undefined }) {
   // A return to this page must not start a triage again that is running or done.
   const toStart = triageOf && !started[triageOf] ? triageOf : undefined;
   const [facts, setFacts] = useState(useCompany());
+  const { say } = useSource();
   const parts = useCompanyParts();
   const back: Route = { language, page: 'triage', ...(triageOf ? { tenderId: triageOf } : {}), params: {} };
   const change = (some: Partial<Company>) => setFacts((all) => ({ ...all, ...some }));
-  const { staff, projects, turnover, approvals } = facts;
+  const { staff, projects, turnover, approvals, other } = facts;
   const approval = (key: keyof Company['approvals'], name: string) => (
     <div className="approval">
       <p>{name}</p>
@@ -30,8 +32,8 @@ export function CompanyPage({ triageOf }: { triageOf: string | undefined }) {
       <h1>{t('Your company', 'החברה שלך')}</h1>
       <p className="lead">
         {t(
-          'The agent compares each tender with these facts, so check them once. You can also change them by writing to the agent. This example is a made-up company.',
-          'הסוכן משווה כל מכרז לעובדות האלה, ולכן צריך לבדוק אותן פעם אחת. אפשר גם לשנות אותן בכתיבה לסוכן. הדוגמה כאן היא חברה בדויה.',
+          'The agent compares each tender with these facts, so check them once. This example is a made-up company.' + (say ? ' You can also change them by writing to the agent.' : ''),
+          'הסוכן משווה כל מכרז לעובדות האלה, ולכן צריך לבדוק אותן פעם אחת. הדוגמה כאן היא חברה בדויה.' + (say ? ' אפשר גם לשנות אותן בכתיבה לסוכן.' : ''),
         )}
       </p>
       <form
@@ -62,8 +64,8 @@ export function CompanyPage({ triageOf }: { triageOf: string | undefined }) {
             onChange={(all) => change({ staff: all })}
             fields={(one, set) => (
               <>
-                <Field name={t('Role', 'תפקיד')} size="most" value={one.role} onChange={(role) => set({ ...one, role })} />
-                <Field name={t('How many', 'כמה')} size="third" numeric value={one.count} onChange={(count) => set({ ...one, count })} />
+                <Field name={t('Role', 'תפקיד')} size="most" required value={one.role} onChange={(role) => set({ ...one, role })} />
+                <Field name={t('How many', 'כמה')} size="third" numeric required pattern="[0-9]+" value={one.count} onChange={(count) => set({ ...one, count })} />
                 <Field name={t('Experience and education', 'ניסיון והשכלה')} value={one.detail} onChange={(detail) => set({ ...one, detail })} />
               </>
             )}
@@ -75,15 +77,16 @@ export function CompanyPage({ triageOf }: { triageOf: string | undefined }) {
         <Part name={parts.projects}>
           <Several
             items={projects}
-            empty={{ customer: '', what: '', years: '', nis: '' }}
+            empty={{ customer: '', customerType: '', what: '', years: '', nis: '' }}
             nameOf={({ customer }) => customer}
             add={t('Add a project', 'להוסיף פרויקט')}
             onChange={(all) => change({ projects: all })}
             fields={(one, set) => (
               <>
-                <Field name={t('Customer', 'לקוח')} value={one.customer} onChange={(customer) => set({ ...one, customer })} />
-                <Field name={t('What you did', 'מה נעשה')} value={one.what} onChange={(what) => set({ ...one, what })} />
-                <Field name={t('Years', 'שנים')} size="half" value={one.years} onChange={(years) => set({ ...one, years })} />
+                <Field name={t('Customer', 'לקוח')} required value={one.customer} onChange={(customer) => set({ ...one, customer })} />
+                <Field name={t('Kind of customer', 'סוג הלקוח')} required value={one.customerType} onChange={(customerType) => set({ ...one, customerType })} />
+                <Field name={t('What you did', 'מה נעשה')} required value={one.what} onChange={(what) => set({ ...one, what })} />
+                <Field name={t('Years', 'שנים')} size="half" required pattern=".*(19|20)[0-9]{2}.*" value={one.years} onChange={(years) => set({ ...one, years })} />
                 <Field name={t('Value in shekels', 'היקף בשקלים')} size="half" numeric value={one.nis} onChange={(nis) => set({ ...one, nis })} />
               </>
             )}
@@ -93,6 +96,16 @@ export function CompanyPage({ triageOf }: { triageOf: string | undefined }) {
           {approval('registered', t('Registered in Israel', 'רשומה בישראל'))}
           {approval('books', t('Valid bookkeeping certificate', 'אישור ניהול פנקסים בתוקף'))}
           {approval('clearance', t('Security clearance', 'סיווג ביטחוני'))}
+        </Part>
+        <Part name={parts.other}>
+          <Several
+            items={other}
+            empty=""
+            nameOf={(fact) => fact}
+            add={t('Add a fact', 'להוסיף עובדה')}
+            onChange={(all) => change({ other: all })}
+            fields={(fact, set) => <Field name={t('Fact', 'עובדה')} required value={fact} onChange={set} />}
+          />
         </Part>
         <p className="note">
           {t(
@@ -110,19 +123,21 @@ function Part({ name, children }: { name: string; children: ReactNode }) {
   return <section><h2>{name}</h2>{children}</section>;
 }
 
-function Field({ name, value, onChange, size, numeric = false }: {
+function Field({ name, value, onChange, size, numeric = false, required = false, pattern }: {
   name: string;
   value: Words;
   onChange: (value: string) => void;
   /** The whole line when it is left out. */
   size?: 'third' | 'half' | 'most';
   numeric?: boolean;
+  required?: boolean;
+  pattern?: string;
 }) {
   const { pick } = useLanguage();
   return (
     <label className={size}>
       <span>{name}</span>
-      <input value={pick(value)} inputMode={numeric ? 'numeric' : undefined} autoComplete="off" maxLength={200} onChange={(event) => onChange(event.target.value)} />
+      <input value={pick(value)} inputMode={numeric ? 'numeric' : undefined} autoComplete="off" maxLength={200} required={required} pattern={pattern} onChange={(event) => onChange(event.target.value)} />
     </label>
   );
 }

@@ -4,54 +4,39 @@ import { useReason } from '../components/use-reason.ts';
 import { useSource } from '../data/source.ts';
 import type { Answer } from '../data/types.ts';
 import { useLanguage } from '../language.ts';
-import { hrefOf, openRoute, type Route } from '../route.ts';
-import { CompanyTalk, UPDATE } from './CompanyTalk.tsx';
+import { hrefOf } from '../route.ts';
+import { Conversation } from './Conversation.tsx';
 
-export function Agent({ question, talking }: { question: string | undefined; talking: boolean }) {
+export function Agent({ question }: { question: string | undefined }) {
+  const { t } = useLanguage();
+  const { say } = useSource();
+  return (
+    <>
+      <h1>{say ? t('Talk with the agent', 'לדבר עם הסוכן') : t('Questions the agent can answer', 'שאלות שהסוכן יודע לענות עליהן')}</h1>
+      {say ? <Conversation /> : <SavedAnswers question={question} />}
+    </>
+  );
+}
+
+/** For a host without a server: ready questions, and no field that looks like a conversation. */
+function SavedAnswers({ question }: { question: string | undefined }) {
   const { t, pick, language } = useLanguage();
   const source = useSource();
   const questions = use(source.questions());
   const answer = question ? use(source.ask(question)) : null;
-  const label = t('Ask or update something', 'שאלה או עדכון');
-  const heading = <h1>{t('Talk with the agent', 'לדבר עם הסוכן')}</h1>;
-  if (talking) return <>{heading}<CompanyTalk /></>;
-  const talk: Route = { language, page: 'agent', params: { talk: 'company' } };
   return (
     <>
-      {heading}
-      <form
-        className="ask"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const asked = new FormData(event.currentTarget).get('question');
-          if (typeof asked !== 'string' || !asked.trim()) return;
-          event.currentTarget.reset();
-          openRoute(source.isUpdate(asked) ? talk : { language, page: 'agent', params: { q: asked.trim() } });
-        }}
-      >
-        <input name="question" aria-label={label} placeholder={label} autoComplete="off" maxLength={300} />
-        <button type="submit" className="button">{t('Send', 'לשלוח')}</button>
-      </form>
-      <div aria-live="polite">
-        {answer ? <Answered answer={answer} /> : question && (
-          <section className="answer">
-            <h2 dir="auto">{question}</h2>
-            <p>{t('The demo has saved answers to the questions below only.', 'בהדגמה יש תשובות שמורות רק לשאלות שלמטה.')}</p>
-          </section>
-        )}
-      </div>
+      <div aria-live="polite">{answer && <Answered answer={answer} />}</div>
       <section className="questions">
-        <h2>{t('Try one of these', 'אפשר לנסות')}</h2>
         <ul className="rows">
-          <li><a className="row" href={hrefOf(talk)}>{pick(UPDATE)}</a></li>
           {questions.filter((one) => one.en !== answer?.question.en).map((one) => (
             <li key={one.en}><a className="row" href={hrefOf({ language, page: 'agent', params: { q: pick(one) } })}>{pick(one)}</a></li>
           ))}
         </ul>
         <p className="note">
           {t(
-            'Claude wrote these answers from the saved data. The real agent answers with a model, and cannot update company details yet.',
-            'את התשובות האלה Claude כתב מתוך הנתונים השמורים. הסוכן האמיתי עונה בעזרת מודל, ועוד לא יודע לעדכן את פרטי החברה.',
+            'Claude wrote these answers from the saved data. The real agent answers any question, with a model.',
+            'את התשובות האלה Claude כתב מתוך הנתונים השמורים. הסוכן האמיתי עונה על כל שאלה, בעזרת מודל.',
           )}
         </p>
       </section>

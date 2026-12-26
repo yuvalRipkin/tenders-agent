@@ -74,27 +74,6 @@ describe('the questions before a triage', () => {
   });
 });
 
-describe('the talk about the company', () => {
-  const [first, second] = [source.updateStart.suggestion!.en, 'From 2025 to 2026'];
-
-  it('adds nothing twice', async () => {
-    const once = await source.update(first, 0, company);
-    const years = await source.update(second, 1, once!.company!);
-    const again = await source.update(first, 0, years!.company!);
-    expect(again).toMatchObject({ changes: [], done: true });
-    expect(again!.company).toEqual(years!.company);
-  });
-
-  it('changes no other project when the one it asked about is gone', async () => {
-    expect(await source.update(second, 1, company)).toMatchObject({ changes: [], done: true });
-  });
-
-  it('starts only for the company of the person', () => {
-    for (const message of ['Update my company details', 'please change our details', 'לעדכן את פרטי החברה שלי']) expect(source.isUpdate(message), message).toBe(true);
-    for (const message of ['What changed in the tender details?', 'Which company won?', 'מה השתנה במכרז?']) expect(source.isUpdate(message), message).toBe(false);
-  });
-});
-
 describe('the company', () => {
   it('has the facts of the made-up company in the repository', () => {
     const example = JSON.parse(readFileSync('../companies/example.json', 'utf8')) as {

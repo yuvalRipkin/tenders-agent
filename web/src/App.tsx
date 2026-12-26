@@ -1,5 +1,5 @@
 import { Component, Suspense, useCallback, useEffect, useRef, type ReactNode } from 'react';
-import { SourceContext, type TenderSource } from './data/source.ts';
+import { SourceContext, useSource, type TenderSource } from './data/source.ts';
 import { LanguageContext, useLanguage } from './language.ts';
 import { Agent } from './pages/Agent.tsx';
 import { CompanyPage } from './pages/CompanyPage.tsx';
@@ -57,7 +57,7 @@ function CurrentPage({ route }: { route: Route }) {
   if (route.tenderId) return <TenderPage key={route.tenderId} id={route.tenderId} under={route.page} />;
   if (route.page === 'triage') return <TriageList />;
   if (route.page === 'company') return <CompanyPage triageOf={route.params.for} />;
-  if (route.page === 'agent') return <Agent question={route.params.q} talking={route.params.talk === 'company'} />;
+  if (route.page === 'agent') return <Agent question={route.params.q} />;
   if (route.page === 'how-it-works') return <HowItWorks />;
   return <Tenders route={route} />;
 }
@@ -95,12 +95,13 @@ function Header({ route }: { route: Route }) {
 
 function Footer() {
   const { t } = useLanguage();
+  const { say } = useSource();
   return (
     <footer>
       <p>
         {t(
-          'This is a demo. The tenders are real and were saved on 26 December 2026, and the company is made up. Nothing here runs a model.',
-          'זו הדגמה. המכרזים אמיתיים ונשמרו ב-26 בדצמבר 2026, והחברה בדויה. שום דבר כאן לא מפעיל מודל.',
+          'This is a demo. The tenders are real and were saved on 26 December 2026, and the company is made up.' + (say ? '' : ' Nothing here runs a model.'),
+          'זו הדגמה. המכרזים אמיתיים ונשמרו ב-26 בדצמבר 2026, והחברה בדויה.' + (say ? '' : ' שום דבר כאן לא מפעיל מודל.'),
         )}
       </p>
       <a href={CODE}>{t('Source code', 'קוד המקור')}</a>

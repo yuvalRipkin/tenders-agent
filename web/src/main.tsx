@@ -5,12 +5,16 @@ import './app.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
+import { connectChat } from './data/chat.ts';
 import { savedSource } from './data/saved.ts';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('The page has no element for the app.');
+const source = savedSource();
+// The server writes this on the page. A host that has only files has no agent to talk with.
+if (document.documentElement.hasAttribute('data-chat')) source.say = connectChat(() => source.company());
 createRoot(root).render(
   <StrictMode>
-    <App source={savedSource()} />
+    <App source={source} />
   </StrictMode>,
 );

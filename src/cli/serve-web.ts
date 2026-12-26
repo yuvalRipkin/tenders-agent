@@ -37,7 +37,7 @@ const visitors = new Visitors({
 });
 const answer = site(readApp(values.app), visitors, log);
 
-const MOST_BYTES = 16_000;
+const MOST_BYTES = 40_000;
 async function bodyOf(message: IncomingMessage): Promise<Buffer | null> {
   const parts: Buffer[] = [];
   let bytes = 0;

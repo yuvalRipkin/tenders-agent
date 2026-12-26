@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import Database from 'better-sqlite3';
 import { Conversation, type ConversationDeps } from '../chat/conversation.ts';
+import { CompanySchema, type Company } from '../company.ts';
 import { israelDate } from '../israel-time.ts';
-import type { ChatStore, SpendLimits } from '../store/chat.ts';
+import { DELIVERED, type ChatStore, type SpendLimits } from '../store/chat.ts';
 import { Store } from '../store/store.ts';
 
 export interface VisitorLimits {
@@ -34,10 +35,25 @@ export interface VisitorsDeps extends Pick<ConversationDeps, 'connect' | 'profil
 }
 
 export type Refusal = 'too_many_messages' | 'busy';
-export type Said = { visitor: string; text: string; shown: string[] } | { refused: Refusal };
+/** The facts of a company, as they travel. Which profile they belong to is decided here. */
+export const FactsSchema = CompanySchema.omit({ id: true });
+export type Facts = Omit<Company, 'id'>;
+export const factsOf = (company: Company): Facts => FactsSchema.strip().parse(company);
+
+export interface Said {
+  visitor: string;
+  /** Markdown. */
+  text: string;
+  shown: string[];
+  /** The reply proposes a change, and waits for a yes or a no. */
+  asksYes: boolean;
+  /** The facts of the company, when this message changed them. */
+  company?: Facts;
+}
 
 interface Visitor {
   db: Database.Database;
+  store: Store;
   conversation: Conversation;
   lastSeen: number;
   isBusy: boolean;
@@ -71,8 +87,11 @@ export class Visitors {
     this.#limits = deps.limits ?? WEB_LIMITS;
   }
 
-  /** `id` is what an earlier answer returned. An unknown one starts a new conversation. */
-  async say(id: string | null, address: string, message: string): Promise<Said> {
+  /**
+   * `id` is what an earlier answer returned. An unknown one starts a new conversation. `facts` are what
+   * the app shows about the company, so that the conversation knows what was changed in the form.
+   */
+  async say(id: string | null, address: string, message: string, facts: Facts): Promise<Said | { refused: Refusal }> {
     this.forgetIdle();
     const known = id === null ? undefined : this.#visitors.get(id);
     const isFull = [...this.#visitors.values()].filter((one) => one.isBusy).length >= this.#limits.atOnce;
@@ -82,14 +101,38 @@ export class Visitors {
     const visitor = known ?? this.#open(visitorId);
     visitor.isBusy = true;
     try {
+      this.#saveFacts(visitor.store, facts);
+      const before = JSON.stringify(this.#facts(visitor.store));
       const turn = await visitor.conversation.say({ channel: CHANNEL, text: message });
       if (!turn?.reply) throw new Error('A message was not answered');
       visitor.conversation.delivered(turn.id);
-      return { visitor: visitorId, text: turn.reply.text, shown: turn.shown };
+      const now = this.#facts(visitor.store);
+      return {
+        visitor: visitorId, text: turn.reply.text, shown: turn.shown, asksYes: turn.reply.proposalId !== undefined,
+        ...(JSON.stringify(now) === before ? {} : { company: now }),
+      };
     } finally {
       visitor.isBusy = false;
       visitor.lastSeen = this.#deps.now().getTime();
     }
+  }
+
+  #facts(store: Store): Facts {
+    return factsOf(store.chat.currentDetails(this.#deps.profile).company);
+  }
+
+  /** The person saved them in the form, so they count without another yes. */
+  #saveFacts(store: Store, facts: Facts): void {
+    if (JSON.stringify(this.#facts(store)) === JSON.stringify(facts)) return;
+    const { profile, now } = this.#deps;
+    const { chat } = store;
+    const at = now();
+    const { company: before } = chat.currentDetails(profile);
+    const turn = chat.startTurn({ channel: 'form', profileId: profile.id, messageId: null, day: israelDate(at), message: '' }, at);
+    if (turn === null) throw new Error('The company facts could not be saved');
+    const change = chat.propose(turn, { before: { company: before }, after: { company: { ...facts, id: before.id } } }, profile);
+    chat.answerProposal(change, true, profile, at);
+    chat.setDelivered(turn, DELIVERED, at);
   }
 
   /** Deletes the conversations that nobody continued. */
@@ -126,8 +169,9 @@ export class Visitors {
     }
     const db = new Database(demo);
     db.pragma('foreign_keys = ON');
+    const store = new Store(db);
     const conversation = new Conversation({
-      store: new Store(db), profile, now, log, limits: this.#limits.spend,
+      store, profile, now, log, limits: this.#limits.spend,
       // Every request also counts in the spending of all visitors. That record holds no words of theirs.
       connect: (onRequest) => async (question) => {
         const at = now();
@@ -141,7 +185,7 @@ export class Visitors {
         return answer;
       },
     });
-    const visitor = { db, conversation, lastSeen: now().getTime(), isBusy: false };
+    const visitor = { db, store, conversation, lastSeen: now().getTime(), isBusy: false };
     this.#visitors.set(id, visitor);
     return visitor;
   }

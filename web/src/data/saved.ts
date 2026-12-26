@@ -1,6 +1,5 @@
 import type { TenderSource } from './source.ts';
 import { judgeWith, toQuestion, type SavedQuestion } from './saved-questions.ts';
-import { isUpdate, reply, updateStart } from './saved-talk.ts';
 import { plain } from './plain.ts';
 import type { Answer, Company, Runs, TenderList, Triage } from './types.ts';
 
@@ -39,8 +38,6 @@ export function savedSource(stepMs = STEP_MS): TenderSource {
     runs,
     canTriage: (id) => id === TO_REPLAY,
     company,
-    isUpdate,
-    updateStart,
     // Changes to the company do not change the saved triage. The app says so.
     async read(id) {
       const [saved, asked] = await Promise.all([find(id), savedQuestions(), wait()]);
@@ -50,7 +47,6 @@ export function savedSource(stepMs = STEP_MS): TenderSource {
       const [saved, asked] = await Promise.all([find(id), savedQuestions(), wait()]);
       return judgeWith(saved, asked, replies);
     },
-    update: (message, turn, now) => Promise.resolve(reply(message, turn, now)),
     ask(question) {
       const key = plain(question);
       let answer = asked.get(key);

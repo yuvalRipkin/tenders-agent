@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
-import type { AgentReply, Answer, Company, Question, Replies, Runs, TenderList, Text, Triage } from './types.ts';
+import type { Language } from '../route.ts';
+import type { Answer, ChatReply, Company, Question, Replies, Runs, TenderList, Text, Triage } from './types.ts';
 
 /**
  * Where the app gets everything it shows. The demo uses the saved data in `saved.ts`. A version that is
@@ -17,12 +18,9 @@ export interface TenderSource {
   read(tenderId: string, company: Company): Promise<Question[]>;
   judge(tenderId: string, replies: Replies, company: Company): Promise<Triage>;
   company(): Promise<Company>;
-  /** If a message asks to change the company facts, which opens a talk instead of an answer. */
-  isUpdate(message: string): boolean;
-  updateStart: AgentReply;
-  /** `turn` counts the messages of the talk from 0. Null when the message was not understood. */
-  update(message: string, turn: number, company: Company): Promise<AgentReply | null>;
-  /** Questions to suggest. */
+  /** The conversation with the agent. A host that has only files has none. */
+  say?: (message: string, company: Company, language: Language) => Promise<ChatReply>;
+  /** Questions with a saved answer, for when there is no conversation. */
   questions(): Promise<Text[]>;
   /** Null when there is no answer. */
   ask(question: string): Promise<Answer | null>;

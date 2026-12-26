@@ -56,6 +56,10 @@
     "en": "Example municipality",
     "he": "עיריית הדוגמה"
    },
+   "customerType": {
+    "en": "Local authority",
+    "he": "רשות מקומית"
+   },
    "what": {
     "en": "Site for residents’ requests",
     "he": "אתר לניהול פניות תושבים"
@@ -70,6 +74,10 @@
    "customer": {
     "en": "Example company",
     "he": "חברת הדוגמה"
+   },
+   "customerType": {
+    "en": "Private company",
+    "he": "חברה פרטית"
    },
    "what": {
     "en": "Order management system",
@@ -86,5 +94,6 @@
   "registered": "yes",
   "books": "yes",
   "clearance": "no"
- }
+ },
+ "other": []
 }

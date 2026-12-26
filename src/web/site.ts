@@ -2,10 +2,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import type { Logger } from '../log.ts';
-import type { Refusal, Visitors } from './visitors.ts';
+import { FactsSchema, type Refusal, type Visitors } from './visitors.ts';
 
-const MAX_BODY = 8_000;
-const Message = z.strictObject({ visitor: z.uuid().nullable(), message: z.string().trim().min(1).max(2_000) });
+const MAX_BODY = 12_000;
+const Message = z.strictObject({ visitor: z.uuid().nullable(), message: z.string().trim().min(1).max(2_000), company: FactsSchema });
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -54,7 +54,7 @@ export function site(app: ReturnType<typeof readApp>, visitors: Pick<Visitors, '
     }
     const { data } = Message.safeParse(body);
     if (!data) return json({ refused: 'wrong_request' }, 400);
-    const said = await visitors.say(data.visitor, address, data.message);
+    const said = await visitors.say(data.visitor, address, data.message, data.company);
     return json(said, 'refused' in said ? STATUS[said.refused] : 200);
   }
 

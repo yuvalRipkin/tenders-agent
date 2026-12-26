@@ -147,10 +147,6 @@ details[open] summary svg { rotate: 180deg; }
 .changes .note { display: block; margin: 0; }
 
 /* Agent */
-.ask { display: flex; gap: 8px; max-width: 720px; margin-top: 24px; }
-.ask input { flex: 1; min-width: 0; height: 48px; padding-inline: 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); }
-.ask input::placeholder, .talk-end textarea::placeholder { color: var(--muted); opacity: 1; }
-.ask .button { min-width: 0; padding-inline: 20px; }
 .answer { margin-top: 40px; }
 .answer h2 { max-width: 34ch; font-size: 22px; text-wrap: balance; }
 .answer h2 + p { margin-top: 12px; max-width: 62ch; font-size: 18px; }
@@ -160,19 +156,22 @@ details[open] summary svg { rotate: 180deg; }
 .questions h2 { font-size: 17px; }
 .questions .row { display: block; padding-block: 12px; }
 
-.talk, .talk-end { max-width: 720px; }
-.talk { margin-top: 24px; }
-.talk section { padding-bottom: 24px; }
-.talk h2 { max-width: 62ch; font-size: 18px; line-height: 1.45; }
-.talk section > p { max-width: 62ch; margin-top: 12px; font-size: 18px; }
-.talk dl { margin: 16px 0 0; border-bottom: 1px solid var(--line); }
-.talk dl div { padding: 12px 8px; border-top: 1px solid var(--line); }
-.talk dt { color: var(--muted); }
-.talk dd { margin: 2px 0 0; }
-.talk-end { padding-bottom: 24px; }
-.talk-end textarea { display: block; width: 100%; height: 124px; margin-bottom: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); line-height: 1.5; resize: vertical; }
-.talk-end [role='status']:not(:empty) { margin-top: 12px; }
-.links { display: flex; flex-wrap: wrap; column-gap: 24px; margin-top: 8px; }
+.talk { display: flex; flex-direction: column; max-width: 720px; min-height: calc(100dvh - 260px); }
+.talk .turns { flex: 1; }
+.talk section { margin-top: 32px; padding-bottom: 8px; scroll-margin-top: 16px; }
+.talk h2 { max-width: 62ch; font-size: 18px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.talk h3 { margin-top: 20px; font-size: 17px; }
+.talk section p { max-width: 62ch; margin-top: 12px; font-size: 18px; }
+.talk section ul:not(.rows) { margin: 8px 0 0; padding-inline-start: 20px; font-size: 17px; list-style: disc; }
+.talk section li { overflow-wrap: anywhere; }
+.talk .rows { margin-top: 20px; }
+.examples .row { display: block; width: 100%; border-inline: 0; border-bottom: 0; background: none; text-align: start; }
+.talk .yes-no { display: flex; gap: 8px; margin-top: 16px; }
+.talk .yes-no .button { margin-top: 0; }
+.talk form { position: sticky; bottom: 0; display: flex; align-items: flex-end; gap: 8px; margin-top: 24px; padding-block: 12px; background: var(--back); }
+.talk textarea { flex: 1; min-width: 0; min-height: 48px; max-height: 180px; padding: 11px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); line-height: 1.5; resize: none; field-sizing: content; }
+.talk textarea::placeholder { color: var(--muted); opacity: 1; }
+.talk form .button { min-width: 0; padding-inline: 20px; }
 
 /* How it works */
 .player { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; margin-top: 24px; color: var(--muted); }

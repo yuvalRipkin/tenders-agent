@@ -101,7 +101,15 @@ With `deploy/update.sh install`, a server takes every merge to main. Yuval appro
 
 ## The web app
 
-The demo in `web/` is only files. It has no server, no key and no login, and the built page can load nothing from another address (`web/vite.config.ts`). Its data is in `web/src/data/saved/` and is public, like the rest of the repository. The company in it is made up. `web/tests/saved-data.test.ts` looks for mail addresses, phone numbers and keys, but cannot recognise a person's name.
+The app in `web/` is only files, with no key and no login, and the built page can load and send nothing to another address (`web/vite.config.ts`). Its data is in `web/src/data/saved/` and is public, like the rest of the repository. The company in it is made up. `web/tests/saved-data.test.ts` looks for mail addresses, phone numbers and keys, but cannot recognise a person's name.
+
+`pnpm paid:web` adds a real conversation to it (see In the web app in [DESIGN.md](DESIGN.md)). It is not online. Whoever can open it can spend money and write anything, so:
+
+- **Money:** a hard limit for a day covers all visitors together, and it is checked before each request. One address can send 20 messages a day. Many addresses together can still use up the day for everyone, but never more than the limit. The limits are in `src/web/visitors.ts` and not in a setting.
+- **Privacy:** what a visitor writes is in memory only, and is deleted after 30 minutes without a message. The log and the record of the spending hold none of it, and no address is written. The text does go to the model provider, and the page says so.
+- **Reach:** the server opens only its own database of the saved tenders, and never the one of the agent. It gives out only the built files, which it reads once at the start. It answers a message only from its own page.
+- **The address of a visitor** comes from the connection. `--behind-proxy` takes the last one in `X-Forwarded-For`, so use it only behind a proxy that adds it, or anyone can pass the limit of an address. By default the server listens on its own machine only.
+- **The key** stays on the server. Use a key with its own spending limit when it goes online.
 
 ## What these do not cover
 

@@ -1,7 +1,7 @@
 import { createContext, use, useContext, useState } from 'react';
-import { plain } from './data/plain.ts';
+import type { Language } from './route.ts';
 import { useSource, type TenderSource } from './data/source.ts';
-import type { AgentReply, Company, Question, Replies, Triage, Words } from './data/types.ts';
+import type { ChatReply, Company, Question, Replies, Triage } from './data/types.ts';
 
 /** A triage that was started here. Its questions stay, so that the answers can be changed. */
 export type Progress =
@@ -9,15 +9,14 @@ export type Progress =
   | { step: 'asking' | 'comparing'; questions: Question[]; replies: Replies }
   | { step: 'done'; questions: Question[]; replies: Replies; triage: Triage };
 
-/** A talk that changes the company facts. */
+/** The conversation with the agent. */
 export interface Talk {
-  turns: { said: Words; reply: AgentReply }[];
-  /** The facts before the talk. None once they were changed in another way too. */
-  before?: Company | undefined;
-  state: 'open' | 'waiting' | 'not-understood' | 'failed' | 'undone';
+  turns: { said: string; reply: Extract<ChatReply, { text: string }> }[];
+  /** A message that has no answer yet, and why it got none. */
+  open?: { said: string; state: 'waiting' | 'failed' | 'busy' | 'too_many_messages' };
 }
 
-/** What happened since the app was opened. Nothing of it is kept or sent. */
+/** What happened since the app was opened. Nothing of it is kept. Only `say` sends something. */
 export interface Session {
   /** By number of the tender. */
   started: Readonly<Record<string, Progress>>;
@@ -31,12 +30,8 @@ export interface Session {
   checked: Company | undefined;
   saveCompany: (company: Company) => void;
   talk: Talk;
-  say: (message: string, company: Company) => void;
-  undoTalk: () => void;
-  endTalk: () => void;
+  say: (message: string, language: Language) => void;
 }
-
-const NEW_TALK: Talk = { turns: [], state: 'open' };
 
 export const SessionContext = createContext<Session | null>(null);
 
@@ -56,7 +51,7 @@ export function useNewSession(source: TenderSource): Session {
   const [started, setStarted] = useState<Session['started']>({});
   const [changed, setChanged] = useState<Company>();
   const [checked, setChecked] = useState(false);
-  const [talk, setTalk] = useState(NEW_TALK);
+  const [talk, setTalk] = useState<Talk>({ turns: [] });
   const put = (id: string, progress: Progress | undefined) => setStarted((all) => {
     const { [id]: old, ...rest } = all;
     return progress ? { ...rest, [id]: progress } : old ? rest : all;
@@ -98,34 +93,20 @@ export function useNewSession(source: TenderSource): Session {
     saveCompany(company) {
       setChanged(company);
       setChecked(true);
-      // To undo the talk now would also undo what was just saved.
-      setTalk(({ turns, state }) => ({ turns, state }));
     },
-    say(message, company) {
-      if (talk.state === 'waiting' || talk.state === 'undone') return;
-      setTalk({ ...talk, state: 'waiting' });
-      const suggestion = (talk.turns.at(-1)?.reply ?? source.updateStart).suggestion;
-      const said = suggestion && [suggestion.en, suggestion.he].some((one) => plain(one) === plain(message)) ? suggestion : message;
-      source.update(message, talk.turns.length, company).then(
-        (reply) => {
-          if (!reply) {
-            setTalk({ ...talk, state: 'not-understood' });
-            return;
-          }
-          if (reply.company) setChanged(reply.company);
-          setTalk({ turns: [...talk.turns, { said, reply }], before: talk.turns.length === 0 ? company : talk.before, state: 'open' });
-        },
-        (error: unknown) => {
-          console.error(error);
-          setTalk({ ...talk, state: 'failed' });
-        },
-      );
+    say(message, language) {
+      if (!source.say || talk.open?.state === 'waiting') return;
+      const { turns } = talk;
+      setTalk({ turns, open: { said: message, state: 'waiting' } });
+      (async () => {
+        const reply = await source.say!(message, changed ?? await source.company(), language);
+        if ('refused' in reply) return setTalk({ turns, open: { said: message, state: reply.refused } });
+        if (reply.company) setChanged(reply.company);
+        setTalk({ turns: [...turns, { said: message, reply }] });
+      })().catch((error: unknown) => {
+        console.error(error);
+        setTalk({ turns, open: { said: message, state: 'failed' } });
+      });
     },
-    undoTalk() {
-      if (!talk.before) return;
-      setChanged(talk.before);
-      setTalk({ ...talk, state: 'undone' });
-    },
-    endTalk: () => setTalk(NEW_TALK),
   };
 }

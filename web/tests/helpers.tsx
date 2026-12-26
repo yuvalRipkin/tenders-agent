@@ -5,6 +5,7 @@ import { savedSource } from '../src/data/saved.ts';
 import type { TenderSource } from '../src/data/source.ts';
 
 window.scrollTo = vi.fn();
+window.matchMedia = vi.fn(() => ({ matches: false }) as MediaQueryList);
 Element.prototype.scrollIntoView = vi.fn();
 afterEach(cleanup);
 

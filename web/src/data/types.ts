@@ -85,12 +85,14 @@ export interface StaffRole {
 
 export interface Project {
   customer: Words;
+  /** Such as a local authority or a private company. */
+  customerType: Words;
   what: Words;
   years: Words;
   nis: string;
 }
 
-/** What the agent compares a tender with. The same facts as in `companies/example.json`, as a person writes them. */
+/** What the agent compares a tender with, as a person writes it. */
 export interface Company {
   founded: string;
   turnover: { year: number; nis: string }[];
@@ -98,20 +100,23 @@ export interface Company {
   certificates: string;
   projects: Project[];
   approvals: Record<'registered' | 'books' | 'clearance', Reply>;
+  /** Anything else, one fact each. */
+  other: Words[];
 }
 
 export type CompanyPart = keyof Company;
 
-/** What the agent says in a talk about the company, and what it changed. */
-export interface AgentReply {
-  text: Text;
-  changes: { part: CompanyPart; text: Text }[];
-  /** The facts after the changes. */
-  company?: Company;
-  /** A message that the person can send next. */
-  suggestion?: Text;
-  done?: boolean;
-}
+/** What the agent answers in the conversation. */
+export type ChatReply =
+  | {
+    /** Markdown, with headings, lists and links only. */
+    text: string;
+    /** It proposes a change, and waits for a yes or a no. */
+    asksYes: boolean;
+    /** The facts of the company, when the message changed them. */
+    company?: Company;
+  }
+  | { refused: 'too_many_messages' | 'busy' };
 
 export interface Answer {
   question: Text;

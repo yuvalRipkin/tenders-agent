@@ -193,6 +193,7 @@ describe('the company', () => {
     await press('Remove Example company');
     await press('Add a role');
     await userEvent.type(screen.getAllByLabelText('Role').at(-1)!, 'Designer');
+    await userEvent.type(screen.getAllByLabelText('How many').at(-1)!, '2');
     await press('Save');
     await edit();
     expect((await screen.findByLabelText<HTMLInputElement>('Names')).value).toBe('ISO 9001, ISO 27001');
@@ -205,36 +206,6 @@ describe('the company', () => {
     await userEvent.click(await screen.findByRole('link', { name: /^העובדות/ }));
     expect((await screen.findByLabelText<HTMLInputElement>('שנה')).value).toBe('2018');
   });
-
-  it('is updated by writing to the agent, and the update can be undone', async () => {
-    await open('#/en/agent');
-    await userEvent.type(screen.getByRole('textbox'), 'please update my company{Enter}');
-    expect(await screen.findByText(/^What has changed/)).toBeTruthy();
-    await press('Send');
-    expect(await screen.findByText('Added ISO 27001')).toBeTruthy();
-    await press('Send');
-    expect(await screen.findByText('Your company details are up to date.')).toBeTruthy();
-    expect(screen.queryByRole('textbox')).toBeNull();
-    const certificates = async () => {
-      await userEvent.click(screen.getByRole('link', { name: 'See your company details' }));
-      const { value } = await screen.findByLabelText<HTMLInputElement>('Names');
-      return value;
-    };
-    expect(await certificates()).toBe('ISO 9001, ISO 27001');
-    expect(screen.getAllByLabelText<HTMLInputElement>('Years').at(-1)?.value).toBe('2025 to 2026');
-    await userEvent.click(screen.getByRole('link', { name: 'Back' }));
-    await press('Undo');
-    expect(await certificates()).toBe('ISO 9001');
-  });
-
-  it('is not changed by a message that the demo does not understand', async () => {
-    await open('#/en/agent?talk=company');
-    await userEvent.clear(screen.getByRole('textbox'));
-    await userEvent.type(screen.getByRole('textbox'), 'We moved');
-    await press('Send');
-    expect(await screen.findByText('The demo understands only its example text.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
-  });
 });
 
 describe('ask', () => {
@@ -246,17 +217,10 @@ describe('ask', () => {
     expect(screen.getByText(/Tender booklet, p. 5/)).toBeTruthy();
   });
 
-  it('answers a typed question whatever its capitals and punctuation', async () => {
+  it('has no field to write in, because there is no agent behind it', async () => {
     await open('#/en/agent');
-    await userEvent.type(screen.getByRole('textbox'), 'which cyber tenders did the agent find{Enter}');
-    expect(await screen.findByText(/^Three of the tenders are about cyber/)).toBeTruthy();
-  });
-
-  it('says that it has no answer instead of making one up', async () => {
-    await open('#/en/agent');
-    await userEvent.type(screen.getByRole('textbox'), 'Who won?{Enter}');
-    expect(await screen.findByRole('heading', { name: 'Who won?' })).toBeTruthy();
-    expect(screen.getByText('The demo has saved answers to the questions below only.')).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByText(/Nothing here runs a model/)).toBeTruthy();
   });
 });
 
