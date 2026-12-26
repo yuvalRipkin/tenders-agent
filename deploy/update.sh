@@ -5,6 +5,7 @@
 #
 #   sudo bash deploy/update.sh            # once
 #   sudo bash deploy/update.sh install    # now, and then every 5 minutes
+#   sudo bash deploy/update.sh back       # to the version before, when the new one turns out to be bad
 #
 # It asks GitHub for the new version, so nothing has to reach the server. DEPLOY.md explains more.
 set -euo pipefail
@@ -12,6 +13,8 @@ set -euo pipefail
 AGENT=ghcr.io/yuvalripkin/tenders-agent:main
 # The image that works now. Docker can delete one without a name, also while a container uses it.
 RUNNING=ghcr.io/yuvalripkin/tenders-agent:running
+# The one before it, for `back`.
+PREVIOUS=ghcr.io/yuvalripkin/tenders-agent:previous
 TRIAGE=ghcr.io/yuvalripkin/tenders-triage:main
 SOURCE=https://github.com/yuvalRipkin/tenders-agent
 STATE=/var/lib/tenders-agent
@@ -64,11 +67,20 @@ drain() {
   docker rm "$1" > /dev/null
 }
 
-# Goes back to the version before, and does not try this one again. The next merge is tried.
+# Remembers the new container as the one that works, and the old one for `back`. Before the old one is
+# deleted, so that an update that is cut off forgets nothing.
+keep() {
+  docker tag "$RUNNING" "$PREVIOUS"
+  cp "$STATE/previous" "$STATE/back"
+  docker tag "$(inspect '{{.Image}}' "$1")" "$RUNNING"
+}
+
+# Undoes an update that did not work, and does not try this version again. The next merge is tried.
 give_up() {
   echo "$1" > "$STATE/failed"
   docker tag "$RUNNING" "$AGENT"
   as_owner git checkout -q -B main "$(cat "$STATE/previous")"
+  docker exec "$(running agent)" node src/cli/send-update-failed.ts "$1" || true
 }
 
 # Two containers, the newer one first: keeps the new one if it is ready, and otherwise the old one.
@@ -76,8 +88,8 @@ settle() {
   local new=$1 old=$2 revision
   # The old one was told to hand over before an update was cut off, so the new one was ready then.
   if [[ "$(inspect '{{.HostConfig.RestartPolicy.Name}}' "$old")" == no ]] || is_ready "$new"; then
+    if [[ "$(inspect '{{.Image}}' "$new")" != "$(inspect '{{.Id}}' "$RUNNING")" ]]; then keep "$new"; fi
     drain "$old"
-    docker tag "$(inspect '{{.Image}}' "$new")" "$RUNNING"
     echo "Now running: $(revision_of "$new")"
     return 0
   fi
@@ -86,7 +98,6 @@ settle() {
   docker logs --tail 20 "$new" >&2 || true
   docker rm -f "$new" > /dev/null
   give_up "$revision"
-  docker exec "$old" node src/cli/send-update-failed.ts "$revision" || true
   return 1
 }
 
@@ -113,6 +124,10 @@ update_agent() {
 
   # Fails when the name was given before, and is right then.
   docker tag "$(inspect '{{.Image}}' "$old")" "$RUNNING" 2> /dev/null || true
+  if [[ "$(inspect '{{.Id}}' "$RUNNING")" != "$(inspect '{{.Image}}' "$old")" ]]; then
+    echo 'The image of the running container is gone. Run: docker compose up -d --build' >&2
+    return 1
+  fi
   docker pull -q "$AGENT" > /dev/null
   if [[ "$(inspect '{{.Id}}' "$AGENT")" == "$(inspect '{{.Image}}' "$old")" ]]; then return 0; fi
   revision=$(revision_of "$AGENT")
@@ -127,7 +142,14 @@ update_agent() {
   fi
 
   echo "Updating to $revision"
-  as_owner git rev-parse HEAD > "$STATE/previous"
+  if [[ -z "$current" ]]; then current=$(as_owner git rev-parse HEAD); fi
+  echo "$current" > "$STATE/previous"
+  # With the new image, because an old one may not have this command.
+  if ! docker run --rm --network none --volumes-from "$old" "$AGENT" node src/cli/back-up.ts save "$current"; then
+    echo 'The database could not be copied, so nothing is updated. Is the disk full?' >&2
+    give_up "$revision"
+    return 1
+  fi
   # compose.yaml and the image are from the same commit.
   as_owner git checkout -q -B main "$revision"
   if [[ -z "$(inspect '{{if .State.Health}}yes{{end}}' "$old")" ]]; then
@@ -150,6 +172,41 @@ update_triage() {
   docker tag "${TRIAGE%:main}:$wanted" "$TRIAGE"
   # Time to finish an answer that is paid for.
   docker compose --profile triage up -d --no-build --no-deps --timeout 300 triage
+}
+
+# Starts the image and the files of a version, in place of whatever runs.
+start_version() {
+  docker tag "$1" "$AGENT"
+  as_owner git checkout -q -B main "$2"
+  docker compose up -d --no-build --no-deps agent
+}
+
+go_back() {
+  local bad revision users
+  if [[ ! -e "$STATE/back" ]]; then echo 'There is no version to go back to.' >&2; return 1; fi
+  revision=$(cat "$STATE/back")
+  bad=$(revision_of "$RUNNING")
+  echo "Going back from $bad to $revision"
+  # The first thing that can fail, so that the agent still runs then.
+  as_owner git checkout -q -B main "$revision"
+  # Also an old container that still finishes its work, and conversations of other agents.
+  mapfile -t users < <(docker ps -aq --filter volume=tenders-agent_data)
+  docker stop "${users[@]}" > /dev/null
+  docker rm "${users[@]}" > /dev/null 2>&1 || true
+  docker tag "$PREVIOUS" "$AGENT"
+  if ! docker compose run --rm -T --no-deps agent node src/cli/back-up.ts restore "$revision" < /dev/null; then
+    echo 'Going back did not work, so the newer version is started again.' >&2
+    start_version "$RUNNING" "$bad"
+    return 1
+  fi
+  # Not taken again by the timer. The next merge is.
+  echo "$bad" > "$STATE/failed"
+  start_version "$PREVIOUS" "$revision"
+  docker tag "$PREVIOUS" "$RUNNING"
+  rm "$STATE/back"
+  is_ready "$(running agent)" || { docker compose logs --tail 20 agent >&2; return 1; }
+  update_triage
+  echo 'The version before is running.'
 }
 
 update() {
@@ -194,6 +251,13 @@ main() {
   [[ $EUID -eq 0 ]] || { echo 'Run it with sudo.' >&2; exit 1; }
   mkdir -p "$STATE"
   exec 9> "$STATE/lock"
+  if [[ "${1:-}" == back ]]; then
+    # An update can wait for the old container for hours. The new one may be bad already.
+    systemctl stop tenders-agent-update.service 2> /dev/null || true
+    flock -w 10 9 || { echo 'An update is working in another window. Stop it first.' >&2; exit 1; }
+    go_back
+    return
+  fi
   flock -n 9 || { echo 'Another update is working.'; exit 0; }
   update
   if [[ "${1:-}" == install ]]; then exec 9>&-; install; fi

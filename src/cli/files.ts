@@ -3,6 +3,8 @@
 export const DATABASE_FILE = 'data/agent.sqlite';
 /** The saved state of runs and deliveries. */
 export const CHECKPOINT_FILE = 'data/checkpoints.sqlite';
+/** Copies of the two files above, from before the last updates. */
+export const BACKUP_FOLDER = 'data/backups';
 /** What `PoliteFetcher` saves: its lock, the time of the last request, and pages for `tenders:fetch`. */
 export const SITE_FOLDER = 'data/mr-gov-il';
 /** Of tenders, with a folder for each publication number. The triage service reads it too. */

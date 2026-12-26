@@ -317,18 +317,34 @@ export function needsMigration(file: string): boolean {
   }
 }
 
+/** True when `openDatabase` refuses this file, because a newer version of this program changed its tables. */
+export function isFromNewerVersion(file: string): boolean {
+  if (!existsSync(file)) return false;
+  const db = new Database(file, { readonly: true });
+  try {
+    return (db.pragma('user_version', { simple: true }) as number) > MIGRATIONS.length;
+  } finally {
+    db.close();
+  }
+}
+
+/** Copies a database to a new file, also while a program works with it. */
+export function copyDatabase(file: string, copy: string): void {
+  const db = new Database(file, { readonly: true });
+  try {
+    db.prepare('VACUUM INTO ?').run(copy);
+  } finally {
+    db.close();
+  }
+}
+
 /** Fails when `openDatabase` could not open this file. It works on a copy, so the file stays as it is. */
 export function tryMigration(file: string): void {
   if (!existsSync(file)) return;
   const folder = mkdtempSync(path.join(tmpdir(), 'migration-'));
   try {
     const copy = path.join(folder, 'copy.sqlite');
-    const db = new Database(file, { readonly: true });
-    try {
-      db.prepare('VACUUM INTO ?').run(copy);
-    } finally {
-      db.close();
-    }
+    copyDatabase(file, copy);
     openDatabase(copy).close();
   } finally {
     rmSync(folder, { recursive: true });

@@ -143,7 +143,15 @@ From then on, every merge to main reaches the server by itself, within about 5 m
 2. When it is ready, the old one takes no new work. It finishes the sync, run or answer it is working on. The new one answers messages within seconds, and does the daily work once the old one is done.
 3. The old container is deleted.
 
-When the new version does not become ready, it is deleted and the old one goes on as if nothing happened. The bot says so in Telegram, and the next merge is tried again. A version that starts well and fails later is not taken back: merge a fix or a revert.
+When the new version does not become ready, it is deleted and the old one goes on as if nothing happened. The bot says so in Telegram, and the next merge is tried again.
+
+A version that starts well and turns out to be bad later is not taken back by itself. One command goes back to the version before it, and the next merge is taken again:
+
+```sh
+sudo bash deploy/update.sh back
+```
+
+It stops a sync or run that is working. The data stays as it is, unless the bad version changed the tables of the database. Then the copy from just before that update is put back, and what happened since is forgotten: the agent can report the same tenders again, and pay for one more run that day. The newer data is kept in `data/backups/`, in a folder that begins with `replaced`. Copies from before the last 3 updates are in `data/backups`, on the same disk, so they do not replace a backup of the server.
 
 An agent that you stopped stays stopped. The old container also waits for commands that are open in it, such as a tender card or `chat.ts`, for up to 2 hours. A triage container that is running gets the same version. Do not change files of the project on the server, except `.env`: a change that conflicts stops the updates.
 
