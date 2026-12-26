@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import Database from 'better-sqlite3';
 import { Conversation, type ConversationDeps } from '../chat/conversation.ts';
+import { renderFreshness } from '../chat/text.ts';
 import { CompanySchema, type Company } from '../company.ts';
 import { israelDate } from '../israel-time.ts';
-import { ChatStore, DELIVERED, type SpendLimits } from '../store/chat.ts';
 import { applyEdits, type CompanyEdits } from '../models/company-edits.ts';
+import { ChatStore, DELIVERED, type SpendLimits } from '../store/chat.ts';
 import { Store } from '../store/store.ts';
+import { outsideText } from '../text.ts';
 
 export interface VisitorLimits {
   /** Of all visitors together, in dollars. A request that could pass a limit is not sent. */
@@ -100,6 +102,32 @@ class VisitorChat extends ChatStore {
 
 const NO_EDITS: CompanyEdits = { founded_year: null, turnover: [], staff: [], certificates: [], projects: [], other: [] };
 
+const MAX_FACT = 300;
+
+/**
+ * Facts from a browser get the same treatment as words that a person writes in the conversation: no text that
+ * nobody can see, no addresses, and a limit on the length. Null when they are not possible, by the rules of the
+ * conversation, which would otherwise refuse every later change.
+ */
+function cleanFacts(company: Company, thisYear: number): Company | null {
+  const clean = (value: unknown): unknown => {
+    if (typeof value === 'string') return outsideText(value, MAX_FACT);
+    if (Array.isArray(value)) return value.map(clean);
+    if (value !== null && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, clean(one)]));
+    return value;
+  };
+  // Parsed, so that the parts are in the order of the schema. The conversation compares facts as text.
+  const { data } = CompanySchema.safeParse(clean(company));
+  return data ? applyEdits(data, NO_EDITS, thisYear).company : null;
+}
+
+/** An answer without tenders does not need the time when they were read. The footer of the app says it too. */
+function withoutFreshness(text: string, store: Store): string {
+  const sync = store.tenders.lastSync();
+  const line = sync && (['he', 'en'] as const).map((language) => `\n\n${renderFreshness(sync, language)}`).find((one) => text.endsWith(one));
+  return line ? text.slice(0, -line.length) : text;
+}
+
 /**
  * A conversation for each visitor of the web app. Each has a copy of the demo database in memory, so
  * nothing that one visitor says can reach another, and it is gone when they leave.
@@ -120,23 +148,22 @@ export class Visitors {
     const known = id === null ? undefined : this.#visitors.get(id);
     // The person still sees the old messages, so a new conversation must not pass for the same one.
     if (id !== null && !known) return { refused: 'ended' };
-    // In the order of the schema, because the conversation compares facts as text.
-    const facts = CompanySchema.parse({ ...company, id: this.#deps.profile.id });
-    // The conversation has its own rules for them, and would refuse every change after impossible ones.
-    if ((!known || companyChanged) && !applyEdits(facts, NO_EDITS, Number(israelDate(this.#deps.now()).slice(0, 4))).company) return { refused: 'company' };
+    // What the browser says about a known conversation counts only when the form was saved.
+    const facts = known && !companyChanged ? null : cleanFacts({ ...company, id: this.#deps.profile.id }, Number(israelDate(this.#deps.now()).slice(0, 4)));
+    if (!facts && (!known || companyChanged)) return { refused: 'company' };
     const isFull = [...this.#visitors.values()].filter((one) => one.isBusy).length >= this.#limits.atOnce;
     if (known?.isBusy || isFull) return { refused: 'busy' };
     if (!this.#count(address)) return { refused: 'too_many_messages' };
     const visitorId = known && id !== null ? id : randomUUID();
-    const visitor = known ?? this.#open(visitorId, facts);
+    const visitor = known ?? this.#open(visitorId, facts!);
     visitor.isBusy = true;
     try {
-      if (companyChanged) this.#saveFacts(visitor.store, facts);
+      if (facts && companyChanged) this.#saveFacts(visitor.store, facts);
       const turn = await visitor.conversation.say({ channel: CHANNEL, text });
       if (!turn?.reply) throw new Error('A message was not answered');
       visitor.conversation.delivered(turn.id);
       return {
-        visitor: visitorId, text: turn.reply.text, shown: turn.shown, asksYes: turn.reply.proposalId !== undefined,
+        visitor: visitorId, text: turn.shown.length > 0 ? turn.reply.text : withoutFreshness(turn.reply.text, visitor.store), shown: turn.shown, asksYes: turn.reply.proposalId !== undefined,
         company: factsOf(visitor.store.chat.currentDetails(this.#deps.profile).company),
       };
     } finally {

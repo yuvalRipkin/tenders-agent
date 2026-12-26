@@ -1,6 +1,7 @@
 :root {
   --back: #17233b;
   --raised: #1f2f4e;
+  --mine: #2f4d80;
   --line: #3a4d73;
   --text: #eef1f6;
   --muted: #b4c0d6;
@@ -159,13 +160,18 @@ details[open] summary svg { rotate: 180deg; }
 
 .talk { display: flex; flex-direction: column; max-width: 720px; min-height: calc(100dvh - 260px); }
 .talk .turns { flex: 1; }
-.talk section { margin-top: 32px; padding-bottom: 8px; scroll-margin-top: 16px; }
-.talk h2 { max-width: 62ch; font-size: 18px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
-.talk h3 { margin-top: 20px; font-size: 17px; }
-.talk section p { max-width: 62ch; margin-top: 12px; font-size: 18px; }
-.talk section ul:not(.rows) { margin: 8px 0 0; padding-inline-start: 20px; font-size: 17px; list-style: disc; }
-.talk section li { overflow-wrap: anywhere; }
-.talk .rows { margin-top: 20px; }
+.talk section { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; scroll-margin-top: 16px; }
+.bubble { align-self: flex-start; max-width: 100%; padding: 12px 16px; border-radius: 16px; border-end-start-radius: 4px; background: var(--raised); overflow-wrap: anywhere; }
+.bubble.mine { align-self: flex-end; max-width: 80%; border-radius: 16px; border-end-end-radius: 4px; background: var(--mine); font-size: 17px; font-weight: 400; line-height: 1.5; white-space: pre-line; }
+.bubble p { max-width: 62ch; font-size: 17px; }
+.bubble h3 { font-size: 17px; }
+.bubble > * + * { margin-top: 12px; }
+.bubble ul:not(.rows) { padding-inline-start: 20px; font-size: 17px; list-style: disc; }
+.bubble .rows > :first-child .row { border-top: 0; }
+.bubble .rows { border-bottom: 0; }
+.bubble .row { padding-inline: 0; }
+.bubble .row:hover { background: none; }
+.bubble .row:hover .row-title { text-decoration: underline; }
 .examples .row { display: block; width: 100%; border-inline: 0; border-bottom: 0; background: none; text-align: start; }
 .talk .yes-no { display: flex; gap: 8px; margin-top: 16px; }
 .talk .yes-no .button { margin-top: 0; }

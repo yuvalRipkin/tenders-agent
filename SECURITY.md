@@ -107,6 +107,8 @@ The app in `web/` is only files, with no key and no login, and the built page ca
 
 - **Money:** a hard limit for a day covers all visitors together, and it is checked before each request. One address can send 20 messages a day. Many addresses together can still use up the day for everyone, but never more than the limit. The limits are in `src/web/visitors.ts` and not in a setting.
 - **Privacy:** what a visitor writes is in memory only, and is deleted after 30 minutes without a message. The log and the record of the spending hold none of it, and no address is written. The messages and the company details do go to the model provider, and the page names it.
+- **What the browser sends is only the words of a visitor.** It never sends earlier messages: the server keeps those. The company facts are cleaned like a typed message, limited to 300 characters each and 10,000 together, and count only for that visitor. A message has at most 1,000 characters.
+- **Answers are shown as text.** Nothing in one can become a part of the page, and only a link to mr.gov.il can be pressed (`web/src/components/Markdown.tsx`).
 - **Reach:** the server opens only its own database of the saved tenders, and never the one of the agent. It gives out only the built files, which it reads once at the start. It answers a message only from its own page.
 - **The address of a visitor** comes from the connection. `--behind-proxy` takes the last one in `X-Forwarded-For`, so use it only behind a proxy that adds it, or anyone can pass the limit of an address. By default the server listens on its own machine only.
 - **The key** stays on the server. Use a key with its own spending limit when it goes online.

@@ -3,8 +3,11 @@ import type { Tender } from '../data/types.ts';
 import { TenderRow } from './TenderRow.tsx';
 import { useReason } from './use-reason.ts';
 
-const LINK = /(?<!\\)\[((?:\\.|[^\]\\])*)\]\((https:\/\/[^\s)]+)\)/;
-const unescape = (text: string) => text.replace(/\\([\\`*_[\]<>])/g, '$1');
+/** Only to the official site, so an answer can never send a person anywhere else. */
+const LINK = /(?<!\\)\[((?:\\.|[^\]\\])*)\]\((https:\/\/mr\.gov\.il\/[^\s)]*)\)/;
+/** Marks for code and bold text, which the model writes sometimes. The agent escapes them, so they would show as they are. */
+const MARKS = /(?:\\`){3}(?:\w+(?=\s))?|\\`|\\\*\\\*/g;
+const unescape = (text: string) => text.replace(MARKS, '').replace(/\\([\\`*_[\]<>])/g, '$1');
 
 /** Words with links. Everything else stays text, so nothing in an answer can become a part of the page. */
 function inline(text: string): ReactNode[] {

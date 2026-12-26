@@ -28,7 +28,7 @@ describe('the conversation', () => {
     expect(await screen.findByText('Do you mean *all*?')).toBeTruthy();
     await write('Yes, all{Enter}');
     expect(await screen.findByText('Fine.')).toBeTruthy();
-    expect(screen.getAllByRole('heading', { level: 2 }).map((one) => one.textContent)).toEqual(['What is new?', 'Yes, all']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((one) => one.textContent)).toEqual(['Your message: What is new?', 'Your message: Yes, all']);
     expect(said.mock.calls.map(([message]) => message)).toEqual(['What is new?', 'Yes, all']);
   });
 
@@ -43,6 +43,15 @@ describe('the conversation', () => {
     expect(screen.getByRole('heading', { name: '2. Unknown <b>tender</b>' })).toBeTruthy();
     expect(screen.getAllByRole('link', { name: 'Official page' }).map((one) => one.getAttribute('href'))).toEqual(['https://mr.gov.il/ilgstorefront/he/p/1']);
     expect(screen.getByText('[Bad](javascript:alert)')).toBeTruthy();
+  });
+
+  it('shows no marks of Markdown, and links only to the official site', async () => {
+    const fence = '\\`\\`\\`';
+    await talk('#/en/agent', answer({ text: `${fence}python print("hi") ${fence}\n\n\\*\\*Note\\*\\* \\<img src=x onerror=alert(1)\\> [x](https://bad.example/)` }));
+    await write('Code?{Enter}');
+    expect(await screen.findByText('print("hi")')).toBeTruthy();
+    expect(screen.getByText('Note <img src=x onerror=alert(1)> [x](https://bad.example/)')).toBeTruthy();
+    expect(document.querySelector('.turns img, .turns a')).toBeNull();
   });
 
   it('changes the company only after a yes, and the form shows it', async () => {

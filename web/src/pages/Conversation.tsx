@@ -41,22 +41,26 @@ export function Conversation({ provider }: { provider: string }) {
           const isLast = index === turns.length - 1 && !open;
           return (
             <section key={index} ref={isLast ? newest : undefined}>
-              <h2 dir="auto">{said}</h2>
-              <Markdown text={reply.text} tenders={tenders} />
-              {isLast && reply.asksYes && (
-                <div className="yes-no">
-                  <button type="button" className="button" onClick={() => send(t('Yes', 'כן'))}>{t('Yes, save', 'כן, לשמור')}</button>
-                  <button type="button" className="button quiet" onClick={() => send(t('No', 'לא'))}>{t('No', 'לא')}</button>
-                </div>
-              )}
+              <Said text={said} />
+              <div className="bubble">
+                <Markdown text={reply.text} tenders={tenders} />
+                {isLast && reply.asksYes && (
+                  <div className="yes-no">
+                    <button type="button" className="button" onClick={() => send(t('Yes', 'כן'))}>{t('Yes, save', 'כן, לשמור')}</button>
+                    <button type="button" className="button quiet" onClick={() => send(t('No', 'לא'))}>{t('No', 'לא')}</button>
+                  </div>
+                )}
+              </div>
             </section>
           );
         })}
         {open && (
           <section key={turns.length} ref={newest}>
-            <h2 dir="auto">{open.said}</h2>
-            <p className="muted"><Status state={open.state} /></p>
-            {open.state !== 'waiting' && open.state !== 'too_many_messages' && <button type="button" className="link" onClick={() => send(open.said)}>{t('Send again', 'לשלוח שוב')}</button>}
+            <Said text={open.said} />
+            <div className="bubble">
+              <p className="muted"><Status state={open.state} /></p>
+              {open.state !== 'waiting' && open.state !== 'too_many_messages' && <button type="button" className="link" onClick={() => send(open.said)}>{t('Send again', 'לשלוח שוב')}</button>}
+            </div>
           </section>
         )}
         {count === 0 && (
@@ -95,6 +99,12 @@ export function Conversation({ provider }: { provider: string }) {
       </p>
     </div>
   );
+}
+
+/** A message of the person, on the side of the page where a line ends. */
+function Said({ text }: { text: string }) {
+  const { t } = useLanguage();
+  return <h2 className="bubble mine" dir="auto"><span className="hidden">{t('Your message: ', 'ההודעה שלך: ')}</span>{text}</h2>;
 }
 
 function Status({ state }: { state: NonNullable<Talk['open']>['state'] }) {

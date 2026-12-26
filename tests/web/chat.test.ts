@@ -113,9 +113,24 @@ describe('a visitor', () => {
     expect((await say('Which changes did I make?')).text).toContain('No change was saved yet');
   });
 
+  it('has their facts cleaned like their words, and cannot change them unless the form was saved', async () => {
+    open();
+    model.answers.push(plan({ ask_back: '?' }), plan({ ask_back: '?' }));
+    const { visitor, company } = await say('hello there', null, '1.1.1.1', { company: { ...facts, other: ['a\u200bb https://bad.example/x', 'c'.repeat(900)] } });
+    expect(company.other).toEqual(['ab', `${'c'.repeat(299)}…`]);
+    expect((await say('hello again', visitor, '1.1.1.1', { company: { ...facts, other: ['something else'] } })).company.other).toEqual(company.other);
+  });
+
+  it('sees when the tenders were read only below tenders', async () => {
+    open();
+    model.answers.push(...answers(), ...answers(...CYBER));
+    expect((await say('Is there anything about space?')).text).not.toContain('The tenders were read');
+    expect((await say('Is there anything about cyber?')).text).toContain('The tenders were read');
+  });
+
   it('is told about impossible facts, before anything is paid', async () => {
     open();
-    for (const company of [{ ...facts, foundedYear: 218 }, { ...facts, other: ['a'.repeat(10_001)] }]) {
+    for (const company of [{ ...facts, foundedYear: 218 }, { ...facts, other: Array.from({ length: 40 }, (_, index) => `${index} ${'a'.repeat(290)}`) }]) {
       expect(await visitors.say(messageOf('hello', null, { company }), '1.1.1.1')).toEqual({ refused: 'company' });
     }
   });
