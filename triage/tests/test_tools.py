@@ -1,10 +1,11 @@
 import asyncio
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from conftest import ANSWERS, BOOKLET, FIXTURES
 
-from triage.contract import Document
+from triage.contract import Document, PageProblem
 from triage.documents import Part, ReadDocument
 from triage.tools import read_all
 
@@ -30,12 +31,27 @@ def read_as(id: str, text: str, name: str = "חוברת המכרז") -> ReadDocu
     return ReadDocument(document, [Part(1, text)])
 
 
+def test_two_scans_are_two_files_and_the_same_words_are_one(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    scan = [Part(1, "", problem=PageProblem.NO_TEXT)]
+    files = {id: replace(read_as(id, ""), parts=scan) for id in ("S1", "S2", "S1again")}
+    files |= {id: read_as(id, "מחזור של 1,500,000 שקלים") for id in ("T1", "T2")}
+    for id in files:
+        (tmp_path / f"{id}.pdf").write_text(id.removesuffix("again"))
+
+    async def fake_read(document: Document, folder: Path) -> ReadDocument:
+        return files[document.id]
+
+    monkeypatch.setattr("triage.tools.read", fake_read)
+    read, _ = asyncio.run(read_all([f.document for f in files.values()], tmp_path))
+    assert [d.document.id for d in read] == ["S1", "S2", "T1"]
+
+
 def test_a_translation_is_named_and_not_read_when_the_hebrew_one_is_there(monkeypatch: pytest.MonkeyPatch) -> None:
     files = {
         "H": read_as("H", "המציע רשום בישראל כדין משנת 2020, מחזור 1,500,000"),
         "E": read_as("E", "The bidder is registered since 2020, turnover 1,500,000"),
         "P": read_as("P", "Specification of the product, 4096 bits and 365 days"),
-        "N": read_as("N", ""),
+        "N": read_as("N", "ללא מספרים"),
         "S": read_as("S", "The system supports SaaS", "נספח למכרז"),
     }
 

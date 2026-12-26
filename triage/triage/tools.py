@@ -23,13 +23,13 @@ async def read_all(documents: list[Document], folder: Path) -> tuple[list[ReadDo
             return await read(document, folder)
 
     results = await asyncio.gather(*map(read_one, documents), return_exceptions=True)
-    done: dict[str, ReadDocument] = {}
+    done: dict[str | bytes, ReadDocument] = {}
     unread: list[UnreadDocument] = []
     for document, result in zip(documents, results, strict=True):
         if isinstance(result, ReadDocument):
-            # By the text, because a file can be there again with other bytes and the same words.
-            first = done.get(_text(result))
-            done[_text(result)] = _one_of(first, result) if first else result
+            key = await _same_when(result, folder)
+            first = done.get(key)
+            done[key] = _one_of(first, result) if first else result
         elif isinstance(result, UnreadableError):
             unread.append(UnreadDocument(document_id=document.id, reason=str(result)))
         else:
@@ -39,6 +39,14 @@ async def read_all(documents: list[Document], folder: Path) -> tuple[list[ReadDo
     translations = [d for d in documents_read if any(_is_translation(d, other) for other in documents_read)]
     unread += [UnreadDocument(document_id=d.document.id, reason="גרסה בשפה אחרת של מסמך שנקרא") for d in translations]
     return [d for d in documents_read if d not in translations], unread
+
+
+async def _same_when(document: ReadDocument, folder: Path) -> str | bytes:
+    """By the text, because a file can be there again with other bytes and the same words. Two scans have the
+    same text too, which is none, so a file with something nobody read is the same only when its bytes are."""
+    if any(part.problem for part in document.parts) or not _text(document).strip():
+        return await asyncio.to_thread((folder / document.document.file).read_bytes)
+    return _text(document)
 
 
 def _one_of(a: ReadDocument, b: ReadDocument) -> ReadDocument:
