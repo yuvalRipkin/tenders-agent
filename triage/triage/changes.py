@@ -87,7 +87,7 @@ async def apply(
     added: list[Current] = []
     unmatched: list[Found] = []
     # Oldest first, so that the newest change is the one that stays.
-    for number, change in sorted(enumerate(changes, 1), key=lambda pair: _published(pair[1])):
+    for number, change in sorted(enumerate(changes, 1), key=lambda pair: published(pair[1])):
         # One sentence can change several conditions.
         links = [link for link in answer.links if link.change == number] if answer else []
         is_clear = bool(links)
@@ -100,7 +100,7 @@ async def apply(
             place = (link.condition or 0) - 1
             target = conditions[place] if 0 <= place < len(conditions) else None
             # Code decides which document is later. Without both dates, nobody can tell.
-            is_later = target is not None and "" < _published(target) < _published(change)
+            is_later = target is not None and "" < published(target) < published(change)
             if target is None or not is_later or link.effect is _Effect.UNCLEAR:
                 is_clear = False
             else:
@@ -111,7 +111,8 @@ async def apply(
     return [*current.values(), *added], unmatched
 
 
-def _published(found: Found) -> str:
+def published(found: Found) -> str:
+    """When its document was published. Empty when nobody knows."""
     return found.document.document.published_at or ""
 
 

@@ -1,6 +1,16 @@
 import pytest
 
-from triage.text import clocks, dates, find_quote, has_broken_letters, is_reversed, numbers, repair_letters, years
+from triage.text import (
+    clocks,
+    dates,
+    find_quote,
+    has_broken_letters,
+    is_only_a_date,
+    is_reversed,
+    numbers,
+    repair_letters,
+    years,
+)
 
 PAGE = """2.3 מחזור ההכנסות של המציע עמד על 2,000,000 ש"ח לפחות בכל אחת מהשנים ,2023 2024 ו.2025-
 2.6 בידי המציע תעודת הסמכה תקפה לתקן 27001 ISO לניהול אבטחת מידע."""
@@ -106,3 +116,11 @@ def test_reads_the_dates_of_real_files() -> None:
     ):
         assert [day.isoformat() for _, day in dates(text)] == expected
     assert clocks("בשעה 9:30, עד השעה .14:00, ביחס 25:10") == {"09:30", "14:00"}
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("11 דצמבר 2026", True), (".15.2.2027", True), ("מועד הגשה 15.2.2027", False), ("27001", False)],
+)
+def test_a_date_alone_says_nothing(text: str, expected: bool) -> None:
+    assert is_only_a_date(text) is expected

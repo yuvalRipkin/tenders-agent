@@ -168,6 +168,14 @@ def dates(text: str) -> list[tuple[int, date]]:
     return result
 
 
+def is_only_a_date(text: str) -> bool:
+    text = text.translate(_SAME)
+    rest = text
+    for pattern in (_DAY_FIRST, _YEAR_FIRST, _IN_WORDS):
+        rest = pattern.sub(" ", rest)
+    return rest != text and not re.search(r"\w", rest)
+
+
 def clocks(text: str) -> set[str]:
     """The times of day that a text states, as "09:30"."""
     found = re.findall(r"(?<![\d:])(\d{1,2}):([0-5]\d)(?![\d:])", text)

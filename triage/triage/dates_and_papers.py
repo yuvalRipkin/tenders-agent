@@ -24,6 +24,7 @@ from triage.documents import ReadDocument
 from triage.library import Library
 from triage.models import DATA_RULE, BudgetReachedError, Models, ProviderError, Question, Tier, as_data
 from triage.reading import Place, Reader, Window, pages_to_check
+from triage.text import is_only_a_date
 from triage.tidy import amounts
 from triage.tools import read_all
 
@@ -98,7 +99,7 @@ the guarantee that the winner gives for the contract (ערבות ביצוע)
 - other: another date of the process, such as registration for the conference, an interview, a demonstration or \
 the planned start of the work
 Leave out the right to extend a period, periods of experience or turnover, \
-dates of laws, decisions and letters, dates that a form leaves empty, \
+dates of laws, decisions and letters, dates that a form leaves empty, the right to see the decision and to object, \
 and times during the contract.
 day: the date as YYYY-MM-DD, only when the quote states it in full. time: as HH:MM, only when the quote states it. \
 after_submission: only when the quote gives a period that starts at the last date for handing in offers, such as 90 \
@@ -108,11 +109,21 @@ papers: one item for each document that a bidder attaches, fills in, signs or up
 declarations, certificates and approvals, licences, a guarantee, CVs, references, reports, plans and the price offer. \
 name is its name in Hebrew, in a few words, with the number of its annex when it has one, and with "אם" and the case \
 when only some bidders need it. A form that starts on these pages is an item too, with its title as the quote. \
+The offer booklet that the bidder fills in (חוברת ההצעה) is one item. Its headings, tables and general statements, and \
+the subjects that the offer has to describe, are parts of it and not items. But these are items also inside it: an \
+annex with a number, an approval that the bidder signs to prove a condition, whatever it asks to attach, such as a \
+document, a table or an example, and what only some bidders \
+hand in or declare, such as a business controlled by a woman (עסק בשליטת אישה), a business of a reservist \
+(משרת מילואים), a foreign company or a subcontractor.
 stage is one of:
 - offer: handed in with the offer, and when you are not sure
-- on_request: only if the customer asks for it later, before it chooses
-- winner: only from the winner, such as a signed contract, a guarantee for the contract or a certificate of insurance
-Leave out papers that the customer writes, and reports during the contract.
+- on_request: only when the customer asks for it later, before it chooses, also when it asks every bidder, such as a \
+guarantee of the offer that is handed in within some days of a demand (דרישה)
+- winner: only from the winner: what it hands in to sign the contract, to start or to be paid, such as the signed \
+contract and the annexes of the contract, a guarantee for the contract, an approval of insurance (also one that is \
+only shown on demand) or a certificate of an authorised dealer (עוסק מורשה)
+Leave out papers that the customer writes, the file for sending questions, invoices, and what the winner makes as part \
+of the work, such as its reports, plans and manuals.
 
 changes: only in a document that updates others, such as answers to questions (מענה לשאלות הבהרה): a sentence \
 that changes what an earlier document says. A refused request changes nothing. about is one of:
@@ -144,7 +155,7 @@ async def list_dates_and_papers(
     day = request.deadline_date
     deadline = Deadline(date.fromisoformat(day), request.deadline_time) if day else None
     found = await _find(models, library, documents, deadline)
-    papers, also_at = await _once(models, library, found.papers)
+    papers, also_at = await _once(models, library, found.papers, found.changes)
     current, unmatched = await changes.apply(models, library, papers, found.changes, also_at)
     return DatesAndPapers(
         dates=[d.message() for d in in_order(found.dates, deadline)],
@@ -182,7 +193,9 @@ async def _find(
 
     def take(answer: _DatesAndPapers, window: Window) -> None:
         for d in answer.dates:
-            if place := place_of(d, window):
+            place = place_of(d, window)
+            # A date alone, such as the one at the head of a letter, does not say what it is for.
+            if place and not is_only_a_date(place.source.quote):
                 claim = Claim(d.day, d.time, d.after_submission)
                 text = d.summary.strip() or place.source.quote
                 result.dates.append(read_date(d.kind, text, place, claim, deadline.day if deadline else None))
@@ -219,7 +232,9 @@ def _as_found(kind: Kind, summary: str, place: Place) -> Found:
     return Found(kind, text, place.source, NOT_A_NUMBER, place.document, place.part, place.offset)
 
 
-async def _once(models: Models, library: Library, papers: list[Found]) -> tuple[list[Found], dict[int, list[Found]]]:
+async def _once(
+    models: Models, library: Library, papers: list[Found], paper_changes: list[Found]
+) -> tuple[list[Found], dict[int, list[Found]]]:
     """Each paper once, and where else it is named, by its identity. Without an answer the list is only longer."""
     if len(papers) < 2:
         return papers, {}
@@ -231,22 +246,29 @@ async def _once(models: Models, library: Library, papers: list[Found]) -> tuple[
         # The reading is paid for.
         answer = None
     first_of = {r.number: r.same_as for r in answer.repeats} if answer else {}
-    kept: dict[int, Found] = {}
-    also_at: dict[int, list[Found]] = {}
+    changed_on = {changes.published(c) for c in paper_changes}
+    # By the number of the first entry. The place that stands for the paper is the first of its list.
+    kept: dict[int, list[Found]] = {}
     for number, paper in enumerate(papers, 1):
-        first = kept.get(first_of.get(number, 0))
-        if first and _is_as_large(paper, first):
-            also_at.setdefault(id(first), []).append(paper)
+        places = kept.get(first_of.get(number, 0))
+        if places is None or not _can_be_one(paper, places[0], changed_on):
+            kept[number] = [paper]
+        elif _numbers(paper) > _numbers(places[0]):
+            # Its quote says more, such as the amount of a guarantee.
+            places.insert(0, paper)
         else:
-            kept[number] = paper
-    return list(kept.values()), also_at
+            places.append(paper)
+    return [first for first, *_ in kept.values()], {id(first): again for first, *again in kept.values() if again}
 
 
-def _is_as_large(paper: Found, first: Found) -> bool:
-    """What code can check of a repeat: a guarantee of another amount, or a report on another year, is another
-    paper, and a later document can name one again after an earlier document was changed."""
-    dates = {p.document.document.published_at for p in (paper, first)}
-    return len(dates) == 1 and _numbers(paper) <= _numbers(first)
+def _can_be_one(paper: Found, first: Found, changed_on: set[str]) -> bool:
+    """What code can check of a repeat: a guarantee of another amount, or a report on another year, is another paper.
+    And a later document can ask again for one that was changed in between."""
+    earlier, later = sorted((changes.published(paper), changes.published(first)))
+    if any(earlier < day <= later for day in changed_on):
+        return False
+    mine, other = _numbers(paper), _numbers(first)
+    return mine <= other or other <= mine
 
 
 def _numbers(paper: Found) -> set[float | str]:

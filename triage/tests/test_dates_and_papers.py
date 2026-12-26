@@ -111,8 +111,23 @@ def test_a_claim_whose_quote_is_not_there_is_dropped_and_its_page_is_listed(
 def test_a_repeated_paper_stands_once_unless_its_amount_differs(client: TestClient, provider: FakeProvider) -> None:
     provider.scripts["Repeats"] = lambda _: {"repeats": [{"number": 2, "same_as": 1}, {"number": 3, "same_as": 1}]}
     papers = ask(client, BOOKLET).papers
-    # The certificate names 27001 and the guarantee 50,000, which the first entry does not.
-    assert [len(p.also_at) for p in papers] == [0, 0, 0]
+    # The first entry has no number, so the certificate can be the same. The guarantee of 50,000 cannot.
+    assert [(p.name, len(p.also_at)) for p in papers] == [("תעודת ISO 27001", 1), ("ערבות הצעה", 0)]
+
+
+@pytest.mark.parametrize(("changes", "expected"), [([], 1), ([NO_CERTIFICATE], 2)])
+def test_a_later_document_repeats_a_paper_unless_one_was_changed_since(
+    client: TestClient, provider: FakeProvider, changes: list[str], expected: int
+) -> None:
+    def answer(data: dict[str, Any]) -> object:
+        if data["document"] == BOOKLET.name:
+            return {"dates": [], "papers": [a_paper(4, CERTIFICATE, "תעודה")], "changes": []}
+        found = [{"about": "paper", "page": 1, "quote": quote, "summary": "שינוי"} for quote in changes]
+        return {"dates": [], "papers": [a_paper(1, NO_CERTIFICATE, "תעודה")], "changes": found}
+
+    provider.scripts |= {"DatesAndPapers": answer, "Links": lambda _: {"links": []}}
+    provider.scripts["Repeats"] = lambda _: {"repeats": [{"number": 2, "same_as": 1}]}
+    assert len(ask(client, BOOKLET, ANSWERS).papers) == expected
 
 
 def test_a_repeated_paper_names_its_other_places(client: TestClient, provider: FakeProvider) -> None:
