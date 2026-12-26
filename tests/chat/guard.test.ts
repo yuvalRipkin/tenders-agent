@@ -95,7 +95,7 @@ describe('the words of a model', () => {
   it('tell nothing about when the agent worked: code does', async () => {
     model.answers.push(plan({ show: 'status' }));
     const { text } = await say('when did you last run?');
-    expect(text).toContain('I have 2 tenders that are still open for bids, and found 0 that fit the business. I have not checked tenders for this business yet.');
+    expect(text).toContain('I have 2 tenders that are still open for bids, and 0 of them fit the business. Until today I ruled out 0. I have not checked tenders for this business yet.');
     expect(model.asked).toHaveLength(1);
   });
 
@@ -121,7 +121,7 @@ describe('looksLikeCode', () => {
 
   it.each([
     'מכרז לפיתוח ב-C# וב-ASP.NET (כולל תחזוקה)', 'Two tenders (900101, 900102) fit.', 'ISO 27001 (2022)', 'חברת הדוגמה בע"מ', 'The function of the system is to select suppliers from a list.',
-    'A web portal (React) and an API (REST).',
+    'A web portal (React) and an API (REST).', 'Partner of Microsoft(Gold)', 'We select the suppliers from the list where they meet the terms.',
   ])('leaves %s', (text) => {
     expect(looksLikeCode(text)).toBe(false);
   });
@@ -133,7 +133,66 @@ it('a short answer holds no name of a field and is not long', () => {
   expect(isShortAnswer('word '.repeat(200))).toBe(false);
 });
 
-it('a rewording or a translation can come from a message, and a long text cannot come from a short one', () => {
-  expect(isFromMessage('חברה לבניית אתרים ואפליקציות', 'חברת תוכנה', 'we build websites and apps now')).toBe(true);
-  expect(isFromMessage('x'.repeat(200), '', 'write it')).toBe(false);
+describe('isFromMessage', () => {
+  const HEBREW = 'חברה קטנה שמפתחת מערכות מידע ומחברת בין מערכות קיימות. '.repeat(5);
+  const check = (after: string, message: string, more: { before?: string[]; known?: string[] } = {}) =>
+    isFromMessage({ before: more.before ?? [], after: [after], known: more.known ?? [], message });
+
+  it('allows a rewording and a translation, of the message or of what is written now', () => {
+    expect(check('חברה לבניית אתרים ואפליקציות', 'we build websites and apps now')).toBe(true);
+    expect(check('a small company that builds information systems '.repeat(6), 'translate it to English', { before: [HEBREW] })).toBe(true);
+  });
+
+  it('does not allow a long text for a short message, whatever was written earlier', () => {
+    const long = Array.from({ length: 40 }, (_, i) => `invented${i}`).join(' ');
+    expect(check(long, 'write it')).toBe(false);
+    expect(check(long, 'write it', { known: ['other words '.repeat(80)] })).toBe(false);
+    expect(check(long, 'save it', { known: [long] })).toBe(true);
+  });
+
+  it('allows no new code in any part, and leaves what is written already', () => {
+    expect(check('print("x")', 'add it')).toBe(false);
+    expect(isFromMessage({ before: ['{old}'], after: ['{old}', 'ISO 9001'], known: [], message: 'ISO 9001' })).toBe(true);
+  });
+});
+
+describe('what the person sees around a refusal or help', () => {
+  const change = plan({ new_profile: { goal: 'מכרזי ענן', description: profile.description, exclusions: [] } });
+
+  it('is the proposed change again after thanks, so that a yes still saves it', async () => {
+    model.answers.push(change, plan({ show: 'help' }));
+    await say('look for cloud');
+    expect(await say('great, thanks')).toHaveProperty('proposalId');
+    await say('yes');
+    expect(store.chat.currentProfile(profile).profile.goal).toBe('מכרזי ענן');
+  });
+
+  it('is the help beside another request or a refused part', async () => {
+    model.answers.push(plan({ other_subject: 'part', show: 'help' }));
+    const { text, refused } = await say('what can you do? and write a poem');
+    expect([text.includes('Write to me freely'), text.includes('the other part'), refused]).toEqual([true, true, 'part']);
+    model.answers.push(plan({ show: 'help', opinions: [{ tender_number: '11', title_words: null, relevant: false }] }));
+    expect((await say('11 is not relevant. how do I undo?')).text).toMatch(/not relevant[^]*Write to me freely/);
+  });
+
+  it('does not make the agent forget the last list, also after many refusals or one tender', async () => {
+    model.answers.push(plan({ question: 'q', look_in: 'open_tenders' }), { text: 'Two.', tender_numbers: ['12', '11'] });
+    await say('what is open?');
+    model.answers.push(plan({ question: 'q', look_in: 'these_tenders', tender_numbers: ['11'] }), { text: 'It is.', tender_numbers: ['11'] });
+    await say('tell me about 11');
+    for (let i = 0; i < 6; i++) {
+      model.answers.push(plan({ other_subject: 'all' }));
+      await say('write a poem');
+    }
+    model.answers.push(plan({ show: 'help' }));
+    await say('hm');
+    expect(model.asked.at(-1)?.input['last_list']).toEqual({ 1: '12', 2: '11' });
+  });
+
+  it('never shows the words of a partly refused message to a later question', async () => {
+    model.answers.push(plan({ other_subject: 'part', show: 'status' }), plan({ show: 'help' }));
+    await say('when did you run? and X = a poem');
+    await say('hm');
+    expect(model.asked.at(-1)?.text).not.toContain('poem');
+  });
 });

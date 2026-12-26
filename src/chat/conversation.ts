@@ -16,7 +16,7 @@ import type { Tender } from '../tender/tender.ts';
 import { outsideText, plain, shorten, unescapeMarkdown } from '../text.ts';
 import { statesTime } from './dates.ts';
 import { renderChanges, renderDetails, renderDifferences, renderMissing, renderProposal } from './details-text.ts';
-import { isFromMessage, isShortAnswer, looksLikeCode } from './guard.ts';
+import { isFromMessage, isShortAnswer } from './guard.ts';
 import { askAnswer, askPlan, type Plan } from './questions.ts';
 import { languageOf, renderFreshness, renderTender, TEXTS, type Language } from './text.ts';
 
@@ -35,6 +35,8 @@ const MOST_DOCUMENTS = 40;
 /** The list of tenders for one question, in bytes. It keeps the question inside its limit. */
 const MAX_TENDER_BYTES = 100_000;
 const EARLIER_TURNS = 5;
+/** Looked through for those, because refused messages are left out. The daily limit allows about this many. */
+const MOST_TURNS_READ = 200;
 const REMEMBER_MS = 24 * 60 * 60_000;
 /** Saved changes that a model sees and that one answer shows, the newest ones. */
 const MOST_CHANGES = 8;
@@ -88,14 +90,14 @@ interface Proposed {
   proposalId?: number;
 }
 
-const profileText = ({ goal, description, exclusions }: Profile) => [goal, description, ...exclusions].join('\n');
-const companyText = ({ staff, certificates, projects, other }: Company) => [
+const profileTexts = ({ goal, description, exclusions }: Profile) => [goal, description, ...exclusions];
+const companyTexts = ({ staff, certificates, projects, other }: Company) => [
   ...staff.flatMap(({ role, detail }) => [role, detail ?? '']), ...certificates,
   ...projects.flatMap(({ customer, customerType, description }) => [customer, customerType, description]), ...other,
-].join('\n');
+];
 
-/** Null when the text of a model is no valid profile, or not one that `written`, the words of the person, asked for. */
-function checkProfile(wanted: NonNullable<Plan['new_profile']>, before: Profile, known: string, written: string): Profile | null {
+/** Null when the text of a model is no valid profile. */
+function checkProfile(wanted: NonNullable<Plan['new_profile']>, before: Profile): Profile | null {
   const { goal, description, exclusion, exclusions } = PROFILE_LIMITS;
   // Cleaned like it will be shown, so that the person accepts exactly what is saved. Parts that did not
   // change stay as they are.
@@ -111,8 +113,7 @@ function checkProfile(wanted: NonNullable<Plan['new_profile']>, before: Profile,
     && after.exclusions.length <= exclusions
     // One letter would leave out nearly every tender.
     && after.exclusions.every((e) => before.exclusions.includes(e) || (length(e) >= 2 && length(e) <= exclusion));
-  if (!isValid || !isFromMessage(profileText(after), `${known}\n${profileText(before)}`, written)) return null;
-  return (['goal', 'description'] as const).some((part) => after[part] !== before[part] && looksLikeCode(after[part])) ? null : after;
+  return isValid ? after : null;
 }
 
 /** The order of the exclusions does not count. */
@@ -269,22 +270,27 @@ export class Conversation {
     const t = TEXTS[language];
     const current = store.chat.currentDetails(this.#deps.profile);
     const { profile } = current;
-    const earlier = store.chat.turnsBefore(turnId, new Date(now().getTime() - REMEMBER_MS), EARLIER_TURNS);
-    const lastReport = shownIn(store.runs.lastSentReport(profile.id));
+    // What was refused is forgotten, so that a later message cannot build on it.
+    const earlier = store.chat.turnsBefore(turnId, new Date(now().getTime() - REMEMBER_MS), MOST_TURNS_READ)
+      .filter(({ reply }) => reply?.refused !== 'all')
+      .slice(-EARLIER_TURNS)
+      .map((turn) => (turn.reply?.refused ? { ...turn, message: '' } : turn));
+    const sent = store.runs.lastSentReport(profile.id);
+    const lastReport = shownIn(sent?.report ?? null);
+    const listedAt = earlier.findLast((turn) => turn.shown.length > 0)?.deliveredAt ?? null;
     const texts: string[] = [];
     const open = this.#openProposal(turnId);
     const waiting = this.#waiting(earlier, current);
     let part: Part = { text: '' };
     let proposalId: number | undefined;
     let isPartRefused = false;
-    // What was refused is forgotten, so that a later message cannot build on it.
-    const accepted = earlier.filter(({ reply }) => reply?.refused !== 'all');
     try {
       const plan = this.#usable(await askPlan(this.#ask, {
         message,
         today: `${israelDate(now())}, ${now().toLocaleDateString('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'long' })}`,
-        earlier: accepted.map((turn) => ({ wrote: turn.message, shown: turn.shown })),
+        earlier: earlier.map((turn) => ({ wrote: turn.message, shown: turn.shown })),
         lastReport,
+        isReportNewer: sent !== null && listedAt !== null && sent.approvedAt > listedAt,
         profile,
         original: this.#deps.profile,
         openChange: waiting.profile ?? null,
@@ -310,13 +316,14 @@ export class Conversation {
           : await this.#answer(plan, plan.question, profile, language);
         texts.push(part.text);
       }
-      const proposed = this.#change(turnId, plan, current, waiting, [...accepted.map((turn) => turn.message), message].join('\n'), language);
+      const proposed = this.#change(turnId, plan, current, waiting, { message, known: earlier.map((turn) => turn.message) }, language);
       if (proposed) {
         texts.push(proposed.text);
         proposalId = proposed.proposalId;
       }
-      if (texts.length === 0 && isPartRefused) return this.#refuse(language);
-      if (texts.length === 0 && plan.show === 'help') texts.push(t.help);
+      // Thanks for a proposed change are no answer to it, so it is shown again below.
+      if (plan.show === 'help' && !part.text && (texts.length > 0 || !open)) texts.push(t.help);
+      if (texts.length === 0 && isPartRefused && !plan.ask_back) return this.#refuse(language);
       // Nothing to do, so the message may be another way to answer the open proposal: ask again.
       if (texts.length === 0 && open?.last.reply) return { reply: open.last.reply };
       if (texts.length === 0) texts.push(plan.ask_back ? t.askBack[plan.ask_back] : t.help);
@@ -375,16 +382,21 @@ export class Conversation {
   #showStatus(profile: Profile, language: Language): string {
     const sync = this.#deps.store.tenders.lastSync();
     if (!sync) return TEXTS[language].noData;
-    const { open_tenders: open, judged_suitable: suitable } = this.#facts(sync, [...this.#judged(profile).values()]);
-    const lastRun = this.#deps.store.runs.lastRun(this.#deps.profile.id);
-    return [TEXTS[language].status(open, suitable, lastRun && formatIsraelTime(lastRun.startedAt, language)), renderFreshness(sync, language)].join('\n\n');
+    const { store, now } = this.#deps;
+    const matches = this.#judged(profile);
+    const { open_tenders: open, judged_not_suitable: notSuitable } = this.#facts(sync, [...matches.values()]);
+    const opinions = store.feedback.personOpinions(profile.id);
+    const suitable = this.#matches(profile).filter(({ tender }) => isBeforeDeadline(tender, now()) && mayBeOpen(tender, now()) && opinions.get(tender.publicationNumber) !== false).length;
+    const run = store.runs.lastRun(profile.id);
+    const lastRun = run && { at: formatIsraelTime(run.startedAt, language), isCompleted: run.status === 'completed' };
+    return [TEXTS[language].status({ open, suitable, notSuitable, lastRun }), renderFreshness(sync, language)].join('\n\n');
   }
 
   /**
    * Proposes what the plan changes, or what it takes back. Null when it does neither. A change that still
    * waits for an answer is part of the new one, so that one yes saves all of it.
    */
-  #change(turnId: number, plan: Plan, current: Details, waiting: Partial<Details>, written: string, language: Language): Proposed | null {
+  #change(turnId: number, plan: Plan, current: Details, waiting: Partial<Details>, written: { message: string; known: string[] }, language: Language): Proposed | null {
     const { store, now } = this.#deps;
     const t = TEXTS[language];
     const after = { ...current, ...waiting };
@@ -400,15 +412,17 @@ export class Conversation {
     const edits = plan.company_edits && hasEdits(plan.company_edits) ? plan.company_edits : null;
     if (!plan.new_profile && !edits) return null;
     if (plan.new_profile) {
-      const profile = checkProfile(plan.new_profile, current.profile, [this.#deps.profile, after.profile].map(profileText).join('\n'), written);
+      const profile = checkProfile(plan.new_profile, current.profile);
       if (!profile) return withChange(t.invalidProfile);
+      const known = [...written.known, ...profileTexts(this.#deps.profile), ...profileTexts(after.profile)];
+      if (!isFromMessage({ before: profileTexts(current.profile), after: profileTexts(profile), known, message: written.message })) return withChange(t.notFromMessage);
       after.profile = profile;
     }
     if (!edits) return this.#propose(turnId, current, after, language);
     const { company, missing } = applyEdits(after.company, edits, Number(israelDate(now()).slice(0, 4)));
-    const [facts, factsBefore] = [companyText(company ?? after.company), companyText(after.company)];
-    const isOwn = isFromMessage(facts, factsBefore, written) && (!looksLikeCode(facts) || looksLikeCode(factsBefore));
-    if (!company || !isOwn) return withChange(t.invalidCompany);
+    if (!company) return withChange(t.invalidCompany);
+    const facts = [...companyTexts(company), ...missing.map(({ about }) => about)];
+    if (!isFromMessage({ before: companyTexts(after.company), after: facts, ...written })) return withChange(t.notFromMessage);
     after.company = company;
     return missing.length === 0 ? this.#propose(turnId, current, after, language) : withChange(renderMissing(missing, language));
   }

@@ -269,16 +269,15 @@ export class RunStore {
     return approved === undefined ? null : approved === 1;
   }
 
-  /** The last report for this profile that the person approved for sending, as it was written. */
-  lastSentReport(profileId: string): string | null {
-    const report = this.#db
+  /** The last report for this profile that the person approved for sending, as it was written, and when they did. */
+  lastSentReport(profileId: string): { report: string; approvedAt: string } | null {
+    const row = this.#db
       .prepare(
-        `SELECT r.report FROM runs r JOIN report_answers a ON a.run_id = r.id
+        `SELECT r.report, a.answered_at AS approvedAt FROM runs r JOIN report_answers a ON a.run_id = r.id
          WHERE r.profile_id = ? AND a.approved = 1 AND r.report IS NOT NULL ORDER BY a.answered_at DESC LIMIT 1`,
       )
-      .pluck()
-      .get(profileId) as string | undefined;
-    return report ?? null;
+      .get(profileId) as { report: string; approvedAt: string } | undefined;
+    return row ?? null;
   }
 
   /** Saves the start of an event of the trace, and gives its id. */

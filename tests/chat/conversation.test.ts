@@ -262,7 +262,7 @@ describe('a change of the profile', () => {
     await say('שנה את המטרה');
     expect(await say('כן', { sentAt: new Date(NOW.getTime() - 5_000) })).toContain('לשמור את השינוי?');
     expect(current()).toEqual(profile);
-    model.answers.push(plan({ show: 'help' }), plan({ ask_back: 'meaning' }));
+    model.answers.push(plan({ show: 'status' }), plan({ ask_back: 'meaning' }));
     await say('מה פתוח?');
     expect(await say('כן')).toBe('לא הבנתי למה הכוונה. אפשר לכתוב את זה אחרת?');
     expect(current()).toEqual(profile);

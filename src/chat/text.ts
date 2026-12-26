@@ -15,13 +15,21 @@ const list = (titles: readonly { title: string; number: string }[]) =>
 
 type Named = readonly { title: string; number: string }[];
 
+interface Status {
+  open: number;
+  /** Found suitable, and still open. */
+  suitable: number;
+  notSuitable: number;
+  lastRun: { at: string; isCompleted: boolean } | null;
+}
+
 interface Texts {
   help: string;
   /** Instead of an answer, and beside the answer to the rest of the message. */
   otherSubject: string;
   otherPart: string;
   askBack: Record<'meaning' | 'which_tender' | 'what_to_change', string>;
-  status: (open: number, matches: number, lastRun: string | null) => string;
+  status: (now: Status) => string;
   onlyText: string;
   tooLong: (most: number) => string;
   interrupted: string;
@@ -44,6 +52,7 @@ interface Texts {
   noChange: string;
   invalidProfile: string;
   invalidCompany: string;
+  notFromMessage: string;
   /** When a saved change starts to count, and how to take it back. */
   countsForProfile: string;
   countsForCompany: string;
@@ -70,9 +79,9 @@ export const TEXTS: Record<Language, Texts> = {
       which_tender: 'לא הבנתי על איזה מכרז מדובר. אפשר לכתוב את מספר הפרסום שלו.',
       what_to_change: 'מה לשנות? אפשר לשנות את מה שאני מחפש או את פרטי החברה.',
     },
-    status: (open, matches, lastRun) => [
-      `יש אצלי ${open} מכרזים שעוד אפשר להגיש אליהם הצעה, ומצאתי ${matches} שמתאימים לעסק.`,
-      lastRun ? `בדקתי מכרזים בפעם האחרונה ב-${lastRun}.` : 'עוד לא בדקתי מכרזים לעסק הזה.',
+    status: ({ open, suitable, notSuitable, lastRun }) => [
+      `יש אצלי ${open} מכרזים שעוד אפשר להגיש אליהם הצעה, ומתוכם מצאתי ${suitable} שמתאימים לעסק. עד היום פסלתי ${notSuitable}.`,
+      lastRun ? `בדקתי מכרזים בפעם האחרונה ב-${lastRun.at}.${lastRun.isCompleted ? '' : ' הבדיקה הזו לא הושלמה.'}` : 'עוד לא בדקתי מכרזים לעסק הזה.',
     ].join(' '),
     onlyText: 'אני קורא רק טקסט שנכתב כאן, ולא קבצים, תמונות או הודעות שהועברו.',
     tooLong: (most) => `ההודעה ארוכה מדי. אפשר עד ${most} תווים.`,
@@ -96,6 +105,7 @@ export const TEXTS: Record<Language, Texts> = {
     noChange: 'זה כבר כתוב כך, ולכן אין מה לשנות.',
     invalidProfile: 'לא הצלחתי לנסח פרופיל תקין מהבקשה. אפשר לנסח אותה אחרת או לקצר.',
     invalidCompany: 'משהו בפרטים האלה לא ייתכן, למשל שנה שעוד לא הגיעה, או שהם ארוכים מדי. אפשר לכתוב אותם שוב.',
+    notFromMessage: 'אני שומר רק פרטים שכתבת לי, ולא קוד או טקסט שאני ממציא. אפשר לכתוב את הפרטים עצמם.',
     countsForProfile: 'החיפוש ישתמש בו מההרצה הבאה.',
     countsForCompany: 'כרטיס המכרז הבא יבדוק מולו.',
     canUndo: 'כדי לחזור למה שהיה, אפשר לכתוב: תחזיר את השינוי האחרון.',
@@ -121,9 +131,9 @@ export const TEXTS: Record<Language, Texts> = {
       which_tender: 'I could not tell which tender you mean. You can write its publication number.',
       what_to_change: 'What should I change? It can be what I look for or the details of your company.',
     },
-    status: (open, matches, lastRun) => [
-      `I have ${open} tenders that are still open for bids, and found ${matches} that fit the business.`,
-      lastRun ? `I last checked tenders on ${lastRun}, Israel time.` : 'I have not checked tenders for this business yet.',
+    status: ({ open, suitable, notSuitable, lastRun }) => [
+      `I have ${open} tenders that are still open for bids, and ${suitable} of them fit the business. Until today I ruled out ${notSuitable}.`,
+      lastRun ? `I last checked tenders on ${lastRun.at}, Israel time.${lastRun.isCompleted ? '' : ' That check was not completed.'}` : 'I have not checked tenders for this business yet.',
     ].join(' '),
     onlyText: 'I read only text that is written here, and not files, pictures or forwarded messages.',
     tooLong: (most) => `The message is too long. The most is ${most} characters.`,
@@ -147,6 +157,7 @@ export const TEXTS: Record<Language, Texts> = {
     noChange: 'This is what is already written, so there is nothing to change.',
     invalidProfile: 'I could not turn the request into a valid profile. You can word it differently or make it shorter.',
     invalidCompany: 'Something in these details is not possible, such as a year that has not come yet, or they are too long. You can write them again.',
+    notFromMessage: 'I save only details that you wrote, and no code or text that I make up. You can write the details themselves.',
     countsForProfile: 'The search uses it from the next run.',
     countsForCompany: 'The next tender card checks against it.',
     canUndo: 'To go back, write: undo the last change.',

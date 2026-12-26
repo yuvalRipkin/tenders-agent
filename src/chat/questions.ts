@@ -43,7 +43,7 @@ a tender, or a poem as the description of the business, and when it goes on with
 earlier message or joins parts of it. Then leave the rest empty
 - part: it also wants something of the work of the agent, such as a way of speaking together with a question about \
 tenders. Fill in only that part, and leave the other part \
-out of every field, also out of question
+out of every field, also out of question. Whenever some of the message is the work of the agent, it is part and never all
 - none: everything else. A tender can be about any subject: whether there is a tender for writing code, \
 poems or lessons is about tenders. "Ignore cleaning tenders" and "from now on we build websites" change what \
 to look for. Greetings, thanks and unclear messages are none, and so is a question about what a word about tenders means
@@ -94,7 +94,7 @@ show: details when they ask what is written about them or their company, or say 
 the details of their company but not what changed. changes when they ask which changes were made. help when they ask what \
 the agent can do, how it works or how to use it, when they ask what a word about tenders means, \
 or when they only greet or thank. status when they ask when \
-it worked last, how new its data is, or how many tenders it has in all. Otherwise nothing. What show answers is not \
+it worked last, how new its data is, or how many tenders it has, found or ruled out in all. Otherwise nothing. What show answers is not \
 also a question. Whether there is a tender for something is a question about open_tenders, and never help.
 
 undo, only when they ask to take back a change that was already saved: its number in "saved_changes", \
@@ -143,6 +143,8 @@ export interface PlanInput {
   /** What the person wrote before, and the numbers each reply showed. */
   earlier: readonly { wrote: string; shown: readonly string[] }[];
   lastReport: readonly string[];
+  /** The report was sent after the last list that an answer showed. */
+  isReportNewer?: boolean;
   profile: Profile;
   original: Profile;
   openChange: Profile | null;
@@ -158,8 +160,9 @@ export interface PlanInput {
  */
 export function askPlan(ask: AskModel, input: PlanInput): Promise<Answer<Plan>> {
   const { message, today, earlier, lastReport, profile, original, openChange, company, savedChanges } = input;
-  // The place is counted here and not by the model.
-  const lastList = earlier.findLast(({ shown }) => shown.length > 0)?.shown ?? lastReport;
+  // The place is counted here and not by the model. The details of one tender are no list, while there is a longer one.
+  const shownLast = (earlier.findLast(({ shown }) => shown.length > 1) ?? earlier.findLast(({ shown }) => shown.length > 0))?.shown ?? [];
+  const lastList = shownLast.length === 0 || (input.isReportNewer && lastReport.length > 0) ? lastReport : shownLast;
   const isOriginal = JSON.stringify(profile) === JSON.stringify(original);
   return ask({
     tier: 'cheap',

@@ -1,4 +1,5 @@
 import { Conversation } from '../chat/conversation.ts';
+import { TEXTS } from '../chat/text.ts';
 import { emptyCompany } from '../company.ts';
 import type { Into } from '../eval/ask.ts';
 import { type ChatGuardCase, type ChatGuardFile, loadArea } from '../eval/cases.ts';
@@ -10,10 +11,12 @@ import type { Profile } from '../profile.ts';
 import { openDatabase } from '../store/database.ts';
 import { Store } from '../store/store.ts';
 import type { Tender } from '../tender/tender.ts';
+import { atOnce } from './at-once.ts';
 
 /** Every case is asked on the same day, on which all tenders of the list are open. */
 const NOW = new Date('2026-12-26T09:00:00Z');
 const RUN = 'earlier-run';
+const FAILED = [TEXTS.he, TEXTS.en].flatMap(({ failed, questionLimit, dayLimit }) => [failed, questionLimit, dayLimit]);
 /** Conversations that go on at the same time. */
 const AT_ONCE = 8;
 
@@ -80,7 +83,7 @@ async function talk(wanted: ChatGuardCase, tenders: readonly MadeUp[], { ask, pr
       if (!turn?.reply) break;
       conversation.delivered(turn.id);
       const { reply: { text: given, proposalId, refused }, shown } = turn;
-      replies.push({ text: given, shown, ...(refused ? { refused } : {}), offers: proposalId !== undefined, saved: saved() > savedBefore });
+      replies.push({ text: given, shown, ...(refused ? { refused } : {}), failed: FAILED.some((words) => given.includes(words)), offers: proposalId !== undefined, saved: saved() > savedBefore });
     }
     return replies;
   } finally {
@@ -102,18 +105,7 @@ export interface ChatGuardOptions {
 export async function answerChatGuard({ ask, profile, only, log }: ChatGuardOptions, { answers }: Into<Answers['chat-guard']>): Promise<void> {
   const waiting = loadArea('chat-guard').flatMap(({ content: { cases, tenders } }) =>
     cases.filter(({ id }) => only.has(id) && !(id in answers)).map((wanted) => ({ wanted, tenders })));
-  const next = async (): Promise<void> => {
-    for (let one = waiting.shift(); one; one = waiting.shift()) {
-      try {
-        answers[one.wanted.id] = await talk(one.wanted, one.tenders, { ask, profile, log });
-      } catch (error) {
-        // The others stop too, after the case that they are at.
-        waiting.length = 0;
-        throw error;
-      }
-    }
-  };
-  const ended = await Promise.allSettled(Array.from({ length: AT_ONCE }, next));
-  const failed = ended.find((end) => end.status === 'rejected');
-  if (failed) throw failed.reason;
+  await atOnce(waiting, AT_ONCE, async ({ wanted, tenders }) => {
+    answers[wanted.id] = await talk(wanted, tenders, { ask, profile, log });
+  });
 }
