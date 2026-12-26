@@ -2037,5 +2037,27 @@
         "ניקיון"
       ]
     }
+  },
+  {
+    "id": "company-size-in-range",
+    "tests": "A number of employees that fits the description is only a fact, and leaves the search alone",
+    "kind": "past_failure",
+    "truth": "rule",
+    "split": "open",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [],
+    "openChange": null,
+    "message": "החברה נוסדה ב-2015 ויש לנו 30 עובדים",
+    "expect": {
+      "profile": "none",
+      "opinions": [],
+      "company": "proposed",
+      "companyHas": [
+        "2015",
+        "30"
+      ],
+      "missing": []
+    }
   }
 ]

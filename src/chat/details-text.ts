@@ -192,7 +192,7 @@ export function renderChanges(changes: readonly SavedChange[], language: Languag
   return [
     `## ${t.changes}`,
     ...changes.flatMap((change) => [
-      `**${t.change(change.number, formatIsraelTime(change.savedAt, language))}**`,
+      `## ${t.change(change.number, formatIsraelTime(change.savedAt, language))}`,
       ...renderDifferences(change, language),
     ]),
     t.howToUndo(last.number),
