@@ -6,7 +6,7 @@ import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { DEFAULT_LIMITS } from '../../src/graph/graph.ts';
+import { DEFAULT_LIMITS, HESITANT_SCORE } from '../../src/graph/graph.ts';
 import { renderResult } from '../../src/graph/report.ts';
 import { TendersAgent, type AgentOptions } from '../../src/graph/run.ts';
 import { runMetrics } from '../../src/graph/state.ts';
@@ -23,7 +23,7 @@ import { details, NOW, tender } from '../helpers/tenders.ts';
 
 const profile: Profile = { id: 'p1', goal: 'מכרזי תוכנה', description: 'חברת תוכנה', exclusions: ['אספקת'] };
 const judge = (publicationNumber: string, verdict: Judgment['verdict'] = 'match'): Judgment => ({
-  publicationNumber, verdict, score: 70, confidence: 0.8, reason: 'סיבה',
+  publicationNumber, verdict, score: verdict === 'reject' ? 0 : 70, confidence: 0.8, reason: 'סיבה',
 });
 
 let dir: string;
@@ -139,6 +139,45 @@ describe('a run', () => {
       const state = await closer('unclear').agent.start(profile);
       expect(reported(state)).toEqual(['1', '2']);
       expect(state.decisions['2']).toMatchObject({ verdict: 'match', decidedBy: 'evaluate', reason: 'סיבה' });
+    });
+  });
+
+  describe('a hesitant rejection of the first look', () => {
+    const weak = (score: number): Judgment => ({ ...judge('2', 'reject'), score });
+    const closer = (score: number, verdict: Judgment['verdict'], maxCostUsd = 1) => setUp([tender('1'), tender('2')], {
+      limits: { maxCostUsd },
+      models: {
+        evaluate: () => Promise.resolve({ value: [judge('1'), weak(score)], costUsd: 0 }),
+        investigate: (_, t) => Promise.resolve({ value: { ...judge(t.publicationNumber, t.publicationNumber === '2' ? verdict : 'match'), reason: 'מקרוב' }, costUsd: 0.01 }),
+      },
+    });
+
+    it('is shown when the closer look finds a match', async () => {
+      expect(reported(await closer(HESITANT_SCORE, 'match').agent.start(profile))).toEqual(['1', '2']);
+    });
+
+    it('is shown as worth checking when the closer look cannot tell', async () => {
+      const state = await closer(HESITANT_SCORE, 'unclear').agent.start(profile);
+      expect(reported(state)).toEqual(['1', '2']);
+      expect(state.decisions['2']).toMatchObject({ verdict: 'unclear', decidedBy: 'investigate' });
+    });
+
+    it('stays rejected when the closer look rejects it too', async () => {
+      const state = await closer(HESITANT_SCORE, 'reject').agent.start(profile);
+      expect(reported(state)).toEqual(['1']);
+      expect(state.investigated).toEqual(['1', '2']);
+    });
+
+    it('gets no closer look when the rejection was plain', async () => {
+      const state = await closer(HESITANT_SCORE - 1, 'match').agent.start(profile);
+      expect(state.investigated).toEqual(['1']);
+      expect(reported(state)).toEqual(['1']);
+    });
+
+    it('waits behind the matches, and stays rejected when the budget ends first', async () => {
+      const state = await closer(HESITANT_SCORE, 'match', 0.01).agent.start(profile);
+      expect(state.investigated).toEqual(['1']);
+      expect(reported(state)).toEqual(['1']);
     });
   });
 

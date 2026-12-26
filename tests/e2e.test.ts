@@ -58,9 +58,10 @@ const ask: AskModel = (question) => {
     tenders?: { publicationNumber: string; title: string }[];
     tender?: { publicationNumber: string; title: string };
   };
-  const answer = ({ publicationNumber, title }: { publicationNumber: string; title: string }) => ({
-    publicationNumber, reason: 'בדיקה', verdict: verdictOn(title), score: 80, confidence: 0.9,
-  });
+  const answer = ({ publicationNumber, title }: { publicationNumber: string; title: string }) => {
+    const verdict = verdictOn(title);
+    return { publicationNumber, reason: 'בדיקה', verdict, score: verdict === 'reject' ? 0 : 80, confidence: 0.9 };
+  };
   let value: unknown;
   if (input.tenders) {
     judged.push(...input.tenders.map((t) => t.publicationNumber));

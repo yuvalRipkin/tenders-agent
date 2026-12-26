@@ -39,12 +39,22 @@ function waiting({ candidates, evaluated }: Pick<AgentStateValue, 'candidates' |
 }
 
 /**
+ * A rejection of the first look that gave the tender this score or more is a hesitant one. A plain rejection
+ * scores 0, and the same title that scores 15 in one run is called unclear in the next.
+ */
+export const HESITANT_SCORE = 10;
+
+const byFirstLook = (d: Decision, verdict: Decision['verdict']) => d.verdict === verdict && d.decidedBy === 'evaluate';
+const isHesitantRejection = (d: Decision) => byFirstLook(d, 'reject') && d.score >= HESITANT_SCORE;
+
+/**
  * The tenders that the title alone did not settle. A match of the first look is one of them: a title such as
- * "a system for computing tax" can be the purchase of a ready product, and only the page tells.
+ * "a system for computing tax" can be the purchase of a ready product, and only the page tells. So is a
+ * hesitant rejection, because a tender that was rejected is never shown, and nobody would know it was missed.
  */
 function unclear(state: AgentStateValue): Decision[] {
   const asked = new Set(state.investigated);
-  const byTitleOnly = (d: Decision) => d.verdict === 'unclear' || (d.verdict === 'match' && d.decidedBy === 'evaluate');
+  const byTitleOnly = (d: Decision) => d.verdict === 'unclear' || byFirstLook(d, 'match') || isHesitantRejection(d);
   return Object.values(state.decisions).filter((d) => byTitleOnly(d) && !asked.has(d.publicationNumber));
 }
 
@@ -53,14 +63,16 @@ const byTime = (a: string | null | undefined, b: string | null | undefined) => (
 
 /**
  * An unclear tender before a match, because without a closer look the unclear one is not shown at all, and the
- * match is shown as it is. Then the most promising one, because the budget may not cover all of them. A tender
- * whose closer look already failed in an earlier run comes after the others, so that it cannot use up every budget.
+ * match is shown as it is. A hesitant rejection comes last: when the budget ends first, it stays rejected, as
+ * it was before it got a closer look at all. Then the most promising one, because the budget may not cover all
+ * of them. A tender whose closer look already failed in an earlier run comes after the others, so that it
+ * cannot use up every budget.
  */
 function nextUnclear(state: AgentStateValue, store: Store): string | undefined {
   const last = store.matches.lastAsked(state.profile.id);
   const lookedAt = (d: Decision) => last.get(d.publicationNumber)?.investigatedAt;
-  const matchLast = (d: Decision) => Number(d.verdict === 'match');
-  return unclear(state).sort((a, b) => matchLast(a) - matchLast(b) || byTime(lookedAt(a), lookedAt(b)) || b.score - a.score)[0]?.publicationNumber;
+  const order = (d: Decision) => (d.verdict === 'unclear' ? 0 : d.verdict === 'match' ? 1 : 2);
+  return unclear(state).sort((a, b) => order(a) - order(b) || byTime(lookedAt(a), lookedAt(b)) || b.score - a.score)[0]?.publicationNumber;
 }
 
 export type NextStep = 'evaluate' | 'investigate' | 'compose_report';
