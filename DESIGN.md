@@ -298,15 +298,16 @@ The pages are rendered on the server, so no browser is needed.
 
 Dates are `DD/MM/YYYY`, and deadlines include a time. The pages state no time zone, so we assume `Asia/Jerusalem`, and store deadlines as UTC instants. A deadline that is present but unreadable is reported as a problem, never dropped silently. A status we do not know becomes `unknown`, never `open`.
 
-### Not checked on the live site yet
+### Checked on the live site
 
-These follow the conventions of the shop software behind the site (SAP Commerce), and need one run inside the visiting hours:
+On 2026-12-26 the reader sent 12 requests inside the visiting hours. The site answered all of them normally.
 
-- `page=1` asks for the second page of results. If the site ignores it, the search fails with an error instead of returning the first page twice
+- `page=1` asks for the second page of results
 - several `status` filters in one query mean "any of these". The reader also checks each status itself
-- free text goes at the start of `q`
-- how a page with one result or none words its count. The reader only knows `נמצאו N תוצאות`
-- whether a tender without a deadline shows an empty deadline field or no field. The second is reported as a problem
+- free text goes in the `text` parameter, and works together with filters. At the start of `q` the site ignores it and returns every tender
+- free text seems to match whole words only: `תוכנה` found none of the 440 tenders that can still take bids, and 18 of all tenders. So a text search can miss tenders that fit, and the sync reads the whole list instead
+- a page with one result or none uses the same words, `נמצאו 1 תוצאות` and `נמצאו 0 תוצאות`
+- a tender without a deadline shows an empty deadline field, so a missing field means that the layout changed
 
 ## Testing
 

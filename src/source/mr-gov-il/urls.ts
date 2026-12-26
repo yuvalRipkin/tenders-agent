@@ -20,7 +20,7 @@ export const STATUS_BY_TEXT: Readonly<Record<string, TenderStatus>> = {
 };
 
 export interface SearchQuery {
-  /** Free text. Empty or missing means every tender. */
+  /** Free text, matched as whole words. Empty or missing means every tender. */
   text?: string;
   /** Statuses to include. Missing means every status that is not archived. */
   statuses?: readonly TenderStatus[];
@@ -29,11 +29,11 @@ export interface SearchQuery {
 /**
  * Address of one page of tender results, most recently updated first.
  *
- * The site packs sort order and filters into `q` as `text:sort:key:value:key:value`, and
- * encodes each filter value once more inside it.
+ * The site packs sort order and filters into `q` as `:sort:key:value:key:value`, and encodes
+ * each filter value once more inside it. Free text goes in `text`: the site ignores it in `q`.
  */
 export function searchUrl(query: SearchQuery = {}, page = 0): string {
-  // A colon would end the text and start a filter.
+  // A colon separates filters on this site, so it must not reach it as part of the text.
   const text = (query.text ?? '').replace(/[:\s]+/g, ' ').trim();
   const statusTexts = Object.entries(STATUS_BY_TEXT)
     .filter(([, status]) => query.statuses?.includes(status))
@@ -46,8 +46,8 @@ export function searchUrl(query: SearchQuery = {}, page = 0): string {
   );
 
   const url = new URL(`${STORE}/search/`);
-  url.searchParams.set('q', `${text}:updateDate:archive:false${filters.join('')}`);
-  url.searchParams.set('text', '');
+  url.searchParams.set('q', `:updateDate:archive:false${filters.join('')}`);
+  url.searchParams.set('text', text);
   url.searchParams.set('s', 'TENDER');
   if (page > 0) url.searchParams.set('page', String(page));
   return url.href;
