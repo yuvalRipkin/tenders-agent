@@ -62,7 +62,7 @@ Files such as `.claude/`, `CLAUDE.md`, `.mcp.json`, `.cursor/` and `.gemini/` ca
 
 These are settings of the repository on GitHub, so no test can check them:
 
-- **Allowed actions:** the owner's own, and those created by GitHub. The workflow needs `actions/checkout` and `actions/setup-node`, so with only the owner's own allowed, no check starts and nothing can be merged. The run then shows "Startup failure". Before a workflow uses an action by anyone else, it has to be allowed there.
+- **Allowed actions:** all of them ("Allow all actions and reusable workflows"). The workflow uses only `actions/checkout` and `actions/setup-node`, both made by GitHub. With "Allow yuvalRipkin actions" no check starts, and nothing can be merged. An action by anyone else enters only through a pull request, so review it there.
 - **Pull requests by outsiders:** their workflows run only after an approval.
 
 ## What these do not cover
