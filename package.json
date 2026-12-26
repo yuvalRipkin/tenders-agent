@@ -20,6 +20,7 @@
     "paid:run": "node --env-file-if-exists=.env src/cli/run-agent.ts",
     "paid:sort": "node --env-file-if-exists=.env src/cli/sort-tenders.ts",
     "paid:chat": "node --env-file-if-exists=.env src/cli/chat.ts",
+    "paid:web": "pnpm --dir web build && node --env-file-if-exists=.env src/cli/serve-web.ts",
     "paid:schedule": "node --env-file-if-exists=.env src/cli/schedule.ts",
     "paid:sample": "node --env-file-if-exists=.env src/cli/judge-sample.ts",
     "paid:evaluate": "node --env-file-if-exists=.env src/cli/evaluate.ts",
