@@ -10,18 +10,20 @@ import { useTriageOf } from './use-triage.ts';
 export function TriageList() {
   const { t, pick, language } = useLanguage();
   const statusOf = useStatusOf();
-  const { tenders } = use(useSource().tenders());
+  const source = useSource();
+  const { tenders } = use(source.tenders());
   const triageOf = useTriageOf();
   const worthIt = tenders.filter(({ judgment }) => judgment.verdict === 'match' || judgment.verdict === 'unclear');
   const done = worthIt.filter(({ id }) => triageOf(id));
-  const notYet = worthIt.filter(({ id }) => !triageOf(id));
+  // What can be triaged comes first. In the demo that is one tender.
+  const notYet = worthIt.filter(({ id }) => !triageOf(id)).toSorted((a, b) => Number(source.canTriage(b.id)) - Number(source.canTriage(a.id)));
   const list = (name: string, some: Tender[]) => some.length > 0 && (
     <section>
       <h2>{name}</h2>
       <ul className="rows">
         {some.map((tender) => {
           const verdict = triageOf(tender.id)?.verdict;
-          return <TenderRow key={tender.id} tender={tender} under="triage" text={verdict ? pick(verdict) : statusOf(tender.id) ?? pick(tender.publisher)} />;
+          return <TenderRow key={tender.id} tender={tender} under="triage" text={verdict ? pick(verdict) : statusOf(tender.id) ?? (source.canTriage(tender.id) ? t('Ready to run', 'אפשר להריץ') : pick(tender.publisher))} />;
         })}
       </ul>
     </section>

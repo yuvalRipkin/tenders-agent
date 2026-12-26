@@ -92,6 +92,12 @@ describe('one tender', () => {
     expect(screen.getByText('4 Feb 2027, 14:00')).toBeTruthy();
   });
 
+  it('puts the tender that can be triaged first', async () => {
+    await open('#/en/triage');
+    const waiting = screen.getByRole('heading', { name: 'Not triaged yet' }).closest('section')!;
+    expect(within(waiting).getAllByRole('listitem')[0]?.textContent).toMatch(/^National Institute for Impact-Driven AI.*Ready to run/);
+  });
+
   it('asks about the company before it judges a tender', async () => {
     await open('#/en/triage/4000626416');
     await press('Run triage');
