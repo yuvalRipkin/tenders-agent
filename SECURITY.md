@@ -58,6 +58,13 @@ An urgent security fix can skip the delay through `minimumReleaseAgeExclude`, fo
 
 Files such as `.claude/`, `CLAUDE.md`, `.mcp.json`, `.cursor/` and `.gemini/` can make an agent run commands when someone opens the folder. Review a change to any of them like code, and do not open an untrusted branch in an agent before reading it.
 
+## GitHub Actions
+
+These are settings of the repository on GitHub, so no test can check them:
+
+- **Allowed actions:** all of them ("Allow all actions and reusable workflows"). The workflow uses only `actions/checkout` and `actions/setup-node`, both made by GitHub. With "Allow yuvalRipkin actions" no check starts, and nothing can be merged. An action by anyone else enters only through a pull request, so review it there.
+- **Pull requests by outsiders:** their workflows run only after an approval.
+
 ## What these do not cover
 
 - Permission rules match the text of a command. The same action written another way, such as inside a script or through a connector, can pass. They catch mistakes and are not a sandbox. No rule covers `docker compose up`, which starts the paid daily runs.

@@ -59,6 +59,10 @@ export class MrGovIlSource {
         searchUrl(query, pagesRead),
         (html) => {
           const parsed = parseSearchPage(html);
+          // Otherwise a search that the site ignored would look like one that found every tender.
+          if (query.text?.trim() && parsed.searchedText === null) {
+            throw new UnexpectedPageError('The site ignored the search text and listed every tender');
+          }
           const numbers = parsed.tenders.map((t) => t.publicationNumber).join();
           if (pagesRead === 0) {
             firstPage = numbers;
