@@ -1,5 +1,5 @@
 // Free checks of the quality eval cases in `eval-cases/`: every file can be read, and the set keeps its rules.
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AREAS, type Area, listCases, loadArea } from '../../src/eval/cases.ts';
 import { hasTerms } from '../../src/eval/words.ts';
@@ -58,9 +58,9 @@ describe('the conversation cases', () => {
   });
 });
 
-describe('the case files', () => {
+describe.each(['eval-cases', 'eval-results'])('the files of %s', (folder) => {
   it('hold no email address, because the repository is public and documents name contact people', () => {
-    const files = readdirSync('eval-cases', { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.json'));
-    expect(files.filter((name) => /[\w.-]+@[\w-]+\.[\w.-]+/.test(readFileSync(`eval-cases/${name}`, 'utf8')))).toEqual([]);
+    const files = existsSync(folder) ? readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) => /\.jsonl?$/.test(name)) : [];
+    expect(files.filter((name) => /[\w.-]+@[\w-]+\.[\w.-]+/.test(readFileSync(`${folder}/${name}`, 'utf8')))).toEqual([]);
   });
 });

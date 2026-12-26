@@ -17,6 +17,7 @@ Read the one your change touches, and update it in the same pull request when th
 - `pnpm tenders:documents <number>`: download the documents of a tender from mr.gov.il to `data/documents/` (`--name <words>` for some of them). The same hours and proxy setting.
 - `pnpm triage:verify`: the same checks for the Python service, with uv. Run it when `triage/` changed.
 - `pnpm paid:card <number>`, `pnpm paid:dates <number>` and `pnpm paid:ask <number> "<question>"`: the triage of a tender from its downloaded documents. They need `pnpm paid:triage-service` in another terminal.
+- `pnpm evals:check`: the last result of the quality evals against their targets, for free. `pnpm paid:evals <area>` measures an area again (see Quality evals in DESIGN.md).
 - Name a script that calls a paid model `paid:<name>`, and a script that sends anything outside the project `send:<name>`. The permission rules match on those prefixes.
 
 ## Rules
@@ -32,4 +33,4 @@ Read the one your change touches, and update it in the same pull request when th
 - Request pages from mr.gov.il only through `PoliteFetcher`, which keeps the limits of its robots.txt. Never use curl or a browser for it.
 - Tests use saved pages and fake models. The network is blocked in tests.
 - Check LangGraph features in the JavaScript docs. The Python docs describe a different API.
-- A pull request that changes a prompt, a model or a profile includes a new accuracy result. For the first look at a tender (`evaluate`), run `pnpm paid:evaluate`, commit `evals/<profile>/result.json`, and put the old and new numbers in the pull request. A free test fails without it. For anything else that asks a model, give the result of its own evaluation, or say that it was not measured (see Accuracy evaluation in DESIGN.md).
+- A pull request that changes a prompt, a model or a profile includes a new accuracy result. For the first look at a tender (`evaluate`), run `pnpm paid:evaluate`, commit `evals/<profile>/result.json`, and put the old and new numbers in the pull request. A free test fails without it. For anything else that asks a model, run `pnpm paid:evals <area>` for its area, commit `eval-results/`, and put the old and new numbers in the pull request, or say that it was not measured (see Quality evals in DESIGN.md).
