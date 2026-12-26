@@ -165,6 +165,17 @@ describe('search_tenders', () => {
     expect(structuredContent).toMatchObject({ tender: { is_open: null, deadline: null } });
   });
 
+  it('filters by type of business, and can show the tenders that have none', async () => {
+    const [shown] = store.types.toSort(NOW).filter((t) => t.publicationNumber === '1');
+    store.types.save([{ shown: shown!, types: ['software', 'it'] }], NOW);
+    const found = await client.call('search_tenders', { business_type: 'it' });
+    expect(found.structuredContent).toMatchObject({ total: 1, tenders: [{ publication_number: '1', business_types: ['software', 'it'] }] });
+    expect(numbers(await client.call('search_tenders', { business_type: 'food' }))).toEqual([]);
+    const rest = await client.call('search_tenders', { business_type: 'not_sorted' });
+    expect(rest.structuredContent).toMatchObject({ total: 1, tenders: [{ publication_number: '2', business_types: null }] });
+    expect(await client.call('search_tenders', { business_type: 'other' })).toMatchObject({ isError: true });
+  });
+
   it('gives a long list in pages', async () => {
     const first = await client.call('search_tenders', { limit: 1 });
     expect(numbers(first)).toEqual(['2']);

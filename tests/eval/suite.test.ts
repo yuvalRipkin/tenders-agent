@@ -56,6 +56,19 @@ describe('scoreArea', () => {
     expect(measure(scored, 'quotes on their page').of).toBe(0);
   });
 
+  it('scores the main type of a tender only, and keeps cases that nobody checked out of the target', () => {
+    const cases = loadArea('types').flatMap(({ content }) => content);
+    const one = cases.find((c) => c.truth === 'unchecked' && c.expect.length === 1)!;
+    const none = cases.find((c) => c.expect.length === 0)!;
+    const other = one.expect[0] === 'food' ? 'goods' : 'food';
+    const okOf = (answers: Answers['types'], id: string) => scoreArea('types', answers).outcomes.find((o) => o.id === id)?.ok;
+    expect(okOf({ [one.id]: [one.expect[0]!, other] }, one.id)).toBe(true);
+    expect(okOf({ [one.id]: [other, one.expect[0]!] }, one.id)).toBe(false);
+    expect(okOf({ [one.id]: null }, one.id)).toBe(false);
+    expect(okOf({ [none.id]: [] }, none.id)).toBe(true);
+    expect(measure(scoreArea('types', { [one.id]: [other] }), 'right main type').of).toBe(0);
+  });
+
   it('fails a message that got no plan', () => {
     const [first] = loadArea('conversation').flatMap(({ content }) => content);
     expect(scoreArea('conversation', { [first!.id]: null }).outcomes.find(({ id }) => id === first!.id)?.ok).toBe(false);

@@ -13,6 +13,7 @@
 | No paid model calls in CI | Workflows may not use secrets. Tests fail if CI holds a model key. Tests block the network |
 | A person approves each paid run that Claude starts | `ask` rule for `paid:*` scripts |
 | The daily schedule pays for at most one run a day, with at most one retry inside the same budget | `isDayDone` and `runToRetry` in `src/store/days.ts`, which reads the syncs and runs from the database |
+| Sorting tenders into types of business spends at most $0.05 at a time, and the schedule does it only after a good run | `SORT_MAX_COST_USD` in `src/daily/sort.ts`, checked before each request is sent, and `src/cli/schedule.ts` |
 | Working with saved tenders causes no request to mr.gov.il | The graph has no access to the site. Only the sync, `tenders:fetch` and `tenders:documents` use `PoliteFetcher` |
 | A request to the triage service cannot cost more than its budget | `Budget` in `triage/triage/models.py` sets the highest cost aside before each call. The agent saves each request with its highest cost before it is sent |
 | The triage service cannot read mr.gov.il, the database or the Telegram settings | It has no code for the site. `compose.yaml` gives it one key and the documents, for reading only. `tests/deploy.test.ts` checks this |
@@ -111,7 +112,7 @@ The Docker image holds no key: `.dockerignore` lets in only listed files, and `t
 
 A triage sends the text of the documents, which name contact people, and the facts of the company to the model provider, which is asked not to keep them. The facts are in a file that you choose with `--company`. Keep real ones in `data/`, which is not in git: `companies/` is public and holds only a made-up company, and a test checks that it is the only one.
 
-A paid run sends the goal and description of the profile, the feedback of the person, and public tender details to the chosen model provider. A conversation also sends what the person wrote and the exclusions. Nothing else is sent to it.
+A paid run sends the goal and description of the profile, the feedback of the person, and public tender details to the chosen model provider. A conversation also sends what the person wrote and the exclusions. Sorting into types of business sends only public tender details. Nothing else is sent to it.
 
 The run log removes text that looks like an OpenAI, Anthropic or LangSmith key, a Telegram bot token, a mail address or an Israeli phone number from every line, and takes only named fields from an error (`src/log.ts`). It cannot recognise a person's name. So wrap free text from a model or a page in `quote()`, which the log leaves out, and never log a page, a profile or a question to a model. The trace of a run is in the local database and holds the reasons of the models (see DESIGN.md). A cleaned copy goes to LangSmith only with a key (see Traces in LangSmith). Before publishing one, such as in `docs/demo/`, check its titles and reasons for names.
 

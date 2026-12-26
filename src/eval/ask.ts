@@ -6,10 +6,12 @@ import { TendersAgent } from '../graph/run.ts';
 import { matches, type Limits } from '../graph/state.ts';
 import type { Logger } from '../log.ts';
 import type { AgentModels } from '../models/agent-models.ts';
-import { isRefused } from '../models/ask.ts';
+import { type AskModel, isRefused } from '../models/ask.ts';
+import { askInBatches } from '../models/sorter.ts';
 import type { Profile } from '../profile.ts';
 import { copyDatabase, openDatabase } from '../store/database.ts';
 import { Store } from '../store/store.ts';
+import { shownToSort } from '../tender/business-type.ts';
 import { filterTenders } from '../tender/filter.ts';
 import type { Tender, TenderDetails } from '../tender/tender.ts';
 import { loadArea } from './cases.ts';
@@ -106,6 +108,19 @@ export async function answerCloserLook({ models, profile, only }: LookOptions, {
     } catch (error) {
       if (!isRefused(error)) throw error;
       answers[id] = { verdict: 'no_answer', reason: String(error) };
+    }
+  }
+}
+
+/** The types of business of every case, in batches as in a real sorting. */
+export async function answerTypes({ ask, only }: { ask: AskModel; only: ReadonlySet<string> }, { answers }: Into<Answers['types']>): Promise<void> {
+  const cases = loadArea('types').flatMap(({ content }) => content).filter(({ id }) => only.has(id) && !(id in answers));
+  // A planted case is a tender of another case in other words, so it is asked in a request of its own.
+  for (const planted of [false, true]) {
+    const group = cases.filter(({ kind }) => (kind === 'planted_instruction') === planted);
+    const idOf = new Map(group.map(({ id, tender }) => [tender.publicationNumber, id]));
+    for await (const { tenders, value } of askInBatches(ask, group.map(({ tender }) => shownToSort(tender, tender.topics)))) {
+      for (const { publicationNumber } of tenders) answers[idOf.get(publicationNumber)!] = value.get(publicationNumber) ?? null;
     }
   }
 }

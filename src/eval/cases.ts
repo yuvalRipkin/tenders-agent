@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
+import { BusinessTypeSchema } from '../tender/business-type.ts';
 
 const text = z.string().trim().min(1);
 const number = z.string().regex(/^\d+$/);
@@ -178,6 +179,14 @@ const FlowCase = z.strictObject({
   expect: z.enum(['shown', 'not_shown', 'never_asked']),
 });
 
+/** One tender and the types of business that are right for it. */
+const TypesCase = z.strictObject({
+  ...about,
+  tender: z.strictObject({ publicationNumber: number, title: text, publisher: z.string(), topics: z.array(z.string()).nullable() }),
+  /** The main type must be one of these. Empty: the input does not show the work, so no type is right. */
+  expect: z.array(BusinessTypeSchema),
+});
+
 export const AREAS = {
   'first-look': z.array(FirstLookCase),
   'closer-look': z.array(CloserLookCase),
@@ -186,6 +195,7 @@ export const AREAS = {
   'dates-and-papers': DatesAndPapersFile,
   conversation: z.array(ConversationCase),
   flow: z.array(FlowCase),
+  types: z.array(TypesCase),
 } as const;
 export type Area = keyof typeof AREAS;
 export type FirstLookCase = z.output<typeof FirstLookCase>;
@@ -198,6 +208,7 @@ export type DateCase = z.output<typeof DateCase>;
 export type PaperCase = z.output<typeof PaperCase>;
 export type ConversationCase = z.output<typeof ConversationCase>;
 export type FlowCase = z.output<typeof FlowCase>;
+export type TypesCase = z.output<typeof TypesCase>;
 
 export const CASES_FOLDER = 'eval-cases';
 

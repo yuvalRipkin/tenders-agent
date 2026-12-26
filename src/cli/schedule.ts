@@ -144,9 +144,15 @@ if (releaseDaily) await runDaily({
   sync: () => runScript('sync-tenders.ts'),
   willRetry: (day) => fromStore((store) => store.days.runToRetry(day) !== null),
   // A new run reads its budget from the environment by itself. A retry keeps the one it had.
-  run: (day) => {
+  run: async (day) => {
     const failed = fromStore((store) => store.days.runToRetry(day));
-    return failed ? runScript('run-agent.ts', '--resume', failed) : runScript('run-agent.ts', '--profile', profile, '--automatic');
+    const failure = await (failed ? runScript('run-agent.ts', '--resume', failed) : runScript('run-agent.ts', '--profile', profile, '--automatic'));
+    // After the report, which does not need it. When it fails, the tenders wait for the next day.
+    if (failure === null && !handOver.aborted) {
+      const unsorted = await runScript('sort-tenders.ts');
+      if (unsorted !== null) log.warn({ failure: unsorted }, 'the new tenders were not sorted by type of business');
+    }
+    return failure;
   },
   log,
   handOver,

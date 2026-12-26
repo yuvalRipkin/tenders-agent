@@ -138,6 +138,7 @@ To run the agent itself, copy `env.example` to `.env` and put in a model key. Th
 ```sh
 pnpm tenders:sync    # free. Works only from 04:00 to 08:45 UTC. The first one took 31 minutes
 pnpm paid:run --profile profiles/software.json     # calls a paid model
+pnpm paid:sort                                     # sorts the open tenders into 15 types of business
 pnpm runs:show                                     # the last runs and their numbers
 pnpm runs:show <run id> --trace                    # what one of them did, and why
 ```
@@ -162,7 +163,7 @@ To use it for another business, write another file like [profiles/software.json]
 | `src/tender/` | What a tender is, and the filter that runs before any model |
 | `src/models/` | Prompts, providers, prices and the cost limit |
 | `src/source/` | Reading mr.gov.il |
-| `src/daily/` | The morning sync, the schedule, the day checks and the reminders |
+| `src/daily/` | The morning sync, the sorting into types of business, the schedule, the day checks and the reminders |
 | `src/store/` | The SQLite tables and what the agent remembers |
 | `src/chat/` | The conversation in free language, for Telegram and the terminal |
 | `src/triage/`, `triage/` | The tender card, dates and papers, and questions about a tender: the agent's side, and the Python service that reads the documents and searches them (RAG) |

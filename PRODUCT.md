@@ -36,7 +36,7 @@ A condition is shown only with words that code found in the document. When a fac
 
 ### For other agents
 
-Another agent can connect and search the saved tenders, read one, see which matched the profile and why, and send feedback on a match. Its feedback is kept apart from a person's.
+Another agent can connect and search the saved tenders, also by type of business (15 types, such as software, medical or construction), read one, see which matched the profile and why, and send feedback on a match. Its feedback is kept apart from a person's.
 
 ## Scope of the first version
 
