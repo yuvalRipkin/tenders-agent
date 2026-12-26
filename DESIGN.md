@@ -561,6 +561,17 @@ The first look alone, in 5 passes over 40 tenders each (`evals/<profile>/`):
 | Training | 100% | 0 of 5 |
 | Building | 100% | 0 of 10 |
 
+A second judge, another and stronger model, then labelled all 166 open tenders for each business. It saw the topics and document names too, and neither the labels above nor the answers of the agent. The targets of the `flow` eval were chosen before its labels were seen: 95% of relevant tenders shown, and 70% of alerts relevant. New whole runs with the code and profiles of the repository, for $0.113:
+
+| | Relevant tenders shown | Shown as a match: relevant / doubtful / wrong |
+| --- | --- | --- |
+| Medical supplies | 11 of 12 | 9 / 1 / 0 |
+| Training | 7 of 7 | 5 / 1 / 0 |
+| Building | 8 of 8 | 8 / 6 / 0 |
+| Together | 26 of 27 (96%) | 22 of 30 relevant (73%) |
+
+Both targets are met together, by one tender for the first. Medical supplies alone is under it: a skin cream for the police was rejected, which an earlier run showed. The judge is a model too, so the labels still wait for a person who knows the business.
+
 What this showed:
 
 - **Medical supplies is the weak one.** Its profile names wires, creams and dressings, and the first look sometimes rejects other disposables, such as absorbent products. All rejections in these passes had a score of 10 or more, so a run gives them a closer look (`HESITANT_SCORE`). That does not catch everything: the tender that the whole run lost, a cover for a surgical microscope, was rejected with a score of 8. The profile was not changed after seeing this, because the sample would then measure nothing.
