@@ -5,19 +5,10 @@ import type { Answer, Runs, TenderList, Triage } from './types.ts';
 const TO_REPLAY = '4000626416';
 const STEP_MS = 1400;
 
-/** Loads a file once, when it is first needed. A failed load is tried again the next time. */
+/** Loads a file once, when it is first needed. A failed load stays failed until the page is opened again. */
 function once<T>(load: () => Promise<{ default: unknown }>): () => Promise<T> {
   let loaded: Promise<T> | undefined;
-  return () => {
-    loaded ??= load().then(
-      (file) => file.default as T,
-      (error: unknown) => {
-        loaded = undefined;
-        throw error;
-      },
-    );
-    return loaded;
-  };
+  return () => (loaded ??= load().then((file) => file.default as T));
 }
 
 /** The same question, whatever its spaces, capitals and punctuation. */
@@ -54,23 +45,14 @@ export function savedSource(stepMs = STEP_MS): TenderSource {
       if (!answer) {
         answer = answers().then((all) => all.find((one) => plain(one.question.en) === key || plain(one.question.he) === key) ?? null);
         asked.set(key, answer);
-        answer.catch(() => asked.delete(key));
       }
       return answer;
     },
   };
 }
 
-/** A part of a file, as one promise for each load of the file. */
+/** A part of a file, also as one promise. */
 function derived<T, U>(load: () => Promise<T>, change: (value: T) => U): () => Promise<U> {
-  let from: Promise<T> | undefined;
   let result: Promise<U> | undefined;
-  return () => {
-    const now = load();
-    if (!result || from !== now) {
-      from = now;
-      result = now.then(change);
-    }
-    return result;
-  };
+  return () => (result ??= load().then(change));
 }

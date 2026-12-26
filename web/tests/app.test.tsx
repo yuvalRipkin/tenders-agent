@@ -64,6 +64,20 @@ describe('tenders', () => {
   });
 });
 
+describe('the back link', () => {
+  it('returns to the same list, in the language of now', async () => {
+    await open('#/en/tenders?tab=unclear');
+    // Three that need a look, and one whose page did not open.
+    expect(rows()).toHaveLength(4);
+    await userEvent.click(screen.getAllByRole('listitem')[0]!.querySelector('a')!);
+    await screen.findByRole('link', { name: 'Back' });
+    await userEvent.click(screen.getByRole('button', { name: 'עברית' }));
+    await userEvent.click(screen.getByRole('link', { name: 'חזרה' }));
+    expect(await screen.findByRole('button', { name: '4 לבדיקה' })).toBeTruthy();
+    expect(window.location.hash).toBe('#/he/tenders?tab=unclear');
+  });
+});
+
 describe('one tender', () => {
   it('shows each condition with its quote, page and what is missing', async () => {
     await open('#/en/triage/4000624935');
@@ -132,6 +146,21 @@ describe('ask', () => {
 });
 
 describe('when data does not load', () => {
+  it('asks once, and does not try again without end', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.resetModules();
+    const load = vi.fn(() => {
+      throw new Error('no connection');
+    });
+    vi.doMock('../src/data/saved/runs.json', load);
+    const fresh = await import('../src/data/saved.ts');
+    await open('#/en/how-it-works', fresh.savedSource(0));
+    expect(await screen.findByRole('heading', { name: 'This page did not load' })).toBeTruthy();
+    expect(load).toHaveBeenCalledTimes(1);
+    vi.doUnmock('../src/data/saved/runs.json');
+    vi.restoreAllMocks();
+  });
+
   it('says so, and another page still works', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const failed = Promise.reject<never>(new Error('no connection'));

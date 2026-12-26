@@ -6,7 +6,7 @@ import type { Answer, Runs, TenderList, Text, Triage, TriageStep } from './types
  * connected to the running agent needs only another object like this one.
  *
  * React reads these promises while it draws, so the same question must get the same promise until its
- * answer changes.
+ * answer changes. That includes a promise that failed, or the app would ask again without end.
  */
 export interface TenderSource {
   tenders(): Promise<TenderList>;

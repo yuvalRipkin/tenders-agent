@@ -11,7 +11,7 @@ import { replaceRoute, type Route } from '../route.ts';
 const SHOWN_AT_FIRST = 20;
 const TABS = ['match', 'unclear', 'reject'] as const;
 type Tab = (typeof TABS)[number];
-const VERDICTS: Record<Tab, Judgment['verdict'][]> = { match: ['match'], unclear: ['unclear'], reject: ['reject', 'excluded'] };
+const VERDICTS: Record<Tab, Judgment['verdict'][]> = { match: ['match'], unclear: ['unclear', 'not-judged'], reject: ['reject', 'excluded'] };
 const scoreOf = ({ judgment }: Tender) => ('score' in judgment ? judgment.score : -1);
 
 const isKnown = (type: string | undefined): type is 'all' | 'none' | BusinessType =>

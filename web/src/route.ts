@@ -1,6 +1,6 @@
 // The address after # says everything about what is on the screen, so a link, a reload and the back button
 // all work, on any host and without a server.
-import { startTransition, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { startTransition, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 
 export type Language = 'en' | 'he';
 const PAGES = ['tenders', 'triage', 'ask', 'how-it-works'] as const;
@@ -37,19 +37,40 @@ const CHANGED = 'route-changed';
 export function useHash(onNewPage: () => void): string {
   const [hash, setHash] = useState(() => window.location.hash);
   const isNew = useRef(false);
+  const newPage = useEffectEvent(onNewPage);
   useEffect(() => {
+    let here = window.location.hash;
     // Null means that no page of the app was here before. The browser keeps the state for a return.
-    if (window.history.state === null) window.history.replaceState({ back: false } satisfies Visit, '');
+    window.history.replaceState(window.history.state ?? ({ back: false } satisfies Visit), '');
+    let visit = window.history.state as Visit;
+
     const onVisit = () => {
+      const { hash: to } = window.location;
+      if (to === here) {
+        // The link of the page that is open already. The browser put a new entry in place of the old one.
+        window.history.replaceState(visit, '');
+        newPage();
+        return;
+      }
       isNew.current = window.history.state === null;
       if (isNew.current) window.history.replaceState({ back: true } satisfies Visit, '');
+      else {
+        // The language may have changed since the person was on this page.
+        const { language } = parseRoute(here);
+        if (parseRoute(to).language !== language) window.history.replaceState(window.history.state, '', hrefOf({ ...parseRoute(to), language }));
+      }
+      here = window.location.hash;
+      visit = window.history.state as Visit;
       const show = () => startTransition(() => setHash(window.location.hash));
       // Inside this event React draws at once, so that the browser can restore the place on an old page.
       // A new page may still need data. After the event, React keeps the page before it until the data is there.
       if (isNew.current) setTimeout(show);
       else show();
     };
-    const onReplace = () => setHash(window.location.hash);
+    const onReplace = () => {
+      here = window.location.hash;
+      setHash(here);
+    };
     window.addEventListener('popstate', onVisit);
     window.addEventListener(CHANGED, onReplace);
     return () => {
@@ -60,8 +81,8 @@ export function useHash(onNewPage: () => void): string {
   useLayoutEffect(() => {
     if (!isNew.current) return;
     isNew.current = false;
-    onNewPage();
-  }, [hash, onNewPage]);
+    newPage();
+  }, [hash]);
   return hash;
 }
 

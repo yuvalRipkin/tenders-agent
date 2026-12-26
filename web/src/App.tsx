@@ -32,7 +32,7 @@ export function App({ source }: { source: TenderSource }) {
         <LanguageContext value={language}>
           <Header route={route} />
           <main ref={main} tabIndex={-1}>
-            <LoadError page={`${route.page}/${route.tenderId ?? ''}`} message={<LoadFailed />}>
+            <LoadError page={`${route.page}/${route.tenderId ?? ''}/${route.params.q ?? ''}`} message={<LoadFailed />}>
               <Suspense fallback={null}>
                 <CurrentPage route={route} />
               </Suspense>
