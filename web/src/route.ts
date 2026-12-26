@@ -52,7 +52,7 @@ export function useHash(onNewPage: () => void): string {
         newPage();
         return;
       }
-      isNew.current = window.history.state === null;
+      isNew.current = !window.history.state;
       if (isNew.current) window.history.replaceState({ back: true } satisfies Visit, '');
       else {
         // The language may have changed since the person was on this page.
