@@ -41,7 +41,7 @@ docker compose up -d --build
 docker compose logs -f
 ```
 
-The log shows `waiting for the next run` with the time in UTC. A wrong setting shows an error instead, and the container keeps restarting until it is fixed. If the site is open for at least 30 more minutes, the first sync starts at once. It reads every open tender and takes about 75 minutes, and then the first run starts. If the site closes before that, the run uses what was read, and the next sync continues. Later syncs take a few minutes and one request for each tender that is new or changed.
+The log shows `waiting for the next run` with the time in UTC. A wrong setting shows an error instead, and the container keeps restarting until it is fixed. If the site is open for at least 30 more minutes, the first sync starts at once. It took 31 minutes on 2026-12-26, and then the first run starts. If the site closes before that, the run uses what was read, and the next sync continues. Later syncs take a few minutes and one request for each tender that is new or changed.
 
 Use a separate model key for each host, so that one can be revoked alone. Anyone who can use Docker on the host can read the key.
 

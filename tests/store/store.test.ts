@@ -10,7 +10,7 @@ import { Store } from '../../src/store/store.ts';
 import type { Decision } from '../../src/tender/judgment.ts';
 import { fingerprint, shownToEvaluate } from '../../src/tender/shown.ts';
 import type { Tender } from '../../src/tender/tender.ts';
-import { NOW, tender } from '../helpers/tenders.ts';
+import { details, NOW, tender } from '../helpers/tenders.ts';
 
 const profile: Profile = { id: 'p1', goal: 'מטרה', description: 'תיאור', exclusions: [] };
 const metrics: RunMetrics = {
@@ -228,6 +228,27 @@ describe('Store', () => {
     expect(() =>
       store.feedback.addFeedback({ publicationNumber: '9', profileId: 'p1', relevant: true, note: null, source: 'person' }, NOW),
     ).toThrow(/FOREIGN KEY/);
+  });
+});
+
+describe('isPageMissing', () => {
+  const later = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000);
+
+  it('needs failures on two days', () => {
+    store.tenders.pageFailed('1', NOW);
+    store.tenders.pageFailed('1', later(1));
+    expect(store.tenders.isPageMissing('1')).toBe(false);
+    store.tenders.pageFailed('1', later(24));
+    expect(store.tenders.isPageMissing('1')).toBe(true);
+    expect(store.tenders.isPageMissing('2')).toBe(false);
+  });
+
+  it('is false for a page that was read, also when it fails later', () => {
+    store.tenders.pageFailed('1', NOW);
+    store.tenders.savePage(details('1'), later(24));
+    store.tenders.pageFailed('1', later(48));
+    store.tenders.pageFailed('1', later(72));
+    expect(store.tenders.isPageMissing('1')).toBe(false);
   });
 });
 
