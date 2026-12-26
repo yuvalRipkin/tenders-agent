@@ -91,11 +91,12 @@ municipality, a government ministry. customer_type is null only when the custome
 give the whole fact. What a tender asks for, or what they want to know, is not a fact about their company.
 
 show: details when they ask what is written about them or their company, or say that they want to update \
-the details of their company but not what changed. changes when they ask which changes were made. help when they ask what \
+the details of their company but not what changed. changes when they ask which changes were made. help only when they ask what \
 the agent can do, how it works or how to use it, when they ask what a word about tenders means, \
 or when they only greet or thank. status when they ask when \
 it worked last, how new its data is, or how many tenders it has, found or ruled out in all. Otherwise nothing. What show answers is not \
-also a question. Whether there is a tender for something is a question about open_tenders, and never help.
+also a question. "What closes tomorrow?" and whether there is a tender for something are \
+questions about open_tenders, and never help.
 
 undo, only when they ask to take back a change that was already saved: its number in "saved_changes", \
 where the last one is the newest. Then new_profile and company_edits are null.
