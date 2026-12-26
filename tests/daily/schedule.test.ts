@@ -45,6 +45,8 @@ describe('runDaily', () => {
     ranBefore?: string[];
     /** The number of the run that failed and may be tried once more. */
     retryAfter?: number;
+    /** The work during which a new container takes over. */
+    handOverIn?: 'sync' | 'run' | 'sleep';
   }) {
     let clock = at(options.from).getTime();
     const saved = new Set(options.ranBefore);
@@ -52,20 +54,27 @@ describe('runDaily', () => {
     const starts: string[] = [];
     const synced = new Set<string>();
     let syncs = 0;
+    const handingOver = new AbortController();
+    const doing = (what: 'sync' | 'run' | 'sleep') => { if (options.handOverIn === what) handingOver.abort(); };
     const advance = (ms: number) => {
       clock += ms;
       if (clock >= at(options.until).getTime()) throw new Stopped();
       return Promise.resolve();
     };
     const now = () => new Date(clock);
+    const readDatabase = () => {
+      if (handingOver.signal.aborted) throw new Error('a newer version may have changed the database');
+      return true;
+    };
     await runDaily({
       runMinute: parseRunTime('04:15'),
       now,
-      sleep: advance,
-      isDone: (date) => saved.has(day(date)),
-      isSynced: (date) => synced.has(day(date)),
+      sleep: (ms) => { doing('sleep'); return advance(ms); },
+      isDone: (date) => readDatabase() && saved.has(day(date)),
+      isSynced: (date) => readDatabase() && synced.has(day(date)),
       sync: () => {
         syncs += 1;
+        doing('sync');
         const outcome = options.syncOutcome?.(syncs) ?? 'read';
         if (outcome === 'read') synced.add(day(now()));
         if (outcome === 'refused') saved.add(day(now()));
@@ -77,15 +86,30 @@ describe('runDaily', () => {
         starts.push(now().toISOString().slice(0, 16));
         const { saved: isSaved, failure } = options.outcome?.(starts.length) ?? { saved: true, failure: null };
         if (isSaved) saved.add(day(now()));
+        doing('run');
         await advance(60_000);
         return failure;
       },
       log: createLogger({ write: () => undefined }),
+      handOver: handingOver.signal,
     }).catch((error: unknown) => {
       if (!(error instanceof Stopped)) throw error;
     });
     return Object.assign(starts, { syncs });
   }
+
+  it.each([
+    ['sync', 1, 0],
+    ['run', 1, 1],
+    ['sleep', 0, 0],
+  ] as const)('ends after the %s that is working when a new container takes over', async (handOverIn, syncs, runs) => {
+    for (const failure of [null, 'exit code 1']) {
+      const starts = await play({
+        from: '2026-12-26T01:00', until: '2026-12-28T12:00', handOverIn, outcome: () => ({ saved: false, failure }),
+      });
+      expect([starts.syncs, starts.length]).toEqual([syncs, runs]);
+    }
+  });
 
   it('runs once a day', async () => {
     const starts = await play({ from: '2026-12-26T01:00', until: '2026-12-28T12:00' });

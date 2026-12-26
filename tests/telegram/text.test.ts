@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderReport } from '../../src/graph/report.ts';
-import { alertText, readyNotice, toMessages } from '../../src/telegram/text.ts';
+import { alertText, readyNotice, toMessages, updateFailedText } from '../../src/telegram/text.ts';
 import { tender } from '../helpers/tenders.ts';
 
 const entry = (number: string, title: string, reason = 'סיבה') => ({
@@ -57,4 +57,14 @@ it('names each bad day in an alert, and only the last ones after a long time off
   expect(text.match(/\/2027/g)).toHaveLength(10);
   expect(text).toContain('31/01/2027');
   expect(text).toContain('ועוד 21 ימים');
+});
+
+describe('updateFailedText', () => {
+  it.each([40, 64])('links to a commit with an id of %i letters', (length) => {
+    expect(updateFailedText('a'.repeat(length))).toContain(`/commit/${'a'.repeat(length)}">`);
+  });
+
+  it('takes nothing else', () => {
+    expect(() => updateFailedText('<b>')).toThrow(/Not the id/);
+  });
 });

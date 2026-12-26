@@ -8,6 +8,9 @@ export const SITE_FOLDER = 'data/mr-gov-il';
 /** Of tenders, with a folder for each publication number. The triage service reads it too. */
 export const DOCUMENTS_FOLDER = 'data/documents';
 
+/** Exists once the schedule can work. Outside the volume, because each container has its own. */
+export const READY_FILE = '/tmp/tenders-agent-ready';
+
 export const DEFAULT_PROFILE = 'profiles/software.json';
 /** Made up. Real facts of a company stay out of the repository, which is public: keep them in `data/`. */
 export const DEFAULT_COMPANY = 'companies/example.json';

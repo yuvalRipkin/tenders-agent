@@ -73,7 +73,7 @@ const TIMEOUT_MS = 30_000;
 export const BETWEEN_MESSAGES_MS = 1_100;
 
 /** One method of the Bot API. The token is part of the address, so no error may name the address. */
-async function call(token: string, fetcher: typeof fetch, method: string, body: object, timeoutMs = TIMEOUT_MS): Promise<unknown> {
+async function call(token: string, fetcher: typeof fetch, method: string, body: object, timeoutMs = TIMEOUT_MS, stop?: AbortSignal): Promise<unknown> {
   let reply: Reply;
   try {
     const response = await fetcher(`https://api.telegram.org/bot${token}/${method}`, {
@@ -81,7 +81,7 @@ async function call(token: string, fetcher: typeof fetch, method: string, body: 
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
       redirect: 'error',
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(stop ? [stop] : [])]),
     });
     reply = (await response.json()) as Reply;
   } catch (error) {
@@ -100,10 +100,10 @@ export type UpdateType = 'callback_query' | 'message';
 
 /** Waits up to `waitSeconds` for updates of these types. Asking with a higher offset forgets the earlier ones. */
 export async function getUpdates(
-  token: string, offset: number, types: readonly UpdateType[], waitSeconds: number, fetcher: typeof fetch = fetch,
+  token: string, offset: number, types: readonly UpdateType[], waitSeconds: number, fetcher: typeof fetch = fetch, stop?: AbortSignal,
 ): Promise<Update[]> {
   const body = { offset, timeout: waitSeconds, allowed_updates: types };
-  return (await call(token, fetcher, 'getUpdates', body, waitSeconds * 1000 + TIMEOUT_MS)) as Update[];
+  return (await call(token, fetcher, 'getUpdates', body, waitSeconds * 1000 + TIMEOUT_MS, stop)) as Update[];
 }
 
 export class TelegramBot {
@@ -153,8 +153,8 @@ export class TelegramBot {
     await this.#call('sendChatAction', { chat_id: this.chatId, action: 'typing' });
   }
 
-  updates(offset: number, types: readonly UpdateType[], waitSeconds: number): Promise<Update[]> {
-    return getUpdates(this.#token, offset, types, waitSeconds, this.#fetch);
+  updates(offset: number, types: readonly UpdateType[], waitSeconds: number, stop?: AbortSignal): Promise<Update[]> {
+    return getUpdates(this.#token, offset, types, waitSeconds, this.#fetch, stop);
   }
 
   #text(html: string) {

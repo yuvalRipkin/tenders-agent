@@ -279,6 +279,15 @@ flowchart LR
 
 A completed run is good also when the site was read only in part. Its report says so.
 
+### Update without a stop
+
+`deploy/update.sh` starts the new container beside the old one, so for a while two containers share the data. DEPLOY.md shows the order from outside. Inside (`src/cli/schedule.ts`):
+
+- **Two duties**, the daily work and the messages, each have a lock file beside the database (`tryDuty`). Only the container that holds the lock does the work, so two never start the same run or ask Telegram at the same time. SQLite holds the lock, so it is also free after a crash.
+- **`SIGUSR2` means hand over.** The old container starts nothing new, and gives up each duty when its current work ends. The messages usually move within seconds, also while a sync goes on for half an hour. The old container does not start the run after its sync: the new one does. `SIGTERM` still means stop now, for `docker compose down` and for a server that shuts down.
+- **Ready** means that the settings are right and that the tables can be changed, which is tried on a copy of the database. Only then does the script tell the old one to hand over.
+- **A version that changes the tables waits for both duties** before it opens the database, because the old code may not work with the new tables. Messages then wait too, and are answered afterwards.
+
 ### Deadline reminders
 
 `src/daily/reminders.ts` decides from the database which reminders are due, without a model, and `src/telegram/reminders.ts` sends them.

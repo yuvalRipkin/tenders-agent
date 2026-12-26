@@ -17,6 +17,19 @@ export function lockSync(databaseFile: string): () => void {
   return lock(databaseFile, 'sync-lock', 'Another sync is still working with this database');
 }
 
+/** Work that only one container may take on. During an update there are two (see DESIGN.md, Update without a stop). */
+export type Duty = 'daily' | 'messages';
+
+/** Gives null when another process has this duty. */
+export function tryDuty(databaseFile: string, duty: Duty): (() => void) | null {
+  try {
+    return lock(databaseFile, `${duty}-duty`, 'held', 0);
+  } catch (error) {
+    if ((error as Error).message === 'held') return null;
+    throw error;
+  }
+}
+
 export const isRunWorking = (databaseFile: string) => isHeld(databaseFile, 'run-lock');
 export const isSyncWorking = (databaseFile: string) => isHeld(databaseFile, 'sync-lock');
 

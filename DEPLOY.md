@@ -6,7 +6,7 @@ The agent runs as one Docker container. A second one is optional (see Triage of 
 
 ## What the host needs
 
-- Docker with the Compose plugin, set to start with the machine
+- Docker 25 or newer with the Compose plugin, set to start with the machine
 - `git`. This repository is public, so the host needs no GitHub account or key
 - a disk that stays when the container is replaced. A network drive can break the SQLite locks, so use a local or attached disk
 - to be on all day if you want answers in Telegram at any hour. For the daily run it is enough to be on at some point between 04:15 and 08:15 UTC (in Israel 06:15 to 10:15 in winter, 07:15 to 11:15 in summer)
@@ -130,12 +130,32 @@ Documents are kept until you delete them, in the volume `tenders-agent_documents
 
 ## Update
 
+On a server with systemd and an x86_64 processor, once:
+
 ```sh
 git pull
-docker compose up -d --build
+sudo bash deploy/update.sh install
 ```
 
-With the triage container, add `--profile triage` to the second command. Update when no sync or run is working, because replacing the container stops it.
+From then on, every merge to main reaches the server by itself, within about 5 minutes after its checks. **So a merge is also the approval to run that version with the keys of the server.** GitHub builds the image and publishes it, and the server asks for it. Nothing on the server or its network is opened, and GitHub gets no access to it.
+
+1. A new container starts beside the old one. It checks its settings, and tries a change of the database on a copy.
+2. When it is ready, the old one takes no new work. It finishes the sync, run or answer it is working on. The new one answers messages within seconds, and does the daily work once the old one is done.
+3. The old container is deleted.
+
+When the new version does not become ready, it is deleted and the old one goes on as if nothing happened. The bot says so in Telegram, and the next merge is tried again. A version that starts well and fails later is not taken back: merge a fix or a revert.
+
+An agent that you stopped stays stopped. The old container also waits for commands that are open in it, such as a tender card or `chat.ts`, for up to 2 hours. A triage container that is running gets the same version. Do not change files of the project on the server, except `.env`: a change that conflicts stops the updates.
+
+```sh
+systemctl list-timers tenders-agent-update.timer       # when it looks next
+journalctl -u tenders-agent-update -n 50               # what it did
+sudo systemctl disable --now tenders-agent-update.timer   # stop the updates
+```
+
+By hand, also for another processor or a changed file: `git pull`, then `docker compose up -d --build`. With the triage container, add `--profile triage`. This stops a sync or run that is working.
+
+The images are public, like the code, and hold no key. GitHub can make a new image private at first. Then the server gets `denied`, until the owner opens the package on GitHub and chooses Package settings, Change visibility, Public.
 
 ## Reports and failed runs
 

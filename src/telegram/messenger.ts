@@ -14,15 +14,20 @@ const MOST_TRIES = 5;
 const LONGEST_PAUSE_MS = 10 * 60_000;
 
 /**
- * Runs beside the daily schedule, and never returns. It alerts about days without a finished run,
+ * Runs beside the daily schedule, until `handOver`. It alerts about days without a finished run,
  * asks for approval of new reports, reminds of deadlines, waits for the answers, and passes messages to
  * the conversation.
  *
  * All updates are read here, because only one program at a time may ask Telegram for those of a bot.
  */
 export async function runMessenger(
-  { conversation, ...deps }: DeliveryDeps & { reminders: ReminderSettings; conversation: Conversation },
-): Promise<never> {
+  { conversation, handOver, ...deps }: DeliveryDeps & {
+    reminders: ReminderSettings;
+    conversation: Conversation;
+    /** Ends the work after the message that is answered now. */
+    handOver?: AbortSignal;
+  },
+): Promise<void> {
   const { bot, store, now, sleep, log } = deps;
   const delivery = new ReportDelivery(deps);
   const chat = new TelegramChat({ bot, conversation, sleep, log });
@@ -41,18 +46,20 @@ export async function runMessenger(
   let offset = 0;
   let tries = 0;
   let pause = FIRST_PAUSE_MS;
-  for (;;) {
+  while (!handOver?.aborted) {
     await attempt('check the daily runs', () => days.check(now()));
     await attempt('look for reports', () => delivery.advance());
     await attempt('remind of deadlines', () => reminders.advance());
 
     await attempt('send answers', () => chat.advance());
+    if (handOver?.aborted) break;
 
     let updates: Update[];
     try {
-      updates = await bot.updates(offset, ['callback_query', 'message'], WAIT_SECONDS);
+      updates = await bot.updates(offset, ['callback_query', 'message'], WAIT_SECONDS, handOver);
       pause = FIRST_PAUSE_MS;
     } catch (err) {
+      if (handOver?.aborted) break;
       log.warn({ err }, 'could not ask Telegram for answers');
       await sleep(Math.max(pause, (err instanceof TelegramError && err.retryAfterMs) || 0));
       pause = Math.min(pause * 2, LONGEST_PAUSE_MS);
@@ -75,4 +82,6 @@ export async function runMessenger(
       offset = update.update_id + 1;
     }
   }
+  // Tells Telegram what was handled, so that the next container does not get it again.
+  if (offset > 0) await attempt('confirm the last updates', async () => void (await bot.updates(offset, ['callback_query', 'message'], 0)));
 }
