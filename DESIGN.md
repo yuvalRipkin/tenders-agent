@@ -550,7 +550,7 @@ The cases are JSON files in `eval-cases/<area>/` (`src/eval/cases.ts` has their 
 
 `src/eval/checks.ts` compares an answer with the cases by code. Words are compared as letters and digits only, a number counts only as a whole number (`500,000` is not in `1,500,000`), and a term can list several ways to write the same thing. `src/eval/suite.ts` turns the outcomes into the measures of each area, and holds the targets in `TARGETS`. A target was proposed before the first run. It is not lowered after a run: when the agent is under it, the agent is what changes.
 
-Whether the reason of a verdict is supported by what the model saw is a question of meaning, which code cannot check. A model judge for it is not used yet: it must first agree with at least 30 judgments of Yuval in 90% of them.
+Whether the reason of a verdict is supported by what the model saw is a question of meaning, which code cannot check. A model judge for it (`src/eval/judge.ts`) answers one question, whether the reason is true to what was shown, and no score uses it yet: it must first agree with at least 30 judgments of Yuval in 90% of them. The reasons to compare it on are in `eval-cases/judge/reasons.json`, with `person` empty until Yuval judged the reason, and `pnpm paid:judge` makes the comparison.
 
 ### Three levels
 

@@ -23,6 +23,7 @@
     "paid:sample": "node --env-file-if-exists=.env src/cli/judge-sample.ts",
     "paid:evaluate": "node --env-file-if-exists=.env src/cli/evaluate.ts",
     "paid:evals": "node --env-file-if-exists=.env src/cli/run-evals.ts",
+    "paid:judge": "node --env-file-if-exists=.env src/cli/check-judge.ts",
     "paid:card": "node --env-file-if-exists=.env src/cli/make-card.ts",
     "paid:ask": "node --env-file-if-exists=.env src/cli/ask-tender.ts",
     "paid:dates": "node --env-file-if-exists=.env src/cli/list-dates.ts",
