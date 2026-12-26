@@ -19,7 +19,7 @@ async function talk(hash: string, ...replies: (ChatReply | Error)[]) {
   await open(hash, { ...savedSource(0), chat: { provider: 'OpenAI', say: said } });
   return said;
 }
-const write = (text: string) => userEvent.type(screen.getByRole('textbox', { name: 'Write to the agent' }), text);
+const write = async (text: string) => userEvent.type(await screen.findByRole('textbox', { name: 'Write to the agent' }), text);
 
 describe('the conversation', () => {
   it('answers any question, and goes on from there', async () => {
@@ -57,7 +57,7 @@ describe('the conversation', () => {
     expect((await screen.findByLabelText<HTMLInputElement>('Names')).value).toBe('ISO 9001, ISO 27001');
     await userEvent.click(screen.getByRole('link', { name: 'Agent' }));
     await write('And now?{Enter}');
-    expect(said.mock.lastCall?.[1].certificates).toBe('ISO 9001, ISO 27001');
+    await waitFor(() => expect(said).toHaveBeenLastCalledWith('And now?', changed, 'en'));
   });
 
   it('keeps a message that got no answer, and can send it again', async () => {
