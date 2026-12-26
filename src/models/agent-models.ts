@@ -58,7 +58,7 @@ Return one judgment for every tender in the input, with its publicationNumber co
 ${DATA_RULE}`;
 
 const INVESTIGATE = `You take a closer look at one Israeli government tender for one business. Its \
-title alone was not enough to decide. You now also see the topics and the list of documents from \
+title alone does not settle whether it fits. You now also see the topics and the list of documents from \
 its official page, but not the documents themselves.
 
 ${JUDGE_RULES}

@@ -38,22 +38,29 @@ function waiting({ candidates, evaluated }: Pick<AgentStateValue, 'candidates' |
   return candidates.filter((number) => !asked.has(number));
 }
 
+/**
+ * The tenders that the title alone did not settle. A match of the first look is one of them: a title such as
+ * "a system for computing tax" can be the purchase of a ready product, and only the page tells.
+ */
 function unclear(state: AgentStateValue): Decision[] {
   const asked = new Set(state.investigated);
-  return Object.values(state.decisions).filter((d) => d.verdict === 'unclear' && !asked.has(d.publicationNumber));
+  const byTitleOnly = (d: Decision) => d.verdict === 'unclear' || (d.verdict === 'match' && d.decidedBy === 'evaluate');
+  return Object.values(state.decisions).filter((d) => byTitleOnly(d) && !asked.has(d.publicationNumber));
 }
 
 /** Earlier first, and never before all. */
 const byTime = (a: string | null | undefined, b: string | null | undefined) => (a ?? '').localeCompare(b ?? '');
 
 /**
- * The most promising one, because the budget may not cover all of them. A tender whose closer look
- * already failed in an earlier run comes after the others, so that it cannot use up every budget.
+ * An unclear tender before a match, because without a closer look the unclear one is not shown at all, and the
+ * match is shown as it is. Then the most promising one, because the budget may not cover all of them. A tender
+ * whose closer look already failed in an earlier run comes after the others, so that it cannot use up every budget.
  */
 function nextUnclear(state: AgentStateValue, store: Store): string | undefined {
   const last = store.matches.lastAsked(state.profile.id);
   const lookedAt = (d: Decision) => last.get(d.publicationNumber)?.investigatedAt;
-  return unclear(state).sort((a, b) => byTime(lookedAt(a), lookedAt(b)) || b.score - a.score)[0]?.publicationNumber;
+  const matchLast = (d: Decision) => Number(d.verdict === 'match');
+  return unclear(state).sort((a, b) => matchLast(a) - matchLast(b) || byTime(lookedAt(a), lookedAt(b)) || b.score - a.score)[0]?.publicationNumber;
 }
 
 export type NextStep = 'evaluate' | 'investigate' | 'compose_report';
