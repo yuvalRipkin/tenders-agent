@@ -142,7 +142,7 @@ pnpm runs:show                                     # the last runs and their num
 pnpm runs:show <run id> --trace                    # what one of them did, and why
 ```
 
-To read the documents of one tender, with [uv](https://docs.astral.sh/uv/) installed. It was tried only on made-up documents so far:
+To read the documents of one tender, with [uv](https://docs.astral.sh/uv/) installed. It is experimental. It was tested on 20 real tenders, and [DESIGN.md](DESIGN.md#what-was-tried) says what it got wrong:
 
 ```sh
 pnpm paid:triage-service                           # in another terminal. Starting it is free
