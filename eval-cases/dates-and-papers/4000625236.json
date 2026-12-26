@@ -1,0 +1,39 @@
+{
+  "tender": "4000625236",
+  "dates": [
+    {
+      "id": "d4000625236-submission-2026-12-27-1700",
+      "tests": "The list of dates must show the last day to hand in offers: 2026-12-27 17:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 1,
+        "quote": "המועד האחרון להגשת ההצעות במכרז הוארך עד ליום ראשון, 27.12.2026, בשעה 17:00"
+      },
+      "dateKind": "submission",
+      "date": "2026-12-27",
+      "time": "17:00"
+    }
+  ],
+  "papers": [
+    {
+      "id": "p4000625236-compliance-table",
+      "tests": "The list of papers must name the table of compliance, with a technical explanation and the proof asked for",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "אבטחת מידע לספק הנחיות למילוי עבור הספק: נא להשיב על כל הסעיפים בטבלה להלן. עבור כל סעיף יש לציין סטטוס עמידה (עומד מלא / עומד חלקית / לא עומד), לספק הסבר טכני קצר, ולצרף את הנספח/ההוכחה"
+      },
+      "terms": [
+        [
+          "שאלון",
+          "טבלה"
+        ]
+      ],
+      "stage": "offer"
+    }
+  ]
+}

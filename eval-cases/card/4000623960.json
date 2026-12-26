@@ -1,0 +1,143 @@
+{
+  "tender": "4000623960",
+  "conditionsPublished": true,
+  "remarks": [
+    "Six files with nearly the same text. No condition should stand twice."
+  ],
+  "conditions": [
+    {
+      "id": "c4000623960-books",
+      "tests": "The card must show the condition: approvals on books and tax reports",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "לראות בנתונים אלו כעונים על דרישת תנאי הסף. תנאי סף מינהליים ניהול פנקסים: המציע מדווח לפקיד השומה על הכנסותיו ומדווח למנהל על עסקאות שמוטל עליהן מס, לפי חוק מס ערך מוסף. הוכחת העמידה"
+      },
+      "terms": [
+        [
+          "פנקסי חשבונות",
+          "ניהול פנקסים",
+          "ניהול ספרים"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000623960-no-convictions",
+      "tests": "The card must show the condition: no convictions under the foreign workers and minimum wage laws",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "העדר הרשעות בעברות לפי חוק עובדים זרים, תשנ\"א-1991 ולפי חוק שכר מינימום, תשמ\"ז-1987; נספח י\"א – תצהיר בדבר תקופת צינון עבור משרתי צה\"ל לשעבר, אשר על המציע להגישו חתום ומאומת על ידי"
+      },
+      "terms": [
+        [
+          "עובדים זרים",
+          "שכר מינימום"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000623960-disabilities",
+      "tests": "The card must show the condition: fair representation of people with disabilities",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "המציע להגישו חתום ומאומת על ידי עורך דין בדבר העסקת עובדים עם מוגבלות בהתאם לחוק עסקאות גופים ציבוריים (תיקון מס' 10 והוראת שעה), התשע\"ו- 2016 ולחוק שוויון זכויות לאנשים עם מוגבלות, התשנ\"ח-1998;"
+      },
+      "terms": [
+        "מוגבלות"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000623960-surveys-experience",
+      "tests": "The card must show the condition: 3 years of land surveys and opinions, from 2015",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "לפחות, בביצוע סקרי קרקע ומתן חוו\"ד בגין פענוחים אלו בין השנים 2015 – ועד המועד האחרון להגשת ההצעה. מילוי הצהרה בנספח ו' בחוברת ההצעה לרבות פרטי העסק, וכן מילוי טבלאות הניסיון כולל פרטי"
+      },
+      "terms": [
+        "2015"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000623960-judea-samaria",
+      "tests": "The card must show the condition: surveys of 1,000 dunam in Judea and Samaria",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "שירותי סקרי קרקע לקביעת מעמד קרקע ביהודה ושומרון בהיקף של 1000 דונם לפחות במצטבר בין השנים 2015 – ועד המועד האחרון להגשת ההצעות עבור המינהל האזרחי ביו\"ש או משרד הביטחון."
+      },
+      "terms": [
+        "1,000",
+        "דונם"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000623960-expert-testimony",
+      "tests": "The card must show the condition: gave expert testimony on land status",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "שרותי פענוח תצלומי אויר, לרבות כתיבת חוות דעת לפענוח קרקע, כתיבת חוות דעת מומחה בדבר אפשרות הכרזה על שטח סקר כאדמות מדינה או טיוב אדמות מדינה קיימות לרמת קו כחול מעודכן או כתיבת חוות דעת"
+      },
+      "terms": [
+        [
+          "עדות",
+          "חוות דעת מומחה",
+          "עד מומחה"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000623960-security-approval",
+      "tests": "The card must show the condition: a field security approval of the army for the company and each worker",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "חתומות על ידי המציע. 7. תנאים כלליים על המציע לקבל אישור יחידת ביטחון שדה בצה\"ל להתקשרות עם המינהל, לרבות עבור כל עובד אשר יועסק במתן השירותים במכרז זה. הפנייה ליחידת ביטחון שדה תיעשה"
+      },
+      "terms": [
+        [
+          "ביטחון שדה",
+          "בטחון שדה",
+          "אישור ביטחוני",
+          "אישור בטחוני"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": true,
+      "status": "unknown"
+    }
+  ],
+  "unreadable": []
+}

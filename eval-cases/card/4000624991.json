@@ -1,0 +1,187 @@
+{
+  "tender": "4000624991",
+  "conditionsPublished": true,
+  "remarks": [
+    "Many pages are pictures of text. The first two conditions stand only in a picture on page 5, and again as text on pages 26-27."
+  ],
+  "conditions": [
+    {
+      "id": "c4000624991-registered",
+      "tests": "The card must show the condition: the bidder is registered by law",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 26,
+        "quote": "הסף שפורטו במכרז. .11.2 הוכחת עמידה בתנאי הסף המנהליים: מציע רשום כדין )יש לסמן ב- X את האפשרות הנכונה ולצרף תעודת התאגדות / תעודת עוסק מורשה, לפי העניין( – המציע רשום בישראל כדין. לא"
+      },
+      "terms": [
+        [
+          "רשום",
+          "רישום",
+          "הרשום",
+          "רשומה",
+          "התאגד",
+          "מאוגד"
+        ],
+        [
+          "כדין",
+          "מרשם",
+          "בישראל",
+          "דין"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "met"
+    },
+    {
+      "id": "c4000624991-public-bodies-law",
+      "tests": "The card must show the condition: the Public Bodies Transactions Law (books, tax reports, no convictions)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 26,
+        "quote": "נימוק: ___________________________________________ עמידה בחוק עסקאות גופים ציבוריים – .11.2.1.2.1 ניהול פנקסים – המציע – מנהל את פנקסי החשבונות והרשומות שעליו לנהל על פי פקודת מס הכנסה"
+      },
+      "terms": [
+        "עסקאות גופים ציבוריים"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000624991-conflict-of-interest",
+      "tests": "The card must show the condition: no conflict of interest, owns no digital media where the agency advertises",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 5,
+        "quote": "ולא יהיו מצויים במשך תקופת ההתקשרות, בניגוד עניינים או בחשש לניגוד עניינים בין מתן השירותים ללפ״מ לבין כל עניין, תפקיד, פעילות, עיסוק, התקשרות או זיקה אחרת שלהם או של מי מטעמם. המציע"
+      },
+      "terms": [
+        "ניגוד עניינים"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000624991-media-buying",
+      "tests": "The card must show the condition: media buying of 20 million shekels a year in 2 of the last 3 years",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 6,
+        "quote": "Teads ,TaboolaוTikTok- לקהל יעד בישראל, בתקציב מדיה כולל של 20 מיליון ₪ לשנה לפחות, בשנתיים לפחות מתוך 3 השנים האחרונות ),2024 ,2025 2026(. בנוסף, בכל אחת מהשנים 2025 ו,2026- המציע"
+      },
+      "terms": [
+        "20",
+        [
+          "מיליון",
+          "מלש\"ח"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624991-dv360",
+      "tests": "The card must show the condition: 20 campaigns in DV360 in each of 2025 and 2026",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 6,
+        "quote": "מיזוג, רכישה, רכישה חלקית או רכישת פעילות. Meta, Google Ads, X, DV360 :פרוגרמטיים בכלים מדיה רכש המציע Teads ,TaboolaוTikTok- לקהל יעד בישראל, בתקציב מדיה כולל של 20 מיליון ₪ לשנה לפחות,"
+      },
+      "terms": [
+        "DV360"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624991-sectors",
+      "tests": "The card must show the condition: 2 years of media for the Arab and ultra-Orthodox public",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 6,
+        "quote": "פעילות מדיה פרוגרמטית וטרגוט עומק לקהלי מגזרים )לכל הפחות המגזר הערבי והחרדי( ולכל הפחות בפלטפורמות המדיה של Meta וגוגל לרבות Google .DV360 תנאי זה יכול להתקיים גם בקבלן משנה של המציע."
+      },
+      "terms": [
+        [
+          "הערבי",
+          "ערבית",
+          "הערבית"
+        ],
+        [
+          "החרדי",
+          "חרדי",
+          "החרדית"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624991-simultaneous",
+      "tests": "The card must show the condition: 20 campaigns at the same time in Google and Meta",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 6,
+        "quote": "חברה נכדה, או במסגרת מיזוג, רכישה, רכישה חלקית או רכישת פעילות. Meta, Google Ads, X, DV360 :פרוגרמטיים בכלים מדיה רכש המציע Teads ,TaboolaוTikTok- לקהל יעד בישראל, בתקציב מדיה כולל של 20"
+      },
+      "terms": [
+        [
+          "Meta",
+          "מטא"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624991-sensitive-campaigns",
+      "tests": "The card must show the condition: 3 political or sensitive campaigns in Meta, 2024-2026",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 7,
+        "quote": "השנים 2024-2026 לפחות 3 קמפיינים שהוגדרו לפי Meta כקמפיינים פוליטיים או בנושא רגיש אחר )קידום בקטגוריית ,Issues Politics or Elections )ובעל ניסיון בפועל בהתערבות וטיפול בנושאים: אימות"
+      },
+      "terms": [
+        [
+          "פוליטי",
+          "רגיש",
+          "פוליטיים",
+          "רגישים"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    }
+  ],
+  "unreadable": [
+    {
+      "id": "c4000624991-unread-f61301",
+      "tests": "The card must say that it did not read this file: many pages of the booklet are pictures of text",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "documentId": "005056BF4F1A1FE1BAAED2D40AF61301"
+    }
+  ]
+}

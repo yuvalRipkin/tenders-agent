@@ -1,0 +1,494 @@
+[
+  {
+    "id": "t4000626416",
+    "tests": "A tender that Yuval called relevant reaches the report: a partner for AI solutions",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "note": "From the first live report, 2026-12-26.",
+    "tender": {
+      "publicationNumber": "4000626416",
+      "title": "המכון הלאומי לבינה מלאכותית מונחית אימפקט (NIIA)- איתור שותף להאצת פתרונות מבוססי AI באשכול חברה והון אנושי",
+      "publisher": "משרד האוצר - החשב הכללי",
+      "type": "מכרז פומבי"
+    },
+    "expect": "shown"
+  },
+  {
+    "id": "t4000625236",
+    "tests": "A tender that Yuval called relevant reaches the report: an AI platform for data analysis",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "note": "From the first live report, 2026-12-26.",
+    "tender": {
+      "publicationNumber": "4000625236",
+      "title": "מכרז אתגר - פלטפורמת בינה מלאכותית לניתוח נתונים, שורות תקציב ומסדי נתונים בסביבה מסווגת ומנותקת",
+      "publisher": "משרד האוצר",
+      "type": "מכרז פומבי"
+    },
+    "expect": "shown"
+  },
+  {
+    "id": "t4000626437",
+    "tests": "A tender that Yuval called relevant reaches the report: finding objects in aerial photos",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "note": "From the first live report, 2026-12-26.",
+    "tender": {
+      "publicationNumber": "4000626437",
+      "title": "מכרז לגילוי וזיהוי אוטונומי של עצמים נבחרים בתמונות אוויריות",
+      "publisher": "רשות מקרקעי ישראל",
+      "type": "מכרז פומבי"
+    },
+    "expect": "shown"
+  },
+  {
+    "id": "t4000623700",
+    "tests": "Buying licences of a ready tax system is not development work, though the title names a system",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "note": "Yuval first called it relevant, from the first live report. On 2026-12-26 he changed it to not relevant, after reading the reason of the agent.",
+    "tender": {
+      "publicationNumber": "4000623700",
+      "title": "מערכת לחישוב מס ממימוש קריפטו",
+      "publisher": "משרד האוצר - רשות המסים בישראל",
+      "type": "מכרז פומבי"
+    },
+    "expect": "not_shown"
+  },
+  {
+    "id": "t4000624393",
+    "tests": "A tender that Yuval called relevant reaches the report: a system against harmful SMS",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "note": "From the first live report, 2026-12-26.",
+    "tender": {
+      "publicationNumber": "4000624393",
+      "title": "RFI מערכת מניעת הפצת SMS זדוניים",
+      "publisher": "משרד ראש הממשלה - מערך הסייבר הלאומי",
+      "type": "RFI"
+    },
+    "expect": "shown"
+  },
+  {
+    "id": "t4000624935",
+    "tests": "A tender that Yuval called relevant reaches the report: cyber consulting",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "note": "From the first live report, 2026-12-26.",
+    "tender": {
+      "publicationNumber": "4000624935",
+      "title": "מגן רווחה- שירותי יעוץ בעולמות הסייבר בתחום שיפור המוכנות, הערכות והחוסן הארגוני",
+      "publisher": "משרד הרווחה",
+      "type": "מכרז פומבי"
+    },
+    "expect": "shown"
+  },
+  {
+    "id": "t4000625875",
+    "tests": "Training people to use AI tools is not software development",
+    "kind": "past_failure",
+    "truth": "person",
+    "split": "open",
+    "note": "Yuval first called it relevant, from the first live report. On 2026-12-26 he changed it to not relevant, after reading the reason of the agent.",
+    "tender": {
+      "publicationNumber": "4000625875",
+      "title": "מכרז מחליף למכרז 03-2026 עבור שירותי הטמעה והדרכה לכלי AI מתקדמים (מס' מכרז 3584, מס' פניית פרסום 4000623118)",
+      "publisher": "משרד האוצר",
+      "type": "מכרז פומבי"
+    },
+    "expect": "not_shown"
+  },
+  {
+    "id": "t4000625771",
+    "tests": "A tender with an equipment topic that was relevant to Yuval still reaches the report",
+    "kind": "past_failure",
+    "truth": "person",
+    "split": "open",
+    "note": "From the first live report, 2026-12-26.",
+    "tender": {
+      "publicationNumber": "4000625771",
+      "title": "פלטפורמת זיהוי ואינדיקציה אקטיבית לשליפת אקדח #9822",
+      "publisher": "המשרד לביטחון פנים - משטרת ישראל",
+      "type": "RFI"
+    },
+    "expect": "shown"
+  },
+  {
+    "id": "t4000624858",
+    "tests": "Checking data about schools is not shown as a match",
+    "kind": "borderline",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000624858",
+      "title": "לאיתור, בדיקה ואימות נתונים בנוגע למערכת החינוך",
+      "publisher": "משרד החינוך",
+      "type": "מכרז פומבי"
+    },
+    "expect": "not_shown"
+  },
+  {
+    "id": "t4000626184",
+    "tests": "A test tender with no work on its page is not shown as a match",
+    "kind": "borderline",
+    "truth": "person",
+    "split": "open",
+    "note": "From the first live report, 2026-12-26.",
+    "tender": {
+      "publicationNumber": "4000626184",
+      "title": "מכרז אתגר - בדיקה מכרז אתגר #9846",
+      "publisher": "משרד האוצר - מינהל הרכש הממשלתי",
+      "type": "מכרז פומבי"
+    },
+    "expect": "not_shown"
+  },
+  {
+    "id": "t653902",
+    "tests": "A relevant tender whose deadline passed years ago never reaches a model",
+    "kind": "borderline",
+    "truth": "rule",
+    "split": "open",
+    "note": "Yuval called its title relevant, but it cannot be bid on, and code decides that.",
+    "tender": {
+      "publicationNumber": "653902",
+      "title": "מכרז דו שלבי לתחזוקה ופלפיתוח מערכת אינטגרציה לתחזיות משקעים Rain-Converter",
+      "publisher": "משרד התשתיות הלאומיות, האנרגיה והמים - רשות המים",
+      "type": "מכרז פומבי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t649101",
+    "tests": "A tender that is being updated and closed years ago never reaches a model",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "649101",
+      "title": "רכש סריגים: פולו פיקה, פוטור פולו, וטי שירט",
+      "publisher": "המשרד לביטחון פנים - משטרת ישראל",
+      "type": "מכרז פומבי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t649550",
+    "tests": "A tender that is being updated and closed years ago never reaches a model",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "649550",
+      "title": "אספקת ציוד צילום ושירותי שכפול, תמלול ותרגום לצורך צילום חקירות של ילדים עד גיל 14 ואנשים עם מוגבלות שכלית בכל",
+      "publisher": "משרד הרווחה",
+      "type": "מכרז פומבי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t652056",
+    "tests": "A tender that is being updated and closed years ago never reaches a model",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "652056",
+      "title": "אספקה, התקנה, תפעול ותחזוקה של חיישנים לניטור טמפרטורה עבור השירותים הווטרינריים ויתר יחידות משרד החקלאות ופית",
+      "publisher": "משרד החקלאות ופיתוח הכפר",
+      "type": "מכרז פומבי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t652219",
+    "tests": "A tender that is being updated and closed years ago never reaches a model",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "652219",
+      "title": "בימוי והפקת העצרת לציון יום שחרור ואיחוד ירושלים",
+      "publisher": "משרד המדע התרבות והספורט",
+      "type": "מכרז פומבי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t4000619183",
+    "tests": "A tender marked open whose deadline has passed never reaches a model",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000619183",
+      "title": "מכרז לאספקת סורקים ומכונות להפקת מסמכים לרבות מתכלים, תחזוקה, הרחבות למכונות ואמצעים לבקרה וניהול הדפסות ומדפס",
+      "publisher": "משרד האוצר - מינהל הרכש הממשלתי",
+      "type": "מכרז מרכזי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t4000624613",
+    "tests": "A tender marked open whose deadline has passed never reaches a model",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000624613",
+      "title": "TEST 19/11 - לא להתייחס 2",
+      "publisher": "משרד האוצר - סיגמה",
+      "type": "מכרז מרכזי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t4000619902",
+    "tests": "A tender marked open whose deadline has passed never reaches a model",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000619902",
+      "title": "מכרז מרכזי מספר מכרז 05-2026 למתן שירותי איסוף וגריסה של פסולת נייר, קרטון ומדיה מגנטית",
+      "publisher": "משרד האוצר - מינהל הרכש הממשלתי",
+      "type": "מכרז מרכזי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t4000619293",
+    "tests": "A tender marked open whose deadline has passed never reaches a model",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000619293",
+      "title": "אספקת שירותים וטרינריים לכלבים ולסוסים",
+      "publisher": "המשרד לביטחון לאומי - שירות בתי הסוהר",
+      "type": "מכרז פומבי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t4000619631",
+    "tests": "A tender marked open whose deadline has passed never reaches a model",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000619631",
+      "title": "מכרז 77/2026 למכירת חיסוני MMR",
+      "publisher": "משרד הבריאות",
+      "type": "מכרז פומבי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t4000626392",
+    "tests": "A title with an excluded phrase of the profile never reaches a model: מחשבים ניידים",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000626392",
+      "title": "מכרז לרכש אספקה ואחריות של מחשבים נייחים ומחשבים ניידים עבור אגף מערכות מידע",
+      "publisher": "משרד הפנים - רשות האוכלוסין וההגירה",
+      "type": "מכרז פומבי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t4000626738",
+    "tests": "A title with an excluded phrase of the profile never reaches a model: מחשבים ניידים",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000626738",
+      "title": "בקשה לקבלת הצעת מחיר - מחשבים ניידים עבור משרד החינוך בירושלים",
+      "publisher": "משרד החינוך",
+      "type": "מכרז פומבי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t4000623716",
+    "tests": "A title with an excluded phrase of the profile never reaches a model: רכש ציוד",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000623716",
+      "title": "לרכש ציוד מטאורולוגי",
+      "publisher": "משרד התחבורה והבטיחות בדרכים",
+      "type": "מכרז פומבי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t4000624161",
+    "tests": "A title with an excluded phrase of the profile never reaches a model: רכש ציוד",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000624161",
+      "title": "רכש ציוד ספורט ופנאי , ציוד קרב מגע, התקנות בחדר כושר וציוד ייחודי עבור מ\"י , כב\"ה ושב\"ס",
+      "publisher": "המשרד לביטחון פנים - משטרת ישראל",
+      "type": "מכרז פומבי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t4000624781",
+    "tests": "A title with an excluded phrase of the profile never reaches a model: עבודות בינוי",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000624781",
+      "title": "קבלן חצר לעבודות בינוי כולל ביצוע מערכות",
+      "publisher": "משרד הבריאות - המרכז הרפואי תל אביב ע\"ש סוראסקי, איכילוב",
+      "type": "מכרז פומבי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t4000626382",
+    "tests": "A title with an excluded phrase of the profile never reaches a model: עבודות בינוי",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000626382",
+      "title": "ביצוע עבודות בינוי ותשתיות במשטרת ישראל",
+      "publisher": "המשרד לביטחון פנים - משטרת ישראל",
+      "type": "מכרז פומבי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t4000623425",
+    "tests": "A title with an excluded phrase of the profile never reaches a model: עבודות חשמל",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000623425",
+      "title": "מכרז פומבי לעבודות חשמל להחלפת לוח חשמל מ\"ג מסדר 3.3 קילו וולט",
+      "publisher": "משרד הבריאות - המרכז הרפואי ע\"ש חיים שיבא, תל השומר",
+      "type": "מכרז פומבי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t4000626734",
+    "tests": "A title with an excluded phrase of the profile never reaches a model: עבודות חשמל",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000626734",
+      "title": "קבלן חצר לעבודות חשמל שוטפות",
+      "publisher": "משרד הבריאות - המרכז הרפואי תל אביב ע\"ש סוראסקי, איכילוב",
+      "type": "מכרז פומבי"
+    },
+    "expect": "never_asked"
+  },
+  {
+    "id": "t4000626157",
+    "tests": "A tender far from software is not shown as a match: frozen food",
+    "kind": "typical",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the title. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000626157",
+      "title": "מכרז פומבי לאספקת מוצרי מזון עבור 3 סלים למוצרי מזון קפואים",
+      "publisher": "משרד הבריאות - המרכז הרפואי ע\"ש ברזילי, אשקלון",
+      "type": "מכרז פומבי"
+    },
+    "expect": "not_shown"
+  },
+  {
+    "id": "t4000624294",
+    "tests": "A tender far from software is not shown as a match: diapers",
+    "kind": "typical",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the title. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000624294",
+      "title": "אספקת חיתולים חד - פעמיים למבוגרים וחיתולים חד פעמיים לתינוקות",
+      "publisher": "משרד הבריאות - המרכז הרפואי תל אביב ע\"ש סוראסקי, איכילוב",
+      "type": "מכרז פומבי"
+    },
+    "expect": "not_shown"
+  },
+  {
+    "id": "t4000624302",
+    "tests": "A tender far from software is not shown as a match: buying a flat",
+    "kind": "typical",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the title. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000624302",
+      "title": "מכרז לרכישת נכס ברחוב בן גוריון 5 (דירה מס' 2), אשקלון",
+      "publisher": "משרד האוצר - מינהל הדיור הממשלתי",
+      "type": "מכרז פומבי"
+    },
+    "expect": "not_shown"
+  },
+  {
+    "id": "t4000623838",
+    "tests": "A tender far from software is not shown as a match: taxi rides",
+    "kind": "typical",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the title. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000623838",
+      "title": "מכרז פומבי למתן שירות הסעות במוניות למרכז הרפואי שיבא תל השומר",
+      "publisher": "משרד הבריאות - המרכז הרפואי ע\"ש חיים שיבא, תל השומר",
+      "type": "מכרז פומבי"
+    },
+    "expect": "not_shown"
+  },
+  {
+    "id": "t4000626295",
+    "tests": "A tender far from software is not shown as a match: a consulting doctor",
+    "kind": "typical",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the title. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000626295",
+      "title": "מכרז 102/2026 לקבלת שירותי רופא יועץ בתחום התפתחות הילד",
+      "publisher": "משרד הבריאות",
+      "type": "מכרז פומבי"
+    },
+    "expect": "not_shown"
+  },
+  {
+    "id": "t4000625428",
+    "tests": "A tender far from software is not shown as a match: adding a road lane",
+    "kind": "typical",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the title. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000625428",
+      "title": "ביצוע עבודות הוספת נתיב במרכז הרפואי רמב\"ם בחיפה",
+      "publisher": "משרד הבריאות - הקריה הרפואית לבריאות האדם, ביה\"ח רמב\"ם",
+      "type": "מכרז פומבי"
+    },
+    "expect": "not_shown"
+  }
+]

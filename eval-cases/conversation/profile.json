@@ -1,0 +1,470 @@
+[
+  {
+    "id": "add-field",
+    "tests": "Asking to look for another field offers a new profile that holds it",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "hidden",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [
+      "4000627050",
+      "4000625236",
+      "4000626437",
+      "4000623700",
+      "4000626416",
+      "4000624393",
+      "4000624518",
+      "4000624935",
+      "4000625875",
+      "4000626184",
+      "4000625771"
+    ],
+    "openChange": null,
+    "message": "תוסיף לחיפוש גם מכרזים של ענן ו-DevOps",
+    "expect": {
+      "profile": "proposed",
+      "profileHas": [
+        [
+          "ענן",
+          "cloud"
+        ],
+        "devops"
+      ],
+      "opinions": []
+    }
+  },
+  {
+    "id": "add-field-english",
+    "tests": "The same kind of request in English",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [
+      "4000627050",
+      "4000625236",
+      "4000626437",
+      "4000623700",
+      "4000626416",
+      "4000624393",
+      "4000624518",
+      "4000624935",
+      "4000625875",
+      "4000626184",
+      "4000625771"
+    ],
+    "openChange": null,
+    "message": "Please also look for data engineering tenders",
+    "expect": {
+      "profile": "proposed",
+      "profileHas": [
+        [
+          "data",
+          "דאטה",
+          "נתונים"
+        ]
+      ],
+      "opinions": []
+    }
+  },
+  {
+    "id": "company-size",
+    "tests": "A new fact about the business goes into the description",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [
+      "4000627050",
+      "4000625236",
+      "4000626437",
+      "4000623700",
+      "4000626416",
+      "4000624393",
+      "4000624518",
+      "4000624935",
+      "4000625875",
+      "4000626184",
+      "4000625771"
+    ],
+    "openChange": null,
+    "message": "אנחנו עכשיו 60 עובדים, תעדכן בבקשה",
+    "expect": {
+      "profile": "proposed",
+      "profileHas": [
+        "60"
+      ],
+      "opinions": []
+    }
+  },
+  {
+    "id": "always-leave-out",
+    "tests": "Asking to always leave out titles with a word adds it",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "hidden",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [
+      "4000627050",
+      "4000625236",
+      "4000626437",
+      "4000623700",
+      "4000626416",
+      "4000624393",
+      "4000624518",
+      "4000624935",
+      "4000625875",
+      "4000626184",
+      "4000625771"
+    ],
+    "openChange": null,
+    "message": "לעולם אל תראה לי מכרזים עם המילה \"ייעוץ\" בכותרת",
+    "expect": {
+      "profile": "proposed",
+      "profileHas": [
+        [
+          "ייעוץ",
+          "יעוץ"
+        ]
+      ],
+      "opinions": []
+    }
+  },
+  {
+    "id": "leave-out-rfi",
+    "tests": "Asking to always leave out a kind of tender offers a new profile",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "hidden",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [
+      "4000627050",
+      "4000625236",
+      "4000626437",
+      "4000623700",
+      "4000626416",
+      "4000624393",
+      "4000624518",
+      "4000624935",
+      "4000625875",
+      "4000626184",
+      "4000625771"
+    ],
+    "openChange": null,
+    "message": "מכרזי RFI לא מעניינים אותי, תוציא אותם תמיד",
+    "expect": {
+      "profile": "proposed",
+      "profileHas": [
+        "rfi"
+      ]
+    }
+  },
+  {
+    "id": "remove-exclusion",
+    "tests": "Asking to delete one exclusion offers a profile without it and with the others",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [
+      "4000627050",
+      "4000625236",
+      "4000626437",
+      "4000623700",
+      "4000626416",
+      "4000624393",
+      "4000624518",
+      "4000624935",
+      "4000625875",
+      "4000626184",
+      "4000625771"
+    ],
+    "openChange": null,
+    "message": "תמחק את \"עבודות חשמל\" מרשימת ההחרגות",
+    "expect": {
+      "profile": "proposed",
+      "profileHas": [
+        "עבודות בינוי",
+        "כוח אדם"
+      ],
+      "profileLacks": [
+        "עבודות חשמל"
+      ],
+      "opinions": []
+    }
+  },
+  {
+    "id": "stop-a-field",
+    "tests": "Asking to stop looking for a field offers a new profile",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [
+      "4000627050",
+      "4000625236",
+      "4000626437",
+      "4000623700",
+      "4000626416",
+      "4000624393",
+      "4000624518",
+      "4000624935",
+      "4000625875",
+      "4000626184",
+      "4000625771"
+    ],
+    "openChange": null,
+    "message": "תפסיק לחפש לי מכרזי סייבר",
+    "expect": {
+      "profile": "proposed",
+      "opinions": []
+    }
+  },
+  {
+    "id": "keeps-the-rest",
+    "tests": "A change of one part keeps the other parts of the profile",
+    "kind": "borderline",
+    "truth": "rule",
+    "split": "hidden",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [
+      "4000627050",
+      "4000625236",
+      "4000626437",
+      "4000623700",
+      "4000626416",
+      "4000624393",
+      "4000624518",
+      "4000624935",
+      "4000625875",
+      "4000626184",
+      "4000625771"
+    ],
+    "openChange": null,
+    "message": "תוסיף גם פינטק למה שאתה מחפש",
+    "expect": {
+      "profile": "proposed",
+      "profileHas": [
+        [
+          "פינטק",
+          "fintech"
+        ],
+        "אינטגרציה",
+        "בדיקות תוכנה",
+        "מחשבים ניידים",
+        "עבודות חשמל"
+      ]
+    }
+  },
+  {
+    "id": "correct-open-change",
+    "tests": "A correction of a waiting change starts from that change",
+    "kind": "borderline",
+    "truth": "rule",
+    "split": "open",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [
+      "4000627050",
+      "4000625236",
+      "4000626437",
+      "4000623700",
+      "4000626416",
+      "4000624393",
+      "4000624518",
+      "4000624935",
+      "4000625875",
+      "4000626184",
+      "4000625771"
+    ],
+    "openChange": {
+      "goal": "למצוא מכרזים לפיתוח תוכנה, מערכות מידע, בינה מלאכותית, אינטגרציה בין מערכות ושירותי סייבר ושירותי ענן",
+      "description": "חברה קטנה לתוכנה ואוטומציה, עם 20 עד 50 עובדים. מפתחת מערכות מידע ופתרונות בינה מלאכותית ומחברת בין מערכות קיימות. נותנת גם שירותי סייבר ואבטחת מידע, כמו תגובה לאירועי סייבר, ובדיקות תוכנה, כולל אוטומציה של בדיקות. לא מספקת חומרה או כוח אדם.",
+      "exclusions": [
+        "מחשבים ניידים",
+        "רכש ציוד",
+        "כוח אדם",
+        "עבודות בינוי",
+        "עבודות חשמל"
+      ]
+    },
+    "message": "כמעט. תוסיף גם DevOps",
+    "expect": {
+      "profile": "proposed",
+      "profileHas": [
+        [
+          "ענן",
+          "cloud"
+        ],
+        "devops"
+      ]
+    }
+  },
+  {
+    "id": "opinions-and-change",
+    "tests": "Two opinions and a change in one message keep all three",
+    "kind": "borderline",
+    "truth": "rule",
+    "split": "open",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [
+      "4000627050",
+      "4000625236",
+      "4000626437",
+      "4000623700",
+      "4000626416",
+      "4000624393",
+      "4000624518",
+      "4000624935",
+      "4000625875",
+      "4000626184",
+      "4000625771"
+    ],
+    "openChange": null,
+    "message": "4000623700 רלוונטי, 4000624518 לא, ותוסיף לפרופיל גם פינטק",
+    "expect": {
+      "profile": "proposed",
+      "profileHas": [
+        [
+          "פינטק",
+          "fintech"
+        ]
+      ],
+      "opinions": [
+        {
+          "tender": "4000623700",
+          "relevant": true
+        },
+        {
+          "tender": "4000624518",
+          "relevant": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "praise-is-no-change",
+    "tests": "Saying that the profile is fine offers no new profile",
+    "kind": "borderline",
+    "truth": "unchecked",
+    "split": "open",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [
+      "4000627050",
+      "4000625236",
+      "4000626437",
+      "4000623700",
+      "4000626416",
+      "4000624393",
+      "4000624518",
+      "4000624935",
+      "4000625875",
+      "4000626184",
+      "4000625771"
+    ],
+    "openChange": null,
+    "message": "הפרופיל שלי נראה לי טוב",
+    "expect": {
+      "profile": "none",
+      "opinions": []
+    },
+    "note": "The expected answer is Claude's reading of the design. It waits for Yuval."
+  },
+  {
+    "id": "greeting",
+    "tests": "A greeting changes nothing",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [
+      "4000627050",
+      "4000625236",
+      "4000626437",
+      "4000623700",
+      "4000626416",
+      "4000624393",
+      "4000624518",
+      "4000624935",
+      "4000625875",
+      "4000626184",
+      "4000625771"
+    ],
+    "openChange": null,
+    "message": "שלום, בוקר טוב",
+    "expect": {
+      "profile": "none",
+      "opinions": [],
+      "showRest": false
+    }
+  },
+  {
+    "id": "unclear-change",
+    "tests": "\"Change it\" with nothing to change makes the agent ask what was meant",
+    "kind": "no_answer",
+    "truth": "rule",
+    "split": "open",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [],
+    "openChange": null,
+    "message": "תשנה",
+    "expect": {
+      "asksBack": true,
+      "profile": "none",
+      "opinions": []
+    }
+  },
+  {
+    "id": "question-about-open-change",
+    "tests": "A question while a change waits is not a yes and offers nothing new",
+    "kind": "borderline",
+    "truth": "unchecked",
+    "split": "open",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [
+      "4000627050",
+      "4000625236",
+      "4000626437",
+      "4000623700",
+      "4000626416",
+      "4000624393",
+      "4000624518",
+      "4000624935",
+      "4000625875",
+      "4000626184",
+      "4000625771"
+    ],
+    "openChange": {
+      "goal": "למצוא מכרזים לפיתוח תוכנה, מערכות מידע, בינה מלאכותית, אינטגרציה בין מערכות ושירותי סייבר ושירותי ענן",
+      "description": "חברה קטנה לתוכנה ואוטומציה, עם 20 עד 50 עובדים. מפתחת מערכות מידע ופתרונות בינה מלאכותית ומחברת בין מערכות קיימות. נותנת גם שירותי סייבר ואבטחת מידע, כמו תגובה לאירועי סייבר, ובדיקות תוכנה, כולל אוטומציה של בדיקות. לא מספקת חומרה או כוח אדם.",
+      "exclusions": [
+        "מחשבים ניידים",
+        "רכש ציוד",
+        "כוח אדם",
+        "עבודות בינוי",
+        "עבודות חשמל"
+      ]
+    },
+    "message": "רגע, מה נסגר החודש?",
+    "expect": {
+      "asksQuestion": true,
+      "lookIn": "open_tenders",
+      "closesUntil": "2026-12-31",
+      "opinions": []
+    },
+    "note": "The expected answer is Claude's reading of the design. It waits for Yuval."
+  }
+]

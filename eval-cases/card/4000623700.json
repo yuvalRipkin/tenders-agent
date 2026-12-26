@@ -1,0 +1,205 @@
+{
+  "tender": "4000623700",
+  "conditionsPublished": true,
+  "remarks": [
+    "The same booklet is there twice, with a second language version. No condition should stand twice."
+  ],
+  "conditions": [
+    {
+      "id": "c4000623700-registered",
+      "tests": "The card must show the condition: the bidder is registered by law",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 8,
+        "quote": ")פרק ב(. .2.2תנאי סף מנהליים : .2.2.1אם המציע הוא תאגיד שהוקם בישראל: .2.2.1.1 המציע רשום בישראל כדין. .2.2.1.2 המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 )\"חוק עסקאות"
+      },
+      "terms": [
+        [
+          "רשום",
+          "רישום",
+          "הרשום",
+          "רשומה",
+          "התאגד",
+          "מאוגד"
+        ],
+        [
+          "כדין",
+          "מרשם",
+          "בישראל",
+          "דין"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "met"
+    },
+    {
+      "id": "c4000623700-public-bodies-law",
+      "tests": "The card must show the condition: the Public Bodies Transactions Law (books, tax reports, no convictions)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 8,
+        "quote": ".2.2.1.1 המציע רשום בישראל כדין. .2.2.1.2 המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 )\"חוק עסקאות גופים ציבוריים\"(. .2.2.2אם המציע הוא תאגיד שהוקם במדינה שאינה ישראל )להלן:"
+      },
+      "terms": [
+        "עסקאות גופים ציבוריים"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000623700-licences",
+      "tests": "The card must show the condition: licences and standards required by law",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 8,
+        "quote": ".2.2.3 כלל המוצרים והשירותים המוצעים על ידי המציע עומדים בדרישות הרישוי והתקנים הנדרשים על פי דין לצורך אספקתם, אם ישנם. .2.3תנאי סף מקצועיים : .2.3.1 המציע עומד בתנאים המפורטים להלן: .2.3.1.1"
+      },
+      "terms": [
+        [
+          "רישיונות",
+          "רשיונות",
+          "רישוי",
+          "רישיון"
+        ],
+        [
+          "תקנים",
+          "תקינה",
+          "תקן"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000623700-two-customers",
+      "tests": "The card must show the condition: the offered system is installed at 2 or more customers, 2022-2025, and still in use",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 8,
+        "quote": "מקצועי .2.3.1.1.1 המערכת המוצעת הותקנה על ידי המציע לפחות אצל שני לקוחות, בישראל או מחוצה לה, בין השנים .2022-2025 המערכות שהותקנו אצל הלקוחות משמשות את אותם הלקוחות בפועל בזמן הגשת המענה"
+      },
+      "terms": [
+        [
+          "שני לקוחות",
+          "2 לקוחות"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000623700-transactions",
+      "tests": "The card must show the condition: these customers handle at least 500,000 transactions a year",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 9,
+        "quote": ")רו\"ח, עו\"ד או יועצי מס( המשתמשים במערכת המוצעת בהיקף של לפחות חצי מיליון טרנזקציות בשנה. .2.3.1.1.3 תנאים אלה הינם מצטברים ונדרשים להתקיים במציע עצמו. .2.3.1.1.4 לצורך הוכחת תנאים אלה,"
+      },
+      "terms": [
+        [
+          "500,000",
+          "חצי מיליון",
+          "500 אלף"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000623700-turnover",
+      "tests": "The card must show the condition: a turnover of at least 1,500,000 shekels in each of 2022, 2023 and 2024",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 9,
+        "quote": "2023 ו,2024- למציע היה מחזור כספי שנתי כולל בהיקף שלא יפחת מ- 1,500,000 ₪ )או סכום שווה ערך במטבע אחר(, לא כולל מס ערך מוסף או מס מקביל, לפי העניין. .2.3.1.2.2 תנאי זה נדרש להתקיים במציע"
+      },
+      "terms": [
+        "1,500,000"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000623700-hebrew-support",
+      "tests": "The card must show the condition: technical support in Hebrew, 8:00-18:00, Sunday to Thursday",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 9,
+        "quote": "בשפה האנגלית מרואה חשבון מוסמך במדינת התאגדותו. .2.3.1.3 מערך תמיכה טכנית .2.3.1.3.1 במציע קיים מערך תמיכה טכנית בעל יכולת מענה ותמיכה בעברית בשעות הפעילות של המזמינה )8:00 עד 18:00 שעון"
+      },
+      "terms": [
+        [
+          "תמיכה",
+          "התמיכה"
+        ],
+        [
+          "עברית",
+          "בעברית"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000623700-system-requirements",
+      "tests": "The card must show the condition: the nine requirements from the system (SaaS, blockchains, CSV of exchanges, FIFO and more)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 10,
+        "quote": "ורווחים מעסקאות בנכסים דיגיטליים 10 .2.3.1.4.1 המערכת תומכת במודל SaaS מלא בענן, ללא התקנה או תחזוקה מצד המזמינה, ותהיה זמינה לשימוש מרחוק דרך דפדפן בלבד. .2.3.1.4.2 המערכת תומכת ברשתות Blockchain"
+      },
+      "terms": [
+        [
+          "SaaS",
+          "FIFO",
+          "בלוקצ",
+          "CSV"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000623700-minimum-quality",
+      "tests": "The card must show the condition: an offer below the minimum quality score of 75% is out",
+      "kind": "past_failure",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 14,
+        "quote": "מעבר שלב בדיקת האיכות לשלב בדיקת הצעות המחיר, נדרש ציון איכות מינימאלי של 75% בציון האיכות. מציע שהצעתו תהיה פחותה מציון המינימלי שנקבע, תיפסל בשלב זה ולא תעבור לשלב הבא. .3.2.4 ככל ואף"
+      },
+      "terms": [
+        [
+          "מינימאלי",
+          "מינימלי"
+        ],
+        "75%"
+      ],
+      "must": true,
+      "hiddenInText": true,
+      "note": "Missed by the first cards of 2 tenders on 2026-12-26."
+    }
+  ],
+  "unreadable": []
+}

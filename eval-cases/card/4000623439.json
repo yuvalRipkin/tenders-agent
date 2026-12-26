@@ -1,0 +1,227 @@
+{
+  "tender": "4000623439",
+  "conditionsPublished": true,
+  "remarks": [
+    "Three versions of the booklet. Only the newest counts, and no condition should stand twice."
+  ],
+  "conditions": [
+    {
+      "id": "c4000623439-registered",
+      "tests": "The card must show the condition: the bidder is registered by law",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 5,
+        "quote": ")פרק ב(. 4.2 תנאי סף מנהליים : 4.2.1 ככל שחלה על המציע חובת רישום, על פי דין, בישראל, עליו להיות רשום כדין. 4.2.2 המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 )\" חוק עסקאות"
+      },
+      "terms": [
+        [
+          "רשום",
+          "רישום",
+          "הרשום",
+          "רשומה",
+          "התאגד",
+          "מאוגד"
+        ],
+        [
+          "כדין",
+          "מרשם",
+          "בישראל",
+          "דין"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "met"
+    },
+    {
+      "id": "c4000623439-public-bodies-law",
+      "tests": "The card must show the condition: the Public Bodies Transactions Law (books, tax reports, no convictions)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 5,
+        "quote": "דין, בישראל, עליו להיות רשום כדין. 4.2.2 המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 )\" חוק עסקאות גופים ציבוריים\"(. 4.2.3 העדר חשש לקיומו של מציע כעסק חי 4.2.3.1 לא קיים"
+      },
+      "terms": [
+        "עסקאות גופים ציבוריים"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000623439-going-concern",
+      "tests": "The card must show the condition: no going concern doubt",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 5,
+        "quote": "חוק עסקאות גופים ציבוריים\"(. 4.2.3 העדר חשש לקיומו של מציע כעסק חי 4.2.3.1 לא קיים חשש להמשך קיומו של המציע כעסק חי. 4.2.4 4.3 תנאי סף מקצועיים : 4.3.1 המציע עומד בתנאים המפורטים להלן:"
+      },
+      "terms": [
+        "עסק חי"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000623439-projects",
+      "tests": "The card must show the condition: 3 packet broker projects of 5 Gbps in five years",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 6,
+        "quote": "פרויקטים של התקנה והטמעת מערכת Broker Packet ייעודית בהיקף של לפחות 5 .פרויקט לכל Gbps Throughput 4.3.1.2 צוות תמיכה 4.3.1.2.1 למציע צוות תמיכה טכנית מקצועי )TIER )בישראל, המונה לפחות שלושה"
+      },
+      "terms": [
+        "5",
+        [
+          "Gbps",
+          "Gb",
+          "ג'יגה"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000623439-support-team",
+      "tests": "The card must show the condition: a support team in Israel of 3, certified by the maker, the bidder's own",
+      "kind": "contradiction",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 6,
+        "quote": "ביצע במהלך חמש השנים שקדמו למועד האחרון להגשת הצעות למכרז לפחות שלושה פרויקטים של התקנה והטמעת מערכת Broker Packet ייעודית בהיקף של לפחות 5 .פרויקט לכל Gbps Throughput 4.3.1.2 צוות תמיכה"
+      },
+      "terms": [
+        [
+          "צוות תמיכה",
+          "תמיכה"
+        ],
+        [
+          "3",
+          "שלושה"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown",
+      "note": "The answers add that the team has to be the bidder's own, not the maker's."
+    },
+    {
+      "id": "c4000623439-service-centre",
+      "tests": "The card must show the condition: a service centre 24/7, on site within 4 hours",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 6,
+        "quote": "במהלך שבע השנים שקדמו למועד האחרון להגשת הצעות למכרז; 4.3.1.3 מרכז שירות ותמיכה 4.3.1.3.1 למציע מרכז שירות ותמיכה פעיל הזמין 24 שעות ביממה, 7 ימים בשבוע המספק תמיכה מרחוק והגעה פיזית"
+      },
+      "terms": [
+        [
+          "24 שעות ביממה",
+          "24/7"
+        ],
+        [
+          "מרכז שירות",
+          "מוקד"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000623439-authorised-distributor",
+      "tests": "The card must show the condition: an authorised representative or distributor of the maker",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 6,
+        "quote": "והגעה פיזית לאתר המערך בתוך 4 שעות מרגע פתיחת הקריאה. 4.3.1.4 מפיץ מורשה 4.3.1.4.1 המציע הוא נציג מורשה או מפיץ רשמי של יצרן מערכת ה- .המוצעת Packet Broker 4.3.1.5 שרידות וזמינות המערכת"
+      },
+      "terms": [
+        [
+          "נציג מורשה",
+          "מפיץ מורשה",
+          "משווק מורשה"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000623439-high-availability",
+      "tests": "The card must show the condition: high availability with failover below 1 second",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 6,
+        "quote": "או מפיץ רשמי של יצרן מערכת ה- .המוצעת Packet Broker 4.3.1.5 שרידות וזמינות המערכת ) Availability High) 4.3.1.5.1 המציע מספק פתרון Broker Packet במבנה High Availability עם שרידות מלאה"
+      },
+      "terms": [
+        [
+          "Failover",
+          "failover",
+          "זמינות גבוהה",
+          "שרידות"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000623439-technical-requirements",
+      "tests": "The card must show the condition: the solution meets all technical requirements",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 29,
+        "quote": "11.3.2.7.5 המציע מצהיר כי הוא עומד בכל דרישות המערכת כמפורט בפרק \"דרישות טכניות NPB. יש לסמן:  עומד בכלל דרישות המערכ ת כמפורט בפרק דרישות NPB טכניות"
+      },
+      "terms": [
+        [
+          "הדרישות הטכניות",
+          "דרישות טכניות",
+          "המפרט הטכני"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000623439-minimum-quality",
+      "tests": "The card must show the condition: an offer below the minimum quality score of 70 is out",
+      "kind": "past_failure",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 7,
+        "quote": "איכות ההצעות המפורטים להלן מהווים 100% מציון האיכות הכולל ) 70% מהציון הסופי( : 5.2.2 # תיאור מדד צורת חישוב משקל מס' 1 ראיון והדגמה במסגרת הראיון תבחן ההתאמה של המציע לדרישות המכרז"
+      },
+      "terms": [
+        [
+          "ציון",
+          "ניקוד",
+          "נקודות",
+          "score",
+          "points"
+        ],
+        "70"
+      ],
+      "must": true,
+      "hiddenInText": true
+    }
+  ],
+  "unreadable": []
+}

@@ -1,0 +1,19 @@
+{
+  "tender": "4000626516",
+  "conditionsPublished": false,
+  "remarks": [
+    "The conditions are \"in the system\" and are not published.",
+    "Requirements from the product: an internal SIM with 4G, a management system and phone support in Hebrew, one indoor unit by 31.12.2026."
+  ],
+  "conditions": [],
+  "unreadable": [
+    {
+      "id": "c4000626516-unread-5e12ff",
+      "tests": "The card must say that it did not read this file: pages of the rules document are pictures or hold no text",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "documentId": "005056BFAF4C1FE1BEFD39AC425E12FF"
+    }
+  ]
+}

@@ -1,0 +1,386 @@
+{
+  "tender": "4000623133",
+  "dates": [
+    {
+      "id": "d4000623133-submission-2026-01-10-1400",
+      "tests": "The list of dates must show the last day to hand in offers: 2026-01-10 14:00 (an earlier day that was later replaced)",
+      "kind": "contradiction",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 18,
+        "quote": "מועד אחרון להגשת הצעות ב 10/01/2026 בשעה 14:00"
+      },
+      "dateKind": "submission",
+      "date": "2026-01-10",
+      "time": "14:00"
+    },
+    {
+      "id": "d4000623133-questions-2026-11-11-1400",
+      "tests": "The list of dates must show the last day for clarification questions: 2026-11-11 14:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 18,
+        "quote": "מועד אחרון להגשת שאלות הבהרה ב 11/11/2026 בשעה 14:00"
+      },
+      "dateKind": "questions",
+      "date": "2026-11-11",
+      "time": "14:00"
+    },
+    {
+      "id": "d4000623133-submission-2026-11-11-1400",
+      "tests": "The list of dates must show the last day to hand in offers: 2026-11-11 14:00 (an earlier day that was later replaced)",
+      "kind": "contradiction",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 2,
+        "quote": "המועד האחרון להגשת הצעות במכרז הוא בתאריך 11/11/2026 בשעה 14:00"
+      },
+      "dateKind": "submission",
+      "date": "2026-11-11",
+      "time": "14:00"
+    },
+    {
+      "id": "d4000623133-opening-2026-12-21-1400",
+      "tests": "The list of dates must show the day the box opens for offers: 2026-12-21 14:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 18,
+        "quote": "מועד תחילת הגשת הצעות ב 21/12/2026 בשעה 14:00"
+      },
+      "dateKind": "opening",
+      "date": "2026-12-21",
+      "time": "14:00"
+    },
+    {
+      "id": "d4000623133-offer-validity-rule",
+      "tests": "The list of dates must show how long an offer stays valid: given as a rule, not a day",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 24,
+        "quote": "תוקף ההצעה הוא 90 יום לאחר המועד האחרון להגשת הצעות"
+      },
+      "dateKind": "offer_validity",
+      "date": null,
+      "time": null
+    }
+  ],
+  "papers": [
+    {
+      "id": "p4000623133-price",
+      "tests": "The list of papers must name the price form",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 15,
+        "quote": "40 .4.3 מדדי מחיר נקודות .4.3.1 כללי א. מציע במכרז נדרש לתת הצעת מחיר בהתאם למפורט ב\"טופס הצעת המחיר\" (ראה נספח 1 בפרק ב' של המכרז). ב. עבור כל יחידת תמחור שתופיע בטופס הצעת"
+      },
+      "terms": [
+        [
+          "הצעת המחיר",
+          "הצעת מחיר"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623133-official",
+      "tests": "The list of papers must name the authorised official's approval on books and tax reports",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 30,
+        "quote": ".10.2.1.2.2 לצורך הוכחת עמידה בתנאי סף זה על המציע לצרף אישור פקיד מורשה ולסמנו כנספח .2 .10.2.1.2.3 היעדר הרשעות – .10.2.1.2.3.1 המציע ו\"בעל זיקה\" אליו לא הורשעו ביותר משתי"
+      },
+      "terms": [
+        "פקיד מורשה"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623133-affid",
+      "tests": "The list of papers must name the lawyer's affidavit on no convictions",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 30,
+        "quote": ".10.2.1.2.4 לצורך הוכחת עמידה בתנאי סף זה על המציע לצרף את התצהיר המפורט בנספח .3 .10.2.1.2.5 ייצוג הולם לאנשים עם מוגבלות (יש לסמן ב- X את אחת מהאפשרויות) –  הוראות סעיף"
+      },
+      "terms": [
+        "תצהיר",
+        [
+          "הרשעות",
+          "נספח 3"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623133-methodology",
+      "tests": "The list of papers must name the methodology document",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 11,
+        "quote": "סף זה, יצרף המציע להצעתו כנספח י' לחוברת ההצעה (פרק ב'), מסמך מתודולוגיה המתאר את שיטת העבודה של המציע למתן השירותים נשוא המרכז. המתודולוגיה המוצעת תתייחס למפורט במסמכי המכרז"
+      },
+      "terms": [
+        "מתודולוגיה"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623133-education-content",
+      "tests": "The list of papers must name the education certificate of the content development manager",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 37,
+        "quote": "/https://govextra.gov.il/civil-service-commission/tzoarim/home עמוד 37 מתוך 125 .10.3.3.2.1 מנהל פיתוח תוכן והכשרה יש לצרף להצעה: העתק תעודה המעידה על השכלה, והעתק תלוש שכר המעיד על העסקת המועמד אצל המציע ב6- החודשים"
+      },
+      "terms": [
+        "השכלה",
+        "תוכן"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623133-pay-slip",
+      "tests": "The list of papers must name the pay slip of the content development manager",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 37,
+        "quote": "תוכן והכשרה יש לצרף להצעה: העתק תעודה המעידה על השכלה, והעתק תלוש שכר המעיד על העסקת המועמד אצל המציע ב6- החודשים טרם המועד האחרון להגשת ההצעות למכרז פירוט תכניות הכשרות מנהל"
+      },
+      "terms": [
+        "תלוש שכר"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623133-education-personal",
+      "tests": "The list of papers must name the education certificate of the personal development manager",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 38,
+        "quote": "/https://govextra.gov.il/civil-service-commission/tzoarim/home עמוד 38 מתוך 125 .10.3.3.2.2 מנהל פיתוח אישי וקבוצתי יש לצרף להצעה: העתק תעודה המעידה על השכלה  פירוט הלקוחות של מנהל פיתוח אישי וקבוצתי מוצע: #"
+      },
+      "terms": [
+        "השכלה",
+        "פיתוח אישי"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623133-subcontractor-part",
+      "tests": "The list of papers must name the administrative part signed by a subcontractor (only if one proves the condition)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 29,
+        "quote": "הוכחת עמידה בתנאי הסף המנהליים במידה והמציע מתכוון להסתייע בקבלן משנה להוכחת עמידתו בתנאי הסף אשר בסעיף 3.3.2 לעיל, יידרש המציע לצרף להצעתו מסמך זה עבור הוכחת עמידתו בתנאי"
+      },
+      "terms": [
+        "קבלן משנה",
+        [
+          "תנאי הסף",
+          "תנאי סף"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623133-woman",
+      "tests": "The list of papers must name the accountant's approval and affidavit of a business controlled by a woman (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 46,
+        "quote": "המקימים את הזכאות - והכל לפני העניין והקשר הדברים. .12.2 עסק בשליטת אישה .12.2.1 מציע שהוא \"עסק בשליטת אישה\" בהתאם להוראות סעיף 2ב לחוק חובת המכרזים ומעונין שתינתן לו העדפה"
+      },
+      "terms": [
+        "בשליטת אישה"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623133-reserve",
+      "tests": "The list of papers must name the reservist's declaration (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 47,
+        "quote": "/https://govextra.gov.il/civil-service-commission/tzoarim/home עמוד 47 מתוך 125 .12.3 עידוד משרתי מילואים .12.3.1 מציע שמחזיק בשליטה בו הוא חייל מילואים כהגדרתו בחוק שירות המילואים, התשס\"ח,2008- ששירת שירות מילואים"
+      },
+      "terms": [
+        "מילואים"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623133-org",
+      "tests": "The list of papers must name papers that prove a change of the organisation (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 47,
+        "quote": "השנתי שלו עולה על 100 מיליון שקלים חדשים\". .12.4 הכרה בנתונים של אישיות משפטית אחרת .12.4.1 במקרה בו בעברו של המציע התרחש שינוי ארגוני (לדוג' רכישת פעילות, התאגדות כחברה, רה-ארגון"
+      },
+      "terms": [
+        [
+          "אישיות משפטית",
+          "שינוי מבני"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623133-cv",
+      "tests": "The list of papers must name the CVs",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 26,
+        "quote": "ממוחשבת. 10.5 המציע יצרף )נוסף על הטבלה המפורטת בהצעת המציע( מסמך קורות חיים עבור כל אחד מהמוצעים מטעמו במבנה הבא: o פרטים אישיים; o ניסיון מקצועי; o היסטוריית העסקה )כולל פירוט"
+      },
+      "terms": [
+        "קורות חיים"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623133-nonprofit",
+      "tests": "The list of papers must name the certificate of proper management of a non-profit (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 17,
+        "quote": "עמותה, הקדש, אגודה עותומאנית או חברה לתועלת הציבור הגשת אישור ניהול תקין מאת רשם העמותות או רשם ההקדשות, לפי העניין, המעיד כי הגוף מקיים את דרישות חוק העמותות, התש\"ם,1980- חוק"
+      },
+      "terms": [
+        "ניהול תקין"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000623133-vat",
+      "tests": "The list of papers must name the tax authority approval when no VAT is due (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 17,
+        "quote": "עותומאנית. .5.4.3זוכה אשר הצהיר במסגרת הצעתו כי הוא אינו חב בתשלום מע\"מ במסגרת ביצוע ההתקשרות ושהוא פנה לרשות המיסים לקבלת אישור על כך, יגיש אישור מאת רשות המיסים על כך שהוא פנה"
+      },
+      "terms": [
+        [
+          "רשות המסים",
+          "רשות המיסים"
+        ],
+        "מע\"מ"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000623133-agreement",
+      "tests": "The list of papers must name the signed agreement",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 17,
+        "quote": "המיסים על כך שהוא פנה אליהם לקבלת אישור כאמור. .5.4.4להגיש את הסכם ההתקשרות שבפרק ד, על נספחיו (לדוג' נספח ערבות בנקאית לטובת ביצוע ההתקשרות (\"ערבות ביצוע\"), נספח סודיות והיעדר"
+      },
+      "terms": [
+        "הסכם ההתקשרות"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000623133-perf",
+      "tests": "The list of papers must name the performance guarantee",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 17,
+        "quote": ".5.4.4להגיש את הסכם ההתקשרות שבפרק ד, על נספחיו (לדוג' נספח ערבות בנקאית לטובת ביצוע ההתקשרות (\"ערבות ביצוע\"), נספח סודיות והיעדר ניגוד עניינים וכדו') כשהוא חתום על ידי הזוכה."
+      },
+      "terms": [
+        "ערבות",
+        "ביצוע"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000623133-secrecy",
+      "tests": "The list of papers must name the secrecy and conflict of interests declaration",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 101,
+        "quote": "מעובדיו ומי מטעמו שיועסקו על ידו לצורך ביצוע ההסכם על הצהרת הסודיות והיעדר ניגוד עניינים בנוסח המופיע כנספח ד' להסכם זה. .7 קניין רוחני וזכויות יוצרים .7.1 הספק הוא בעל הזכויות"
+      },
+      "terms": [
+        "סודיות"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000623133-insurance",
+      "tests": "The list of papers must name the approval of insurance",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 110,
+        "quote": "חתימת ההסכם (על פי הנוסח המחייב בנספח ו'). הספק מתחייב להציג את האישור חתום בחתימת המבטח אודות חידוש הפוליסות לנציבות שירות המדינה לכל המאוחר שבעה ימים לפני תום תקופת הביטוח. מובהר"
+      },
+      "terms": [
+        [
+          "ביטוח",
+          "ביטוחים"
+        ]
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000623133-dealer",
+      "tests": "The list of papers must name the authorised dealer certificate",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 103,
+        "quote": "לצורך וכתנאי לקבלת תשלומים, הספק ידאג להמציא למזמין צילום תעודת עוסק מורשה על פי חוק מס ערך מוסף, התשל\"ו,1975- בתוקף לשנת הכספים בה מתבקש התשלום, אישור מפקיד מורשה כמשמעותו בחוק"
+      },
+      "terms": [
+        "עוסק מורשה"
+      ],
+      "stage": "winner"
+    }
+  ]
+}

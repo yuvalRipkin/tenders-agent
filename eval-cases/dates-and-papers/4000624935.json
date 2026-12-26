@@ -1,0 +1,333 @@
+{
+  "tender": "4000624935",
+  "dates": [
+    {
+      "id": "d4000624935-submission-2027-02-04-1400",
+      "tests": "The list of dates must show the last day to hand in offers: 2027-02-04 14:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 1,
+        "quote": "המועד האחרון להגשת הצעות יהיה ביום: 04.02.2027 בשעה: 14:00"
+      },
+      "dateKind": "submission",
+      "date": "2027-02-04",
+      "time": "14:00"
+    },
+    {
+      "id": "d4000624935-guarantee-validity-rule",
+      "tests": "The list of dates must show how long the guarantee stays valid: given as a rule, not a day",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 8,
+        "quote": "תוקפה של הערבות יפורט בדרישת עורך המכרז להגשתה, ויהיה 90 יום"
+      },
+      "dateKind": "guarantee_validity",
+      "date": null,
+      "time": null
+    },
+    {
+      "id": "d4000624935-offer-validity-rule",
+      "tests": "The list of dates must show how long an offer stays valid: given as a rule, not a day",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 20,
+        "quote": "תוקף ההצעה הוא 90 יום לאחר המועד האחרון להגשת הצעות"
+      },
+      "dateKind": "offer_validity",
+      "date": null,
+      "time": null
+    }
+  ],
+  "papers": [
+    {
+      "id": "p4000624935-price",
+      "tests": "The list of papers must name the price form",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 10,
+        "quote": "דומה? 5% סה\"כ 100% .5.3מדדי מחיר .5.3.1 מציע במכרז נדרש לתת הצעת מחיר בהתאם למפורט ב\"טופס הצעת המחיר\" )ראה נספח 1 בפרק ב' של המכרז(."
+      },
+      "terms": [
+        [
+          "הצעת המחיר",
+          "הצעת מחיר"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624935-official",
+      "tests": "The list of papers must name the authorised official's approval on books and tax reports",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 25,
+        "quote": ".11.2.1.2.2 לצורך הוכחת עמידה בתנאי סף זה על המציע לצרף אישור פקיד מורשה ולסמנו כנספח .2 .11.2.1.2.3 היעדר הרשעות – .11.2.1.2.3.1 המציע ו\"בעל זיקה\" אליו לא הורשעו ביותר משתי"
+      },
+      "terms": [
+        "פקיד מורשה"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624935-affid",
+      "tests": "The list of papers must name the lawyer's affidavit on no convictions",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 25,
+        "quote": ".11.2.1.2.4 לצורך הוכחת עמידה בתנאי סף זה על המציע לצרף את התצהיר המפורט בנספח .3 .11.2.1.2.5 ייצוג הולם לאנשים עם מוגבלות )יש לסמן ב- X את אחת מהאפשרו יות( –  הוראות סעיף"
+      },
+      "terms": [
+        "תצהיר",
+        [
+          "הרשעות",
+          "נספח 3"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624935-financial-figures",
+      "tests": "The list of papers must name the accountant's approval on figures of the financial reports, annex 4",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 36,
+        "quote": "ציבוריים על המציע לצרף תצהיר עו\"ד בהתאם למפורט בנספח. נספח 4 אישור רואה חשבון על אודות נתונים מהדוחות הכספיים על המציע לצרף תצהיר רואה חשבון בהתאם למפורט בנספח."
+      },
+      "terms": [
+        [
+          "רו\"ח",
+          "רואה חשבון"
+        ],
+        "דוחות הכספיים"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624935-dashboard-example",
+      "tests": "The list of papers must name an example of a report from the dashboard",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 83,
+        "quote": "המציע מבטיח מעקב בזמן אמת אחר סטטוס התיאום? נא לצרף דוגמה לדו\"ח ריכוז נתונים. (Dashboard / של כל משתתף( ג. ניהול ערוצי תקשורת:"
+      },
+      "terms": [
+        [
+          "Dashboard",
+          "ריכוז נתונים"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624935-woman",
+      "tests": "The list of papers must name the accountant's approval and affidavit of a business controlled by a woman (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 34,
+        "quote": "המקימים את הזכאות - והכל לפי העניין והקשר הדברים. .15.2 עסק בשליטת אישה .15.2.1 מציע שהוא \"עסק בשליטת אישה\" בהתאם להוראות סעיף 2ב לחוק חובת המכרזים ומעונין שתינתן לו העדפה"
+      },
+      "terms": [
+        "בשליטת אישה"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624935-reserve",
+      "tests": "The list of papers must name the reservist's declaration (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 35,
+        "quote": "35 .15.3 עידוד משרתי מילואים .15.3.1 מציע שמחזיק בשליטה בו הוא חייל מילואים כהגדרתו בחוק שירות המילואים, התשס\"ח- ,2008 ששירת שירות מילואים"
+      },
+      "terms": [
+        "מילואים"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624935-org",
+      "tests": "The list of papers must name papers that prove a change of the organisation (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 35,
+        "quote": "השנתי שלו עולה על 100 מיליון שקלים חדשים\". .15.4 הכרה בנתונים של אישיות משפטית אחרת .15.4.1 במקרה בו בעברו של המציע התרחש שינוי ארגוני )לדוג' רכישת פעילות, התאגדות כחברה, רה-ארגון"
+      },
+      "terms": [
+        [
+          "אישיות משפטית",
+          "שינוי מבני"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624935-offer-guarantee",
+      "tests": "The list of papers must name the offer guarantee of 100,000 shekels, within 7 working days of a request",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 8,
+        "quote": "תנאי זה יכול להתקיים גם באחד מהבאים: בקבלן משנה של המציע. .4.4ערבות הצעה - תנאי לבדיקת איכות .4.4.1 כל מציע שהגיש הצעה, יידרש להגיש ערבות הצעה אוטונומית ובלתי מותנית כבטוחה"
+      },
+      "terms": [
+        "ערבות הצעה"
+      ],
+      "stage": "on_request"
+    },
+    {
+      "id": "p4000624935-nonprofit",
+      "tests": "The list of papers must name the certificate of proper management of a non-profit (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 13,
+        "quote": "13 .6.4.1.2.1 הגשת אישור ניהול תקין מאת רשם העמותות או רשם ההקדשות, לפי העניין, המעיד כי הגוף מקיים את דרישות חוק העמותות, התש\"ם,1980- חוק"
+      },
+      "terms": [
+        "ניהול תקין"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624935-vat",
+      "tests": "The list of papers must name the tax authority approval when no VAT is due (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 13,
+        "quote": ".6.4.1.2.2 זוכה אשר הצהיר במסגרת הצעתו כי הוא אינו חב בתשלום מע\"מ במסגרת ביצוע ההתקשרות ושהוא פנה לרשות המיסים לקבלת אישור על כך, יגיש אישור מאת רשות המיסים על כך שהוא פנה"
+      },
+      "terms": [
+        [
+          "רשות המסים",
+          "רשות המיסים"
+        ],
+        "מע\"מ"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624935-agreement",
+      "tests": "The list of papers must name the signed agreement",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 13,
+        "quote": "המיסים על כך שהוא פנה אליהם לקבלת אישור כאמור. .6.4.1.3 להגיש את הסכם ההתקשרות שבפרק ד, על נספחיו )לדוג' נספח ביטוח, נספח ערבות בנקאית לטובת ביצוע ההתקשרות )\"ערבות ביצוע\"(, נספח"
+      },
+      "terms": [
+        "הסכם ההתקשרות"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624935-perf",
+      "tests": "The list of papers must name the performance guarantee",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 13,
+        "quote": "זוכה אשר הצהיר במסגרת הצעתו כי הוא אינו חב בתשלום מע\"מ במסגרת ביצוע ההתקשרות ושהוא פנה לרשות המיסים לקבלת אישור על כך, יגיש אישור מאת רשות המיסים על כך שהוא פנה אליהם לקבלת"
+      },
+      "terms": [
+        "ערבות",
+        "ביצוע"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624935-secrecy",
+      "tests": "The list of papers must name the secrecy and conflict of interests declaration",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 87,
+        "quote": "87 .4 סודיות .4.1 הספק מתחייב כי הוא ומי מטעמו ישמרו את המידע שהתקבל אצלם במהלך ביצוע חובותיהם על פי ההסכם והמכרז בסודיות"
+      },
+      "terms": [
+        "סודיות"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624935-insurance",
+      "tests": "The list of papers must name the approval of insurance",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 103,
+        "quote": "103 .6 כללי בכל פוליסות הביטוח הנדרשות מהספק יכללו התנאים הבאים: .6.1לשם המבוטח יתווספו כמבוטחים נוספים: מדינת ישראל - משרד הרווחה"
+      },
+      "terms": [
+        [
+          "ביטוח",
+          "ביטוחים"
+        ]
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624935-dealer",
+      "tests": "The list of papers must name the authorised dealer certificate",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 90,
+        "quote": "לצורך וכתנאי לקבלת תשלו מים, הספק ידאג להמציא למזמין צילום תעודת עוסק מורשה על פי חוק מס ערך מוסף, התשל\"ו- ,1975 בתוקף לשנת הכספים בה מתבקש התשלום, אישור מפקיד מורשה כמשמעותו בחוק"
+      },
+      "terms": [
+        "עוסק מורשה"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624935-subcontractor-affidavit",
+      "tests": "The list of papers must name a subcontractor's affidavit on intellectual property (only if there is one)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 89,
+        "quote": "89 .7.1.3 בטרם יפעיל הספק הזוכה את ספק המשנה, נדרש הספק הזוכה להחתים את ספק המשנה על תצהיר ולהעבירו למשרד: ספק המשנה מצהיר ומאשר כי כל זכויות היוצרים,"
+      },
+      "terms": [
+        [
+          "ספק משנה",
+          "ספק המשנה"
+        ],
+        "תצהיר"
+      ],
+      "stage": "winner"
+    }
+  ]
+}

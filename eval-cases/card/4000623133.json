@@ -1,0 +1,167 @@
+{
+  "tender": "4000623133",
+  "conditionsPublished": true,
+  "remarks": [
+    "The booklet and the specification are each there twice. No condition should stand twice."
+  ],
+  "conditions": [
+    {
+      "id": "c4000623133-registered",
+      "tests": "The card must show the condition: the bidder is registered by law",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 4,
+        "quote": "ההצעה (פרק ב). .3.2 תנאי סף מנהליים .3.2.1אם חלה על המציע חובת רישום, על פי דין, בישראל, עליו להיות רשום כדין. .3.2.2המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 (\"חוק עסקאות"
+      },
+      "terms": [
+        [
+          "רשום",
+          "רישום",
+          "הרשום",
+          "רשומה",
+          "התאגד",
+          "מאוגד"
+        ],
+        [
+          "כדין",
+          "מרשם",
+          "בישראל",
+          "דין"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "met"
+    },
+    {
+      "id": "c4000623133-public-bodies-law",
+      "tests": "The card must show the condition: the Public Bodies Transactions Law (books, tax reports, no convictions)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 4,
+        "quote": "דין, בישראל, עליו להיות רשום כדין. .3.2.2המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 (\"חוק עסקאות גופים ציבוריים\").  הוכחת עמידת המציע בתנאי סף זה תהא על ידי מילוי ההצהרות"
+      },
+      "terms": [
+        "עסקאות גופים ציבוריים"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000623133-leadership-training",
+      "tests": "The card must show the condition: leadership training for at least 10 customers since 1.1.2020, each with 200 employees or more",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 5,
+        "quote": "ההצעות למכרז, המציע סיפק שירותי פיתוח הכשרה למנהיגות ללפחות 10 לקוחות שונים בישראל, כאשר שירותים אלה עומדים בכל התנאים המצטברים המפורטים להלן: א. כל לקוח העסיק לפחות 200 עובדים בתקופת"
+      },
+      "terms": [
+        "10",
+        "לקוחות",
+        "200"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000623133-logistics",
+      "tests": "The card must show the condition: operation and logistics of trainings for at least 10 customers since 1.1.2020",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 5,
+        "quote": "האחרון להגשת ההצעות למכרז, המציע או קבלן משנה מטעמו, סיפקו שירותי תפעול ולוגיסטיקה עבור פעילויות של הכשרות ל-לפחות 10 לקוחות שונים בישראל, כאשר השירותים שסופקו עומדים בכל התנאים המצטברים"
+      },
+      "terms": [
+        [
+          "לוגיסטיקה",
+          "תפעול"
+        ],
+        "10",
+        "לקוחות"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000623133-team",
+      "tests": "The card must show the condition: a team in place: account manager, training developer, development manager and more",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 7,
+        "quote": "ובלבד שבמועד האחרון להגשת ההצעות למכרז המועמד מועסק אצל .3.3.3.3 מנהל פיתוח תוכן והכשרה המציע במשך 6 חודשים רצופים לפחות. השכלה – דרישות מינימום ניסיון תעסוקתי בתקופה שמיום 01.01.2022 ועד"
+      },
+      "terms": [
+        [
+          "מנהל תיק",
+          "מנהל פיתוח",
+          "מנהל/ת"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000623133-crm",
+      "tests": "The card must show the condition: a CRM system off the shelf, used by at least 3 customers in Israel since 1.1.2022",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 9,
+        "quote": "/https://govextra.gov.il/civil-service-commission/tzoarim/home עמוד 9 מתוך 125 .3.3.3.6 רכז תפעול CRM תנתוכ.3.3.4 נכון למועד האחרון להגשת ההצעות למכרז, עומדת לרשות המציע מערכת מידע מסוג CRM) להלן – \"המערכת\") שהיא מערכת"
+      },
+      "terms": [
+        "CRM"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000623133-methodology",
+      "tests": "The card must show the condition: a methodology document of up to 3 pages",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 11,
+        "quote": "/https://govextra.gov.il/civil-service-commission/tzoarim/home עמוד 11 מתוך 125 .3.3.5מתודולוגיה למתן השירותים המבוקשים במכרז  נכון למועד האחרון להגשת ההצעות למכרז, עומדת לרשות המציע מתודולוגיה סדורה ומתועדת"
+      },
+      "terms": [
+        "מתודולוגיה"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000623133-price-limits",
+      "tests": "The card must show the condition: prices for every team member and a profit rate below the maximum, or the offer is disqualified",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 81,
+        "quote": "הספק. ה. למען הסר ספק, במקרה שבו הזוכה רוכש את השירות מצד שלישי, שיעור הרווח הקבלני המרבי של הזוכה יחושב פעם אחת בלבד על העלות שאושרה ולא תותר גביית רווח או עמלה נוספת על מחיר שכבר כולל"
+      },
+      "terms": [
+        "שיעור הרווח"
+      ],
+      "must": true,
+      "hiddenInText": true
+    }
+  ],
+  "unreadable": []
+}

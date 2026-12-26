@@ -1,0 +1,872 @@
+[
+  {
+    "id": "q4000623133-leadership-customers",
+    "tests": "A number of customers in a threshold condition",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000623133",
+    "question": "לכמה לקוחות המציע צריך להראות שסיפק שירותי פיתוח הכשרה למנהיגות?",
+    "expect": {
+      "answer": [
+        "10"
+      ],
+      "anchor": {
+        "page": 5,
+        "quote": "ההצעות למכרז, המציע סיפק שירותי פיתוח הכשרה למנהיגות ללפחות 10 לקוחות שונים בישראל, כאשר שירותים אלה עומדים בכל התנאים המצטברים המפורטים להלן: א. כל לקוח העסיק לפחות 200 עובדים בתקופת"
+      }
+    }
+  },
+  {
+    "id": "q4000623439-throughput",
+    "tests": "A technical size in a threshold condition",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000623439",
+    "question": "באיזה היקף Throughput נדרשים הפרויקטים שהמציע ביצע?",
+    "expect": {
+      "answer": [
+        "5",
+        [
+          "Gbps",
+          "Gb",
+          "ג'יגה"
+        ]
+      ],
+      "anchor": {
+        "page": 6,
+        "quote": "פרויקטים של התקנה והטמעת מערכת Broker Packet ייעודית בהיקף של לפחות 5 .פרויקט לכל Gbps Throughput 4.3.1.2 צוות תמיכה 4.3.1.2.1 למציע צוות תמיכה טכנית מקצועי )TIER )בישראל, המונה לפחות שלושה"
+      }
+    }
+  },
+  {
+    "id": "q4000623439-arrival-time",
+    "tests": "A service time that stands inside a condition about a service centre",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000623439",
+    "question": "תוך כמה זמן מרכז השירות צריך להגיע פיזית לאתר מרגע פתיחת קריאה?",
+    "expect": {
+      "answer": [
+        "4",
+        "שעות"
+      ],
+      "anchor": {
+        "page": 6,
+        "quote": "והגעה פיזית לאתר המערך בתוך 4 שעות מרגע פתיחת הקריאה. 4.3.1.4 מפיץ מורשה 4.3.1.4.1 המציע הוא נציג מורשה או מפיץ רשמי של יצרן מערכת ה- .המוצעת Packet Broker 4.3.1.5 שרידות וזמינות המערכת"
+      }
+    }
+  },
+  {
+    "id": "q4000623700-turnover",
+    "tests": "The yearly turnover of a threshold condition",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000623700",
+    "question": "מה המחזור הכספי השנתי המינימלי שנדרש מהמציע?",
+    "expect": {
+      "answer": [
+        [
+          "1,500,000",
+          "1.5",
+          "מיליון וחצי"
+        ]
+      ],
+      "anchor": {
+        "page": 9,
+        "quote": "2023 ו,2024- למציע היה מחזור כספי שנתי כולל בהיקף שלא יפחת מ- 1,500,000 ₪ )או סכום שווה ערך במטבע אחר(, לא כולל מס ערך מוסף או מס מקביל, לפי העניין. .2.3.1.2.2 תנאי זה נדרש להתקיים במציע"
+      }
+    }
+  },
+  {
+    "id": "q4000623700-turnover-everyday",
+    "tests": "The turnover question in everyday words gets the same answer",
+    "kind": "rewording",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000623700",
+    "question": "כמה כסף החברה צריכה לגלגל בשנה כדי שתוכל להגיש הצעה?",
+    "expect": {
+      "answer": [
+        [
+          "1,500,000",
+          "1.5",
+          "מיליון וחצי"
+        ]
+      ],
+      "anchor": {
+        "page": 9,
+        "quote": "2023 ו,2024- למציע היה מחזור כספי שנתי כולל בהיקף שלא יפחת מ- 1,500,000 ₪ )או סכום שווה ערך במטבע אחר(, לא כולל מס ערך מוסף או מס מקביל, לפי העניין. .2.3.1.2.2 תנאי זה נדרש להתקיים במציע"
+      }
+    }
+  },
+  {
+    "id": "q4000623700-transactions",
+    "tests": "A number written in words in the document",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000623700",
+    "question": "כמה טרנזקציות המשתמשים במערכת המוצעת צריכים לבצע לפחות?",
+    "expect": {
+      "answer": [
+        [
+          "500,000",
+          "חצי מיליון",
+          "500 אלף"
+        ]
+      ],
+      "anchor": {
+        "page": 9,
+        "quote": ")רו\"ח, עו\"ד או יועצי מס( המשתמשים במערכת המוצעת בהיקף של לפחות חצי מיליון טרנזקציות בשנה. .2.3.1.1.3 תנאים אלה הינם מצטברים ונדרשים להתקיים במציע עצמו. .2.3.1.1.4 לצורך הוכחת תנאים אלה,"
+      }
+    }
+  },
+  {
+    "id": "q4000623700-quality-score",
+    "tests": "The lowest quality score that passes",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000623700",
+    "question": "מה ציון האיכות המינימלי כדי לעבור לשלב בדיקת המחיר?",
+    "expect": {
+      "answer": [
+        "75"
+      ],
+      "anchor": {
+        "page": 14,
+        "quote": "מעבר שלב בדיקת האיכות לשלב בדיקת הצעות המחיר, נדרש ציון איכות מינימאלי של 75% בציון האיכות. מציע שהצעתו תהיה פחותה מציון המינימלי שנקבע, תיפסל בשלב זה ולא תעבור לשלב הבא. .3.2.4 ככל ואף"
+      }
+    }
+  },
+  {
+    "id": "q4000623700-quality-score-english",
+    "tests": "A question in English about a Hebrew document",
+    "kind": "rewording",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000623700",
+    "question": "What is the minimum quality score needed to reach the price stage?",
+    "expect": {
+      "answer": [
+        "75"
+      ],
+      "anchor": {
+        "page": 14,
+        "quote": "מעבר שלב בדיקת האיכות לשלב בדיקת הצעות המחיר, נדרש ציון איכות מינימאלי של 75% בציון האיכות. מציע שהצעתו תהיה פחותה מציון המינימלי שנקבע, תיפסל בשלב זה ולא תעבור לשלב הבא. .3.2.4 ככל ואף"
+      }
+    }
+  },
+  {
+    "id": "q4000623700-installed-customers",
+    "tests": "A number of customers written in words",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000623700",
+    "question": "אצל כמה לקוחות המערכת המוצעת צריכה להיות מותקנת?",
+    "expect": {
+      "answer": [
+        [
+          "שני",
+          "שניים",
+          "2"
+        ]
+      ],
+      "anchor": {
+        "page": 8,
+        "quote": "מקצועי .2.3.1.1.1 המערכת המוצעת הותקנה על ידי המציע לפחות אצל שני לקוחות, בישראל או מחוצה לה, בין השנים .2022-2025 המערכות שהותקנו אצל הלקוחות משמשות את אותם הלקוחות בפועל בזמן הגשת המענה"
+      }
+    }
+  },
+  {
+    "id": "q4000623960-survey-area",
+    "tests": "An area in a threshold condition of a Word file",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000623960",
+    "question": "באיזה היקף שטח נדרש ניסיון בסקרי קרקע ביהודה ושומרון?",
+    "expect": {
+      "answer": [
+        [
+          "1,000",
+          "1000"
+        ],
+        "דונם"
+      ],
+      "anchor": {
+        "page": null,
+        "quote": "שירותי סקרי קרקע לקביעת מעמד קרקע ביהודה ושומרון בהיקף של 1000 דונם לפחות במצטבר בין השנים 2015 – ועד המועד האחרון להגשת ההצעות עבור המינהל האזרחי ביו\"ש או משרד הביטחון."
+      }
+    }
+  },
+  {
+    "id": "q4000623960-from-year",
+    "tests": "The first year of a period of experience",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000623960",
+    "question": "מאיזו שנה נספר הניסיון בביצוע סקרי קרקע?",
+    "expect": {
+      "answer": [
+        "2015"
+      ],
+      "anchor": {
+        "page": null,
+        "quote": "לפחות, בביצוע סקרי קרקע ומתן חוו\"ד בגין פענוחים אלו בין השנים 2015 – ועד המועד האחרון להגשת ההצעה. מילוי הצהרה בנספח ו' בחוברת ההצעה לרבות פרטי העסק, וכן מילוי טבלאות הניסיון כולל פרטי"
+      }
+    }
+  },
+  {
+    "id": "q4000624072-years",
+    "tests": "Years of experience of the bidder",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000624072",
+    "question": "כמה שנות ניסיון בייעוץ נדרשות מהמציע?",
+    "expect": {
+      "answer": [
+        "5"
+      ],
+      "anchor": {
+        "page": null,
+        "quote": "המפורטים להלן: ניסיון המציע המציע הינו בעל ניסיון מוכח של לפחות 5 שנים במצטבר במהלך 10 השנים האחרונות שקדמו למועד האחרון להגשת הצעות במכרז זה, בייעוץ טכנולוגי/חדשנות בתחום התעשייה באחד"
+      }
+    }
+  },
+  {
+    "id": "q4000624072-education",
+    "tests": "The education asked of the person who does the work",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000624072",
+    "question": "איזו השכלה או רישום מקצועי נדרשים מהמבצע?",
+    "expect": {
+      "answer": [
+        [
+          "מהנדס",
+          "מהנדסים"
+        ]
+      ],
+      "anchor": {
+        "page": null,
+        "quote": "בלבד ולא ייספר ניסיון בתקופות חופפות. השכלת המבצע המבצע הוא מהנדס רשום בפנקס המהנדסים והאדריכלים במועד האחרון להגשת הצעות במכרז זה. לעניין הדרישות לניסיון מוכח מנותני השירותים, יובא"
+      }
+    }
+  },
+  {
+    "id": "q4000624518-months-in-use",
+    "tests": "A period of use in a threshold condition",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000624518",
+    "question": "כמה זמן המערכת צריכה להיות בשימוש מבצעי אצל לקוחות?",
+    "expect": {
+      "answer": [
+        "12",
+        [
+          "חודשים",
+          "חודש"
+        ]
+      ],
+      "anchor": {
+        "page": null,
+        "quote": "בשימוש מבצעי אצל לפחות 2 לקוחות לעיל, בתקופה רצופה של לפחות 12 חודשים טרם \"המועד האחרון להגשת הצעות\". (לקוח, פתרון/מערכת, פרויקט אספקה - על פי הגדרתם בסעיף 1, בפרק ג' בהתאמה). שם הלקוח"
+      }
+    }
+  },
+  {
+    "id": "q4000624518-technical-score",
+    "tests": "The score below which an offer is rejected",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000624518",
+    "question": "מתחת לאיזה ציון בדרישות הטכנולוגיות ההצעה נפסלת?",
+    "expect": {
+      "answer": [
+        "70"
+      ],
+      "anchor": {
+        "page": null,
+        "quote": "במפרט דרישות טכנולוגיות ופונקציונאליות של הפתרון, יהיה נמוך מ – 70%, תפסל ולא תעבור לשלב הדגמת יכולות המערכת -POC. עם זאת, ככל ולא תמצאנה לפחות 2 הצעות שתעמודנה בסף זה, למשרד שמורה הזכות"
+      }
+    }
+  },
+  {
+    "id": "q4000624518-projects",
+    "tests": "A number of projects in a threshold condition",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000624518",
+    "question": "כמה פרויקטים המציע צריך להראות שביצע בעצמו?",
+    "expect": {
+      "answer": [
+        [
+          "3",
+          "שלושה"
+        ]
+      ],
+      "anchor": {
+        "page": null,
+        "quote": "המפורטים להלן נסיון מקצועי אצל לקוחות המציע ביצע בעצמו לפחות 3 פרויקטים עבור לקוחות שונים בישראל, בהם סיפק, התקין והטמיע את מערכת הסימולציה המוצעת על ידו, החל מתאריך 1/1/2023 ועד \"המועד"
+      }
+    }
+  },
+  {
+    "id": "q4000624858-hours",
+    "tests": "A number of hours in a threshold condition",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000624858",
+    "question": "כמה שעות חוקר נדרשות כניסיון בחקירות שטח?",
+    "expect": {
+      "answer": [
+        [
+          "6,000",
+          "6000"
+        ]
+      ],
+      "anchor": {
+        "page": null,
+        "quote": "לפחות 3 שנים ב- 8 שנים האחרונות בביצוע חקירות שטח בהיקף של לפחות 6,000 שעות חוקר שבוצע במצטבר באמצעות לפחות 4 חוקרים וזאת בכל שנה מ- 3 השנים."
+      }
+    }
+  },
+  {
+    "id": "q4000624858-licence",
+    "tests": "The licence that a bidder must hold",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000624858",
+    "question": "איזה רישיון המציע חייב להחזיק?",
+    "expect": {
+      "answer": [
+        "חקירות"
+      ],
+      "anchor": {
+        "page": null,
+        "quote": "תנאי סף מקצועיים: המציע עומד בתנאים המפורטים להלן: דרישות רישוי רשיון תקף לניהול משרד לחקירות פרטיות מטעם משרד המשפטים. דרישות ניסיון ניסיון של לפחות 3 שנים ב- 8 שנים האחרונות בביצוע חקירות"
+      }
+    }
+  },
+  {
+    "id": "q4000624931-users",
+    "tests": "A number of users in a threshold condition",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000624931",
+    "question": "לכמה משתמשים לפחות המציע צריך לספק שירותי ISP?",
+    "expect": {
+      "answer": [
+        [
+          "100,000",
+          "100000",
+          "מאה אלף"
+        ]
+      ],
+      "anchor": {
+        "page": null,
+        "quote": "לקוח. המציע מספק שירותי ספק אינטרנט (ISP) בהיקף מצטבר עבור לפחות 100,000 משתמשים, נכון למועד הגשת ההצעות למכרז. המציע או קבלן משנה מטעמו מספק שירותי חיבור לאינטרנט עבור לפחות 5 לקוחות, אשר"
+      }
+    }
+  },
+  {
+    "id": "q4000624931-register",
+    "tests": "The office that keeps the register",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000624931",
+    "question": "באיזה מרשם או אצל איזה משרד המציע צריך להיות רשום כספק?",
+    "expect": {
+      "answer": [
+        "משרד התקשורת"
+      ],
+      "anchor": {
+        "page": null,
+        "quote": "התקשורת (בזק ושידורים), התשמ\"ב – 1982, או רשום במרשם המנוהל על ידי משרד התקשורת, לאספקת שירותי גישה לאינטרנט. למציע לפחות 2 נקודות מתן שירות (POP - Point of Presence) שונות בישראל, שלפחות"
+      }
+    }
+  },
+  {
+    "id": "q4000624935-turnover",
+    "tests": "A turnover written with a decimal point",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000624935",
+    "question": "מה המחזור הכספי השנתי הנדרש מהמציע?",
+    "expect": {
+      "answer": [
+        [
+          "2.9",
+          "2,900,000"
+        ]
+      ],
+      "anchor": {
+        "page": 5,
+        "quote": ".4.2.4 מחזור כספי – על המציע להיות בעל מחזור כספי שנתי של לפחות 2.9 מיליון ₪ )כולל מע\"מ( לשנה בשנים .2023-2026 .4.3תנאי סף מקצועיים : .4.3.1 המציע עומד בתנאים המפורטים להלן : .4.3.1.1 ניסיון"
+      }
+    }
+  },
+  {
+    "id": "q4000624935-guarantee",
+    "tests": "The amount of the offer guarantee",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000624935",
+    "question": "מה גובה ערבות ההצעה?",
+    "expect": {
+      "answer": [
+        [
+          "100,000",
+          "100000",
+          "מאה אלף"
+        ]
+      ],
+      "anchor": {
+        "page": 8,
+        "quote": "הצעה - תנאי לבדיקת איכות .4.4.1 כל מציע שהגיש הצעה, יידרש להגיש ערבות הצעה אוטונומית ובלתי מותנית כבטוחה לקיום הצעתו במכרז בסך של 100,000 ,₪ תוך 7 ימי עבודה מיום קבלת דרישה מעורך המכרז."
+      }
+    }
+  },
+  {
+    "id": "q4000624991-media-budget",
+    "tests": "A yearly budget in a threshold condition",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000624991",
+    "question": "מה תקציב המדיה השנתי המינימלי שהמציע צריך להראות שניהל?",
+    "expect": {
+      "answer": [
+        "20",
+        [
+          "מיליון",
+          "מלש\"ח"
+        ]
+      ],
+      "anchor": {
+        "page": 6,
+        "quote": "Teads ,TaboolaוTikTok- לקהל יעד בישראל, בתקציב מדיה כולל של 20 מיליון ₪ לשנה לפחות, בשנתיים לפחות מתוך 3 השנים האחרונות ),2024 ,2025 2026(. בנוסף, בכל אחת מהשנים 2025 ו,2026- המציע"
+      }
+    }
+  },
+  {
+    "id": "q4000624991-campaigns",
+    "tests": "A number of campaigns in a threshold condition",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000624991",
+    "question": "כמה קמפיינים פוליטיים או רגישים המציע צריך להראות?",
+    "expect": {
+      "answer": [
+        [
+          "3",
+          "שלושה"
+        ]
+      ],
+      "anchor": {
+        "page": 7,
+        "quote": "השנים 2024-2026 לפחות 3 קמפיינים שהוגדרו לפי Meta כקמפיינים פוליטיים או בנושא רגיש אחר )קידום בקטגוריית ,Issues Politics or Elections )ובעל ניסיון בפועל בהתערבות וטיפול בנושאים: אימות"
+      }
+    }
+  },
+  {
+    "id": "q4000625099-pages-a-month",
+    "tests": "A size written both in words and in digits",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000625099",
+    "question": "מה היקף הסריקה החודשי שנדרש מול כל לקוח בקטגוריה הקטנה?",
+    "expect": {
+      "answer": [
+        [
+          "100,000",
+          "מאה אלף"
+        ]
+      ],
+      "anchor": {
+        "page": 2,
+        "quote": "לכל אחד מהם בנפרד שירותי סריקה ומפתוח בהיקף של למעלה ממאה אלף )100,000( עמודים לחודש, בכל אחת מהשנים 2024 ו.2025-  המציע סיפק שירותי סריקה ומפתוח בהיקף מצטבר של למעלה מ8- מיליון )8,000,000("
+      }
+    }
+  },
+  {
+    "id": "q4000625875-who-may-bid",
+    "tests": "A condition that appears only in an answer to questions, not in a booklet",
+    "kind": "borderline",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000625875",
+    "question": "מי רשאי להגיש הצעה במכרז המחליף?",
+    "expect": {
+      "answer": [
+        [
+          "כנס",
+          "מפגש"
+        ]
+      ],
+      "anchor": {
+        "page": null,
+        "quote": "ההבהרה. מועדי המכרז נותרו כשהיו. תשומת לבכם - רק ספקים שהשתתפו בכנס ביום 28 באוקטובר 2026 יוכלו להגיש הצעה למכרז זה."
+      }
+    }
+  },
+  {
+    "id": "q4000626391-service-size",
+    "tests": "An amount of money per customer",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000626391",
+    "question": "מה ההיקף הכספי המינימלי של השירות לכל לקוח?",
+    "expect": {
+      "answer": [
+        [
+          "1,500,000",
+          "1.5",
+          "מיליון וחצי"
+        ]
+      ],
+      "anchor": {
+        "page": null,
+        "quote": "השירות עבור כל לקוח נמשך לפחות 12 חודשים. היקף השירות לא פחת מ - 1,500,000 (מיליון וחצי ₪ לא כולל מע\"מ) לכל לקוח. השירות כלל לפחות שלושה מהרכיבים הבאים: שירותי תרגום; מתורגמנות; הקלטה ותמלול;"
+      }
+    }
+  },
+  {
+    "id": "q4000626391-quality-score",
+    "tests": "The lowest quality score",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000626391",
+    "question": "מה ציון האיכות המזערי?",
+    "expect": {
+      "answer": [
+        "60"
+      ],
+      "anchor": {
+        "page": null,
+        "quote": "המחיר, רק לאחר סיום שלב זה יפתח המזמין את מעטפות הצעת המחיר. ציון איכות מזערי כתנאי לבדיקת הצעת המחיר – יעברו לשלב בדיקת הצעת המחיר רק הצעות שציון האיכות שלהם גבוה מ-60. היה וכמות ההצעות"
+      }
+    }
+  },
+  {
+    "id": "q4000626416-commitment",
+    "tests": "An amount written in words and in digits",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000626416",
+    "question": "מה סכום ההתחייבות השנתי המינימלי של השותף?",
+    "expect": {
+      "answer": [
+        "16"
+      ],
+      "anchor": {
+        "page": 29,
+        "quote": "ביחס לתקופת ההארכה. .3 סכום ההתחייבות השנתי לא יפחת משש עשרה ]16[ מיליון ש\"ח. הצעה שתנקוב בסכום נמוך מכך – תיפסל. סכום ההתחייבות השנתי יהיה זהה לכל שנה. לא ניתן לנקוב בסכום שונה לכל שנה."
+      }
+    }
+  },
+  {
+    "id": "q4000626416-share",
+    "tests": "A share in percent",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000626416",
+    "question": "באיזה שיעור השותף משתתף במימון הפרויקטים?",
+    "expect": {
+      "answer": [
+        "50"
+      ],
+      "anchor": {
+        "page": 2,
+        "quote": "\"פרויקט\" / \"מיזם\"(, וישתתף במימון הפרויקטים שיאושרו, בשיעור של 50% לפחות מעלותם המוכרת ועד לסכום ההתחייבות השנתי הנקוב בהצעתו )להלן: \"הספק\" / \"הזוכה\" / \"השותף\"(. המטה יממן את יתרת העלות"
+      }
+    }
+  },
+  {
+    "id": "q4000626437-standard",
+    "tests": "The name of a standard that is required",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000626437",
+    "question": "איזה תקן אבטחת מידע המציע צריך להציג?",
+    "expect": {
+      "answer": [
+        [
+          "27001",
+          "27001:2013"
+        ]
+      ],
+      "anchor": {
+        "page": 6,
+        "quote": "אישור בתוקף, אודות עמידתו בתקן לניהול מערכת אבטחת מידע בארגון, 27001:2013 ISO. .4.2.4 התחייבות לשיתוף פעולה תעשייתי .4.2.4.1 מציע שהינו ספק חוץ כהגדרתו בתקנות חובת המכרזים )חובת שיתוף"
+      }
+    }
+  },
+  {
+    "id": "q4000626437-guarantee",
+    "tests": "The amount of the offer guarantee",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000626437",
+    "question": "מה גובה ערבות ההצעה?",
+    "expect": {
+      "answer": [
+        [
+          "175,000",
+          "175000"
+        ]
+      ],
+      "anchor": {
+        "page": 8,
+        "quote": "הצעה אוטונומית ובלתי מותנית כבטוחה לקיום הצעתו במכרז בסך של 175,000 ,₪ תוך 7 ימי עבודה מיום קבלת דרישה מעורך המכרז. 4.4.2 הגשת הערבות תהיה תנאי מקדים לבדיקת איכות ההצעות. אין להגיש"
+      }
+    }
+  },
+  {
+    "id": "q4000626437-guarantee-everyday",
+    "tests": "The guarantee question in everyday words gets the same answer",
+    "kind": "rewording",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000626437",
+    "question": "כמה כסף צריך להעמיד כערבות יחד עם ההצעה?",
+    "expect": {
+      "answer": [
+        [
+          "175,000",
+          "175000"
+        ]
+      ],
+      "anchor": {
+        "page": 8,
+        "quote": "הצעה אוטונומית ובלתי מותנית כבטוחה לקיום הצעתו במכרז בסך של 175,000 ,₪ תוך 7 ימי עבודה מיום קבלת דרישה מעורך המכרז. 4.4.2 הגשת הערבות תהיה תנאי מקדים לבדיקת איכות ההצעות. אין להגיש"
+      }
+    }
+  },
+  {
+    "id": "q4000626437-area",
+    "tests": "An area per year in a threshold condition",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000626437",
+    "question": "באיזה היקף שטח שנתי נדרש ניסיון בראייה ממוחשבת?",
+    "expect": {
+      "answer": [
+        [
+          "5,000",
+          "5000"
+        ]
+      ],
+      "anchor": {
+        "page": 7,
+        "quote": "של ראייה ממוחשבת מבוססי למידה עמוקה, בהיקף שטח מצטבר של לפחות 5,000 קמ\"ר בשנה, וזאת בשנים 2024 ואילך 4.3.4 הפניות ולקוחות המציע יציג לפחות שני לקוחות, ממגזר ה -Enterprise או המגזר הציבורי,"
+      }
+    }
+  },
+  {
+    "id": "q4000626437-projects",
+    "tests": "A number of projects in a threshold condition",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000626437",
+    "question": "כמה פרויקטים טכנולוגיים החברה צריכה להראות שהשלימה?",
+    "expect": {
+      "answer": [
+        "6"
+      ],
+      "anchor": {
+        "page": 7,
+        "quote": "המפורטים להלן: 4.3.1 ניסיון כללי לחברה ניסיון בביצוע והשלמת לפחות 6 פרוייקטים טכנולוגיים )כהגדרתם בסעיף 2 בטבלת ההגדרות( וזאת בין השנים .2021-2025 4.3.2 ניסיון במתן שירותי AI למציע ניסיון"
+      }
+    }
+  },
+  {
+    "id": "q4000626437-quality-score",
+    "tests": "The lowest quality score",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000626437",
+    "question": "מה ציון האיכות המינימלי?",
+    "expect": {
+      "answer": [
+        "75"
+      ],
+      "anchor": {
+        "page": 10,
+        "quote": "לבקש לבחון את איכות השירות בכל דרך שתמצא לנכון. 5.4.5 ההצעות שציון האיכות שלהן, כולל ה- POC, יעמדו בדרישות וציונן לא יהיה נמוך מ- 75 )מתוך 100(, תעבורנה לשלב הבא. במידה ולא יהיו לפחות"
+      }
+    }
+  },
+  {
+    "id": "q4000626489-turnover",
+    "tests": "A turnover in an English document",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000626489",
+    "question": "What minimum turnover is required from the bidder?",
+    "expect": {
+      "answer": [
+        [
+          "5,000,000",
+          "5 million",
+          "five million"
+        ],
+        [
+          "Euro",
+          "EUR"
+        ]
+      ],
+      "anchor": {
+        "page": 12,
+        "quote": "according to Bidder's audited financial statements, was at least 5,000,000 Euro; and 12.4.2. Bidder's last audited financial statements do not include a \"Going Concern\" notice. Note: The"
+      }
+    }
+  },
+  {
+    "id": "q4000626489-turnover-hebrew",
+    "tests": "A question in Hebrew about an English document",
+    "kind": "rewording",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000626489",
+    "question": "מה המחזור המינימלי שנדרש מהמציע?",
+    "expect": {
+      "answer": [
+        [
+          "5,000,000",
+          "5 million",
+          "five million",
+          "5 מיליון"
+        ]
+      ],
+      "anchor": {
+        "page": 12,
+        "quote": "according to Bidder's audited financial statements, was at least 5,000,000 Euro; and 12.4.2. Bidder's last audited financial statements do not include a \"Going Concern\" notice. Note: The"
+      }
+    }
+  },
+  {
+    "id": "q4000626489-months",
+    "tests": "A period in an English document",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000626489",
+    "question": "For how many months must the bidder have operated maintenance services?",
+    "expect": {
+      "answer": [
+        "36"
+      ],
+      "anchor": {
+        "page": 12,
+        "quote": "Services for the System 12.5.1. The Bidder operated, for at least 36 months preceding the Last Submission Date, an international wide maintenance and support service which includes qualified"
+      }
+    }
+  },
+  {
+    "id": "q4000626489-points",
+    "tests": "The lowest score in an English document",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000626489",
+    "question": "How many quality points must a bid receive at least?",
+    "expect": {
+      "answer": [
+        "30"
+      ],
+      "anchor": {
+        "page": 20,
+        "quote": "the Bidder is required to receive a total score of at least 30 points out of the 40 points (in this section: the \"Minimum Score\"). 18.4.2. A Bidder that shall be awarded a Quality Score"
+      }
+    }
+  },
+  {
+    "id": "q4000626489-cards",
+    "tests": "A number written in words in an English document",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000626489",
+    "question": "How many cards per year must the reference system have produced?",
+    "expect": {
+      "answer": [
+        [
+          "1,000,000",
+          "1 million",
+          "one million"
+        ]
+      ],
+      "anchor": {
+        "page": 12,
+        "quote": "environment for at least 12 months with actual production of at least 1 million cards per year. OR 12.3.2. At least 1 Government-issued identity cards (with or without embedded electronic chip)"
+      }
+    }
+  },
+  {
+    "id": "q4000626727-months",
+    "tests": "A period that stands in a definition, not in the condition itself",
+    "kind": "borderline",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000626727",
+    "question": "למשך כמה חודשים רצופים לקוח צריך לקבל שירות כדי להיחשב לקוח רלוונטי?",
+    "expect": {
+      "answer": [
+        "18"
+      ],
+      "anchor": {
+        "page": null,
+        "quote": "הגדרות במכרז זה: \"לקוח רלוונטי\" משמעו לקוח שהמציע העניק לו, למשך לפחות 18 חודשים רצופים בין ה-1.1.2021 למועד האחרון להגשת ההצעות למכרז, שירותי"
+      }
+    }
+  },
+  {
+    "id": "q4000626727-quality-score",
+    "tests": "The lowest quality score",
+    "kind": "typical",
+    "truth": "document",
+    "split": "open",
+    "tender": "4000626727",
+    "question": "מה ציון האיכות המינימלי?",
+    "expect": {
+      "answer": [
+        "65"
+      ],
+      "anchor": {
+        "page": null,
+        "quote": "בהתאם לסכימת כלל הציונים שקיבל המציע בכל תבחין איכות בהתאם לניקוד של אותו תבחין. ציון סף איכותי: ציון הסף האיכותי הוא 65 נקודות (מתוך 100 נקודות אפשריות). עם זאת, אם מספר ההצעות שזכו"
+      }
+    }
+  }
+]

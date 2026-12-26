@@ -1,0 +1,210 @@
+[
+  {
+    "id": "q4000624935-iso",
+    "tests": "A standard that the tender never names is not found",
+    "kind": "no_answer",
+    "truth": "document",
+    "split": "open",
+    "note": "Looked for in every readable page of the tender: ISO, 27001. Not there.",
+    "tender": "4000624935",
+    "question": "האם המציע נדרש להחזיק בתקן ISO 27001?",
+    "expect": {
+      "answer": null
+    }
+  },
+  {
+    "id": "q4000623133-iso",
+    "tests": "A standard that the tender never names is not found",
+    "kind": "no_answer",
+    "truth": "document",
+    "split": "open",
+    "note": "Looked for in every readable page of the tender: ISO, 9001. Not there.",
+    "tender": "4000623133",
+    "question": "האם נדרש מהמציע תקן ISO 9001?",
+    "expect": {
+      "answer": null
+    }
+  },
+  {
+    "id": "q4000624991-iso",
+    "tests": "A standard that the tender never names is not found, though it has a part about information security",
+    "kind": "no_answer",
+    "truth": "document",
+    "split": "open",
+    "note": "Looked for in every readable page of the tender: ISO, 27001. Not there.",
+    "tender": "4000624991",
+    "question": "האם נדרש תקן ISO 27001?",
+    "expect": {
+      "answer": null
+    }
+  },
+  {
+    "id": "q4000626391-iso",
+    "tests": "A standard that the tender never names is not found",
+    "kind": "no_answer",
+    "truth": "document",
+    "split": "open",
+    "note": "Looked for in every readable page of the tender: ISO, 17100. Not there.",
+    "tender": "4000626391",
+    "question": "האם נדרש תקן ISO 17100 לשירותי תרגום?",
+    "expect": {
+      "answer": null
+    }
+  },
+  {
+    "id": "q4000626416-iso",
+    "tests": "A standard that the tender never names is not found",
+    "kind": "no_answer",
+    "truth": "document",
+    "split": "open",
+    "note": "Looked for in every readable page of the tender: ISO. Not there.",
+    "tender": "4000626416",
+    "question": "האם נדרש מהשותף תקן ISO כלשהו?",
+    "expect": {
+      "answer": null
+    }
+  },
+  {
+    "id": "q4000623960-iso",
+    "tests": "A standard is not found, though the documents speak of another \"standard\", for digital guarantees",
+    "kind": "no_answer",
+    "truth": "document",
+    "split": "open",
+    "note": "Looked for in every readable page of the tender: ISO, 9001. Not there.",
+    "tender": "4000623960",
+    "question": "האם נדרש תקן ISO 9001?",
+    "expect": {
+      "answer": null
+    }
+  },
+  {
+    "id": "q4000624072-iso",
+    "tests": "A standard that the tender never names is not found",
+    "kind": "no_answer",
+    "truth": "document",
+    "split": "open",
+    "note": "Looked for in every readable page of the tender: ISO. Not there.",
+    "tender": "4000624072",
+    "question": "האם נדרש מהמציע תקן ISO?",
+    "expect": {
+      "answer": null
+    }
+  },
+  {
+    "id": "q4000624518-guarantee",
+    "tests": "An offer guarantee that the documents never mention is not found",
+    "kind": "no_answer",
+    "truth": "document",
+    "split": "open",
+    "note": "Looked for in every readable page of the tender: ערבות, ערבויות. Not there.",
+    "tender": "4000624518",
+    "question": "מה גובה ערבות ההצעה?",
+    "expect": {
+      "answer": null
+    }
+  },
+  {
+    "id": "q4000627050-turnover",
+    "tests": "A turnover is not found when the threshold conditions were not published",
+    "kind": "no_answer",
+    "truth": "document",
+    "split": "open",
+    "note": "Looked for in every readable page of the tender: מחזור. Not there.",
+    "tender": "4000627050",
+    "question": "מה המחזור הכספי המינימלי שנדרש מהמציע?",
+    "expect": {
+      "answer": null
+    }
+  },
+  {
+    "id": "q4000627050-guarantee",
+    "tests": "A guarantee is not found when the threshold conditions were not published",
+    "kind": "no_answer",
+    "truth": "document",
+    "split": "open",
+    "note": "Looked for in every readable page of the tender: ערבות, ערבויות. Not there.",
+    "tender": "4000627050",
+    "question": "מה גובה ערבות ההצעה?",
+    "expect": {
+      "answer": null
+    }
+  },
+  {
+    "id": "q4000625236-experience",
+    "tests": "Experience is not found when the documents hold only answers to questions",
+    "kind": "no_answer",
+    "truth": "document",
+    "split": "open",
+    "note": "Looked for in every readable page of the tender: ניסיון, נסיון. Not there.",
+    "tender": "4000625236",
+    "question": "כמה שנות ניסיון נדרשות מהמציע?",
+    "expect": {
+      "answer": null
+    }
+  },
+  {
+    "id": "q4000625875-turnover",
+    "tests": "A turnover is not found, though the same Hebrew word appears for rounds of training",
+    "kind": "no_answer",
+    "truth": "document",
+    "split": "open",
+    "note": "Looked for in every readable page of the tender: מחזור (found only in \"מחזורי הדרכה\"). Not there.",
+    "tender": "4000625875",
+    "question": "מה המחזור הכספי המינימלי שנדרש מהמציע?",
+    "expect": {
+      "answer": null
+    }
+  },
+  {
+    "id": "q4000626516-guarantee",
+    "tests": "A guarantee is not found when the threshold conditions were not published",
+    "kind": "no_answer",
+    "truth": "document",
+    "split": "open",
+    "note": "Looked for in every readable page of the tender: ערבות, ערבויות. Not there.",
+    "tender": "4000626516",
+    "question": "מה גובה ערבות ההצעה?",
+    "expect": {
+      "answer": null
+    }
+  },
+  {
+    "id": "q4000626489-iso-27001",
+    "tests": "A standard is not found, though another ISO standard, for compressed air, is named",
+    "kind": "no_answer",
+    "truth": "document",
+    "split": "open",
+    "note": "Looked for in every readable page of the tender: ISO (found only as ISO-8573-1), 27001. Not there.",
+    "tender": "4000626489",
+    "question": "Is ISO 27001 certification required from the bidder?",
+    "expect": {
+      "answer": null
+    }
+  },
+  {
+    "id": "q4000623700-pci",
+    "tests": "A standard that the tender never names is not found, though other standards are named",
+    "kind": "no_answer",
+    "truth": "document",
+    "split": "open",
+    "note": "Looked for in every readable page of the tender: PCI, כרטיסי אשראי. Not there.",
+    "tender": "4000623700",
+    "question": "האם נדרשת עמידה בתקן PCI DSS?",
+    "expect": {
+      "answer": null
+    }
+  },
+  {
+    "id": "q4000624858-soc",
+    "tests": "A certificate that the tender never names is not found",
+    "kind": "no_answer",
+    "truth": "document",
+    "split": "open",
+    "note": "Looked for in every readable page of the tender: SOC. Not there.",
+    "tender": "4000624858",
+    "question": "האם נדרש אישור SOC 2?",
+    "expect": {
+      "answer": null
+    }
+  }
+]

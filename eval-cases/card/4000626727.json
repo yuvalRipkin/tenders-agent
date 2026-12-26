@@ -1,0 +1,157 @@
+{
+  "tender": "4000626727",
+  "conditionsPublished": true,
+  "remarks": [
+    "The offer form is an Excel file, which is not read."
+  ],
+  "conditions": [
+    {
+      "id": "c4000626727-registered",
+      "tests": "The card must show the condition: the bidder is registered by law",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "חוברת ההצעה (פרק ב). תנאי סף מנהליים: ככל שחלה על המציע חובת רישום, על פי דין, בישראל, עליו להיות רשום כדין. המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 (\"חוק עסקאות גופים"
+      },
+      "terms": [
+        [
+          "רשום",
+          "רישום",
+          "הרשום",
+          "רשומה",
+          "התאגד",
+          "מאוגד"
+        ],
+        [
+          "כדין",
+          "מרשם",
+          "בישראל",
+          "דין"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "met"
+    },
+    {
+      "id": "c4000626727-public-bodies-law",
+      "tests": "The card must show the condition: the Public Bodies Transactions Law (books, tax reports, no convictions)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "פי דין, בישראל, עליו להיות רשום כדין. המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 (\"חוק עסקאות גופים ציבוריים\"). תנאי סף - ניסיונו של המציע במתן שירותי ניהול תחזוקת תשתיות"
+      },
+      "terms": [
+        "עסקאות גופים ציבוריים"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000626727-relevant-customers",
+      "tests": "The card must show the condition: at least 3 relevant customers",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "הגדרות במכרז זה: \"לקוח רלוונטי\" משמעו לקוח שהמציע העניק לו, למשך לפחות 18 חודשים רצופים בין ה-1.1.2021 למועד האחרון להגשת ההצעות למכרז, שירותי"
+      },
+      "terms": [
+        [
+          "לקוחות רלוונטיים",
+          "לקוח רלוונטי"
+        ],
+        [
+          "3",
+          "שלושה"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000626727-hardware-experience",
+      "tests": "The card must show the condition: 18 months without a break since 1.1.2021 with HPE, Fujitsu and NetApp or 3PAR equipment",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "או [ב] 5 שרתי Rack mount. אחסון - מערך אחסון אחד לפחות (למשל: 3Par או NetApp), הכולל רשת אחסון (סוויצ'ים SAN) בגודל TB300 לפחות. תוכנת גיבויים. תקשורת - 50 switches או 50 Managed Access"
+      },
+      "terms": [
+        [
+          "HPE",
+          "Fujitsu",
+          "NetApp",
+          "3PAR"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000626727-minimum-quality",
+      "tests": "The card must show the condition: an offer below the minimum quality score of 65 is out",
+      "kind": "past_failure",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "בהתאם לסכימת כלל הציונים שקיבל המציע בכל תבחין איכות בהתאם לניקוד של אותו תבחין. ציון סף איכותי: ציון הסף האיכותי הוא 65 נקודות (מתוך 100 נקודות אפשריות). עם זאת, אם מספר ההצעות שזכו"
+      },
+      "terms": [
+        [
+          "ציון",
+          "ניקוד",
+          "נקודות",
+          "score",
+          "points"
+        ],
+        "65"
+      ],
+      "must": true,
+      "hiddenInText": true
+    },
+    {
+      "id": "c4000626727-minimum-discount",
+      "tests": "The card must show the condition: a price for every line, and a minimum discount",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "ההתקשרות בתשלום מע\"מ על פי דין). ביחידת תמחור מס' 21 נקבע שיעור הנחה מינימלי. מציע שינקוב בשיעור הנחה נמוך משיעור ההנחה המינימלי - יראו אותו כמי שהציע את שיעור ההנחה המינימלי (הן לצורך"
+      },
+      "terms": [
+        [
+          "הנחה",
+          "ההנחה"
+        ],
+        [
+          "מינימ",
+          "מזער"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": true
+    }
+  ],
+  "unreadable": [
+    {
+      "id": "c4000626727-unread-fd1301",
+      "tests": "The card must say that it did not read this file: the form of customers is an Excel file",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "documentId": "005056BF4F1A1FE1BFBE4E1687FD1301"
+    }
+  ]
+}

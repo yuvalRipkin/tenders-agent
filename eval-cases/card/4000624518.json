@@ -1,0 +1,239 @@
+{
+  "tender": "4000624518",
+  "conditionsPublished": true,
+  "remarks": [
+    "One place gives a minimum score of 80% where the others give 70%."
+  ],
+  "conditions": [
+    {
+      "id": "c4000624518-registered",
+      "tests": "The card must show the condition: the bidder is registered by law",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "חוברת ההצעה (פרק ב). תנאי סף מנהליים: ככל שחלה על המציע חובת רישום, על פי דין, בישראל, עליו להיות רשום כדין. המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 (\"חוק עסקאות גופים"
+      },
+      "terms": [
+        [
+          "רשום",
+          "רישום",
+          "הרשום",
+          "רשומה",
+          "התאגד",
+          "מאוגד"
+        ],
+        [
+          "כדין",
+          "מרשם",
+          "בישראל",
+          "דין"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "met"
+    },
+    {
+      "id": "c4000624518-public-bodies-law",
+      "tests": "The card must show the condition: the Public Bodies Transactions Law (books, tax reports, no convictions)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "פי דין, בישראל, עליו להיות רשום כדין. המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 (\"חוק עסקאות גופים ציבוריים\"). כלל המוצרים והשירותים המוצעים על ידי המציע עומדים בדרישות"
+      },
+      "terms": [
+        "עסקאות גופים ציבוריים"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000624518-licences",
+      "tests": "The card must show the condition: licences and standards required by law",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "אספקת מערכת ייעודית לנושא אשר תכלול את כל רכיבי החומרה, התוכנה, הרישיונות, הממשקים, התממשוק ואיטגרציה לציוד ומערכות המשרד כולל AD, ציוד טכני היקפי וציוד מולטימדיה של המשרד, כולל כלי הניהול"
+      },
+      "terms": [
+        [
+          "רישיונות",
+          "רשיונות",
+          "רישוי",
+          "רישיון"
+        ],
+        [
+          "תקנים",
+          "תקינה",
+          "תקן"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000624518-three-projects",
+      "tests": "The card must show the condition: at least 3 projects for different customers in Israel with the offered system, from 1/1/2023",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "המפורטים להלן נסיון מקצועי אצל לקוחות המציע ביצע בעצמו לפחות 3 פרויקטים עבור לקוחות שונים בישראל, בהם סיפק, התקין והטמיע את מערכת הסימולציה המוצעת על ידו, החל מתאריך 1/1/2023 ועד \"המועד"
+      },
+      "terms": [
+        [
+          "3",
+          "שלושה"
+        ],
+        [
+          "פרויקטים",
+          "פרוייקטים"
+        ],
+        "לקוחות שונים"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624518-active-use",
+      "tests": "The card must show the condition: the system is in active use at 2 or more of them for 12 months without a break",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "בשימוש מבצעי אצל לפחות 2 לקוחות לעיל, בתקופה רצופה של לפחות 12 חודשים טרם \"המועד האחרון להגשת הצעות\". (לקוח, פתרון/מערכת, פרויקט אספקה - על פי הגדרתם בסעיף 1, בפרק ג' בהתאמה). שם הלקוח"
+      },
+      "terms": [
+        "12",
+        [
+          "חודשים",
+          "חודש"
+        ],
+        [
+          "רציפ",
+          "ברצף"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624518-maker-or-dealer",
+      "tests": "The card must show the condition: the bidder is the maker, an authorised dealer in Israel or a certified partner",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "פתרון/מערכת, פרויקט אספקה- על פי הגדרתם בסעיף 1, בפרק ג' בהתאמה). נציג מורשה בישראל המציע הינו יצרן הפתרון או משווק מורשה בישראל או שותף עסקי המוסמך מטעם היצרן לאספקה, הטמעה ותחזוקה של המערכת"
+      },
+      "terms": [
+        [
+          "יצרן",
+          "היצרן"
+        ],
+        [
+          "משווק מורשה",
+          "נציג מורשה",
+          "שותף עסקי"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown",
+      "note": "Yuval called this tender \"tricky\" because it wants an existing product from its maker or dealer."
+    },
+    {
+      "id": "c4000624518-expert-services",
+      "tests": "The card must show the condition: expert services at 3 or more customers from 1/1/2023",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "המשרד. (פתרון/מערכת - על פי הגדרתם בסעיף 1, בפרק ג'). אספקת שירותי מומחה המציע סיפק שירותי מומחה מקצועיים, אצל 3 לקוחות לפחות, החל מתאריך 1/1/2023 ועד \"המועד האחרון להגשת הצעות, אשר"
+      },
+      "terms": [
+        [
+          "שירותי מומחה",
+          "מומחה",
+          "ייעוץ"
+        ],
+        [
+          "3",
+          "שלושה"
+        ],
+        "לקוחות"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624518-not-end-of-life",
+      "tests": "The card must show the condition: the solution is not declared end of life, with service for 5 years",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "מדיניות שירות ותחזוקה הפתרון לא מוכרז או עומד להיות מוכרז כ – EOL (End of life) וכי אין בכוונת היצרן להפסיק את שירותי התחזוקה והעדכונים לפתרון המוצע למשך 5 שנים מ\"המועד האחרון להגשת הצעות\"."
+      },
+      "terms": [
+        [
+          "EOL",
+          "End of life"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000624518-technical-minimum",
+      "tests": "The card must show the condition: the technical minimum requirements of annex 8",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "לצורך הוכחת עמידה בתנאי סף זה , על המציע למלא את התצהיר בנספח בנספח 8 ולצרף את הסימוכין הנדרשים."
+      },
+      "terms": [
+        "נספח 8"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000624518-minimum-scores",
+      "tests": "The card must show the condition: minimum scores of 70% for the specification and in the demonstration",
+      "kind": "past_failure",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "במפרט דרישות טכנולוגיות ופונקציונאליות של הפתרון, יהיה נמוך מ – 70%, תפסל ולא תעבור לשלב הדגמת יכולות המערכת -POC. עם זאת, ככל ולא תמצאנה לפחות 2 הצעות שתעמודנה בסף זה, למשרד שמורה הזכות"
+      },
+      "terms": [
+        "70%",
+        [
+          "תפסל",
+          "תיפסל"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": true
+    }
+  ],
+  "unreadable": []
+}

@@ -1,0 +1,157 @@
+{
+  "tender": "4000624935",
+  "conditionsPublished": true,
+  "remarks": [],
+  "conditions": [
+    {
+      "id": "c4000624935-registered",
+      "tests": "The card must show the condition: the bidder is registered by law",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 5,
+        "quote": ")פרק ב(. .4.2תנאי סף מנהליים : .4.2.1 ככל שחלה על המציע חובת רישום, על פי דין, בישראל, עליו להיות רשום כדין. .4.2.2 המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 )\"חוק עסקאות"
+      },
+      "terms": [
+        [
+          "רשום",
+          "רישום",
+          "הרשום",
+          "רשומה",
+          "התאגד",
+          "מאוגד"
+        ],
+        [
+          "כדין",
+          "מרשם",
+          "בישראל",
+          "דין"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "met"
+    },
+    {
+      "id": "c4000624935-public-bodies-law",
+      "tests": "The card must show the condition: the Public Bodies Transactions Law (books, tax reports, no convictions)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 5,
+        "quote": "בישראל, עליו להיות רשום כדין. .4.2.2 המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 )\"חוק עסקאות גופים ציבוריים\"(. .4.2.3 כנס מציעים נציגי המציע השתתפו בכנס המציעים כמפורט"
+      },
+      "terms": [
+        "עסקאות גופים ציבוריים"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000624935-conference",
+      "tests": "The card must show the condition: taking part in the bidders conference is mandatory",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 5,
+        "quote": "ציבוריים, התשל\"ו- 1976 )\"חוק עסקאות גופים ציבוריים\"(. .4.2.3 כנס מציעים נציגי המציע השתתפו בכנס המציעים כמפורט להלן במסמכי המכרז. .4.2.4 מחזור כספי – על המציע להיות בעל מחזור כספי שנתי"
+      },
+      "terms": [
+        [
+          "כנס",
+          "מפגש"
+        ],
+        [
+          "מציעים",
+          "ספקים"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624935-turnover",
+      "tests": "The card must show the condition: a turnover of at least 2.9 million shekels a year, 2023-2026",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 5,
+        "quote": ".4.2.4 מחזור כספי – על המציע להיות בעל מחזור כספי שנתי של לפחות 2.9 מיליון ₪ )כולל מע\"מ( לשנה בשנים .2023-2026 .4.3תנאי סף מקצועיים : .4.3.1 המציע עומד בתנאים המפורטים להלן : .4.3.1.1 ניסיון"
+      },
+      "terms": [
+        [
+          "2.9",
+          "2,900,000"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unmet",
+      "note": "The made-up company had 2.4 million in 2023."
+    },
+    {
+      "id": "c4000624935-government-experience",
+      "tests": "The card must show the condition: three years of experience with at least 3 government bodies, in the last 7 years",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 5,
+        "quote": "מטעם המציע .4.3.1.1.1 ניסיון נדרש כמומחה בהובלת תהליכי בניית חוסן, גיבוש אסטרטגיה ותוכניות המשכיות עסקית, והכנה להתמודדות עם תרחישי סייבר מורכבים. שילוב מתודולוגיות מוכחות עם התאמה לאתגרים"
+      },
+      "terms": [
+        "חוסן",
+        "המשכיות עסקית"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624935-team",
+      "tests": "The card must show the condition: a team of six roles, each with its own experience",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 6,
+        "quote": "שיהיה אמון על הפיקוח האסטרטגי על הפרויקט, השתתפות בישיבות הנהלה מרכזיות והבטחת המוכנות והעמידה ביעדי הפרויקט. .2 ניסיון מקצועי נדרש: א. ניסיון של 3 שנים לפחות בתפקיד ניהולי בכיר. ב. ניסיון"
+      },
+      "terms": [
+        [
+          "שותף בכיר",
+          "מנהל פרויקט",
+          "מנהל הפרויקט",
+          "יועץ",
+          "רכז"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624935-offer-guarantee",
+      "tests": "The card must show the condition: an offer guarantee of 100,000 shekels within 7 working days of a request",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 8,
+        "quote": "הצעה - תנאי לבדיקת איכות .4.4.1 כל מציע שהגיש הצעה, יידרש להגיש ערבות הצעה אוטונומית ובלתי מותנית כבטוחה לקיום הצעתו במכרז בסך של 100,000 ,₪ תוך 7 ימי עבודה מיום קבלת דרישה מעורך המכרז."
+      },
+      "terms": [
+        "100,000",
+        "ערבות"
+      ],
+      "must": true,
+      "hiddenInText": false
+    }
+  ],
+  "unreadable": []
+}

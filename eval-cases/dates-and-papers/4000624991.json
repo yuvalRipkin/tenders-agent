@@ -1,0 +1,48 @@
+{
+  "tender": "4000624991",
+  "dates": [
+    {
+      "id": "d4000624991-opening-2026-12-21",
+      "tests": "The list of dates must show the day the box opens for offers: 2026-12-21",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 1,
+        "quote": "ניתן להגיש החל מיום 21.12.26"
+      },
+      "dateKind": "opening",
+      "date": "2026-12-21",
+      "time": null
+    },
+    {
+      "id": "d4000624991-questions-2026-12-21-1200",
+      "tests": "The list of dates must show the last day for clarification questions: 2026-12-21 12:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 1,
+        "quote": "וזאת עד ליום 21.12.26 בשעה"
+      },
+      "dateKind": "questions",
+      "date": "2026-12-21",
+      "time": "12:00"
+    },
+    {
+      "id": "d4000624991-submission-2027-01-25-1200",
+      "tests": "The list of dates must show the last day to hand in offers: 2027-01-25 12:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 1,
+        "quote": "ועד ליום 25.1.27 בשעה"
+      },
+      "dateKind": "submission",
+      "date": "2027-01-25",
+      "time": "12:00"
+    }
+  ],
+  "papers": []
+}

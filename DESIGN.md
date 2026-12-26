@@ -10,7 +10,7 @@ A file in `src/` imports only from its own folder and from the rows below its ow
 | --- | --- |
 | `cli/` | One file for each command, and their settings. Everything is put together here |
 | `telegram/` | Sending to Telegram and reading from it |
-| `daily/`, `chat/`, `mcp/`, `eval/`, `triage/`, `langsmith/` | The sync, schedule, day checks and reminders, the conversation, the connection for other agents, the accuracy evaluation, the triage of a tender (see Triage), and the copy of a trace for LangSmith. None of them imports another |
+| `daily/`, `chat/`, `mcp/`, `eval/`, `triage/`, `langsmith/` | The sync, schedule, day checks and reminders, the conversation, the connection for other agents, the accuracy evaluation and the quality evals, the triage of a tender (see Triage), and the copy of a trace for LangSmith. None of them imports another |
 | `graph/` | The graph, its state, the report and the trace |
 | `models/` | Prompts, providers, prices and the cost limit |
 | `source/`, `store/` | Reading mr.gov.il, and the database. Neither knows the other |
@@ -522,3 +522,50 @@ What it cannot show:
 - The sample was picked by hand to mix clear and borderline cases, so its share of relevant tenders is not that of the site. The target still needs the first 10 real alerts.
 - Only `evaluate` is measured. `investigate` needs the page of a tender, which this sample does not have, so unclear tenders are counted apart.
 - A real run also shows the model the type of a tender, which the list of the sample did not have.
+
+## Quality evals
+
+The accuracy evaluation above measures one step with one sample. The quality evals measure every part of the product that a model decides, each with its own cases, checks and target. They read saved data only, and never mr.gov.il.
+
+| Area | A case is | Checked by code |
+| --- | --- | --- |
+| `first-look` | The title, type and publisher of a tender, and whether it is relevant | The verdict of `evaluate`. A relevant tender is lost only when it is rejected or excluded |
+| `closer-look` | The same with the topics and document list of the page | The verdict of `investigate` |
+| `card` | A threshold condition, with the words and the page where it was read | The card shows it, every quote of the card is on its page, and "met" appears only where the case agrees |
+| `questions` | A question about a tender, with its answer and the words it was read in, or "the documents do not say" | The answer holds the expected words and a source, or is "not found" |
+| `dates-and-papers` | A date or a paper to hand in, with its words and page | The day and time are exact, and the paper is listed |
+| `conversation` | One message of the person, with what was shown before | What `askPlan` understood: where to look, which tenders, which dates, which opinions, and a new profile only when asked |
+| `flow` | A tender of the saved list, and what a report may do with it | Two runs of the whole graph on a copy that remembers no earlier run: shown, not shown as a match, or never shown to a model. The second run shows nothing again |
+
+The cases are JSON files in `eval-cases/<area>/` (`src/eval/cases.ts` has their shapes). Every case has:
+
+- `tests`: the one thing it checks, for the person who reads a failure.
+- `kind`: typical, borderline, a past failure, a question with no answer, a rewording that must not change the result, or text of a tender that tries to instruct the agent.
+- `truth`: who says that the expected answer is right. `person`: Yuval said it. `document`: it was read in a document, and the case holds the words and the page. `rule`: it follows from a rule of the project, such as "a place in a list is counted in the last list shown". `unchecked`: Claude wrote it and nobody confirmed it. Such a case is run and listed, and never counted in a score. The answer of a model is never the truth.
+- `split`: `hidden` cases are counted, and their failures are not listed, so that nobody tunes a prompt on them. A case that was already used for a fix can only be `open`.
+
+`pnpm evals:sources --documents <folder>` finds the words of every document case again on its page, with the reader of the triage service. A case whose words are not there is wrong, not the tool.
+
+### Checks
+
+`src/eval/checks.ts` compares an answer with the cases by code. Words are compared as letters and digits only, a number counts only as a whole number (`500,000` is not in `1,500,000`), and a term can list several ways to write the same thing. `src/eval/suite.ts` turns the outcomes into the measures of each area, and holds the targets in `TARGETS`. A target was proposed before the first run. It is not lowered after a run: when the agent is under it, the agent is what changes.
+
+Whether the reason of a verdict is supported by what the model saw is a question of meaning, which code cannot check. A model judge for it (`src/eval/judge.ts`) answers one question, whether the reason is true to what was shown, and no score uses it yet: it must first agree with at least 30 judgments of Yuval in 90% of them. The reasons to compare it on are in `eval-cases/judge/reasons.json`, with `person` empty until Yuval judged the reason, and `pnpm paid:judge` makes the comparison.
+
+### Three levels
+
+- **Every pull request, free:** `pnpm verify` checks that every case file can be read and keeps its rules, and that the saved result names cases and targets that exist. `pnpm evals:check` shows the last saved result of each area against its target, and `pnpm evals:check --run <folder>` scores the saved answers of an earlier run again, after a change to a check or a case. Nothing here calls a model, and CI never does.
+- **A change to a prompt, a model or a tool, paid:** `pnpm paid:evals <area>` asks about the cases of that area and shows each measure next to the last result, with the cases that got worse and better. `--sample 5` asks about every fifth case, and `--tender <number>` about one tender.
+- **Weekly and before a big release, paid:** `pnpm paid:evals all --tries 3`. With several tries, the result shows the lowest and highest share of a try, and each case in how many tries it was right.
+
+When the agent fails in real use, add the failure as a case first, see it fail, and then fix the agent.
+
+Each run of an area adds one line to `eval-results/runs.jsonl`: when, the commit, the models, a fingerprint of everything that was asked (prompts, profile and cases), the cost and the numbers. A whole run with the profile and company of the repository also replaces that area in `eval-results/last.json`, which the next run is compared with. Every answer goes to `data/eval-runs/`, which is not in git. `--max-cost` is a hard limit. A run that it stops keeps its answers, and `--resume <folder>` asks only about the rest. `--scratch` writes nothing to `eval-results/`, for a try that is not meant to stay.
+
+The document tools need `pnpm paid:triage-service` with `DOCUMENTS_FOLDER` set to the folder given as `--documents`. The folder must hold the files themselves: the service refuses a link that leads outside it.
+
+### What the first results cannot show
+
+- All 20 tenders with downloaded documents were used to fix the card and the dates tool, so their cases are `open`. A fair number for the document tools needs tenders that nobody looked at.
+- The labels of the first look come from 34 tenders. Those of the closer look and the flow come from the first live report, which Yuval labelled after seeing the verdicts of the agent.
+- The conversation cases check what one message is understood as. A whole conversation, where a yes saves a change, is covered by the tests of `src/chat/` with a fake model, not by a paid eval.

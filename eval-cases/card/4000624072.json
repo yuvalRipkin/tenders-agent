@@ -1,0 +1,122 @@
+{
+  "tender": "4000624072",
+  "conditionsPublished": true,
+  "remarks": [],
+  "conditions": [
+    {
+      "id": "c4000624072-registered",
+      "tests": "The card must show the condition: the bidder is registered by law",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "חוברת ההצעה (פרק ב). תנאי סף מנהליים: ככל שחלה על המציע חובת רישום, על פי דין, בישראל, עליו להיות רשום כדין. המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 (\"חוק עסקאות גופים"
+      },
+      "terms": [
+        [
+          "רשום",
+          "רישום",
+          "הרשום",
+          "רשומה",
+          "התאגד",
+          "מאוגד"
+        ],
+        [
+          "כדין",
+          "מרשם",
+          "בישראל",
+          "דין"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "met"
+    },
+    {
+      "id": "c4000624072-public-bodies-law",
+      "tests": "The card must show the condition: the Public Bodies Transactions Law (books, tax reports, no convictions)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "פי דין, בישראל, עליו להיות רשום כדין. המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 (\"חוק עסקאות גופים ציבוריים\"). תנאי סף מקצועיים: המציע עומד בתנאים המפורטים להלן: ניסיון"
+      },
+      "terms": [
+        "עסקאות גופים ציבוריים"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000624072-bidder-experience",
+      "tests": "The card must show the condition: the bidder has 5 years of the last 10 in technology consulting for industry",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "המפורטים להלן: ניסיון המציע המציע הינו בעל ניסיון מוכח של לפחות 5 שנים במצטבר במהלך 10 השנים האחרונות שקדמו למועד האחרון להגשת הצעות במכרז זה, בייעוץ טכנולוגי/חדשנות בתחום התעשייה באחד"
+      },
+      "terms": [
+        "5",
+        [
+          "10",
+          "עשר"
+        ],
+        [
+          "ייעוץ",
+          "יעוץ"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624072-person-experience",
+      "tests": "The card must show the condition: one person with 5 years of the last 10 in the same fields",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "בתקופות חופפות. למציע נותני שירותים העומדים בדרישות המפורטות להלן: מבצע אחד בהתאם לתנאים הבאים: ניסיון המבצע המבצע הינו בעל ניסיון מוכח של לפחות 5 שנים במצטבר במהלך 10 השנים האחרונות שקדמו"
+      },
+      "terms": [
+        [
+          "המבצע",
+          "מבצע"
+        ],
+        "5",
+        "10"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624072-engineer",
+      "tests": "The card must show the condition: the person is registered in the Engineers Register",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "בלבד ולא ייספר ניסיון בתקופות חופפות. השכלת המבצע המבצע הוא מהנדס רשום בפנקס המהנדסים והאדריכלים במועד האחרון להגשת הצעות במכרז זה. לעניין הדרישות לניסיון מוכח מנותני השירותים, יובא"
+      },
+      "terms": [
+        [
+          "פנקס המהנדסים",
+          "מהנדס רשום",
+          "מהנדס רשוי"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    }
+  ],
+  "unreadable": []
+}

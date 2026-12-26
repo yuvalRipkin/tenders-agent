@@ -1,0 +1,229 @@
+{
+  "tender": "4000625875",
+  "dates": [
+    {
+      "id": "d4000625875-conference-2026-10-28",
+      "tests": "The list of dates must show the bidders' conference: 2026-10-28",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "רק ספקים שהשתתפו בכנס ביום 28 באוקטובר 2026 יוכלו להגיש הצעה"
+      },
+      "dateKind": "conference",
+      "date": "2026-10-28",
+      "time": null
+    }
+  ],
+  "papers": [
+    {
+      "id": "p4000625875-cv",
+      "tests": "The list of papers must name the CVs",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 2,
+        "quote": "ניסיון צוות ההדרכה- פירוט הדרישה מופיע בבריף המעודכן המצורף למכרז קורות חיים, תעודות הסמכה ופירוט וניסיון מקצועי של המדריך/ים המוצע/ים וכן רשימה של 2 ממליצים לפחות עבור כל מדריך"
+      },
+      "terms": [
+        "קורות חיים"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000625875-references",
+      "tests": "The list of papers must name at least two references for each trainer",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 2,
+        "quote": "מופיע בבריף המעודכן המצורף למכרז מסמך עם רשימת פרויקטים ופרטי ממליצים פירוט התנאי מסמך נדרש ניסיון צוות ההדרכה- פירוט הדרישה מופיע בבריף המעודכן המצורף למכרז קורות חיים, תעודות"
+      },
+      "terms": [
+        [
+          "ממליצים",
+          "המלצות",
+          "ממליץ"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000625875-tech-unit",
+      "tests": "The list of papers must name proof of service in a technological unit",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 2,
+        "quote": "וכן רשימה של 2 ממליצים לפחות עבור כל מדריך מוצע, הוכחת יוצא יחידה טכנולוגית תבוצע באמצעות אישור שירות/שחרור רשמי או תצהיר כדין. פירוט התנאי מסמך נדרש ניסיון טכנולוגי ספציפי-"
+      },
+      "terms": [
+        [
+          "יחידה טכנולוגית",
+          "יחידות טכנולוגיות",
+          "יחידה טכנולוגית"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000625875-technology-proof",
+      "tests": "The list of papers must name proof of experience with the specific technology",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 2,
+        "quote": "אישור שירות/שחרור רשמי או תצהיר כדין. פירוט התנאי מסמך נדרש ניסיון טכנולוגי ספציפי- פירוט הדרישה מופיע בבריף המעודכן המצורף למכרז יש לפרט ולהוכיח ניסיון זה במסגרת רשימת הפרויקטים"
+      },
+      "terms": [
+        [
+          "ניסיון טכנולוגי",
+          "טכנולוגי ספציפי"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000625875-supplier-experience",
+      "tests": "The list of papers must name the experience of the supplier, with references",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 4,
+        "quote": "רכיבי האיכות משקל פירוט רכיב האיכות מסמך נדרש 25% איכות וניסיון צוות ההדרכה אמות מידה ומנגנון הניקוד מפורטים בבריף המעודכן המצורף למכרז קורות חיים ופירוט ניסיון ספק כולל"
+      },
+      "terms": [
+        [
+          "ניסיון הספק",
+          "ניסיון",
+          "נסיון"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000625875-projects",
+      "tests": "The list of papers must name projects and recommendations",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 4,
+        "quote": "מידה ומנגנון הניקוד מפורטים בבריף המעודכן המצורף למכרז פירוט פרויקטים והמלצות משקל פירוט רכיב האיכות מסמך נדרש 25% התרשמות מראיון מקצועי התרשמות מראיון מקצוע - המידע המוצג"
+      },
+      "terms": [
+        [
+          "פרויקטים",
+          "פרוייקטים"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000625875-nonprofit",
+      "tests": "The list of papers must name the certificate of proper management of a non-profit (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 4,
+        "quote": "אגודה עותומאנית או חברה לתועלת הציבור – .4.4.1.2.1 הגשת אישור ניהול תקין מאת רשם העמותות או רשם ההקדשות, לפי העניין, המעיד כי הגוף מקיים את דרישות חוק העמותות, התש\"ם- ,1980"
+      },
+      "terms": [
+        "ניהול תקין"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000625875-vat",
+      "tests": "The list of papers must name the tax authority approval when no VAT is due (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 4,
+        "quote": ".4.4.1.2.2 זוכה אשר הצהיר במסגרת הצעתו כי הוא אינו חב בתשלום מע\"מ במסגרת ביצוע ההתקשרות ושהוא פנה לרשות המיסים לקבלת אישור על כך, יגיש אישור מאת רשות המיסים על כך שהוא פנה"
+      },
+      "terms": [
+        [
+          "רשות המסים",
+          "רשות המיסים"
+        ],
+        "מע\"מ"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000625875-agreement",
+      "tests": "The list of papers must name the signed agreement",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 4,
+        "quote": ".4.3 כשירים לזכיה .4.4 תנאים לחתימ ה על הסכם ההתקשרות עם הזוכה אם הזוכה הוא חברה, למעט חברה ממשלתית, ע ליו להעביר אישור מעודכן כי החברה אינה רשומה כמפרת"
+      },
+      "terms": [
+        "הסכם ההתקשרות"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000625875-israel",
+      "tests": "The list of papers must name the accountant's approval for a preference of goods made in Israel (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 5,
+        "quote": "אם הזוכה הצהיר במסגרת הצעתו, כי הצעתו היא של טובין מתוצרת הארץ, יגיש הזוכה אישור רו\"ח להוכחת זכאותו )נספח ב – הצהרות ואישור רו''ח – העדפת תוצרת הארץ להוראת תכ\"ם 7.11.4"
+      },
+      "terms": [
+        [
+          "תוצרת הארץ",
+          "מתוצרת הארץ"
+        ]
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000625875-dealer",
+      "tests": "The list of papers must name the authorised dealer certificate",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 6,
+        "quote": "לצורך וכתנאי לקבלת תשלו מים, הספק ידאג להמציא למזמין צילום תעודת עוסק מורשה על פי חוק מס ערך מוסף, התשל\"ו,1975- בתוקף לשנת הכספים בה מתבקש התשלום, אישור מפקיד מורשה כמשמעותו בחוק"
+      },
+      "terms": [
+        "עוסק מורשה"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000625875-insurance",
+      "tests": "The list of papers must name the approval of insurance",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 9,
+        "quote": ".13.5 הספק הוא האחראי הבלעדי כלפי המבטח לתשלום דמי הביטוח, ההשתתפויות העצמיות עבור כל הפוליסות והוא האחראי היחיד למילוי כל החובות המוטלות על \"המבוטח\" ל פי תנאי הפוליסה."
+      },
+      "terms": [
+        [
+          "ביטוח",
+          "ביטוחים"
+        ]
+      ],
+      "stage": "winner"
+    }
+  ]
+}
