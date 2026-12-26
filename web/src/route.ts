@@ -3,7 +3,7 @@
 import { startTransition, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 
 export type Language = 'en' | 'he';
-const PAGES = ['tenders', 'triage', 'ask', 'how-it-works'] as const;
+const PAGES = ['tenders', 'triage', 'company', 'agent', 'how-it-works'] as const;
 export type Page = (typeof PAGES)[number];
 
 export interface Route {
@@ -100,4 +100,8 @@ interface Visit {
   /** There is a page of the app to go back to. */
   back: boolean;
 }
-export const canGoBack = () => (window.history.state as Visit | null)?.back === true;
+/** To the page before. `otherwise` is for a page that was opened directly. */
+export function goBack(otherwise: Route): void {
+  if ((window.history.state as Visit | null)?.back) window.history.back();
+  else openRoute(otherwise);
+}

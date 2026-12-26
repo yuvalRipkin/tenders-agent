@@ -1,6 +1,6 @@
 # The web app of tenders-agent
 
-A public demo of the agent, in English and Hebrew: the tenders that fit a company, tenders by type of business, the triage of a tender, questions, and a replay of two real runs. It needs no server, no key and no login.
+A public demo of the agent, in English and Hebrew: the tenders that fit a company, tenders by type of business, the triage of a tender, the facts of the company, talking with the agent, and a replay of two real runs. It needs no server, no key and no login.
 
 ```sh
 cd web
@@ -19,7 +19,10 @@ pnpm build     # the finished files, in dist/. They work in any folder of any ho
 | Types of business | Sorted by a model. Nobody has checked them |
 | Triage | Real results of the agent for three tenders, compared with the made-up company in `companies/example.json`. Long lists are shortened, and the app says so |
 | "Run triage" | A replay of a saved triage |
-| Ask | Answers written by Claude from the saved data. The real agent answers with a model |
+| Questions before a triage | A design of what can come next: **the real agent does not ask them yet**. Claude wrote the five questions, and simple rules in `saved-questions.ts` move a condition by its answer |
+| Your company | The made-up company. Changes stay in the open page only: they are not saved, not sent, and do not change the saved triages |
+| Agent, questions | Answers written by Claude from the saved data. The real agent answers with a model |
+| Agent, updating the company | Also a design: **the real agent cannot do it yet**. The demo understands only its two example messages (`saved-talk.ts`) |
 | How it works | A replay of the two runs of 2026-12-25 in `docs/demo/` |
 
 Dates are compared with the clock of today, so a tender whose deadline passed is shown as closed.

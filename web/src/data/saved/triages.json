@@ -30,6 +30,10 @@
       "missing": {
        "en": "Check every condition, and how the offer is submitted",
        "he": "עמידה בכל תנאי הסף ואופן הגשת ההצעה"
+      },
+      "basis": {
+       "en": "Checked against your company facts: registration and approvals.",
+       "he": "נבדק מול עובדות החברה: רישום ואישורים."
       }
      },
      {
@@ -49,6 +53,10 @@
       "missing": {
        "en": "The date of the interview",
        "he": "מועד הראיון והיערכות להגעה"
+      },
+      "basis": {
+       "en": "Your company facts don’t answer this.",
+       "he": "עובדות החברה לא עונות על זה."
       }
      },
      {
@@ -68,6 +76,10 @@
       "missing": {
        "en": "Name the candidates for both roles",
        "he": "מינוי המועמדים והיערכות להגעתם לראיון"
+      },
+      "basis": {
+       "en": "Checked against your company facts: staff.",
+       "he": "נבדק מול עובדות החברה: עובדים."
       }
      },
      {
@@ -87,6 +99,10 @@
       "missing": {
        "en": "Check for insolvency proceedings and claims",
        "he": "בדיקת הליכי חדלות פירעון ותביעות מהותיות"
+      },
+      "basis": {
+       "en": "Your company facts don’t answer this.",
+       "he": "עובדות החברה לא עונות על זה."
       }
      },
      {
@@ -106,6 +122,10 @@
       "missing": {
        "en": "Check holdings of 25% or more",
        "he": "לבדוק החזקות של 25% ומעלה באמצעי שליטה בין המציעים"
+      },
+      "basis": {
+       "en": "Your company facts don’t answer this.",
+       "he": "עובדות החברה לא עונות על זה."
       }
      },
      {
@@ -125,6 +145,10 @@
       "missing": {
        "en": "Check shared holdings of 25% or more",
        "he": "לבדוק החזקות משותפות של 25% ומעלה באמצעי שליטה"
+      },
+      "basis": {
+       "en": "Your company facts don’t answer this.",
+       "he": "עובדות החברה לא עונות על זה."
       }
      },
      {
@@ -144,6 +168,10 @@
       "missing": {
        "en": "Check subcontracting ties",
        "he": "לבדוק קשרי קבלנות משנה עם מציעים אחרים"
+      },
+      "basis": {
+       "en": "Your company facts don’t answer this.",
+       "he": "עובדות החברה לא עונות על זה."
       }
      },
      {
@@ -163,6 +191,10 @@
       "missing": {
        "en": "Prepare a commitment of at least ₪16 million a year",
        "he": "להכין הצעת התחייבות של לפחות 16 מיליון ש״ח בשנה, בסכום זהה לכל שנה"
+      },
+      "basis": {
+       "en": "Checked against your company facts: yearly turnover.",
+       "he": "נבדק מול עובדות החברה: מחזור שנתי."
       }
      },
      {
@@ -182,6 +214,10 @@
       "missing": {
        "en": "One candidate for each role",
        "he": "מועמד לכל תפקיד והתחייבות להעמדתם בתחילת הפעילות"
+      },
+      "basis": {
+       "en": "Checked against your company facts: staff.",
+       "he": "נבדק מול עובדות החברה: עובדים."
       }
      },
      {
@@ -201,6 +237,10 @@
       "missing": {
        "en": "Candidates for the further roles",
        "he": "מועמדים לכל התפקידים הנוספים לפי פרק ג'"
+      },
+      "basis": {
+       "en": "Your company facts don’t answer this.",
+       "he": "עובדות החברה לא עונות על זה."
       }
      },
      {
@@ -220,6 +260,10 @@
       "missing": {
        "en": "CVs and supporting documents",
        "he": "קורות חיים ומסמכים תומכים לכל מועמד"
+      },
+      "basis": {
+       "en": "Your company facts don’t answer this.",
+       "he": "עובדות החברה לא עונות על זה."
       }
      }
     ]
@@ -240,6 +284,10 @@
       "why": {
        "en": "Your company is registered in Israel.",
        "he": "החברה היא תאגיד הרשום בישראל."
+      },
+      "basis": {
+       "en": "Checked against your company facts: registration and approvals.",
+       "he": "נבדק מול עובדות החברה: רישום ואישורים."
       }
      }
     ]
@@ -573,6 +621,10 @@
       "why": {
        "en": "Your turnover was ₪2.4 million in 2023, ₪3.1 million in 2024 and ₪3.6 million in 2025.",
        "he": "נדרש מחזור של 2,900,000 ש\"ח בכל שנה. מחזור החברה: 2023: 2,400,000, 2024: 3,100,000, 2025: 3,600,000"
+      },
+      "basis": {
+       "en": "Checked against your company facts: yearly turnover.",
+       "he": "נבדק מול עובדות החברה: מחזור שנתי."
       }
      }
     ]
@@ -597,6 +649,10 @@
       "missing": {
        "en": "The other certificates and the affidavit",
        "he": "בירור יתר דרישות החוק והכנת האישורים והתצהיר הנדרשים"
+      },
+      "basis": {
+       "en": "Checked against your company facts: registration and approvals.",
+       "he": "נבדק מול עובדות החברה: רישום ואישורים."
       }
      },
      {
@@ -616,6 +672,10 @@
       "missing": {
        "en": "Check who took part",
        "he": "בירור ההשתתפות ופרטי הנציגים שנכחו"
+      },
+      "basis": {
+       "en": "Your company facts don’t answer this.",
+       "he": "עובדות החברה לא עונות על זה."
       }
      },
      {
@@ -635,6 +695,10 @@
       "missing": {
        "en": "The proposed team, and proof of its experience",
        "he": "הרכב הצוות המוצע והוכחת הניסיון והעמידה בדרישות לכל תפקיד"
+      },
+      "basis": {
+       "en": "Checked against your company facts: staff, projects.",
+       "he": "נבדק מול עובדות החברה: עובדים, פרויקטים."
       }
      },
      {
@@ -654,6 +718,10 @@
       "missing": {
        "en": "The candidate’s experience in senior management",
        "he": "ניסיון המועמד לתפקיד בניהול בכיר"
+      },
+      "basis": {
+       "en": "Checked against your company facts: staff.",
+       "he": "נבדק מול עובדות החברה: עובדים."
       }
      },
      {
@@ -673,6 +741,10 @@
       "missing": {
        "en": "Two matching government projects",
        "he": "ניסיון המועמד בשני פרויקטים ממשלתיים מתאימים בשבע השנים האחרונות"
+      },
+      "basis": {
+       "en": "Checked against your company facts: projects.",
+       "he": "נבדק מול עובדות החברה: פרויקטים."
       }
      },
      {
@@ -692,6 +764,10 @@
       "missing": {
        "en": "The project manager’s experience in these fields",
        "he": "ניסיון מנהל הפרויקט בתחומים הנדרשים"
+      },
+      "basis": {
+       "en": "Checked against your company facts: staff.",
+       "he": "נבדק מול עובדות החברה: עובדים."
       }
      }
     ]
@@ -712,6 +788,10 @@
       "why": {
        "en": "Your company is registered in Israel.",
        "he": "החברה היא תאגיד רשום בישראל."
+      },
+      "basis": {
+       "en": "Checked against your company facts: registration and approvals.",
+       "he": "נבדק מול עובדות החברה: רישום ואישורים."
       }
      }
     ]

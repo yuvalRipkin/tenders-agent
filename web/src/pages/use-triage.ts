@@ -9,6 +9,6 @@ export function useTriageOf(): (tenderId: string) => Triage | undefined {
   const { started } = useSession();
   return (id) => {
     const here = started[id];
-    return typeof here === 'object' ? here : saved.find((one) => one.tenderId === id);
+    return here?.step === 'done' ? here.triage : saved.find((one) => one.tenderId === id);
   };
 }

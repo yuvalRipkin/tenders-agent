@@ -6,6 +6,9 @@ export interface Text {
   he: string;
 }
 
+/** Words of the example are in both languages. Words that a person typed are as they typed them. */
+export type Words = Text | string;
+
 /** What the agent decided about a tender, for the company that it works for. */
 export type Judgment =
   | { verdict: 'match' | 'unclear' | 'reject'; score: number; reason: Text }
@@ -41,6 +44,8 @@ export interface Finding {
   when?: string | null;
   why?: Text;
   missing?: Text;
+  /** What a condition was checked against. */
+  basis?: Text;
 }
 
 /** `total` can be higher than the number of items, when not all were saved for the demo. */
@@ -59,8 +64,54 @@ export interface Triage {
   risks: Findings;
 }
 
-/** What a triage is doing now. A step that asks the person about the company will come before `comparing`. */
-export type TriageStep = 'reading' | 'comparing';
+export type Reply = 'yes' | 'no' | 'unknown';
+
+/** Something the tender asks for and the company facts do not answer. */
+export interface Question {
+  id: string;
+  text: Text;
+  quotes: string[];
+  source: Text;
+}
+
+/** By the id of the question. A question that was skipped is not here. */
+export type Replies = Readonly<Record<string, Reply>>;
+
+export interface StaffRole {
+  role: Words;
+  count: string;
+  detail: Words;
+}
+
+export interface Project {
+  customer: Words;
+  what: Words;
+  years: Words;
+  nis: string;
+}
+
+/** What the agent compares a tender with. The same facts as in `companies/example.json`, as a person writes them. */
+export interface Company {
+  founded: string;
+  turnover: { year: number; nis: string }[];
+  staff: StaffRole[];
+  certificates: string;
+  projects: Project[];
+  approvals: Record<'registered' | 'books' | 'clearance', Reply>;
+}
+
+export type CompanyPart = keyof Company;
+
+/** What the agent says in a talk about the company, and what it changed. */
+export interface AgentReply {
+  text: Text;
+  changes: { part: CompanyPart; text: Text }[];
+  /** The facts after the changes. */
+  company?: Company;
+  /** A message that the person can send next. */
+  suggestion?: Text;
+  done?: boolean;
+}
 
 export interface Answer {
   question: Text;

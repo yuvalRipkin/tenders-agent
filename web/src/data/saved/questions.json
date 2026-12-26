@@ -1,0 +1,63 @@
+[
+ {
+  "id": "commitment",
+  "text": {
+   "en": "Can your company commit at least ₪16 million a year?",
+   "he": "החברה יכולה להתחייב ל-16 מיליון ש״ח לפחות בכל שנה?"
+  },
+  "conditions": [
+   7
+  ],
+  "meets": "yes",
+  "otherwise": "notMet"
+ },
+ {
+  "id": "coordinators",
+  "text": {
+   "en": "Do you have a candidate for each of the two coordinator roles?",
+   "he": "יש לך מועמד לכל אחד משני תפקידי הרכז?"
+  },
+  "conditions": [
+   8
+  ],
+  "meets": "yes",
+  "otherwise": "unknown"
+ },
+ {
+  "id": "insolvency",
+  "text": {
+   "en": "Is your company in insolvency, or does it face major claims?",
+   "he": "החברה בהליכי חדלות פירעון, או שיש נגדה תביעות מהותיות?"
+  },
+  "conditions": [
+   3
+  ],
+  "meets": "no",
+  "otherwise": "notMet"
+ },
+ {
+  "id": "holdings",
+  "text": {
+   "en": "Is your company tied to another bidder by a holding of 25% or more?",
+   "he": "יש קשר של החזקה, 25% או יותר, בין החברה למציע אחר?"
+  },
+  "conditions": [
+   4,
+   5
+  ],
+  "meets": "no",
+  "otherwise": "notMet"
+ },
+ {
+  "id": "subcontractor",
+  "text": {
+   "en": "Is your company a subcontractor of another bidder in this tender?",
+   "he": "החברה קבלן משנה של מציע אחר במכרז הזה?"
+  },
+  "conditions": [
+   6
+  ],
+  "meets": "no",
+  "otherwise": "notMet"
+ }
+]

@@ -6,7 +6,7 @@ import { useLanguage } from '../language.ts';
 type Section = 'conditions' | 'dates' | 'papers' | 'scoring' | 'risks';
 
 /** Everything that was found in the documents of a tender, each with its quote and page. */
-export function TriageCard({ triage }: { triage: Triage }) {
+export function TriageCard({ triage, children }: { triage: Triage; children?: ReactNode }) {
   const { t, pick } = useLanguage();
   const [section, setSection] = useState<Section>('conditions');
   const { conditions: { notMet, unknown, met }, dates, papers, scoring, risks } = triage;
@@ -37,6 +37,7 @@ export function TriageCard({ triage }: { triage: Triage }) {
   return (
     <>
       <p className="verdict">{pick(triage.verdict)}</p>
+      {children}
       <Choices<Section>
         choices={[
           { key: 'conditions', count: notMet.total + unknown.total + met.total, name: t('conditions', 'תנאי סף') },
@@ -83,6 +84,7 @@ function Item({ finding }: { finding: Finding }) {
         <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" /></svg>
       </summary>
       <div className="evidence">
+        {finding.basis && <p>{pick(finding.basis)}</p>}
         {finding.why && <p>{pick(finding.why)}</p>}
         {finding.missing && <p>{t('Still needed: ', 'חסר: ')}{pick(finding.missing)}</p>}
         <blockquote dir="rtl" lang="he">{finding.quote}</blockquote>

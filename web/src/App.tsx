@@ -1,13 +1,15 @@
-import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, Suspense, useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { SourceContext, type TenderSource } from './data/source.ts';
 import { LanguageContext, useLanguage } from './language.ts';
-import { Ask } from './pages/Ask.tsx';
+import { Agent } from './pages/Agent.tsx';
+import { CompanyPage } from './pages/CompanyPage.tsx';
 import { HowItWorks } from './pages/HowItWorks.tsx';
+import { Questions } from './pages/Questions.tsx';
 import { TenderPage } from './pages/TenderPage.tsx';
 import { Tenders } from './pages/Tenders.tsx';
 import { TriageList } from './pages/TriageList.tsx';
 import { hrefOf, parseRoute, replaceRoute, useHash, type Page, type Route } from './route.ts';
-import { SessionContext, type Session } from './session.ts';
+import { SessionContext, useNewSession, useSession } from './session.ts';
 
 const CODE = 'https://github.com/yuvalRipkin/tenders-agent';
 
@@ -19,7 +21,7 @@ export function App({ source }: { source: TenderSource }) {
   }, []);
   const route = parseRoute(useHash(toTop));
   const { language } = route;
-  const session = useTriages(source);
+  const session = useNewSession(source);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -46,9 +48,16 @@ export function App({ source }: { source: TenderSource }) {
 }
 
 function CurrentPage({ route }: { route: Route }) {
+  const { started } = useSession();
+  const triage = route.tenderId ? started[route.tenderId] : undefined;
+  // After a reload there are no questions any more, and the tender is shown.
+  if (route.tenderId && route.params.question && triage && (triage.step === 'asking' || triage.step === 'done')) {
+    return <Questions route={route} id={route.tenderId} questions={triage.questions} given={triage.replies} />;
+  }
   if (route.tenderId) return <TenderPage key={route.tenderId} id={route.tenderId} under={route.page} />;
   if (route.page === 'triage') return <TriageList />;
-  if (route.page === 'ask') return <Ask question={route.params.q} />;
+  if (route.page === 'company') return <CompanyPage triageOf={route.params.for} />;
+  if (route.page === 'agent') return <Agent question={route.params.q} talking={route.params.talk === 'company'} />;
   if (route.page === 'how-it-works') return <HowItWorks />;
   return <Tenders route={route} />;
 }
@@ -58,18 +67,20 @@ function Header({ route }: { route: Route }) {
   const pages: [Page, string][] = [
     ['tenders', t('Tenders', 'מכרזים')],
     ['triage', t('Triage', 'טריאז')],
-    ['ask', t('Ask', 'שאלות')],
+    ['agent', t('Agent', 'הסוכן')],
     ['how-it-works', t('How it works', 'איך זה עובד')],
   ];
   const other = language === 'he' ? 'en' : 'he';
-  const here = pages.find(([page]) => page === route.page)?.[1];
+  // The company facts are part of the triage.
+  const under = route.page === 'company' ? 'triage' : route.page;
+  const here = pages.find(([page]) => page === under)?.[1];
   return (
     <header>
       <title>{`${here} · ${t('Tenders agent', 'סוכן מכרזים')}`}</title>
       <div className="bar">
         <nav aria-label={t('Main', 'ראשי')}>
           {pages.map(([page, name]) => (
-            <a key={page} href={hrefOf({ language, page, params: {} })} aria-current={page === route.page ? 'page' : undefined}>
+            <a key={page} href={hrefOf({ language, page, params: {} })} aria-current={page === under ? 'page' : undefined}>
               {name}
             </a>
           ))}
@@ -95,21 +106,6 @@ function Footer() {
       <a href={CODE}>{t('Source code', 'קוד המקור')}</a>
     </footer>
   );
-}
-
-function useTriages(source: TenderSource): Session {
-  const [started, setStarted] = useState<Session['started']>({});
-  const startTriage = useCallback((id: string) => {
-    source.triage(id, (step) => setStarted((all) => ({ ...all, [id]: step }))).then(
-      (triage) => setStarted((all) => ({ ...all, [id]: triage })),
-      (error: unknown) => {
-        console.error(error);
-        // Back to the button, so that the person can try again.
-        setStarted((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id)));
-      },
-    );
-  }, [source]);
-  return useMemo(() => ({ started, startTriage }), [started, startTriage]);
 }
 
 function LoadFailed() {

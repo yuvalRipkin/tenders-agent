@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Text } from './data/types.ts';
+import type { Words } from './data/types.ts';
 import type { Language } from './route.ts';
 
 export const LanguageContext = createContext<Language>('en');
@@ -11,7 +11,7 @@ export function useLanguage() {
     /** Words of the app itself. */
     t: (en: string, he: string) => (language === 'he' ? he : en),
     /** Words that came with the data. */
-    pick: (text: Text) => text[language],
+    pick: (words: Words) => (typeof words === 'string' ? words : words[language]),
     /** 5 Jan 2027, with the time when there is one. */
     date: (when: string) => formatDate(when, language),
   };

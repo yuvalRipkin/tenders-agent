@@ -12,6 +12,7 @@ afterEach(() => {
 });
 
 const rows = () => screen.getAllByRole('listitem').map((row) => row.textContent);
+const press = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
 const heading = () => screen.getByRole('heading', { level: 1 }).textContent;
 
 describe('tenders', () => {
@@ -91,22 +92,51 @@ describe('one tender', () => {
     expect(screen.getByText('4 Feb 2027, 14:00')).toBeTruthy();
   });
 
-  it('replays a saved triage after a press, and remembers it in the list', async () => {
+  it('asks about the company before it judges a tender', async () => {
     await open('#/en/triage/4000626416');
-    expect(screen.queryByText(/conditions$/)).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Run triage' }));
-    expect(await screen.findByRole('button', { name: '12 conditions' })).toBeTruthy();
+    await press('Run triage');
+    expect(await screen.findByRole('heading', { name: 'Your company' })).toBeTruthy();
+    await press('Save and run triage');
+    await press('Answer 5 questions');
+    expect((await screen.findByText('Question 1 of 5')).nextSibling?.textContent).toBe('Can your company commit at least ₪16 million a year?');
+    expect(screen.getByText('Tender booklet, p. 29')).toBeTruthy();
+    await press('No');
+    await press('I don’t know');
+    await userEvent.click(screen.getByRole('link', { name: 'Back' }));
+    expect(screen.getByText('Question 2 of 5')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'I don’t know' }).getAttribute('aria-pressed')).toBe('true');
+    await press('Skip the rest and judge now');
+
+    expect(await screen.findByText('Does not fit right now: one condition is not met')).toBeTruthy();
+    expect(window.location.hash).toBe('#/en/triage/4000626416');
+    const finding = screen.getByText(/^The offer must commit/).closest('details');
+    expect(finding?.textContent).toContain('Checked against your answer: No. No document was checked.');
+    expect(screen.getByRole('button', { name: '12 conditions' })).toBeTruthy();
+
+    // The facts were checked, so a change of the answers leads straight to the questions.
+    await userEvent.click(screen.getByRole('link', { name: 'Change your answers' }));
+    await screen.findByText('Question 1 of 5');
+    await press('Yes');
+    await press('Skip the rest and judge now');
+    expect(await screen.findByText('Check the conditions and papers before you decide')).toBeTruthy();
     await userEvent.click(screen.getByRole('link', { name: 'Triage' }));
     const done = (await screen.findByRole('heading', { name: 'Triaged' })).closest('section')!;
     expect(within(done).getAllByRole('listitem')).toHaveLength(3);
   });
 
+  it('shows the tender when the questions of the address are gone', async () => {
+    await open('#/en/triage/4000626416?question=3');
+    expect(screen.getByRole('button', { name: 'Run triage' })).toBeTruthy();
+  });
+
   it('gives the button back when a triage fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const source = { ...savedSource(0), triage: () => Promise.reject(new Error('no connection')) };
+    const source = { ...savedSource(0), read: () => Promise.reject(new Error('no connection')) };
     await open('#/en/triage/4000626416', source);
-    await userEvent.click(screen.getByRole('button', { name: 'Run triage' }));
-    expect(await screen.findByRole('button', { name: 'Run triage' })).toBeTruthy();
+    await press('Run triage');
+    await press('Save and run triage');
+    const button = await screen.findByRole<HTMLButtonElement>('button', { name: 'Run triage' });
+    expect(button.disabled).toBe(false);
     vi.restoreAllMocks();
   });
 
@@ -122,9 +152,62 @@ describe('one tender', () => {
   });
 });
 
+describe('the company', () => {
+  it('keeps what was changed, added and removed after saving, and drops it on the way back', async () => {
+    await open('#/en/triage');
+    const edit = async () => userEvent.click(await screen.findByRole('link', { name: /^Facts/ }));
+    await edit();
+    await userEvent.type(await screen.findByLabelText('Names'), ', ISO 27001');
+    await press('Remove Example company');
+    await press('Add a role');
+    await userEvent.type(screen.getAllByLabelText('Role').at(-1)!, 'Designer');
+    await press('Save');
+    await edit();
+    expect((await screen.findByLabelText<HTMLInputElement>('Names')).value).toBe('ISO 9001, ISO 27001');
+    expect(screen.getAllByLabelText('Customer')).toHaveLength(1);
+    await press('עברית');
+    expect(screen.getAllByLabelText<HTMLInputElement>('תפקיד').map(({ value }) => value)).toEqual(['מפתחי תוכנה', 'מנהלת פרויקטים', 'מומחה אבטחת מידע', 'Designer']);
+
+    await userEvent.type(screen.getByLabelText('שנה'), '9');
+    await userEvent.click(screen.getByRole('link', { name: 'חזרה' }));
+    await userEvent.click(await screen.findByRole('link', { name: /^העובדות/ }));
+    expect((await screen.findByLabelText<HTMLInputElement>('שנה')).value).toBe('2018');
+  });
+
+  it('is updated by writing to the agent, and the update can be undone', async () => {
+    await open('#/en/agent');
+    await userEvent.type(screen.getByRole('textbox'), 'please update my company{Enter}');
+    expect(await screen.findByText(/^What has changed/)).toBeTruthy();
+    await press('Send');
+    expect(await screen.findByText('Added ISO 27001')).toBeTruthy();
+    await press('Send');
+    expect(await screen.findByText('Your company details are up to date.')).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    const certificates = async () => {
+      await userEvent.click(screen.getByRole('link', { name: 'See your company details' }));
+      const { value } = await screen.findByLabelText<HTMLInputElement>('Names');
+      return value;
+    };
+    expect(await certificates()).toBe('ISO 9001, ISO 27001');
+    expect(screen.getAllByLabelText<HTMLInputElement>('Years').at(-1)?.value).toBe('2025 to 2026');
+    await userEvent.click(screen.getByRole('link', { name: 'Back' }));
+    await press('Undo');
+    expect(await certificates()).toBe('ISO 9001');
+  });
+
+  it('is not changed by a message that the demo does not understand', async () => {
+    await open('#/en/agent?talk=company');
+    await userEvent.clear(screen.getByRole('textbox'));
+    await userEvent.type(screen.getByRole('textbox'), 'We moved');
+    await press('Send');
+    expect(await screen.findByText('The demo understands only its example text.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+  });
+});
+
 describe('ask', () => {
   it('answers a saved question with its quote and source', async () => {
-    await open('#/en/ask');
+    await open('#/en/agent');
     await userEvent.click(screen.getByRole('link', { name: /yearly turnover/ }));
     expect(await screen.findByText(/^At least ₪2.9 million/)).toBeTruthy();
     expect(screen.getByText(/2.9 מיליון ₪/)).toBeTruthy();
@@ -132,13 +215,13 @@ describe('ask', () => {
   });
 
   it('answers a typed question whatever its capitals and punctuation', async () => {
-    await open('#/en/ask');
+    await open('#/en/agent');
     await userEvent.type(screen.getByRole('textbox'), 'which cyber tenders did the agent find{Enter}');
     expect(await screen.findByText(/^Three of the tenders are about cyber/)).toBeTruthy();
   });
 
   it('says that it has no answer instead of making one up', async () => {
-    await open('#/en/ask');
+    await open('#/en/agent');
     await userEvent.type(screen.getByRole('textbox'), 'Who won?{Enter}');
     expect(await screen.findByRole('heading', { name: 'Who won?' })).toBeTruthy();
     expect(screen.getByText('The demo has saved answers to the questions below only.')).toBeTruthy();

@@ -3,12 +3,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { isBusinessType } from '../src/business-types.ts';
 import { savedSource } from '../src/data/saved.ts';
-import type { Text } from '../src/data/types.ts';
+import type { Replies, Text, Triage, Words } from '../src/data/types.ts';
 
 const FOLDER = 'src/data/saved';
 const source = savedSource(0);
 const { tenders } = await source.tenders();
-const triages = [...(await source.triages()), await source.triage('4000626416', () => undefined)];
+const company = await source.company();
+const triages = [...(await source.triages()), await source.judge('4000626416', {}, await source.company())];
 const answers = await Promise.all((await source.questions()).map(async ({ en }) => (await source.ask(en))!));
 
 it.each(readdirSync(FOLDER))('%s holds no mail address, phone number or key', (file) => {
@@ -44,6 +45,55 @@ describe('triages', () => {
         expect(new Set(items.map(({ text }) => text.en)).size).toBe(items.length);
       }
     }
+  });
+});
+
+describe('the questions before a triage', () => {
+  const ID = '4000626416';
+  const judge = async (replies: Replies) => (await source.judge(ID, replies, company)).conditions;
+
+  it('quote the conditions that they are about', async () => {
+    const questions = await source.read(ID, company);
+    expect(questions.map(({ quotes }) => quotes.length)).toEqual([1, 1, 1, 2, 1]);
+    expect(questions[0]?.quotes[0]).toContain('[16] מיליון');
+  });
+
+  it('move only what was answered, and lose no condition', async () => {
+    const before = await judge({});
+    expect([before.notMet.total, before.unknown.total, before.met.total]).toEqual([0, 11, 1]);
+    const after = await judge({ commitment: 'no', coordinators: 'no', holdings: 'no', insolvency: 'unknown' });
+    expect([after.notMet.total, after.unknown.total, after.met.total]).toEqual([1, 8, 3]);
+    expect(after.notMet.items[0]?.basis?.en).toBe('Checked against your answer: No. No document was checked.');
+    const all = ({ notMet, unknown, met }: Triage['conditions']) => [notMet, unknown, met].flatMap(({ items }) => items.map(({ text }) => text.en)).toSorted();
+    expect(all(after)).toEqual(all(before));
+  });
+
+  it('change the verdict when a condition is not met', async () => {
+    const { verdict } = await source.judge(ID, { commitment: 'no', holdings: 'yes' }, company);
+    expect(verdict.en).toBe('Does not fit right now: 3 conditions are not met');
+  });
+});
+
+describe('the company', () => {
+  it('has the facts of the made-up company in the repository', () => {
+    const example = JSON.parse(readFileSync('../companies/example.json', 'utf8')) as {
+      foundedYear: number; turnover: { year: number; nis: number }[]; staff: { role: string; count: number }[]; certificates: string[]; projects: { customer: string; nis: number }[];
+    };
+    const number = (text: string) => Number(text.replaceAll(',', ''));
+    const he = (words: Words) => (typeof words === 'string' ? words : words.he);
+    expect({
+      foundedYear: Number(company.founded),
+      turnover: company.turnover.map(({ year, nis }) => ({ year, nis: number(nis) })),
+      staff: company.staff.map(({ role, count }) => ({ role: he(role), count: Number(count) })),
+      certificates: [company.certificates],
+      projects: company.projects.map(({ customer, nis }) => ({ customer: he(customer), nis: number(nis) })),
+    }).toEqual({
+      foundedYear: example.foundedYear,
+      turnover: example.turnover,
+      staff: example.staff.map(({ role, count }) => ({ role, count })),
+      certificates: example.certificates,
+      projects: example.projects.map(({ customer, nis }) => ({ customer, nis })),
+    });
   });
 });
 

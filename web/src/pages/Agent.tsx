@@ -4,17 +4,21 @@ import { useReason } from '../components/use-reason.ts';
 import { useSource } from '../data/source.ts';
 import type { Answer } from '../data/types.ts';
 import { useLanguage } from '../language.ts';
-import { hrefOf, openRoute } from '../route.ts';
+import { hrefOf, openRoute, type Route } from '../route.ts';
+import { CompanyTalk, UPDATE } from './CompanyTalk.tsx';
 
-export function Ask({ question }: { question: string | undefined }) {
+export function Agent({ question, talking }: { question: string | undefined; talking: boolean }) {
   const { t, pick, language } = useLanguage();
   const source = useSource();
   const questions = use(source.questions());
   const answer = question ? use(source.ask(question)) : null;
-  const label = t('Ask about the tenders', 'שאלה על המכרזים');
+  const label = t('Ask or update something', 'שאלה או עדכון');
+  const heading = <h1>{t('Talk with the agent', 'לדבר עם הסוכן')}</h1>;
+  if (talking) return <>{heading}<CompanyTalk /></>;
+  const talk: Route = { language, page: 'agent', params: { talk: 'company' } };
   return (
     <>
-      <h1>{t('Ask the agent', 'לשאול את הסוכן')}</h1>
+      {heading}
       <form
         className="ask"
         onSubmit={(event) => {
@@ -22,11 +26,11 @@ export function Ask({ question }: { question: string | undefined }) {
           const asked = new FormData(event.currentTarget).get('question');
           if (typeof asked !== 'string' || !asked.trim()) return;
           event.currentTarget.reset();
-          openRoute({ language, page: 'ask', params: { q: asked.trim() } });
+          openRoute(source.isUpdate(asked) ? talk : { language, page: 'agent', params: { q: asked.trim() } });
         }}
       >
         <input name="question" aria-label={label} placeholder={label} autoComplete="off" maxLength={300} />
-        <button type="submit" className="button">{t('Ask', 'לשאול')}</button>
+        <button type="submit" className="button">{t('Send', 'לשלוח')}</button>
       </form>
       <div aria-live="polite">
         {answer ? <Answered answer={answer} /> : question && (
@@ -37,13 +41,19 @@ export function Ask({ question }: { question: string | undefined }) {
         )}
       </div>
       <section className="questions">
-        <h2>{t('Questions to try', 'שאלות לדוגמה')}</h2>
+        <h2>{t('Try one of these', 'אפשר לנסות')}</h2>
         <ul className="rows">
+          <li><a className="row" href={hrefOf(talk)}>{pick(UPDATE)}</a></li>
           {questions.filter((one) => one.en !== answer?.question.en).map((one) => (
-            <li key={one.en}><a className="row" href={hrefOf({ language, page: 'ask', params: { q: pick(one) } })}>{pick(one)}</a></li>
+            <li key={one.en}><a className="row" href={hrefOf({ language, page: 'agent', params: { q: pick(one) } })}>{pick(one)}</a></li>
           ))}
         </ul>
-        <p className="note">{t('Claude wrote these answers from the saved data. The real agent answers with a model.', 'את התשובות האלה Claude כתב מתוך הנתונים השמורים. הסוכן האמיתי עונה בעזרת מודל.')}</p>
+        <p className="note">
+          {t(
+            'Claude wrote these answers from the saved data. The real agent answers with a model, and cannot update company details yet.',
+            'את התשובות האלה Claude כתב מתוך הנתונים השמורים. הסוכן האמיתי עונה בעזרת מודל, ועוד לא יודע לעדכן את פרטי החברה.',
+          )}
+        </p>
       </section>
     </>
   );

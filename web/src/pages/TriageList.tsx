@@ -3,10 +3,13 @@ import { TenderRow } from '../components/TenderRow.tsx';
 import { useSource } from '../data/source.ts';
 import type { Tender } from '../data/types.ts';
 import { useLanguage } from '../language.ts';
+import { hrefOf } from '../route.ts';
+import { useStatusOf } from './use-status.ts';
 import { useTriageOf } from './use-triage.ts';
 
 export function TriageList() {
-  const { t, pick } = useLanguage();
+  const { t, pick, language } = useLanguage();
+  const statusOf = useStatusOf();
   const { tenders } = use(useSource().tenders());
   const triageOf = useTriageOf();
   const worthIt = tenders.filter(({ judgment }) => judgment.verdict === 'match' || judgment.verdict === 'unclear');
@@ -18,7 +21,7 @@ export function TriageList() {
       <ul className="rows">
         {some.map((tender) => {
           const verdict = triageOf(tender.id)?.verdict;
-          return <TenderRow key={tender.id} tender={tender} under="triage" text={pick(verdict ?? tender.publisher)} />;
+          return <TenderRow key={tender.id} tender={tender} under="triage" text={verdict ? pick(verdict) : statusOf(tender.id) ?? pick(tender.publisher)} />;
         })}
       </ul>
     </section>
@@ -27,8 +30,19 @@ export function TriageList() {
     <>
       <h1>{t('Triage', 'טריאז')}</h1>
       <p className="lead">
-        {t('Choose a tender. The agent reads its documents and lists the conditions, dates and papers.', 'בוחרים מכרז. הסוכן קורא את המסמכים שלו ומפרט את התנאים, המועדים והניירות.')}
+        {t('Choose a tender. The agent reads its documents, asks you what is missing, and judges each condition.', 'בוחרים מכרז. הסוכן קורא את המסמכים שלו, שואל אותך על מה שחסר ומעריך כל תנאי.')}
       </p>
+      <section>
+        <h2>{t('Your company', 'החברה שלך')}</h2>
+        <ul className="rows">
+          <li>
+            <a className="row" href={hrefOf({ language, page: 'company', params: {} })}>
+              <span>{t('Facts that the agent compares with each tender', 'העובדות שהסוכן משווה לכל מכרז')}</span>
+              <span className="edit">{t('Edit', 'לערוך')}</span>
+            </a>
+          </li>
+        </ul>
+      </section>
       {list(t('Triaged', 'עברו טריאז'), done)}
       {list(t('Not triaged yet', 'עוד לא עברו טריאז'), notYet)}
     </>

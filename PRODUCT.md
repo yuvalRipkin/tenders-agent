@@ -36,7 +36,7 @@ A condition is shown only with words that code found in the document. When a fac
 
 ### On the web
 
-A public demo for people who have never seen the agent: the tenders that fit a made-up company, tenders by type of business, the triage of a tender, saved answers, and a replay of two runs, in English and Hebrew. It shows saved data and says so. A private version for daily use, connected to the running agent, can follow.
+A public demo for people who have never seen the agent: the tenders that fit a made-up company, tenders by type of business, the triage of a tender with questions about the company before it, a company form, saved answers, and a replay of two runs, in English and Hebrew. It shows saved data and says so. The questions before a triage, and changing the company facts by writing to the agent, are only in the demo so far. A private version for daily use, connected to the running agent, can follow.
 
 ### For other agents
 
