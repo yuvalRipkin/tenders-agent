@@ -111,6 +111,28 @@ describe('openDatabase', () => {
     expect(new Store(db).matches.decidedNumbers(profile)).toEqual(new Set(['1']));
   });
 
+  it('keeps a change of the profile that was saved before company facts were', () => {
+    db.exec(`
+      DROP TABLE profile_changes;
+      CREATE TABLE profile_changes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, turn_id INTEGER NOT NULL REFERENCES chat_turns, profile_id TEXT NOT NULL,
+        before TEXT NOT NULL, after TEXT NOT NULL, file TEXT NOT NULL, accepted INTEGER, answered_at TEXT
+      ) STRICT;
+    `);
+    const profileFile = { id: 'p1', goal: 'a', description: 'b', exclusions: [] };
+    const turn = store.chat.startTurn({ channel: 'test', profileId: 'p1', messageId: null, day: '2026-12-26', message: 'x' }, NOW);
+    const [before, after] = [JSON.stringify(profileFile), JSON.stringify({ ...profileFile, goal: 'c' })];
+    db.prepare('INSERT INTO profile_changes VALUES (4, ?, ?, ?, ?, ?, 1, ?)').run(turn, 'p1', before, after, before, NOW.toISOString());
+    db.pragma(`user_version = ${(db.pragma('user_version', { simple: true }) as number) - 1}`);
+    db.close();
+    db = openDatabase(file);
+    const { chat } = new Store(db);
+    expect(chat.currentProfile(profileFile)).toEqual({ profile: { ...profileFile, goal: 'c' }, fileChanged: false });
+    expect(chat.savedChanges('p1', 5)).toMatchObject([{ number: 1, before: { profile: profileFile } }]);
+    expect(chat.savedCompany('p1')).toBeNull();
+    expect(chat.propose(turn!, { before: { profile: { ...profileFile, goal: 'c' } }, after: { profile: profileFile } }, profileFile)).toBe(5);
+  });
+
   it('keeps saved triage requests when their table is made again', () => {
     store.tenders.saveList([tender('1')], true, NOW);
     db.exec(`
@@ -125,8 +147,8 @@ describe('openDatabase', () => {
       CREATE INDEX triage_requests_by_tender ON triage_requests (publication_number, kind);
       INSERT INTO triage_requests VALUES (7, '1', 'question', NULL, 'מה?', '{}', NULL, 0.01, '${NOW.toISOString()}', NULL);
     `);
-    // The table was made again three steps ago, and the steps after it added sent_traces and tender_types. A later step makes this number wrong.
-    db.pragma(`user_version = ${(db.pragma('user_version', { simple: true }) as number) - 3}`);
+    // The table was made again four steps ago, and the steps after it added sent_traces and tender_types and made profile_changes again. A later step makes this number wrong.
+    db.pragma(`user_version = ${(db.pragma('user_version', { simple: true }) as number) - 4}`);
     db.close();
     db = openDatabase(file);
     const { triage } = new Store(db);

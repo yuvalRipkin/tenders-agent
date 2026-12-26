@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CompanySchema } from './company.ts';
+import { CompanySchema } from '../company.ts';
 
 // What the agent asks the Python service in triage/. The answers are in src/tender/card.ts. The service has the
 // same shapes, and tests/triage/contract.test.ts compares them with the schema file it writes.

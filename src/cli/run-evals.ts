@@ -35,7 +35,7 @@ import { copyDatabase, openDatabase } from '../store/database.ts';
 import { Store } from '../store/store.ts';
 import { makeCard } from '../triage/card.ts';
 import { TriageClient, TriageError } from '../triage/client.ts';
-import { loadCompany } from '../triage/company.ts';
+import { emptyCompany, loadCompany } from '../company.ts';
 import { listDatesAndPapers } from '../triage/dates-and-papers.ts';
 import { askTender } from '../triage/question.ts';
 import { DATABASE_FILE, DEFAULT_COMPANY, DEFAULT_PROFILE, DOCUMENTS_FOLDER } from './files.ts';
@@ -160,6 +160,8 @@ async function answer(area: Area, into: { answers: Partial<Answers>[Area] & obje
             profile,
             original: profile,
             openChange: wanted.openChange && { ...profile, ...wanted.openChange },
+            company: wanted.company ?? emptyCompany(profile.id),
+            savedChanges: wanted.savedChanges ?? [],
           });
           answers[wanted.id] = value;
         } catch (error) {

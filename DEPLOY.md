@@ -119,7 +119,9 @@ docker compose exec agent node src/cli/list-dates.ts 4000627050
 docker compose exec agent node src/cli/ask-tender.ts 4000627050 "מה סכום הערבות?"
 ```
 
-The card compares the tender with a made-up company. For yours, copy `companies/example.json`, fill it in, and put it on the server's data volume, which no one else sees:
+The card compares the tender with the facts of your company. Tell them to the agent in the conversation, in free words: when the company was founded, its turnover, staff, certificates and projects. It saves them after your yes, on the server's data volume, which no one else sees. Until then the card uses a made-up company, and says so. When you use another profile than `software`, set `--profile` to its file, like in the daily run.
+
+A file works too, and then the card uses only it. Copy `companies/example.json`, fill it in, and put it on the data volume:
 
 ```sh
 docker compose cp my-company.json agent:/app/data/company.json

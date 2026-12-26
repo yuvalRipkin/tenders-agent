@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ConversationCase, QuestionCase } from '../../src/eval/cases.ts';
+import { edits } from '../helpers/model.ts';
 import { byCase, checkAnswer, checkPlan, checkVerdict, rate, type UnderstoodMessage } from '../../src/eval/checks.ts';
 import { hasTerms, holds, letters } from '../../src/eval/words.ts';
 
@@ -69,7 +70,7 @@ describe('checkAnswer', () => {
 
 describe('checkPlan', () => {
   const plan = (over: Partial<UnderstoodMessage>): UnderstoodMessage => ({
-    question: null, look_in: 'nothing', tender_numbers: [], show_rest: false, closes_from: null, closes_until: null, opinions: [], new_profile: null, ask_back: null, ...over,
+    question: null, look_in: 'nothing', tender_numbers: [], show_rest: false, closes_from: null, closes_until: null, opinions: [], new_profile: null, company_edits: null, show: 'nothing', undo: null, ask_back: null, ...over,
   });
   const wanted = (expect: ConversationCase['expect']): ConversationCase => ({
     ...about, id: 'c1', today: '2026-12-26', earlier: [], lastReport: ['1', '2'], openChange: null, message: 'הראשון לא רלוונטי', expect,
@@ -93,6 +94,23 @@ describe('checkPlan', () => {
     expect(checkPlan(change, plan({ new_profile: { goal: 'שירותי ענן', description: 'b', exclusions: [] } })).outcomes[0]?.ok).toBe(true);
     expect(checkPlan(change, plan({ new_profile: { goal: 'שירותי ענן', description: 'b', exclusions: ['עבודות חשמל'] } })).outcomes[0]?.ok).toBe(false);
     expect(checkPlan(change, plan({})).outcomes[0]?.ok).toBe(false);
+  });
+
+  it('checks the facts of the company after code made the edits', () => {
+    const staff = (count: number | null) => plan({ company_edits: edits({ staff: [{ number: null, item: { role: 'בודקים', count, detail: null } }] }) });
+    expect(checkPlan(wanted({ company: 'proposed', companyHas: ['בודקים', '2'] }), staff(2)).outcomes[0]?.ok).toBe(true);
+    expect(checkPlan(wanted({ company: 'proposed', companyHas: ['בודקים', '3'] }), staff(2)).outcomes[0]?.ok).toBe(false);
+    expect(checkPlan(wanted({ company: 'proposed' }), plan({})).outcomes[0]?.ok).toBe(false);
+    expect(checkPlan(wanted({ missing: ['staff_count'] }), staff(null)).outcomes[0]?.ok).toBe(true);
+    expect(checkPlan(wanted({ missing: ['staff_count'] }), staff(2)).outcomes[0]?.ok).toBe(false);
+    // Facts that nobody told are as bad as a profile that nobody asked for.
+    expect(checkPlan(wanted({ profile: 'none' }), staff(2)).faults).toHaveLength(1);
+  });
+
+  it('checks what is shown and taken back', () => {
+    expect(checkPlan(wanted({ show: 'details', undo: null }), plan({ show: 'details' })).outcomes[0]?.ok).toBe(true);
+    expect(checkPlan(wanted({ show: 'changes' }), plan({})).outcomes[0]?.ok).toBe(false);
+    expect(checkPlan(wanted({ undo: 2 }), plan({ undo: 3 })).outcomes[0]?.ok).toBe(false);
   });
 
   it('fails a message that got no plan', () => {

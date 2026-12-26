@@ -6,8 +6,8 @@
 | --- | --- |
 | Nothing is sent outside the project without a person's approval, except the messages and traces below | An `interrupt()` before the sending step in `src/telegram/delivery.ts`. A test that no other code sends. `deny` rules for `send:*` scripts, mail commands and direct Telegram calls |
 | A conversation spends at most $0.02 for a message and $0.10 for a day, on top of the daily run | `CHAT_LIMITS` in `src/chat/conversation.ts`, checked in `ChatStore.reserve` before each request is sent |
-| Text of a tender cannot change the profile, save feedback or cause a paid call | Only the question that sees no such text can lead to these. See Conversation |
-| A change of the profile needs a yes from the person | `ChatStore.answerProposal`. Code recognises the yes, never a model, and only for the last thing that was shown (see DESIGN.md) |
+| Text of a tender cannot change the profile or the facts of the company, save feedback or cause a paid call | Only the question that sees no such text can lead to these. See Conversation |
+| A change of the profile or of the facts of the company, also one that takes back an earlier change, needs a yes from the person | `ChatStore.answerProposal`. Code recognises the yes, never a model, and only for the last thing that was shown (see DESIGN.md) |
 | A trace goes to LangSmith only when a person sets `LANGSMITH_API_KEY`, and without the text of the profile or the opinions of the person | `langSmithFromEnvironment` and `ENDPOINTS` in `src/langsmith/send.ts`, `asked` in `src/models/agent-models.ts`, and `tests/langsmith/send.test.ts`. See Traces in LangSmith |
 | LangChain sends no trace by itself, which would hold the whole state | `TendersAgent` refuses to start when an environment variable turns that on |
 | No paid model calls in CI | Workflows may not use secrets. Tests fail if CI holds a model key. Tests block the network |
@@ -58,9 +58,9 @@ Off by default. `LANGSMITH_API_KEY` in `.env` is the one switch, and setting it 
 An answer to a message of Yuval is not a report going out: Yuval asked for it, and it goes only to the chat that asked. So it needs no approval, and can name tenders. The rule for reports stays: a report goes out only after a press on its button.
 
 - **Who:** only a message in the private chat `TELEGRAM_CHAT_ID`, written by that person. Everything else is dropped before it is saved or paid for. A forwarded message is not read, because someone else wrote it. In the terminal, whoever can use Docker on the host can talk with the agent.
-- **Two questions, kept apart:** `plan` sees what the person wrote, the profile and publication numbers. It never sees a title, a reason or an earlier answer. Only its result can save feedback or propose a change of the profile. `answer` sees tenders, and its result is only shown. The number of requests is fixed in code. `tests/chat/conversation.test.ts` checks this.
+- **Two questions, kept apart:** `plan` sees what the person wrote, the profile, the facts of the company, the changes that the person accepted and publication numbers. It never sees a title, a reason or an earlier answer. Only its result can save feedback or propose a change of the profile or the facts. `answer` sees tenders, and its result is only shown. The number of requests is fixed in code. `tests/chat/conversation.test.ts` checks this.
 - **What stays possible:** a title can still influence the words of an answer or which tenders it picks. The facts and links beside them come from the database. Words that seem to state a date, a time or a condition for bidding are left out, but only in forms the code knows. Text that Yuval copies from elsewhere into a message counts as Yuval's own.
-- **Saved text:** messages and answers are saved in the database, and never logged. Messages, the profile and feedback go to the model provider.
+- **Saved text:** messages and answers are saved in the database, and never logged. Messages, the profile, the facts of the company and feedback go to the model provider.
 
 ## Dependencies
 
@@ -110,9 +110,9 @@ Keep the model API key, the LangSmith key and the Telegram bot token in the envi
 
 The Docker image holds no key: `.dockerignore` lets in only listed files, and `tests/deploy.test.ts` checks the list. Compose passes the keys from `.env` on the host when the container starts. The container runs without root, can write only to its data, and its base image is pinned to one digest. The same holds for the triage image, with `triage/.dockerignore`.
 
-A triage sends the text of the documents, which name contact people, and the facts of the company to the model provider, which is asked not to keep them. The facts are in a file that you choose with `--company`. Keep real ones in `data/`, which is not in git: `companies/` is public and holds only a made-up company, and a test checks that it is the only one.
+A triage sends the text of the documents, which name contact people, and the facts of the company to the model provider, which is asked not to keep them. The facts are what the person told the agent, saved in the database, or a file that you choose with `--company`. Both stay in `data/`, which is not in git: `companies/` is public and holds only a made-up company, and a test checks that it is the only one.
 
-A paid run sends the goal and description of the profile, the feedback of the person, and public tender details to the chosen model provider. A conversation also sends what the person wrote and the exclusions. Sorting into types of business sends only public tender details. Nothing else is sent to it.
+A paid run sends the goal and description of the profile, the feedback of the person, and public tender details to the chosen model provider. A conversation also sends what the person wrote, the exclusions and the facts of the company. Sorting into types of business sends only public tender details. Nothing else is sent to it.
 
 The run log removes text that looks like an OpenAI, Anthropic or LangSmith key, a Telegram bot token, a mail address or an Israeli phone number from every line, and takes only named fields from an error (`src/log.ts`). It cannot recognise a person's name. So wrap free text from a model or a page in `quote()`, which the log leaves out, and never log a page, a profile or a question to a model. The trace of a run is in the local database and holds the reasons of the models (see DESIGN.md). A cleaned copy goes to LangSmith only with a key (see Traces in LangSmith). Before publishing one, such as in `docs/demo/`, check its titles and reasons for names.
 

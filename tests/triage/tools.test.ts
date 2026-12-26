@@ -9,7 +9,7 @@ import { CardSchema, DatesAndPapersSchema, type Card, type DatesAndPapers } from
 import type { TenderDocument } from '../../src/tender/tender.ts';
 import { makeCard, renderCard, settle } from '../../src/triage/card.ts';
 import { TriageClient, TriageError } from '../../src/triage/client.ts';
-import { loadCompany } from '../../src/triage/company.ts';
+import { loadCompany } from '../../src/company.ts';
 import { listDatesAndPapers, renderDatesAndPapers } from '../../src/triage/dates-and-papers.ts';
 import { askTender, renderAnswer } from '../../src/triage/question.ts';
 import { details, NOW, tender } from '../helpers/tenders.ts';
