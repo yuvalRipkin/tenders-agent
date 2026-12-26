@@ -63,7 +63,8 @@ drain() {
   docker update --restart=no "$1" > /dev/null
   docker kill -s SIGUSR2 "$1" > /dev/null 2>&1 || true
   echo "The old container ${1:0:12} finishes its work."
-  timeout "$DRAIN_SECONDS" docker wait "$1" > /dev/null || docker stop "$1" > /dev/null
+  # Without the lock (9), so that `back` gets it at once when this script is stopped.
+  timeout "$DRAIN_SECONDS" docker wait "$1" > /dev/null 9>&- || docker stop "$1" > /dev/null
   docker rm "$1" > /dev/null
 }
 
