@@ -6,10 +6,10 @@ import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { DEFAULT_LIMITS, HESITANT_SCORE } from '../../src/graph/graph.ts';
+import { DEFAULT_LIMITS } from '../../src/graph/graph.ts';
 import { renderResult } from '../../src/graph/report.ts';
 import { TendersAgent, type AgentOptions } from '../../src/graph/run.ts';
-import { runMetrics } from '../../src/graph/state.ts';
+import { HESITANT_SCORE, runMetrics } from '../../src/graph/state.ts';
 import { createLogger } from '../../src/log.ts';
 import { createAgentModels, type AgentModels } from '../../src/models/agent-models.ts';
 import { loadProfile, type Profile } from '../../src/profile.ts';
@@ -174,10 +174,34 @@ describe('a run', () => {
       expect(reported(state)).toEqual(['1']);
     });
 
-    it('waits behind the matches, and stays rejected when the budget ends first', async () => {
+    it('waits behind the matches, and is judged again in the next run when the budget ends first', async () => {
       const state = await closer(HESITANT_SCORE, 'match', 0.01).agent.start(profile);
       expect(state.investigated).toEqual(['1']);
       expect(reported(state)).toEqual(['1']);
+      expect(runMetrics(state).undecided).toBe(1);
+    });
+
+    it('is judged again in the next run when its page was not saved yet', async () => {
+      const { agent } = setUp([tender('1'), tender('2')], {
+        pages: { '2': null },
+        models: { evaluate: () => Promise.resolve({ value: [judge('1'), weak(HESITANT_SCORE)], costUsd: 0 }) },
+      });
+      const state = await agent.start(profile);
+      expect(reported(state)).toEqual(['1']);
+      expect(runMetrics(state).undecided).toBe(1);
+    });
+
+    it('stays rejected when the closer look gave a verdict that was withheld', async () => {
+      const { agent } = setUp([tender('1'), tender('2')], {
+        models: {
+          evaluate: () => Promise.resolve({ value: [judge('1'), weak(HESITANT_SCORE)], costUsd: 0 }),
+          investigate: (_, t) => Promise.resolve({ value: { ...judge(t.publicationNumber, t.publicationNumber === '2' ? 'unclear' : 'match'), reason: 'הוסר' }, costUsd: 0, ...(t.publicationNumber === '2' ? { problem: 'withheld' } : {}) }),
+        },
+      });
+      const state = await agent.start(profile);
+      expect(reported(state)).toEqual(['1']);
+      expect(state.decisions['2']).toMatchObject({ verdict: 'reject', decidedBy: 'investigate', reason: 'סיבה', score: HESITANT_SCORE });
+      expect(runMetrics(state).undecided).toBe(0);
     });
   });
 
