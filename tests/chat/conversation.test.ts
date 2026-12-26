@@ -99,7 +99,7 @@ describe('a question', () => {
   });
 
   it.each([
-    ['נדרש ניסיון של 5 שנים.', 'אני לא קורא את מסמכי המכרז'],
+    ['נדרש ניסיון של 5 שנים.', 'על תנאים להגשה אני עונה רק מתוך המסמכים'],
     ['המועד הוא 31/12/2026.', 'השמטתי את הניסוח של המודל'],
     ['נסגר ב-31/12.', 'השמטתי את הניסוח של המודל'],
   ])('never shows a condition or a date in the words of the model: %s', async (text, instead) => {
@@ -108,6 +108,13 @@ describe('a question', () => {
     expect(reply).not.toContain(text);
     expect(reply).toContain(instead);
     expect(reply).toContain('/p/11');
+  });
+
+  it('leaves out only the sentence with a condition', async () => {
+    model.answers.push(plan({ question: 'q', look_in: 'open_tenders' }), { text: 'זה המתאים ביותר. נדרש ניסיון של 5 שנים.', tender_numbers: ['11'] });
+    const reply = await say('מה הכי מתאים?');
+    expect(reply).toMatch(/^זה המתאים ביותר\.\n/);
+    expect(reply).not.toContain('ניסיון');
   });
 
   it('says that nothing was picked, when the words of the model are left out', async () => {

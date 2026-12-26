@@ -32,6 +32,7 @@ Read the one your change touches, and update it in the same pull request when th
 - The messages between the agent and the service are in `triage/contract/`. Change both sides and the examples together.
 - A merge to main goes to the server by itself (see DEPLOY.md), and there is no staging. So before asking Yuval to merge, try the change in the cloud session: build the image, and run it on a copy of saved data with a pretend Telegram. When it can change answers, also use a real model, within the spending that Yuval approved. Say in the pull request what was tried and what was not.
 - This repository is public. Real facts of a company stay in `data/`, never in `companies/`.
+- Everything in the product is available to the agent. A new page, command or tool is finished only when the conversation can use it: add it to `src/chat/abilities.ts` and to the tables in `tests/chat/abilities.test.ts` and `web/tests/abilities.test.ts`, which fail without it.
 - Facts that decide whether a tender is shown (open status, deadline, duplicates) are checked in code, never by the model.
 - Every claim in a report links to its official page. Never state a threshold condition that was not read from a source.
 - Request pages from mr.gov.il only through `PoliteFetcher`, which keeps the limits of its robots.txt. Never use curl or a browser for it.

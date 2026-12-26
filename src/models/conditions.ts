@@ -29,8 +29,8 @@ const DEMAND = [
   /\d+\s*(?:%|שנ(?:ים|ות|ה)|years?)/i,
 ];
 /** Enough without another word. */
-const EXPLICIT = [
-  /תנאי ה?סף|threshold condition/i,
+const NAMED = /תנאי ה?סף|threshold condition/i;
+const HOLDING = [
   // Holding a document is only ever said of a bidder: "יש להחזיק ברישיון", "רק לבעלי היתר".
   words('(?:החזיק|מחזיק(?:ה|ים|ות)?|בעל(?:ת|י|ות)?) ב?ה?(?:רי?שיו(?:ן|נות)|היתר(?:ים)?|תעוד(?:ה|ת|ות)|הסמכ(?:ה|ת|ות)|סיווג)'),
 ];
@@ -41,6 +41,10 @@ const EXPLICIT = [
  * guarantees. This looks for known words, so it can miss a condition that is worded another way.
  */
 export function statesCondition(reason: string): boolean {
-  const has = (patterns: readonly RegExp[]) => patterns.some((pattern) => pattern.test(reason));
-  return has(EXPLICIT) || (has(CONDITION) && has(DEMAND));
+  return NAMED.test(reason) || demands(reason);
 }
+
+const has = (text: string, patterns: readonly RegExp[]) => patterns.some((pattern) => pattern.test(text));
+
+/** Like `statesCondition`, but the words "threshold condition" alone are fine, such as in "the threshold conditions are not known". */
+export const demands = (text: string) => has(text, HOLDING) || (has(text, CONDITION) && has(text, DEMAND));

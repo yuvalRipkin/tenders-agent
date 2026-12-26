@@ -83,13 +83,23 @@ describe('the words of a model', () => {
     expect(code).toContain('/p/11)');
   });
 
-  it('get the question about certain tenders with a mark that these are the ones', async () => {
+  it('go to the adviser for certain tenders, which it finds by their place', async () => {
     model.answers.push(plan({ question: 'q', look_in: 'open_tenders' }), { text: 'Two.', tender_numbers: ['12', '11'] });
     await say('what is open?');
     model.answers.push(plan({ question: 'more about 11', look_in: 'these_tenders', tender_numbers: ['11'] }), { text: 'It is.', tender_numbers: ['11'] });
     await say('tell me about the second one');
     expect(model.asked.at(-2)?.input['last_list']).toEqual({ 1: '12', 2: '11' });
-    expect(model.asked.at(-1)?.input['asked_about']).toBe(true);
+    expect(model.asked.at(-1)?.name).toBe('advice');
+    expect(model.asked.at(-1)?.input['tenders']).toHaveLength(1);
+  });
+
+  it('are held back from the adviser too, when they hold code or go on and on', async () => {
+    for (const text of ['Here: print("Hello")', 'It fits. '.repeat(200)]) {
+      model.answers.push(plan({ question: 'q', look_in: 'these_tenders', tender_numbers: ['11'] }), { text });
+      const reply = (await say('tell me about 11')).text;
+      expect(reply).not.toMatch(/print|It fits/);
+      expect(reply).toContain('/p/11)');
+    }
   });
 
   it('tell nothing about when the agent worked: code does', async () => {

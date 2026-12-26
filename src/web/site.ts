@@ -2,9 +2,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import type { Logger } from '../log.ts';
-import { FactsSchema, type Refusal, type Visitors } from './visitors.ts';
+import { FactsSchema } from './facts.ts';
+import type { Refusal, Visitors } from './visitors.ts';
 
-const MessageSchema = z.strictObject({ visitor: z.uuid().nullable(), text: z.string().trim().min(1).max(2_000), company: FactsSchema, companyChanged: z.boolean() });
+const MessageSchema = z.strictObject({
+  visitor: z.uuid().nullable(), text: z.string().trim().min(1).max(2_000), company: FactsSchema, companyChanged: z.boolean(),
+  openTender: z.string().regex(/^\d{1,20}$/).nullable(),
+  replies: z.record(z.string().max(40), z.enum(['yes', 'no', 'unknown'])).nullable(),
+});
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',

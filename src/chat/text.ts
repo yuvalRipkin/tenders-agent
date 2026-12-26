@@ -3,7 +3,7 @@ import type { SavedMatch } from '../store/matches.ts';
 import type { SyncRecord } from '../store/tenders.ts';
 import { mayBeOpen } from '../tender/filter.ts';
 import type { Tender } from '../tender/tender.ts';
-import { plain } from '../text.ts';
+import { plain, shorten } from '../text.ts';
 
 export type Language = 'he' | 'en';
 
@@ -44,6 +44,15 @@ interface Texts {
   rest: (all: number, shown: number) => string;
   noRest: string;
   trimmed: (looked: number, all: number) => string;
+  notRead: (titles: readonly string[]) => string;
+  notFound: (words: readonly string[]) => string;
+  whatTriageFound: string;
+  noAdvice: string;
+  alreadyTriaged: string;
+  whichTriage: string;
+  oneTriage: string;
+  reminders: string;
+  closesAt: (title: string, at: string) => string;
   unknownNumbers: (numbers: readonly string[]) => string;
   opinion: (relevant: boolean, title: string) => string;
   opinionUse: string;
@@ -71,7 +80,7 @@ interface Texts {
 
 export const TEXTS: Record<Language, Texts> = {
   he: {
-    help: 'אפשר לכתוב לי בחופשיות, בעברית או באנגלית. למשל: אילו מכרזי סייבר נסגרים החודש, מכרז מסוים לא רלוונטי ולמה, מה לשנות בחיפוש, או מה חדש בחברה: עובדים, מחזור, תעודות ופרויקטים. אפשר גם לבקש לראות מה כתוב אצלי, ולבטל שינוי. אני עונה מתוך העותק של המכרזים ששמור אצלי, ומשנה פרטים רק אחרי אישור.',
+    help: 'אפשר לכתוב לי בחופשיות, בעברית או באנגלית. למשל: אילו מכרזי סייבר נסגרים החודש, מכרז מסוים לא רלוונטי ולמה, מה לשנות בחיפוש, אם אפשר להגיש למכרז מסוים, מה חסר ואילו ניירות להכין, איזה משני מכרזים עדיף, או מה חדש בחברה: עובדים, מחזור, תעודות ופרויקטים. אפשר גם לבקש לראות מה כתוב אצלי, ולבטל שינוי. אני עונה מתוך העותק של המכרזים ששמור אצלי, ומשנה פרטים רק אחרי אישור.',
     otherSubject: 'בזה אני לא יכול לעזור. אני עונה רק על מכרזים, על פרטי החברה והחיפוש, ועל השימוש בי.',
     otherPart: 'בחלק האחר של ההודעה אני לא יכול לעזור. אני עונה רק על מכרזים, על פרטי החברה והחיפוש, ועל השימוש בי.',
     askBack: {
@@ -90,13 +99,22 @@ export const TEXTS: Record<Language, Texts> = {
     questionLimit: 'השאלה הזו עלולה לעלות יותר מהמותר לשאלה אחת. אפשר לנסות לצמצם אותה, למשל לפי מועד הגשה.',
     dayLimit: 'הגעתי למגבלת ההוצאה היומית על שיחה. אפשר להמשיך מחר.',
     noData: 'עוד לא נקראו מכרזים מהאתר, ולכן אין לי ממה לענות.',
-    noConditions: 'אני לא קורא את מסמכי המכרז, ולכן לא אומר דבר על תנאים להגשה. הם נמצאים במסמכים שבעמוד הרשמי.',
+    noConditions: 'על תנאים להגשה אני עונה רק מתוך המסמכים של מכרז מסוים, אחרי טריאז. אפשר לשאול אותי על אחד מהם.',
     noDates: 'השמטתי את הניסוח של המודל, כי היה בו תאריך או מועד. מועדים כאן מגיעים רק מהנתונים השמורים.',
     nonePicked: 'לא מצאתי מכרז שמור שעונה על השאלה הזו.',
     found: (all, shown) => (all > shown ? `נמצאו ${all} מכרזים. אלה ${shown} הראשונים, ואפשר לבקש את השאר:` : all === 1 ? 'נמצא מכרז אחד:' : `נמצאו ${all} מכרזים:`),
     rest: (all, shown) => (all > shown ? `עוד ${shown} מתוך ${all} שנשארו, ואפשר לבקש את השאר:` : 'אלה המכרזים שנשארו:'),
     noRest: 'הצגתי כבר את כל הרשימה האחרונה.',
     trimmed: (looked, all) => `בדקתי רק את ${looked} המכרזים שמועד ההגשה שלהם הקרוב ביותר, מתוך ${all}.`,
+    notRead: (titles) => `${titles.length === 0 ? 'המסמכים עוד לא נקראו' : `המסמכים של ${titles.map((title) => `"${plain(shorten(title, 60))}"`).join(', ')} עוד לא נקראו`}, ולכן התנאים, הניירות והסיכונים לא ידועים. אפשר לבקש: תריץ עליו טריאז.`,
+    notFound: (words) => `לא מצאתי מכרז אחד ברור לפי: ${words.map((one) => `"${plain(shorten(one, 60))}"`).join(', ')}. אפשר לכתוב עוד מילים מהכותרת, או את מספר הפרסום.`,
+    whatTriageFound: 'מה הטריאז מצא, והאם אנחנו יכולים להגיש?',
+    noAdvice: 'אין לי תשובה שאפשר לבסס על הנתונים השמורים. הנה מה שכתוב:',
+    alreadyTriaged: 'המסמכים של המכרז הזה כבר נקראו, אז אין צורך להריץ שוב.',
+    whichTriage: 'על איזה מכרז להריץ טריאז? אפשר לכתוב כמה מילים מהשם שלו או את מספר הפרסום.',
+    oneTriage: 'אפשר להריץ טריאז על מכרז אחד בכל פעם. על איזה מהם להתחיל?',
+    reminders: 'תזכורות נשלחות מעצמן בטלגרם, שבוע לפני מועד ההגשה ושוב יומיים לפניו, על מכרזים מדוח שאישרת. אי אפשר לקבוע מכאן תזכורת ביום אחר.',
+    closesAt: (title, at) => `המועד האחרון להגשה ב"${plain(shorten(title, 90))}": ${at}.`,
     unknownNumbers: (numbers) => `אין אצלי מכרז עם המספר ${numbers.join(', ')}.`,
     opinion: (relevant, title) => `נשמר כ${relevant ? 'רלוונטי' : 'לא רלוונטי'}: ${plain(title)}.`,
     opinionUse: 'אתחשב בזה כשאבדוק מכרזים חדשים.',
@@ -123,7 +141,7 @@ export const TEXTS: Record<Language, Texts> = {
     incomplete: 'הקריאה האחרונה מהאתר לא הושלמה, וייתכן שחסרים מכרזים או עדכונים.',
   },
   en: {
-    help: 'Write to me freely, in Hebrew or English. For example: which cyber tenders close this month, that a tender is not relevant and why, what to change in the search, or what is new in the company: staff, turnover, certificates and projects. You can also ask to see what I know, and undo a change. I answer from my saved copy of the tenders, and I change details only after you approve it.',
+    help: 'Write to me freely, in Hebrew or English. For example: which cyber tenders close this month, that a tender is not relevant and why, whether you can bid on a tender, what is missing and which papers to prepare, which of two tenders is better, what to change in the search, or what is new in the company: staff, turnover, certificates and projects. You can also ask to see what I know, and undo a change. I answer from my saved copy of the tenders, and I change details only after you approve it.',
     otherSubject: 'I cannot help with that. I answer only about tenders, the details of your company and search, and how to use me.',
     otherPart: 'I cannot help with the other part of the message. I answer only about tenders, the details of your company and search, and how to use me.',
     askBack: {
@@ -142,13 +160,22 @@ export const TEXTS: Record<Language, Texts> = {
     questionLimit: 'This question could cost more than one question may. You can try to narrow it, for example by deadline.',
     dayLimit: 'I reached the daily spending limit for conversation. We can go on tomorrow.',
     noData: 'No tenders were read from the site yet, so I have nothing to answer from.',
-    noConditions: 'I do not read the tender documents, so I say nothing about conditions for bidding. They are in the documents on the official page.',
+    noConditions: 'I answer about conditions for bidding only from the documents of a certain tender, after a triage. You can ask me about one of them.',
     noDates: 'I left out the wording of the model, because it had a date or a time in it. Here these come only from the saved data.',
     nonePicked: 'I found no saved tender that answers this question.',
     found: (all, shown) => (all > shown ? `Found ${all} tenders. These are the first ${shown}, and you can ask for the rest:` : all === 1 ? 'Found one tender:' : `Found ${all} tenders:`),
     rest: (all, shown) => (all > shown ? `The next ${shown} of the ${all} that were left, and you can ask for the rest:` : 'These are the ones that were left:'),
     noRest: 'I already showed all of the last list.',
     trimmed: (looked, all) => `I looked only at the ${looked} tenders with the nearest deadline, out of ${all}.`,
+    notRead: (titles) => `The documents${titles.length === 0 ? '' : ` of ${titles.map((title) => `"${plain(shorten(title, 60))}"`).join(', ')}`} were not read yet, so the conditions, papers and risks are not known. You can ask: run a triage on it.`,
+    notFound: (words) => `I found no single tender that clearly fits: ${words.map((one) => `"${plain(shorten(one, 60))}"`).join(', ')}. You can write more words of the title, or the publication number.`,
+    whatTriageFound: 'What did the triage find, and can we bid?',
+    noAdvice: 'I have no answer that the saved data supports. This is what it says:',
+    alreadyTriaged: 'The documents of this tender were read already, so there is no need to run it again.',
+    whichTriage: 'Which tender should the triage read? You can write a few words of its name, or its publication number.',
+    oneTriage: 'A triage reads one tender at a time. Which one should be first?',
+    reminders: 'Reminders come by themselves in Telegram, a week before the deadline and again two days before it, for tenders of a report that you approved. A reminder on another day cannot be set from here.',
+    closesAt: (title, at) => `The deadline of "${plain(shorten(title, 90))}": ${at}.`,
     unknownNumbers: (numbers) => `I have no tender with the number ${numbers.join(', ')}.`,
     opinion: (relevant, title) => `Saved as ${relevant ? 'relevant' : 'not relevant'}: ${plain(title)}.`,
     opinionUse: 'I will take it into account when I judge new tenders.',
@@ -184,7 +211,7 @@ export function renderTender(tender: Tender, position: number, match: SavedMatch
     `- ${t.publisher}: ${plain(tender.publisher)}`,
     `- ${t.deadline}: ${tender.deadline ? formatIsraelTime(tender.deadline, language) : t.noDeadline}`,
     ...(mayBeOpen(tender, now) ? [] : [`- ${t.notOpen}`]),
-    ...(match ? [`- ${t.fit(match.score)}`, `- ${t.assessment}: ${plain(match.reason)}`] : []),
+    ...(match && match.verdict !== 'reject' ? [`- ${t.fit(match.score)}`, `- ${t.assessment}: ${plain(match.reason)}`] : []),
     `- [${t.official}](${tender.url})`,
   ].join('\n');
 }

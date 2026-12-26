@@ -1,10 +1,8 @@
 import type { TenderSource } from './source.ts';
-import { judgeWith, toQuestion, type SavedQuestion } from './saved-questions.ts';
+import { judgeWith, TO_REPLAY, toQuestion, type SavedQuestion } from './saved-questions.ts';
 import { plain } from './plain.ts';
 import type { Answer, Company, Runs, TenderList, Triage } from './types.ts';
 
-/** This triage is done too, but the demo shows it only after a press on the button. */
-const TO_REPLAY = '4000626416';
 const STEP_MS = 1400;
 
 /** Loads a file once, when it is first needed. A failed load stays failed until the page is opened again. */

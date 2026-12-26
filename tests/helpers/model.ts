@@ -14,13 +14,16 @@ export class FakeModel {
   readonly asked: Asked[] = [];
   /** What it answers next, in order. An error means that no answer came. */
   readonly answers: (object | Error)[] = [];
+  /** The model of each question. */
+  readonly models: string[] = [];
   outputTokens = 100;
 
   readonly connect: ConversationDeps['connect'] = (onRequest) =>
     modelFromEnvironment({ OPENAI_API_KEY: 'k' }, (_, init) => this.#answer(init), () => Promise.resolve(), onRequest);
 
   #answer(init?: RequestInit): Promise<Response> {
-    const body = JSON.parse(init?.body as string) as { input: string; instructions: string; text: { format: { name: string } } };
+    const body = JSON.parse(init?.body as string) as { model: string; input: string; instructions: string; text: { format: { name: string } } };
+    this.models.push(body.model);
     this.asked.push({
       name: body.text.format.name, input: JSON.parse(body.input) as Record<string, unknown>, text: body.input, instructions: body.instructions,
     });
@@ -40,7 +43,7 @@ export class FakeModel {
 
 /** A plan that asks for nothing, with the given parts. */
 export const plan = (parts: object = {}) => ({
-  other_subject: 'none', question: null, look_in: 'nothing', tender_numbers: [], show_rest: false, closes_from: null, closes_until: null, opinions: [], new_profile: null, company_edits: null, show: 'nothing', undo: null, ask_back: null, ...parts,
+  other_subject: 'none', question: null, look_in: 'nothing', tender_numbers: [], business_type: null, tender_words: [], topic: 'general', run_triage: false, reminder: false, show_rest: false, closes_from: null, closes_until: null, opinions: [], new_profile: null, company_edits: null, show: 'nothing', undo: null, ask_back: null, ...parts,
 });
 
 /** Edits that change no fact of the company, with the given parts. */

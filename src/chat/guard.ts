@@ -15,8 +15,8 @@ export const looksLikeCode = (text: string): boolean => CODE.some((mark) => mark
 const MAX_ANSWER = 600;
 /** Such as `tender_numbers`: the names in our own questions to a model are written like this. */
 const FIELD_NAME = /\b[a-z]+_[a-z_]+\b/i;
-/** True for one to three sentences about tenders. Anything else is left out, and the tenders are shown without it. */
-export const isShortAnswer = (text: string): boolean => [...text].length <= MAX_ANSWER && !looksLikeCode(text) && !FIELD_NAME.test(text);
+/** True for a few sentences about tenders. Anything else is left out, and the tenders are shown without it. */
+export const isShortAnswer = (text: string, most = MAX_ANSWER): boolean => [...text].length <= most && !looksLikeCode(text) && !FIELD_NAME.test(text);
 
 /** The most letters that a model may add to the details in words of its own. */
 const MOST_OWN_WORDS = 150;

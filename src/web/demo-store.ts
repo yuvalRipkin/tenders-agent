@@ -3,15 +3,18 @@ import { parseIsraelDateTime } from '../israel-time.ts';
 import type { Profile } from '../profile.ts';
 import { openDatabase } from '../store/database.ts';
 import { Store } from '../store/store.ts';
+import { BusinessTypeSchema, shownToSort } from '../tender/business-type.ts';
 import type { Tender } from '../tender/tender.ts';
 
 /** The part of `web/src/data/saved/tenders.json` that the conversation needs. */
 const Hebrew = z.object({ he: z.string() });
+const Title = z.object({ he: z.string(), en: z.string() });
 const SavedTenders = z.object({
   readOn: z.iso.date(),
   tenders: z.array(z.object({
     id: z.string().regex(/^\d+$/),
-    title: Hebrew,
+    title: Title,
+    types: z.array(BusinessTypeSchema),
     publisher: Hebrew,
     /** Israel time, such as 2027-01-05T16:00. */
     closesAt: z.string(),
@@ -29,6 +32,10 @@ function deadlineOf(closesAt: string): string {
   if (!deadline) throw new Error(`Not a time in Israel: ${closesAt}`);
   return deadline;
 }
+
+/** What each tender is called in the app, by its number. */
+export const titlesOf = (saved: unknown): Map<string, string[]> =>
+  new Map(SavedTenders.parse(saved).tenders.map(({ id, title }) => [id, [title.he, title.en]]));
 
 /**
  * The tenders that the web app shows, as a database that the conversation can read. Returned as bytes,
@@ -51,6 +58,7 @@ export function demoDatabase(saved: unknown, profile: Profile): Buffer {
       status: 'completed', error: null,
       metrics: { listed: records.length, complete: true, added: records.length, changed: 0, delisted: 0, pagesRead: 0, pagesFailed: 0, pagesLeft: 0, hiddenChanges: 0 },
     }, at);
+    store.types.save(records.map((record, i) => ({ shown: shownToSort(record, null), types: tenders[i]?.types ?? [] })), at);
     const decisions = tenders.flatMap(({ id, judgment }) => ('score' in judgment
       ? [{ publicationNumber: id, verdict: judgment.verdict, score: judgment.score, confidence: 1, reason: judgment.reason.he, decidedBy: 'evaluate' as const, seen: '' }]
       : []));

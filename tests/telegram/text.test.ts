@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { renderAbout } from '../../src/chat/tender-text.ts';
 import { renderReport } from '../../src/graph/report.ts';
 import { alertText, readyNotice, toMessages, updateFailedText } from '../../src/telegram/text.ts';
 import { tender } from '../helpers/tenders.ts';
@@ -24,6 +25,19 @@ describe('toMessages', () => {
     const text = message.replace(/<[^>]+>/g, '');
     expect(text).not.toMatch(/\.\p{L}|[@/#$][\p{L}\p{N}_]/u);
     expect(text.replaceAll('\u2060', '')).toContain('evil-site.com/login @fake_bot /start t.me/x');
+  });
+
+  it('shows a table as a list, because Telegram has none', () => {
+    const [message] = toMessages('Take B.\n\n|   | [A \\<b\\>](https://mr.gov.il/ilgstorefront/he/p/1) | [B](https://mr.gov.il/ilgstorefront/he/p/2) |\n| --- | --- | --- |\n| Fit | 90 | 80 |');
+    expect(visible(message!).split('\n').filter(Boolean)).toHaveLength(6);
+    expect(message).toContain('<a href="https://mr.gov.il/ilgstorefront/he/p/2">2. B</a>');
+    expect(message).toContain('<b>Fit</b>');
+    expect(message).not.toMatch(/\||---/);
+  });
+
+  it('links to a tender by its title', () => {
+    const text = renderAbout([tender('1', { title: 'מערכת [א] *ב*' })], 'he');
+    expect(toMessages(text)[0]).toContain('<a href="https://mr.gov.il/ilgstorefront/he/p/1">מערכת [א] *ב*</a>');
   });
 
   it('splits a long report between tenders, and loses none', () => {

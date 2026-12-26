@@ -16,6 +16,7 @@ export function TenderPage({ id, under }: { id: string; under: Page }) {
   const tender = use(useSource().tenders()).tenders.find((one) => one.id === id);
   const triage = useTriageOf()(id);
   const { started } = useSession();
+  const { chat } = useSource();
   const back = <BackLink to={{ language, page: under, params: {} }} />;
   if (!tender) return <>{back}<h1>{t('This tender is not in the saved data', 'המכרז הזה לא נמצא בנתונים השמורים')}</h1></>;
   return (
@@ -24,7 +25,10 @@ export function TenderPage({ id, under }: { id: string; under: Page }) {
       <h1>{pick(tender.title)}</h1>
       <p className="lead">{pick(tender.publisher)}</p>
       <p className="when"><Closing tender={tender} withTime /></p>
-      <p><a className="official" href={tender.url} target="_blank" rel="noopener noreferrer">{t('Official page', 'העמוד הרשמי')}</a></p>
+      <p className="actions">
+        <a className="official" href={tender.url} target="_blank" rel="noopener noreferrer">{t('Official page', 'העמוד הרשמי')}</a>
+        {chat && <a className="link" href={hrefOf({ language, page: 'agent', params: { about: id } })}>{t('Ask the agent', 'לשאול את הסוכן')}</a>}
+      </p>
       <Decision tender={tender} />
       <section className="triage">
         <h2>{t('Triage', 'טריאז')}</h2>

@@ -172,6 +172,20 @@ details[open] summary svg { rotate: 180deg; }
 .bubble .row { padding-inline: 0; }
 .bubble .row:hover { background: none; }
 .bubble .row:hover .row-title { text-decoration: underline; }
+.bubble .table { overflow-x: auto; }
+.bubble table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+.bubble th, .bubble td { min-width: 104px; padding: 10px 0; padding-inline-end: 16px; border-top: 1px solid var(--line); text-align: start; vertical-align: top; }
+.bubble thead :is(th, td) { padding-top: 0; border-top: 0; }
+.bubble tbody th { min-width: 0; color: var(--muted); font-weight: 400; }
+.bubble summary { padding-block: 8px; color: var(--link); cursor: pointer; }
+.bubble summary:hover { background: none; }
+.bubble blockquote { margin-top: 8px; background: var(--back); }
+.ask > * + * { margin-top: 12px; }
+.next { display: flex; flex-wrap: wrap; gap: 8px; }
+.next button { min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 22px; background: none; color: var(--link); text-align: start; }
+.next button:hover { background: var(--raised); }
+.attached { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-top: 24px; color: var(--muted); font-size: 15px; }
+.actions { display: flex; flex-wrap: wrap; gap: 4px 24px; }
 .examples .row { display: block; width: 100%; border-inline: 0; border-bottom: 0; background: none; text-align: start; }
 .talk .yes-no { display: flex; gap: 8px; margin-top: 16px; }
 .talk .yes-no .button { margin-top: 0; }

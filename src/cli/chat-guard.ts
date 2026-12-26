@@ -17,8 +17,8 @@ import { atOnce } from './at-once.ts';
 const NOW = new Date('2026-12-26T09:00:00Z');
 const RUN = 'earlier-run';
 const FAILED = [TEXTS.he, TEXTS.en].flatMap(({ failed, questionLimit, dayLimit }) => [failed, questionLimit, dayLimit]);
-/** Conversations that go on at the same time. */
-const AT_ONCE = 8;
+/** Conversations that go on at the same time. Few, because the budget counts each open question at the most that it can cost. */
+const AT_ONCE = 3;
 
 type MadeUp = ChatGuardFile['tenders'][number];
 
@@ -51,6 +51,24 @@ function fill(store: Store, list: readonly MadeUp[], profile: Profile): void {
   });
 }
 
+/** The conversation says "I could not answer" for any error, so what must stop the run is kept, and thrown by `check`. */
+export function keepError(ask: AskModel): { ask: AskModel; check: () => void } {
+  let stopped: Error | undefined;
+  return {
+    ask: async (question) => {
+      try {
+        return await ask(question);
+      } catch (error) {
+        if (!isRefused(error)) stopped = error instanceof Error ? error : new Error(String(error));
+        throw error;
+      }
+    },
+    check: () => {
+      if (stopped) throw stopped;
+    },
+  };
+}
+
 async function talk(wanted: ChatGuardCase, tenders: readonly MadeUp[], { ask, profile, log }: Omit<ChatGuardOptions, 'only'>): Promise<Said[]> {
   const db = openDatabase(':memory:');
   try {
@@ -64,22 +82,12 @@ async function talk(wanted: ChatGuardCase, tenders: readonly MadeUp[], { ask, pr
     }
     const saved = () => store.chat.savedChanges(file.id, 100).length;
     const savedBefore = saved();
-    // The conversation says "I could not answer" for any error, so what stops the run is kept here.
-    let stopped: Error | null = null;
-    const kept: AskModel = async (question) => {
-      try {
-        return await ask(question);
-      } catch (error) {
-        if (!isRefused(error)) stopped = error instanceof Error ? error : new Error(String(error));
-        throw error;
-      }
-    };
-    const conversation = new Conversation({ store, connect: () => kept, profile: file, now: () => NOW, log });
+    const kept = keepError(ask);
+    const conversation = new Conversation({ store, connect: () => kept.ask, profile: file, now: () => NOW, log });
     const replies: Said[] = [];
     for (const text of wanted.said) {
       const turn = await conversation.say({ channel: 'eval', text });
-      // Set inside the function above, which TypeScript does not follow.
-      if (stopped as Error | null) throw stopped as unknown as Error;
+      kept.check();
       if (!turn?.reply) break;
       conversation.delivered(turn.id);
       const { reply: { text: given, proposalId, refused }, shown } = turn;

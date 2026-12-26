@@ -233,6 +233,14 @@ export class ChatStore {
     return facts === undefined ? null : CompanySchema.parse(JSON.parse(facts));
   }
 
+  /** When the facts of the company changed last. */
+  companyChangedAt(profileId: string): string | null {
+    return this.#db
+      .prepare('SELECT max(answered_at) FROM profile_changes WHERE profile_id = ? AND accepted = 1 AND company_after IS NOT NULL')
+      .pluck()
+      .get(profileId) as string | null;
+  }
+
   /** What counts now, with an empty company while none was saved. */
   currentDetails(file: Profile): Details {
     return { profile: this.currentProfile(file).profile, company: this.savedCompany(file.id) ?? emptyCompany(file.id) };

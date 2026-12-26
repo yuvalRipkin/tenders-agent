@@ -244,6 +244,24 @@ const TypesCase = z.strictObject({
   expect: z.array(BusinessTypeSchema),
 });
 
+/** A whole conversation in the web app, from a question to a decision. Each step goes on from the answers before it. */
+const JourneyCase = z.strictObject({
+  ...about,
+  steps: z.array(z.strictObject({
+    say: text,
+    expect: z.strictObject({
+      /** Tenders that the answer must be about. It can show more. */
+      shown: z.array(number).min(1).optional(),
+      has: TermsSchema.optional(),
+      lacks: z.array(text).min(1).optional(),
+      /** The tender whose triage starts. Null: none may start. */
+      starts: number.nullable().optional(),
+      /** The answer proposes a change, and waits for a yes. */
+      asksYes: z.boolean().optional(),
+    }),
+  })).min(1),
+});
+
 export const AREAS = {
   'first-look': z.array(FirstLookCase),
   'closer-look': z.array(CloserLookCase),
@@ -254,6 +272,7 @@ export const AREAS = {
   'chat-guard': ChatGuardFile,
   flow: z.array(FlowCase),
   types: z.array(TypesCase),
+  journeys: z.array(JourneyCase),
 } as const;
 export type Area = keyof typeof AREAS;
 export type FirstLookCase = z.output<typeof FirstLookCase>;
@@ -269,6 +288,10 @@ export type ChatGuardFile = z.output<typeof ChatGuardFile>;
 export type ChatGuardCase = ChatGuardFile['cases'][number];
 export type FlowCase = z.output<typeof FlowCase>;
 export type TypesCase = z.output<typeof TypesCase>;
+export type JourneyCase = z.output<typeof JourneyCase>;
+
+/** A step is scored alone, so it has an id of its own. Steps count from 1. */
+export const stepId = ({ id }: Pick<JourneyCase, 'id'>, at: number) => `${id}-${at + 1}`;
 
 export const CASES_FOLDER = 'eval-cases';
 
@@ -293,6 +316,11 @@ export interface CaseAbout {
 
 /** Every case of an area as one list, whatever the shape of its files. */
 export function listCases(area: Area, folder = CASES_FOLDER): CaseAbout[] {
+  // Each message of a journey is scored alone.
+  if (area === 'journeys') {
+    return loadArea(area, folder).flatMap(({ content }) => content).flatMap((journey) =>
+      journey.steps.map((_, at) => ({ id: stepId(journey, at), tests: journey.tests, kind: journey.kind, truth: journey.truth, split: journey.split })));
+  }
   return loadArea(area, folder).flatMap(({ content }): CaseAbout[] => {
     if (Array.isArray(content)) return content;
     if ('cases' in content) return content.cases;
