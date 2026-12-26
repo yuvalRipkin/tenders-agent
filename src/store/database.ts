@@ -228,6 +228,11 @@ const MIGRATIONS = [
     answered_at TEXT
   ) STRICT;
   `,
+  `
+  -- The first failure since the page was last read. See isPageMissing().
+  ALTER TABLE tenders ADD COLUMN page_first_failed_at TEXT;
+  UPDATE tenders SET page_first_failed_at = page_failed_at;
+  `,
 ];
 
 /** Opens the database, creates it when missing, and brings its tables up to date. */

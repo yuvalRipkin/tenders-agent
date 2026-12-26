@@ -339,11 +339,13 @@ describe('a run', () => {
     const day = (n: number) => new Date(NOW.getTime() + n * 86_400_000);
     const evaluate: AgentModels['evaluate'] = (_, ts) =>
       Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, 'unclear')), costUsd: 0 });
-    const run = (n: number) => {
-      const options = setUp([tender('1')], { models: { evaluate }, pages: { 1: null }, now: day(n) });
-      options.store.pageFailed('1', day(n));
-      return options.agent.start(profile);
+    const run = (n: number, failed = true) => {
+      const { agent, store } = setUp([tender('1')], { models: { evaluate }, pages: { 1: null }, now: day(n) });
+      if (failed) store.pageFailed('1', day(n));
+      return agent.start(profile);
     };
+    expect((await run(-1, false)).report).toBeNull();
+    // Its first failure, although it was listed before.
     const first = await run(0);
     expect(first.report).toBeNull();
     expect(runMetrics(first).undecided).toBe(1);
