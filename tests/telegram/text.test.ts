@@ -26,6 +26,13 @@ describe('toMessages', () => {
     expect(text.replaceAll('\u2060', '')).toContain('evil-site.com/login @fake_bot /start t.me/x');
   });
 
+  it('shows a table as a list, because Telegram has none', () => {
+    const [message] = toMessages('Take B.\n\n|   | [A \\<b\\>](https://mr.gov.il/ilgstorefront/he/p/1) | [B](https://mr.gov.il/ilgstorefront/he/p/2) |\n| --- | --- | --- |\n| Fit | 90 | 80 |');
+    expect(visible(message!).split('\n').filter(Boolean)).toHaveLength(6);
+    expect(message).toContain('<b>Fit</b>');
+    expect(message).not.toMatch(/\||---/);
+  });
+
   it('splits a long report between tenders, and loses none', () => {
     const numbers = Array.from({ length: 40 }, (_, i) => String(1000 + i));
     const messages = toMessages(renderReport(numbers.map((n) => entry(n, `מכרז ${n}`, 'מילה '.repeat(40)))));

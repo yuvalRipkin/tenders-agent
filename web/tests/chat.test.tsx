@@ -2,13 +2,16 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { connectChat, toCompany, toFacts } from '../src/data/chat.ts';
+import { TO_REPLAY } from '../src/data/saved-questions.ts';
 import { savedSource } from '../src/data/saved.ts';
 import type { ChatReply, Company } from '../src/data/types.ts';
 import { open } from './helpers.tsx';
 
 const example = await savedSource(0).company();
 const CYBER = '4000624393';
-const answer = (reply: Partial<Extract<ChatReply, { text: string }>>): ChatReply => ({ text: 'ok', asksYes: false, company: example, ...reply });
+/** Not from the page of a tender, and no triage was done here. */
+const NOWHERE = { openTender: null, replies: null };
+const answer = (reply: Partial<Extract<ChatReply, { text: string }>>): ChatReply => ({ text: 'ok', asksYes: false, shown: [], starts: null, company: example, ...reply });
 
 /** The app with an agent that gives these answers. */
 async function talk(hash: string, ...replies: (ChatReply | Error)[]) {
@@ -59,14 +62,14 @@ describe('the conversation', () => {
     const said = await talk('#/en/agent', answer({ asksYes: true }), answer({ company: changed }), answer({ company: changed }));
     await write('We got ISO 27001{Enter}');
     await userEvent.click(await screen.findByRole('button', { name: 'Yes, save' }));
-    await waitFor(() => expect(said).toHaveBeenLastCalledWith('Yes', example, 'en'));
+    await waitFor(() => expect(said).toHaveBeenLastCalledWith('Yes', example, 'en', NOWHERE));
     expect(screen.queryByRole('button', { name: 'Yes, save' })).toBeNull();
     await userEvent.click(screen.getByRole('link', { name: 'Triage' }));
     await userEvent.click(await screen.findByRole('link', { name: /^Facts|^The facts/ }));
     expect((await screen.findByLabelText<HTMLInputElement>('Names')).value).toBe('ISO 9001, ISO 27001');
     await userEvent.click(screen.getByRole('link', { name: 'Agent' }));
     await write('And now?{Enter}');
-    await waitFor(() => expect(said).toHaveBeenLastCalledWith('And now?', changed, 'en'));
+    await waitFor(() => expect(said).toHaveBeenLastCalledWith('And now?', changed, 'en', NOWHERE));
   });
 
   it('keeps a message that got no answer, and can send it again', async () => {
@@ -128,6 +131,45 @@ describe('what a person types in the form', () => {
     expect(foundedYear).toBeNull();
     expect(turnover).toEqual([{ year: 2022, nis: 1200 }]);
   });
+
+  it('runs a triage inside the conversation, and then the agent knows the answers', async () => {
+    const said = await talk('#/en/agent', answer({ shown: [TO_REPLAY], starts: TO_REPLAY }), answer({ shown: [TO_REPLAY] }));
+    await write('Run a triage on the AI institute{Enter}');
+    const bubble = within(document.querySelector('.talk')!);
+    expect(await bubble.findByText('Question 1 of 6')).toBeTruthy();
+    // Nothing else is offered while the agent waits for an answer.
+    expect(document.querySelector('.next')).toBeNull();
+    await userEvent.click(bubble.getByRole('button', { name: 'No' }));
+    expect(await bubble.findByText('Question 2 of 6')).toBeTruthy();
+    await userEvent.click(bubble.getByRole('button', { name: 'Skip the rest and judge now' }));
+    expect(await bubble.findByText('Does not fit right now: one condition is not met')).toBeTruthy();
+    expect(bubble.getByRole('link', { name: /^Open the whole triage/ }).getAttribute('href')).toBe(`#/en/triage/${TO_REPLAY}`);
+    await userEvent.click(bubble.getByRole('button', { name: 'Can we bid on it?' }));
+    await waitFor(() => expect(said).toHaveBeenLastCalledWith('Can we bid on it?', example, 'en', { openTender: null, replies: { commitment: 'no' } }));
+  });
+
+  it('opens from the page of a tender, and knows which one', async () => {
+    const said = await talk(`#/en/tenders/${CYBER}`, answer({ shown: [CYBER] }), answer({}));
+    await userEvent.click(await screen.findByRole('link', { name: 'Ask the agent' }));
+    expect(await screen.findByText(/^About: /)).toBeTruthy();
+    await write('Is it for us?{Enter}');
+    await waitFor(() => expect(said).toHaveBeenLastCalledWith('Is it for us?', example, 'en', { openTender: CYBER, replies: null }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove' }));
+    expect(screen.queryByText(/^About: /)).toBeNull();
+    await write('And in general?{Enter}');
+    await waitFor(() => expect(said).toHaveBeenLastCalledWith('And in general?', example, 'en', NOWHERE));
+  });
+
+  it('shows a comparison as a table, with links to the tenders in the app', async () => {
+    const text = `Take the first.\n\n|   | [One](https://mr.gov.il/ilgstorefront/he/p/${CYBER}) | Two \\<b\\> |\n| --- | --- | --- |\n| Fit | 98 | 95 |`;
+    await talk('#/en/agent', answer({ text, shown: [CYBER, TO_REPLAY] }));
+    await write('Compare{Enter}');
+    const table = within(await screen.findByRole('table'));
+    expect(table.getByRole('link', { name: 'One' }).getAttribute('href')).toBe(`#/en/tenders/${CYBER}`);
+    expect(table.getByRole('columnheader', { name: 'Two <b>' })).toBeTruthy();
+    expect(table.getAllByRole('cell').map((one) => one.textContent)).toEqual(['', '98', '95']);
+    expect(within(document.querySelector('.next')!).getAllByRole('button').map((one) => one.textContent)).toEqual(['Compare the first two', 'Can we bid on the first one?', 'Which one is best for us, and why?']);
+  });
 });
 
 describe('the connection', () => {
@@ -141,29 +183,29 @@ describe('the connection', () => {
     });
     return { say, asked };
   }
-  const hi = { visitor: 'v1', text: 'Hi', asksYes: false, shown: [], company: facts };
+  const hi = { visitor: 'v1', text: 'Hi', asksYes: false, shown: [], starts: null, company: facts };
 
   it('goes on with the same conversation, and starts a new one when that ended', async () => {
     const { say, asked } = server(hi, { refused: 'ended' }, hi);
-    expect(await say('a', example, 'en')).toEqual({ text: 'Hi', asksYes: false, company: example });
-    expect(await say('b', example, 'he')).toEqual({ refused: 'ended' });
-    await say('b', example, 'he');
+    expect(await say('a', example, 'en', NOWHERE)).toEqual({ text: 'Hi', asksYes: false, shown: [], starts: null, company: example });
+    expect(await say('b', example, 'he', NOWHERE)).toEqual({ refused: 'ended' });
+    await say('b', example, 'he', NOWHERE);
     expect(asked.map(({ visitor }) => visitor)).toEqual([null, 'v1', null]);
   });
 
   it('sends the facts of the agent back as they came, until the form is saved', async () => {
     const told = { ...facts, certificates: ['ISO 27001, cloud services'] };
     const { say, asked } = server({ ...hi, company: told }, hi, hi);
-    const reply = await say('a', example, 'en');
+    const reply = await say('a', example, 'en', NOWHERE);
     if ('refused' in reply) throw new Error(reply.refused);
-    await say('b', reply.company, 'en');
-    await say('c', { ...example, founded: '2015' }, 'en');
+    await say('b', reply.company, 'en', NOWHERE);
+    await say('c', { ...example, founded: '2015' }, 'en', NOWHERE);
     expect(asked[1]).toMatchObject({ company: told, companyChanged: false });
     expect(asked[2]).toMatchObject({ company: { foundedYear: 2015 }, companyChanged: true });
   });
 
   it('knows a limit from an error', async () => {
-    expect(await server({ refused: 'busy' }).say('a', example, 'en')).toEqual({ refused: 'busy' });
-    await expect(server({ refused: 'failed' }).say('a', example, 'en')).rejects.toThrow('failed');
+    expect(await server({ refused: 'busy' }).say('a', example, 'en', NOWHERE)).toEqual({ refused: 'busy' });
+    await expect(server({ refused: 'failed' }).say('a', example, 'en', NOWHERE)).rejects.toThrow('failed');
   });
 });

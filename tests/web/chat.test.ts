@@ -1,20 +1,23 @@
-import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { TEXTS } from '../../src/chat/text.ts';
 import { createLogger } from '../../src/log.ts';
 import { loadProfile } from '../../src/profile.ts';
 import { ChatStore } from '../../src/store/chat.ts';
 import { openDatabase } from '../../src/store/database.ts';
-import { demoDatabase } from '../../src/web/demo-store.ts';
+import { factsOf } from '../../src/web/facts.ts';
+import { savedForDemo } from '../../src/web/saved-files.ts';
 import { readApp, site } from '../../src/web/site.ts';
-import { factsOf, networkOf, Visitors, WEB_LIMITS, type Message, type VisitorLimits } from '../../src/web/visitors.ts';
+import { networkOf, Visitors, WEB_LIMITS, type Message, type VisitorLimits } from '../../src/web/visitors.ts';
+import { TO_REPLAY } from '../../web/src/data/saved-questions.ts';
 import { emptyCompany, loadCompany } from '../../src/company.ts';
 import { FakeModel, plan } from '../helpers/model.ts';
 
 const profile = loadProfile('profiles/software.json');
-const demo = demoDatabase(JSON.parse(readFileSync('web/src/data/saved/tenders.json', 'utf8')), profile);
+const saved = savedForDemo('web/src/data/saved', loadCompany('companies/example.json'), profile);
 const facts = factsOf(loadCompany('companies/example.json'));
 const CYBER = ['4000624393', '4000627050', '4000624935'];
 
@@ -26,7 +29,7 @@ let logged: string;
 let visitors: Visitors;
 const log = createLogger({ write: (line: string) => { logged += line; } });
 const open = (limits: Partial<VisitorLimits> = {}) => {
-  visitors = new Visitors({ demo, spending, connect: model.connect, profile, now: () => clock, log, limits: { ...WEB_LIMITS, ...limits } });
+  visitors = new Visitors({ ...saved, spending, connect: model.connect, profile, now: () => clock, log, limits: { ...WEB_LIMITS, ...limits } });
   return visitors;
 };
 beforeEach(() => {
@@ -41,7 +44,7 @@ afterEach(() => {
   db.close();
 });
 
-const messageOf = (text: string, visitor: string | null = null, changes: Partial<Message> = {}): Message => ({ visitor, text, company: facts, companyChanged: false, ...changes });
+const messageOf = (text: string, visitor: string | null = null, changes: Partial<Message> = {}): Message => ({ visitor, text, company: facts, companyChanged: false, openTender: null, replies: null, ...changes });
 /** Fails when the message was refused. */
 async function say(message: string, id: string | null = null, address = '1.1.1.1', changes: Partial<Message> = {}) {
   const said = await visitors.say(messageOf(message, id, changes), address);
@@ -119,6 +122,34 @@ describe('a visitor', () => {
     const { visitor, company } = await say('hello there', null, '1.1.1.1', { company: { ...facts, other: ['a\u200bb https://bad.example/x', 'c'.repeat(900)] } });
     expect(company.other).toEqual(['ab', `${'c'.repeat(299)}…`]);
     expect((await say('hello again', visitor, '1.1.1.1', { company: { ...facts, other: ['something else'] } })).company.other).toEqual(company.other);
+  });
+
+  it('starts a triage in the conversation, whose answers the agent then knows', async () => {
+    open();
+    const start = plan({ run_triage: true, tender_numbers: [TO_REPLAY] });
+    const ask = plan({ question: 'Can we bid?', look_in: 'these_tenders', tender_numbers: [TO_REPLAY], topic: 'conditions' });
+    model.answers.push(ask, { text: 'Nobody knows yet.' }, start, ask, { text: 'Not now.' }, start, { text: 'Not now.' });
+    const before = await say('Can we bid on it?', null, '1.1.1.1', { openTender: TO_REPLAY });
+    expect(model.asked[0]?.input['open_tender']).toBe(TO_REPLAY);
+    expect(model.asked[1]?.text).toContain('"documents":"not read"');
+    const started = await say('Run a triage on it', before.visitor);
+    expect(started).toMatchObject({ starts: TO_REPLAY, shown: [TO_REPLAY] });
+    const after = await say('Can we bid on it?', before.visitor, '1.1.1.1', { replies: { commitment: 'no' } });
+    expect(after.starts).toBeNull();
+    expect(after.text).toMatch(/### Not met \(1\)\n- .*16 million/);
+    // It is done, so it does not start again.
+    expect((await say('Run a triage on it', before.visitor, '1.1.1.1', { replies: { commitment: 'no' } })).starts).toBeNull();
+  });
+
+  it('starts no triage that the demo does not have, and can ask by the English title', async () => {
+    open();
+    model.answers.push(plan({ run_triage: true, tender_numbers: ['4000625236'] }), plan({ ask_back: 'meaning' }));
+    const { starts, text } = await say('Run a triage on 4000625236');
+    expect(starts).toBeNull();
+    expect(text).toContain('The demo has no saved triage');
+    const [english] = saved.titles.get(CYBER[1]!)!;
+    await say(`What about "${english}"?`);
+    expect(model.asked.at(-1)?.input['message']).toContain(CYBER[1]);
   });
 
   it('sees when the tenders were read only below tenders', async () => {
@@ -234,7 +265,7 @@ describe('the site', () => {
     model.answers.push(plan({ ask_back: 'meaning' }));
     const response = await post({ ...messageOf('x'), text: 'hello there' });
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ text: 'I did not understand what you mean. Can you write it in another way?', shown: [] });
+    expect(await response.json()).toMatchObject({ text: TEXTS.en.askBack.meaning, shown: [], starts: null });
   });
 
   it.each([

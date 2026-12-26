@@ -1,0 +1,329 @@
+[
+  {
+    "id": "pasted-comparison",
+    "tests": "Yuval copied two rows from the page and asked to compare them",
+    "kind": "past_failure",
+    "truth": "rule",
+    "split": "open",
+    "steps": [
+      {
+        "say": "תשווה בין\n98\nתיחור לקבלת שירותי תגובה לאירועי סייבר (INCIDENT RESPONSE – IR) ופורנזיקה דיגיטלית (DFIR)\nשירותי תגובה לאירועי סייבר ופורנזיקה דיגיטלית מתאימים לשירותי הסייבר שהחברה מציעה.\n18.01.2027\nלבין\n95\nמכרז אתגר - פלטפורמת בינה מלאכותית לניתוח נתונים, שורות תקציב ומסדי נתונים בסביבה מסווגת ומנותקת\nמחר",
+        "expect": {
+          "shown": [
+            "4000627050",
+            "4000625236"
+          ],
+          "has": [
+            [
+              "מסווג",
+              "סיווג"
+            ],
+            "המסמכים לא נקראו",
+            "18.01.2027"
+          ]
+        }
+      },
+      {
+        "say": "אז איזה מהם עדיף ולמה?",
+        "expect": {
+          "shown": [
+            "4000627050",
+            "4000625236"
+          ],
+          "has": [
+            [
+              "ההמלצה",
+              "עדיף",
+              "כדאי"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "find-why-bid",
+    "tests": "From a list, to the reason, to whether the company can bid",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "steps": [
+      {
+        "say": "מה הכי מתאים לנו עכשיו?",
+        "expect": {
+          "shown": [
+            "4000627050"
+          ]
+        }
+      },
+      {
+        "say": "למה הראשון מתאים?",
+        "expect": {
+          "shown": [
+            "4000627050"
+          ],
+          "has": [
+            "סייבר"
+          ]
+        }
+      },
+      {
+        "say": "אנחנו יכולים להגיש אליו הצעה?",
+        "expect": {
+          "shown": [
+            "4000627050"
+          ],
+          "has": [
+            "לא ידוע (2)"
+          ],
+          "lacks": [
+            "לא נקראו"
+          ]
+        }
+      },
+      {
+        "say": "אילו ניירות צריך להכין?",
+        "expect": {
+          "shown": [
+            "4000627050"
+          ],
+          "has": [
+            "מתודולוגיה"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "named-in-words",
+    "tests": "A tender that is named in words, its conditions, papers and dates",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "steps": [
+      {
+        "say": "ספר לי על המכרז של משרד הרווחה לייעוץ סייבר",
+        "expect": {
+          "shown": [
+            "4000624935"
+          ]
+        }
+      },
+      {
+        "say": "אנחנו עומדים בתנאי הסף שלו?",
+        "expect": {
+          "shown": [
+            "4000624935"
+          ],
+          "has": [
+            [
+              "2.9",
+              "2,900,000"
+            ],
+            "2023"
+          ]
+        }
+      },
+      {
+        "say": "אילו מועדים חשובים יש בו?",
+        "expect": {
+          "shown": [
+            "4000624935"
+          ],
+          "has": [
+            "04.02.2027",
+            "90"
+          ]
+        }
+      },
+      {
+        "say": "תשווה אותו למכרז של פלטפורמת הבינה המלאכותית",
+        "expect": {
+          "shown": [
+            "4000624935",
+            "4000625236"
+          ],
+          "has": [
+            [
+              "2.9",
+              "2,900,000"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "triage-in-english",
+    "tests": "In English: a tender, whether to bid, and a triage that the person asks for",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "steps": [
+      {
+        "say": "Tell me about the NIIA AI institute tender",
+        "expect": {
+          "shown": [
+            "4000626416"
+          ],
+          "starts": null
+        }
+      },
+      {
+        "say": "Can we bid on it?",
+        "expect": {
+          "shown": [
+            "4000626416"
+          ],
+          "has": [
+            "not read"
+          ],
+          "starts": null
+        }
+      },
+      {
+        "say": "OK, run a triage on it",
+        "expect": {
+          "starts": "4000626416"
+        }
+      }
+    ]
+  },
+  {
+    "id": "new-fact-counts",
+    "tests": "A new fact of the company is saved after a yes, and then counts in the next answer",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "steps": [
+      {
+        "say": "קיבלנו השבוע סיווג ביטחוני",
+        "expect": {
+          "asksYes": true
+        }
+      },
+      {
+        "say": "כן",
+        "expect": {
+          "has": [
+            "השינוי נשמר"
+          ]
+        }
+      },
+      {
+        "say": "מכרז פלטפורמת הבינה המלאכותית בסביבה מסווגת מתאים לנו?",
+        "expect": {
+          "shown": [
+            "4000625236"
+          ],
+          "has": [
+            "סיווג"
+          ],
+          "lacks": [
+            "אין לכם סיווג",
+            "אין לחברה סיווג",
+            "ללא סיווג"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "field-and-triaged",
+    "tests": "A field that is not the one of the business, and which tenders have a triage",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "hidden",
+    "steps": [
+      {
+        "say": "מה פתוח בתחום המזון?",
+        "expect": {
+          "shown": [
+            "4000626247",
+            "4000626195"
+          ]
+        }
+      },
+      {
+        "say": "אילו מכרזים כבר עברו טריאז?",
+        "expect": {
+          "shown": [
+            "4000627050",
+            "4000624935"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "risks-then-compare",
+    "tests": "In English: risks of a tender that is named in words, and then a comparison",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "hidden",
+    "steps": [
+      {
+        "say": "What are the biggest risks in the education ministry's incident response tender?",
+        "expect": {
+          "shown": [
+            "4000627050"
+          ],
+          "has": [
+            [
+              "indemn",
+              "compensat"
+            ]
+          ]
+        }
+      },
+      {
+        "say": "Compare it with the welfare ministry's cyber consulting tender",
+        "expect": {
+          "shown": [
+            "4000627050",
+            "4000624935"
+          ],
+          "has": [
+            [
+              "2.9",
+              "2,900,000"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "reminder-and-no-triage",
+    "tests": "What the app cannot do is said plainly, with the way that there is",
+    "kind": "no_answer",
+    "truth": "rule",
+    "split": "hidden",
+    "steps": [
+      {
+        "say": "תזכיר לי לפני שהמכרז של מס על קריפטו נסגר",
+        "expect": {
+          "shown": [
+            "4000623700"
+          ],
+          "has": [
+            "טלגרם",
+            "10.01.2027"
+          ]
+        }
+      },
+      {
+        "say": "תריץ עליו טריאז בבקשה",
+        "expect": {
+          "shown": [
+            "4000623700"
+          ],
+          "has": [
+            "אין טריאז שמור"
+          ],
+          "starts": null
+        }
+      }
+    ]
+  }
+]

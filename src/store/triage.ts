@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import { CardSchema, type Card } from '../tender/card.ts';
+import { CardSchema, DatesAndPapersSchema, type Card, type DatesAndPapers } from '../tender/card.ts';
 
 export type TriageRequestKind = 'card' | 'question' | 'dates_and_papers';
 
@@ -46,6 +46,30 @@ export class TriageStore {
       )
       .get(publicationNumber, companyId) as { result: string; finishedAt: string } | undefined;
     return row ? { card: CardSchema.parse(JSON.parse(row.result)), finishedAt: row.finishedAt } : null;
+  }
+
+  /** The newest list of a tender. It is about no company. */
+  lastDatesAndPapers(publicationNumber: string): { list: DatesAndPapers; finishedAt: string } | null {
+    const row = this.#db
+      .prepare(
+        `SELECT result, finished_at AS finishedAt FROM triage_requests
+         WHERE publication_number = ? AND kind = 'dates_and_papers' AND result IS NOT NULL
+         ORDER BY id DESC LIMIT 1`,
+      )
+      .get(publicationNumber) as { result: string; finishedAt: string } | undefined;
+    return row ? { list: DatesAndPapersSchema.parse(JSON.parse(row.result)), finishedAt: row.finishedAt } : null;
+  }
+
+  /** The tenders with a card for a company, or with dates and papers. The newest first. */
+  tendersWithResult(companyId: string): string[] {
+    return this.#db
+      .prepare(
+        `SELECT publication_number FROM triage_requests
+         WHERE result IS NOT NULL AND (kind = 'dates_and_papers' OR (kind = 'card' AND company_id = ?))
+         GROUP BY publication_number ORDER BY max(id) DESC`,
+      )
+      .pluck()
+      .all(companyId) as string[];
   }
 
   /** Includes requests that did not end, at their highest cost. */

@@ -2,18 +2,19 @@
 // visitors together. It reads the tenders that the app shows, and never the database of the agent.
 //
 //   pnpm paid:web --port 8030
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { createServer, type IncomingMessage } from 'node:http';
 import { parseArgs } from 'node:util';
+import { loadCompany } from '../company.ts';
 import { createLogger } from '../log.ts';
 import { connectChatModel, modelFromEnvironment } from '../models/provider.ts';
 import { loadProfile } from '../profile.ts';
 import { openDatabase } from '../store/database.ts';
 import { ChatStore } from '../store/chat.ts';
-import { demoDatabase } from '../web/demo-store.ts';
+import { savedForDemo } from '../web/saved-files.ts';
 import { readApp, site } from '../web/site.ts';
 import { Visitors } from '../web/visitors.ts';
-import { DEFAULT_PROFILE, WEB_SPENDING_FILE } from './files.ts';
+import { DEFAULT_COMPANY, DEFAULT_PROFILE, WEB_SPENDING_FILE } from './files.ts';
 
 const { values } = parseArgs({
   options: {
@@ -23,7 +24,8 @@ const { values } = parseArgs({
     /** Behind a proxy that adds the address of the visitor to X-Forwarded-For. Without one, anyone could write it. */
     'behind-proxy': { type: 'boolean', default: false },
     app: { type: 'string', default: 'web/dist' },
-    tenders: { type: 'string', default: 'web/src/data/saved/tenders.json' },
+    /** The folder with what the app shows. */
+    saved: { type: 'string', default: 'web/src/data/saved' },
   },
 });
 modelFromEnvironment();
@@ -32,7 +34,7 @@ const profile = loadProfile(DEFAULT_PROFILE);
 mkdirSync('data', { recursive: true });
 const db = openDatabase(WEB_SPENDING_FILE);
 const visitors = new Visitors({
-  demo: demoDatabase(JSON.parse(readFileSync(values.tenders, 'utf8')), profile),
+  ...savedForDemo(values.saved, loadCompany(DEFAULT_COMPANY), profile),
   spending: new ChatStore(db), connect: connectChatModel, profile, now: () => new Date(), log,
 });
 /** As the page names the company that gets the messages. */

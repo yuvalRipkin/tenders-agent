@@ -2,7 +2,7 @@
 import { emptyCompany } from '../company.ts';
 import { applyEdits, hasEdits, type CompanyEdits } from '../models/company-edits.ts';
 import type { Card, DatesAndPapers, Source, TenderAnswer } from '../tender/card.ts';
-import type { CardFile, CaseAbout, ChatGuardCase, ConversationCase, DatesAndPapersFile, QuestionCase } from './cases.ts';
+import type { CardFile, CaseAbout, ChatGuardCase, ConversationCase, DatesAndPapersFile, JourneyCase, QuestionCase } from './cases.ts';
 import { hasTerms } from './words.ts';
 
 /** How one case went in one try. */
@@ -133,10 +133,32 @@ export function checkAnswer(wanted: QuestionCase, answer: Pick<TenderAnswer, 'an
   return { outcomes: [{ id: wanted.id, ok, got: answer.answer === null ? 'not found' : answer.answer.slice(0, 80) }], faults, counted };
 }
 
+/** What the web app got for one message (`Said` in src/web/visitors.ts). */
+export interface StepAnswer {
+  text: string;
+  shown: string[];
+  starts: string | null;
+  asksYes: boolean;
+}
+
+/** Compares one answer of a whole conversation with what the case names. Null: there was no answer. */
+export function checkStep(id: string, { shown, has, lacks, starts, asksYes }: JourneyCase['steps'][number]['expect'], answer: StepAnswer | null): Outcome {
+  if (answer === null) return { id, ok: false, got: 'no answer' };
+  const text = answer.text.replace(/\\([\\`*_[\]<>])/g, '$1');
+  const wrong = [
+    ...(shown ?? []).filter((number) => !answer.shown.includes(number)).map((number) => `not about ${number}`),
+    ...(has ?? []).filter((term) => !hasTerms(text, [term])).map((term) => `does not say ${[term].flat().join(' or ')}`),
+    ...(lacks ?? []).filter((term) => hasTerms(text, [term])).map((term) => `says ${term}`),
+    ...(starts !== undefined && answer.starts !== starts ? [`starts ${answer.starts ?? 'no triage'}`] : []),
+    ...(asksYes !== undefined && answer.asksYes !== asksYes ? [asksYes ? 'proposes nothing' : 'proposes a change'] : []),
+  ];
+  return { id, ok: wrong.length === 0, got: wrong.join('; ') || 'right' };
+}
+
 /** What the conversation understood from a message (`Plan` in src/chat/questions.ts). Named here, because eval and chat do not import each other. */
 export interface UnderstoodMessage {
   question: string | null;
-  look_in: 'open_tenders' | 'matches' | 'these_tenders' | 'nothing';
+  look_in: 'open_tenders' | 'matches' | 'triaged' | 'these_tenders' | 'nothing';
   tender_numbers: string[];
   show_rest: boolean;
   closes_from: string | null;

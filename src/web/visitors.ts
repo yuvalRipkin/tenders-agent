@@ -8,6 +8,8 @@ import { applyEdits, type CompanyEdits } from '../models/company-edits.ts';
 import { ChatStore, DELIVERED, type SpendLimits } from '../store/chat.ts';
 import { Store } from '../store/store.ts';
 import { outsideText } from '../text.ts';
+import { DemoTriages, type SavedForDemo } from './demo-triages.ts';
+import { factsOf, type Facts } from './facts.ts';
 
 export interface VisitorLimits {
   /** Of all visitors together, in dollars. A request that could pass a limit is not sent. */
@@ -22,7 +24,7 @@ export interface VisitorLimits {
 
 /** Fixed here, and not a setting, so that a change is reviewed. */
 export const WEB_LIMITS: VisitorLimits = {
-  spend: { perQuestionUsd: 0.02, perDayUsd: 0.1 },
+  spend: { perQuestionUsd: 0.05, perDayUsd: 0.1 },
   messagesPerDay: 20,
   atOnce: 4,
   visitors: 100,
@@ -32,6 +34,9 @@ export const WEB_LIMITS: VisitorLimits = {
 export interface VisitorsDeps extends Pick<ConversationDeps, 'connect' | 'profile' | 'now' | 'log'> {
   /** The database that every visitor starts with. See `demoDatabase`. */
   demo: Buffer;
+  saved: SavedForDemo;
+  /** The titles of each tender in the languages of the app, by its number. */
+  titles: ReadonlyMap<string, readonly string[]>;
   /** Where the spending of all visitors is written, so that a restart does not start the day again. */
   spending: ChatStore;
   limits?: VisitorLimits;
@@ -39,11 +44,6 @@ export interface VisitorsDeps extends Pick<ConversationDeps, 'connect' | 'profil
 
 /** `ended`: the conversation was deleted. `company`: the facts are too long, or not possible, such as a year to come. */
 export type Refusal = 'too_many_messages' | 'busy' | 'ended' | 'company';
-/** The facts of a company, as they travel. Which profile they belong to is decided here. */
-export const FactsSchema = CompanySchema.omit({ id: true });
-export type Facts = Omit<Company, 'id'>;
-export const factsOf = (company: Company): Facts => FactsSchema.strip().parse(company);
-
 export interface Said {
   visitor: string;
   /** Markdown. */
@@ -51,6 +51,8 @@ export interface Said {
   shown: string[];
   /** The reply proposes a change, and waits for a yes or a no. */
   asksYes: boolean;
+  /** The person asked to run a triage of this tender. The app shows it, with its questions. */
+  starts: string | null;
   /** The facts of the company after this message. */
   company: Facts;
 }
@@ -63,12 +65,17 @@ export interface Message {
   company: Facts;
   /** The person changed the company in the form since the last answer. Otherwise the conversation knows better. */
   companyChanged: boolean;
+  /** The tender whose page the person came from. */
+  openTender: string | null;
+  /** The answers to the questions of the triage that the app replays, once it is done. */
+  replies: Record<string, 'yes' | 'no' | 'unknown'> | null;
 }
 
 interface Visitor {
   db: Database.Database;
   store: Store;
   conversation: Conversation;
+  triages: DemoTriages;
   lastSeen: number;
   isBusy: boolean;
 }
@@ -143,7 +150,7 @@ export class Visitors {
     this.#limits = deps.limits ?? WEB_LIMITS;
   }
 
-  async say({ visitor: id, text, company, companyChanged }: Message, address: string): Promise<Said | { refused: Refusal }> {
+  async say({ visitor: id, text, company, companyChanged, openTender, replies }: Message, address: string): Promise<Said | { refused: Refusal }> {
     this.forgetIdle();
     const known = id === null ? undefined : this.#visitors.get(id);
     // The person still sees the old messages, so a new conversation must not pass for the same one.
@@ -159,11 +166,13 @@ export class Visitors {
     visitor.isBusy = true;
     try {
       if (facts && companyChanged) this.#saveFacts(visitor.store, facts);
-      const turn = await visitor.conversation.say({ channel: CHANNEL, text });
+      visitor.triages.answered(replies);
+      const turn = await visitor.conversation.say({ channel: CHANNEL, text, openTender });
       if (!turn?.reply) throw new Error('A message was not answered');
       visitor.conversation.delivered(turn.id);
       return {
         visitor: visitorId, text: turn.shown.length > 0 ? turn.reply.text : withoutFreshness(turn.reply.text, visitor.store), shown: turn.shown, asksYes: turn.reply.proposalId !== undefined,
+        starts: visitor.triages.takeStarted(),
         company: factsOf(visitor.store.chat.currentDetails(this.#deps.profile).company),
       };
     } finally {
@@ -212,7 +221,7 @@ export class Visitors {
   }
 
   #open(id: string, start: Company): Visitor {
-    const { demo, profile, now, log, connect, spending } = this.#deps;
+    const { demo, saved, titles, profile, now, log, connect, spending } = this.#deps;
     if (this.#visitors.size >= this.#limits.visitors) {
       const [oldest] = [...this.#visitors].filter(([, one]) => !one.isBusy).sort(([, a], [, b]) => a.lastSeen - b.lastSeen);
       if (oldest) this.#forget(...oldest);
@@ -220,8 +229,9 @@ export class Visitors {
     const db = new Database(demo);
     db.pragma('foreign_keys = ON');
     const store = Object.assign(new Store(db), { chat: new VisitorChat(db, start) });
+    const triages = new DemoTriages(saved);
     const conversation = new Conversation({
-      store, profile, now, log, limits: this.#limits.spend,
+      store, profile, now, log, triages, alsoCalled: titles, limits: this.#limits.spend,
       // Every request also counts in the spending of all visitors. That record holds no words of theirs.
       connect: (onRequest) => async (question) => {
         const at = now();
@@ -235,7 +245,7 @@ export class Visitors {
         return answer;
       },
     });
-    const visitor = { db, store, conversation, lastSeen: now().getTime(), isBusy: false };
+    const visitor = { db, store, conversation, triages, lastSeen: now().getTime(), isBusy: false };
     this.#visitors.set(id, visitor);
     return visitor;
   }

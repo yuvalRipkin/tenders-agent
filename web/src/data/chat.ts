@@ -84,7 +84,7 @@ export function toCompany(facts: Facts, example: Company): Company {
   };
 }
 
-type Answer = { visitor: string; text: string; asksYes: boolean; company: Facts } | { refused: string };
+type Answer = { visitor: string; text: string; asksYes: boolean; shown: string[]; starts: string | null; company: Facts } | { refused: string };
 const REFUSALS: readonly Refusal[] = ['too_many_messages', 'busy', 'ended', 'company'];
 
 /**
@@ -97,7 +97,7 @@ export function connectChat(example: TenderSource['company'], send: typeof fetch
   let known: { facts: Facts; company: Company } | undefined;
   /** The facts stay in the language of the first message, so that a switch of the language is no change of them. */
   let factsIn: Language | undefined;
-  return async (text, company, language): Promise<ChatReply> => {
+  return async (text, company, language, { openTender, replies }): Promise<ChatReply> => {
     factsIn ??= language;
     // The facts of the agent go back exactly as they came, until the person saves the form.
     const companyChanged = known !== undefined && known.company !== company;
@@ -105,7 +105,7 @@ export function connectChat(example: TenderSource['company'], send: typeof fetch
     const response = await send('api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ visitor, text, company: facts, companyChanged }),
+      body: JSON.stringify({ visitor, text, company: facts, companyChanged, openTender, replies }),
       // Longer than the server takes for its two questions to the model.
       signal: AbortSignal.timeout(150_000),
     });
@@ -120,6 +120,6 @@ export function connectChat(example: TenderSource['company'], send: typeof fetch
     visitor = answer.visitor;
     const isSame = JSON.stringify(answer.company) === JSON.stringify(facts);
     known = { facts: answer.company, company: isSame ? company : toCompany(answer.company, await example()) };
-    return { text: answer.text, asksYes: answer.asksYes, company: known.company };
+    return { text: answer.text, asksYes: answer.asksYes, shown: answer.shown, starts: answer.starts, company: known.company };
   };
 }

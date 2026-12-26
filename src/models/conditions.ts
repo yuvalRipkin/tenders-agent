@@ -41,6 +41,10 @@ const EXPLICIT = [
  * guarantees. This looks for known words, so it can miss a condition that is worded another way.
  */
 export function statesCondition(reason: string): boolean {
-  const has = (patterns: readonly RegExp[]) => patterns.some((pattern) => pattern.test(reason));
-  return has(EXPLICIT) || (has(CONDITION) && has(DEMAND));
+  return has(reason, EXPLICIT) || demands(reason);
 }
+
+const has = (text: string, patterns: readonly RegExp[]) => patterns.some((pattern) => pattern.test(text));
+
+/** Like `statesCondition`, but the words "threshold condition" alone are fine, such as in "the threshold conditions are not known". */
+export const demands = (text: string) => has(text, CONDITION) && has(text, DEMAND);

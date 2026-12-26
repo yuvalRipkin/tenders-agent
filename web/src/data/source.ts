@@ -27,10 +27,18 @@ export interface TenderSource {
   runs(): Promise<Runs>;
 }
 
+/** What the person sees outside the conversation, so that the agent knows it too. */
+export interface Screen {
+  /** The tender whose page they came from. */
+  openTender: string | null;
+  /** Their answers to the questions of a triage that is done. */
+  replies: Replies | null;
+}
+
 export interface Chat {
   /** The company whose model reads the messages, as the page names it. */
   provider: string;
-  say: (message: string, company: Company, language: Language) => Promise<ChatReply>;
+  say: (message: string, company: Company, language: Language, screen: Screen) => Promise<ChatReply>;
 }
 
 export const SourceContext = createContext<TenderSource | null>(null);

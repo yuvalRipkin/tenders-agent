@@ -7,13 +7,13 @@ import { useLanguage } from '../language.ts';
 import { hrefOf } from '../route.ts';
 import { Conversation } from './Conversation.tsx';
 
-export function Agent({ question }: { question: string | undefined }) {
+export function Agent({ question, about }: { question: string | undefined; about: string | undefined }) {
   const { t } = useLanguage();
   const { chat } = useSource();
   return (
     <>
       <h1>{chat ? t('Talk with the agent', 'לדבר עם הסוכן') : t('Questions the agent can answer', 'שאלות שהסוכן יודע לענות עליהן')}</h1>
-      {chat ? <Conversation provider={chat.provider} /> : <SavedAnswers question={question} />}
+      {chat ? <Conversation provider={chat.provider} about={about} /> : <SavedAnswers question={question} />}
     </>
   );
 }

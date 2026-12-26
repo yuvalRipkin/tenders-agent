@@ -1,6 +1,9 @@
 // The questions of the demo, and what the answers do to a saved triage. Simple rules, and no model.
 import type { Finding, Findings, Question, Replies, Text, Triage } from './types.ts';
 
+/** This triage is done too, but the demo shows it only after a press on the button, or when the agent is asked for it. */
+export const TO_REPLAY = '4000626416';
+
 type Group = keyof Triage['conditions'];
 
 export interface SavedQuestion {

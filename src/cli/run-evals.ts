@@ -22,6 +22,7 @@ import { askPlan } from '../chat/questions.ts';
 import { hardLimit, OverBudgetError } from '../eval/accuracy.ts';
 import { atOnce } from './at-once.ts';
 import { answerChatGuard } from './chat-guard.ts';
+import { answerJourneys } from './journeys.ts';
 import { answerCloserLook, answerFirstLook, answerFlow, answerTypes, fingerprintOf, type Into } from '../eval/ask.ts';
 import { type Area, AREAS, loadArea } from '../eval/cases.ts';
 import type { QuoteCheck } from '../eval/checks.ts';
@@ -176,6 +177,10 @@ async function answer(area: Area, into: { answers: Partial<Answers>[Area] & obje
         }
       });
       return;
+    }
+    case 'journeys': {
+      const only = new Set(sampled(loadArea(area).flatMap(({ content }) => content)).map(({ id }) => id));
+      return answerJourneys({ ask, profile, only, log }, into as Into<Answers['journeys']>);
     }
     case 'chat-guard': {
       const only = new Set(sampled(loadArea(area).flatMap(({ content }) => content.cases)).map(({ id }) => id));

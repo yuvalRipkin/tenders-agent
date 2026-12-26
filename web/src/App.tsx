@@ -57,7 +57,7 @@ function CurrentPage({ route }: { route: Route }) {
   if (route.tenderId) return <TenderPage key={route.tenderId} id={route.tenderId} under={route.page} />;
   if (route.page === 'triage') return <TriageList />;
   if (route.page === 'company') return <CompanyPage triageOf={route.params.for} />;
-  if (route.page === 'agent') return <Agent question={route.params.q} />;
+  if (route.page === 'agent') return <Agent question={route.params.q} about={route.params.about} />;
   if (route.page === 'how-it-works') return <HowItWorks />;
   return <Tenders route={route} />;
 }

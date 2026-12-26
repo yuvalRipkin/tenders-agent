@@ -113,6 +113,10 @@ export type ChatReply =
     text: string;
     /** It proposes a change, and waits for a yes or a no. */
     asksYes: boolean;
+    /** The tenders that it is about, in its order. */
+    shown: string[];
+    /** The person asked for a triage of this tender. The app runs it, with its questions. */
+    starts: string | null;
     /** The facts of the company after the message. The same object when it changed nothing. */
     company: Company;
   }

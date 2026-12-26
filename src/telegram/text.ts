@@ -35,6 +35,16 @@ function renderLine(line: string): Piece[] {
   }));
 }
 
+/** A table as a list, because Telegram has no tables. The first line names what is compared. */
+function renderTable([names = '', , ...rows]: readonly string[]): Piece[] {
+  const cellsOf = (line: string) => line.replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim().replace(/^\[((?:\\.|[^\]\\])*)\]\(.*\)$/, '$1'));
+  const [, ...compared] = cellsOf(names);
+  return [
+    ...compared.flatMap((name, i) => renderLine(`${i + 1}. ${name}`)),
+    ...rows.map(cellsOf).flatMap(([name = '', ...cells]) => [...renderLine(`### ${name}`), ...cells.flatMap((cell, i) => renderLine(`${i + 1}. ${cell}`))]),
+  ];
+}
+
 const join = (pieces: readonly Piece[], glue: string): Piece => ({
   html: pieces.map((p) => p.html).join(glue),
   length: pieces.reduce((sum, p) => sum + p.length + glue.length, 0),
@@ -57,7 +67,7 @@ export function toMessages(markdown: string): string[] {
     }
   };
   for (const block of markdown.split('\n\n')) {
-    const lines = block.split('\n').flatMap(renderLine);
+    const lines = block.startsWith('| ') ? renderTable(block.split('\n')) : block.split('\n').flatMap(renderLine);
     const whole = join(lines, '\n');
     if (whole.length <= MAX_LENGTH) add(whole, '\n\n');
     else lines.forEach((line, i) => add(line, i === 0 ? '\n\n' : '\n'));

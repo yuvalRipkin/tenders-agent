@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { type Area, listCases, loadArea } from '../../src/eval/cases.ts';
+import { type Area, listCases, loadArea, stepId } from '../../src/eval/cases.ts';
 import { type Answers, isUnder, joinTries, rateOf, readResult, renderArea, RESULT_FILE, scoreArea, TARGETS } from '../../src/eval/suite.ts';
 
 const measure = (scored: ReturnType<typeof scoreArea>, name: string) => scored.measures.find((m) => m.name === name)!;
@@ -30,6 +30,18 @@ describe('scoreArea', () => {
     const [first] = firstLook;
     const scored = scoreArea('first-look', { [first!.id]: { verdict: 'no_answer', reason: '' } });
     expect(measure(scored, 'right verdict')).toMatchObject({ good: 0, of: 1 });
+  });
+
+  it('scores each message of a journey, and the journey only when all are right', () => {
+    const journeys = loadArea('journeys').flatMap(({ content }) => content);
+    const right = (from: typeof journeys): Answers['journeys'] => Object.fromEntries(from.flatMap((journey) => journey.steps.map(({ expect: wanted }, at) => [stepId(journey, at), {
+      text: (wanted.has ?? []).map((term) => [term].flat()[0]).join(' '), shown: wanted.shown ?? [], starts: wanted.starts ?? null, asksYes: wanted.asksYes ?? false,
+    }])));
+    const all = scoreArea('journeys', right(journeys));
+    expect(all.outcomes.filter(({ ok }) => !ok)).toEqual([]);
+    const scored = scoreArea('journeys', { ...right(journeys), [stepId(journeys[0]!, 1)]: { text: '', shown: [], starts: null, asksYes: false } });
+    expect(measure(scored, 'steps right').good).toBe(measure(all, 'steps right').good - 1);
+    expect(measure(scored, 'journeys right to the end').good).toBe(journeys.length - 1);
   });
 
   it('reports a reason that code withheld', () => {

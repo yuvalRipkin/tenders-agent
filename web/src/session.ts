@@ -30,7 +30,8 @@ export interface Session {
   checked: Company | undefined;
   saveCompany: (company: Company) => void;
   talk: Talk;
-  say: (message: string, language: Language) => void;
+  /** `about` is the tender whose page the person came from. */
+  say: (message: string, language: Language, about?: string) => void;
 }
 
 export const SessionContext = createContext<Session | null>(null);
@@ -57,22 +58,24 @@ export function useNewSession(source: TenderSource): Session {
     return progress ? { ...rest, [id]: progress } : old ? rest : all;
   });
 
+  const startTriage = (id: string, company: Company) => {
+    put(id, { step: 'reading' });
+    source.read(id, company).then(
+      (questions) => put(id, { step: 'asking', questions, replies: {} }),
+      (error: unknown) => {
+        console.error(error);
+        // Back to the button, so that the person can try again.
+        put(id, undefined);
+      },
+    );
+  };
+
   return {
     started,
     changed,
     checked: checked ? changed : undefined,
     talk,
-    startTriage(id, company) {
-      put(id, { step: 'reading' });
-      source.read(id, company).then(
-        (questions) => put(id, { step: 'asking', questions, replies: {} }),
-        (error: unknown) => {
-          console.error(error);
-          // Back to the button, so that the person can try again.
-          put(id, undefined);
-        },
-      );
-    },
+    startTriage,
     keepReplies(id, replies) {
       const now = started[id];
       if (now?.step === 'asking' || now?.step === 'done') put(id, { ...now, replies });
@@ -94,17 +97,20 @@ export function useNewSession(source: TenderSource): Session {
       setChanged(company);
       setChecked(true);
     },
-    say(message, language) {
+    say(message, language, about) {
       const { chat } = source;
       if (!chat || talk.open?.state === 'waiting') return;
       const { turns } = talk;
       setTalk({ turns, open: { said: message, state: 'waiting' } });
       (async () => {
         const before = changed ?? await source.company();
-        const reply = await chat.say(message, before, language);
+        const done = Object.values(started).find((one) => one.step === 'done');
+        const reply = await chat.say(message, before, language, { openTender: about ?? null, replies: done?.replies ?? null });
         if ('refused' in reply) return setTalk({ turns, open: { said: message, state: reply.refused } });
         if (reply.company !== before) setChanged(reply.company);
         setTalk({ turns: [...turns, { said: message, reply }] });
+        // One that is already there goes on where it was.
+        if (reply.starts && !started[reply.starts]) startTriage(reply.starts, reply.company);
       })().catch((error: unknown) => {
         console.error(error);
         setTalk({ turns, open: { said: message, state: 'failed' } });
