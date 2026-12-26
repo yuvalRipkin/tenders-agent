@@ -1,6 +1,6 @@
 # Design
 
-Status: the reader for mr.gov.il (`src/source/`), the daily sync (`src/sync.ts`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`), the connection for other agents (`src/mcp/`), the conversation (`src/chat/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. On 2026-12-25 the OpenAI models judged the saved pages for both profiles (`paid:sample`). The full agent also ran on real tenders from another agent's export ([README.md](README.md) shows it). No sync of the live site was made yet.
+Status: the reader for mr.gov.il (`src/source/`), the daily sync (`src/sync.ts`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`), the connection for other agents (`src/mcp/`), the conversation (`src/chat/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. On 2026-12-25 the OpenAI models judged the saved pages for both profiles (`paid:sample`). The full agent also ran on real tenders from another agent's export ([README.md](README.md) shows it). The first sync of the live site was made on 2026-12-26.
 
 ## Two parts: collecting and working
 
@@ -23,14 +23,14 @@ The site allows visits only in the morning. So the sync copies every open tender
 3. marks a tender that left the list as no longer open
 4. reads the pages of new and changed tenders only, one request each
 
-The first sync reads every page, about 440 of them, which takes about 75 minutes and fits in one morning. A page is saved as soon as it is read, so a sync that was cut short continues the next day.
+The first sync also reads the page of every tender that can still be bid on. On 2026-12-26 that was 167 of the 440 tenders on the list, and the whole sync took 31 minutes. The other 273 are marked as open, but their deadline has passed (258) or is missing (15), so code removes them and their pages are not read. A page is saved as soon as it is read, so a sync that was cut short continues the next day.
 
 - **Why the whole list:** results are sorted by update date, so reading only the top would find new tenders too. But a cancelled tender just disappears from the open list, and only the whole list shows that.
 - **When a page is read again:** when any field of the list changed. The list shows an update date for each tender, without a time. So a page that was read on its update date is read once more on a later day, because more can change on the same day.
 - **When a tender is taken off:** only when the list was read to its end, and did not move meanwhile. Otherwise nothing is taken off that day. A tender whose result could not be read stays as it is. Its status becomes `unknown`, because the list does not say why it left. It opens again if it returns.
 - **Page against list:** a page is newer than the list, so its status and dates count until the list shows a change. What a page does not show stays as listed.
 - **Pages that fail** are read after the others from then on, and take turns, so one bad page cannot block them. A tender that cannot be bid on any more gets no request.
-- **Is the list enough?** The saved pages suggest it: the update date of tender 4000620575 (2026-12-01) is later than its newest document (2026-08-06), so it also moves for other changes. They cannot prove that it moves for every change. So each sync counts `hiddenChanges`: pages with a document newer than their update date, or that differ from the list. The first sync tests this on every open tender. If the number is not close to 0, also read each page again every few days.
+- **Is the list enough?** The saved pages suggest it: the update date of tender 4000620575 (2026-12-01) is later than its newest document (2026-08-06), so it also moves for other changes. They cannot prove that it moves for every change. So each sync counts `hiddenChanges`: pages with a document newer than their update date, or that differ from the list. On 2026-12-26 the first sync found 0 among 166 pages: the newest document had the update date on 141 of them, and an earlier date on 22, and 3 had no documents. That supports the date, but one morning cannot show a change that leaves no trace, so later syncs go on counting. If the number is not close to 0, also read each page again every few days.
 
 ## Graph
 
@@ -60,7 +60,7 @@ State is explicit and typed (`src/graph/state.ts`): profile, candidates, decisio
 - **Page not saved yet:** an unclear tender whose page the sync did not read stays undecided, and is judged again in the next run.
 - **Model answers are checked:** an invalid answer, or one about a tender that was not asked about, is recorded as a problem. That tender stays undecided and is judged again in the next run. The same holds for a refusal or an answer that was cut short, and its cost still counts.
 
-- **No search:** the cheap model judges every open tender that passed the filter, once. Until 2026-12-25 the stronger model wrote search queries for the titles. On real tenders the queries cost 95% of the run, and an open tender that no query found was never judged. Judging cost about $0.00006 a tender, so the first run over about 440 costs about $0.03, and later runs pay only for new and changed ones.
+- **No search:** the cheap model judges every open tender that passed the filter, once. Until 2026-12-25 the stronger model wrote search queries for the titles. On real tenders the queries cost 95% of the run, and an open tender that no query found was never judged. Judging cost about $0.00006 a tender, and on 2026-12-26 the first look at the 159 tenders of our own sync cost $0.0075. The closer look cost more: $0.0217 for 15 of the 16 unclear tenders, because the page of the last one is missing. Later runs pay only for new and changed tenders.
 - **Closer looks** come after all tenders were judged, highest score first. The first run may not have budget for all of them. The next run judges the rest again, at the same low cost, and goes on.
 - **A refused request** (HTTP 400) can come from the text of one title. Then `evaluate` asks about the tenders of that batch one at a time, and the one that is refused stays undecided. When every tender of a batch is refused, or none got through at all, a setting is wrong and the run fails. Other errors, such as a wrong key, fail the run at once.
 - **Taking turns:** a run starts with tenders that no run has asked about, so a tender that stays undecided cannot hold up the others. A tender whose closer look failed also goes after those that had none (`undecided` table).
@@ -287,7 +287,7 @@ We also:
 
 ### Volume
 
-The tender search listed 9,096 non-archived results at 20 per page, so a full pass is about 455 requests, or 76 minutes. The window fits about 1,700 requests. The statuses that can still accept bids (`חדש`, `פורסם`, `עודכן`, `בעדכון`) had 440 results on 2026-12-25, or 22 pages. That is all the sync reads. How many tenders change in a day is not known yet. On 2026-12-25 the whole first page, 20 results, had the update date of the day before, so expect at least that many. 100 changed tenders would take about 17 minutes more.
+The tender search listed 9,096 non-archived results at 20 per page, so a full pass is about 455 requests, or 76 minutes. The window fits about 1,700 requests. The statuses that can still accept bids (`חדש`, `פורסם`, `עודכן`, `בעדכון`) had 440 results on 2026-12-25, or 22 pages. That is all the sync reads. On 2026-12-26, 7 to 24 tenders had the update date of each working day of the week before. A tender that changed again since counts only once, so expect a little more. 25 changed tenders take about 4 minutes more.
 
 ### Fields
 
