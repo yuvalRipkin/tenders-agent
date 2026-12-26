@@ -483,7 +483,9 @@ First result, 2026-12-25, 5 passes with `gpt-6-luna` for $0.0079. After seeing i
 
 2 to 7 tenders were left for the closer look, and the verdict on 7 of the 40 changed between passes.
 
-One relevant tender was rejected every time: managed software testing, which the profile did not mention. Yuval wants such work, so the profile now does, and the prompt stayed the same. In 5 more passes ($0.0076) that tender was a match every time, 93% to 100% of the alerts were relevant, and at most 1 of 16 relevant tenders was rejected. This shows that the profile text works. It is not a new measure of accuracy, because the profile was changed after seeing this sample. The same goes for `evals/software/result.json`, which was measured with that profile: use it to compare changes, and not as the accuracy of the agent.
+One relevant tender was rejected every time: managed software testing, which the profile did not mention. Yuval wants such work, so the profile now does, and the prompt stayed the same. In 5 more passes ($0.0076) that tender was a match every time, 93% to 100% of the alerts were relevant, and at most 1 of 16 relevant tenders was rejected. This shows that the profile text works. It is not a new measure of accuracy, because the profile was changed after seeing this sample. The same goes for `evals/software/result.json`, which is measured again with each change: use it to compare changes, and not as the accuracy of the agent.
+
+On 2026-12-26 the size of the company, 20 to 50 employees, was added to the profile. In 5 passes ($0.0079), 93% to 100% of the alerts were relevant, and none of the 16 relevant tenders was rejected. That is no clear change from before.
 
 What it cannot show:
 
