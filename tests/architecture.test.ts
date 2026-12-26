@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 /** From the bottom up. Folders on the same line do not import from each other. */
 const LAYERS = [
-  ['log.ts', 'text.ts', 'israel-time.ts', 'profile.ts'],
+  ['log.ts', 'text.ts', 'israel-time.ts', 'profile.ts', 'company.ts'],
   ['tender'],
   ['source', 'store'],
   ['models'],

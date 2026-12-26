@@ -1,6 +1,6 @@
 import { israelDate } from '../israel-time.ts';
 import type { Card, Condition } from '../tender/card.ts';
-import type { Company } from './company.ts';
+import type { Company } from '../company.ts';
 import type { TriageDocument } from './contract.ts';
 import { recorded, renderPlaces, renderSource, renderToCheck, shown, tenderFiles, type TenderFiles, type TriageContext } from './tool.ts';
 

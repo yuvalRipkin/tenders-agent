@@ -57,8 +57,8 @@ describe('the database before a handover', () => {
   };
 
   it('is not changed by the check', () => {
-    // The last step of the tables fails when it is done twice.
-    setVersion((version) => version - 1);
+    // The step before the last one fails when it is done twice.
+    setVersion((version) => version - 2);
     expect(needsMigration(databaseFile)).toBe(true);
     expect(() => tryMigration(databaseFile)).toThrow(/already exists/);
     expect(needsMigration(databaseFile)).toBe(true);

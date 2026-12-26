@@ -1,10 +1,11 @@
 import type Database from 'better-sqlite3';
+import { CompanySchema, emptyCompany, type Company } from '../company.ts';
 import { ProfileSchema, type Profile } from '../profile.ts';
 
 /** What the agent answers. Markdown, as `renderReport` writes it. */
 export interface Reply {
   text: string;
-  /** Set when the reply asks the person to accept a change of the profile. */
+  /** Set when the reply asks the person to accept a change. */
   proposalId?: number;
 }
 
@@ -29,12 +30,44 @@ export const DELIVERED = -1;
 /** The channel will never take the reply. */
 export const GIVEN_UP = -2;
 
-export interface Proposal {
+/** What the agent knows about the business: what to look for, and the facts that a triage checks conditions against. */
+export interface Details {
+  profile: Profile;
+  company: Company;
+}
+
+/** One change that the person answers with one yes. It holds only the parts that change. */
+export interface Change {
+  before: Partial<Details>;
+  after: Partial<Details>;
+}
+
+export interface Proposal extends Change {
   id: number;
   turnId: number;
-  after: Profile;
   accepted: boolean | null;
 }
+
+export interface SavedChange extends Change {
+  /** Counts the saved changes of a profile from 1, in the order they were accepted. It never changes. */
+  number: number;
+  savedAt: string;
+}
+
+interface ChangeRow {
+  before: string | null;
+  after: string | null;
+  companyBefore: string | null;
+  companyAfter: string | null;
+}
+const CHANGE_COLUMNS = 'before, after, company_before AS companyBefore, company_after AS companyAfter';
+const toDetails = (profile: string | null, company: string | null): Partial<Details> => ({
+  ...(profile === null ? {} : { profile: ProfileSchema.parse(JSON.parse(profile)) }),
+  ...(company === null ? {} : { company: CompanySchema.parse(JSON.parse(company)) }),
+});
+const toChange = (row: ChangeRow): Change => ({
+  before: toDetails(row.before, row.companyBefore), after: toDetails(row.after, row.companyAfter),
+});
 
 export interface SpendLimits {
   perQuestionUsd: number;
@@ -68,7 +101,7 @@ const toTurn = (row: TurnRow): Turn => ({
   followed: row.followed === 1,
 });
 
-/** The conversation with the person, what it cost, and the changes of the profile that came from it. */
+/** The conversation with the person, what it cost, and the changes of the details that came from it. */
 export class ChatStore {
   readonly #db: Database.Database;
 
@@ -171,40 +204,72 @@ export class ChatStore {
    */
   currentProfile(file: Profile): { profile: Profile; fileChanged: boolean } {
     const row = this.#db
-      .prepare('SELECT after, file FROM profile_changes WHERE profile_id = ? AND accepted = 1 ORDER BY answered_at DESC, id DESC LIMIT 1')
+      .prepare('SELECT after, file FROM profile_changes WHERE profile_id = ? AND accepted = 1 AND after IS NOT NULL ORDER BY answered_at DESC, id DESC LIMIT 1')
       .get(file.id) as { after: string; file: string } | undefined;
     if (!row) return { profile: file, fileChanged: false };
     return { profile: ProfileSchema.parse(JSON.parse(row.after)), fileChanged: row.file !== JSON.stringify(file) };
   }
 
-  propose(turnId: number, before: Profile, after: Profile, file: Profile): number {
+  /** The facts of the company that the person accepted. Null when they never saved any. */
+  savedCompany(profileId: string): Company | null {
+    const facts = this.#db
+      .prepare('SELECT company_after FROM profile_changes WHERE profile_id = ? AND accepted = 1 AND company_after IS NOT NULL ORDER BY answered_at DESC, id DESC LIMIT 1')
+      .pluck()
+      .get(profileId) as string | undefined;
+    return facts === undefined ? null : CompanySchema.parse(JSON.parse(facts));
+  }
+
+  /** What counts now, with an empty company while none was saved. */
+  currentDetails(file: Profile): Details {
+    return { profile: this.currentProfile(file).profile, company: this.savedCompany(file.id) ?? emptyCompany(file.id) };
+  }
+
+  /** Saves a change that waits for a yes. Both sides of `change` hold the same parts. */
+  propose(turnId: number, { before, after }: Change, file: Profile): number {
+    const json = (value: object | undefined) => (value === undefined ? null : JSON.stringify(value));
     const { lastInsertRowid } = this.#db
-      .prepare('INSERT INTO profile_changes (turn_id, profile_id, before, after, file) VALUES (?, ?, ?, ?, ?)')
-      .run(turnId, before.id, JSON.stringify(before), JSON.stringify(after), JSON.stringify(file));
+      .prepare(
+        `INSERT INTO profile_changes (turn_id, profile_id, before, after, file, company_before, company_after)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(turnId, file.id, json(before.profile), json(after.profile), after.profile ? JSON.stringify(file) : null, json(before.company), json(after.company));
     return Number(lastInsertRowid);
   }
 
   proposal(id: number): Proposal | null {
     const row = this.#db
-      .prepare('SELECT id, turn_id AS turnId, after, accepted FROM profile_changes WHERE id = ?')
-      .get(id) as { id: number; turnId: number; after: string; accepted: number | null } | undefined;
+      .prepare(`SELECT id, turn_id AS turnId, accepted, ${CHANGE_COLUMNS} FROM profile_changes WHERE id = ?`)
+      .get(id) as (ChangeRow & { id: number; turnId: number; accepted: number | null }) | undefined;
     if (!row) return null;
-    return { ...row, after: ProfileSchema.parse(JSON.parse(row.after)), accepted: row.accepted === null ? null : row.accepted === 1 };
+    return { id: row.id, turnId: row.turnId, accepted: row.accepted === null ? null : row.accepted === 1, ...toChange(row) };
+  }
+
+  /** The newest saved changes, oldest first. */
+  savedChanges(profileId: string, count: number): SavedChange[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT row_number() OVER (ORDER BY answered_at, id) AS number, answered_at AS savedAt, ${CHANGE_COLUMNS}
+         FROM profile_changes WHERE profile_id = ? AND accepted = 1 ORDER BY number DESC LIMIT ?`,
+      )
+      .all(profileId, count) as (ChangeRow & { number: number; savedAt: string })[];
+    return rows.map((row) => ({ number: row.number, savedAt: row.savedAt, ...toChange(row) })).reverse();
   }
 
   /**
-   * Saves the answer of the person. The first answer counts. A change that was proposed for an older
-   * text of the profile is not saved, because it would undo what was accepted since.
+   * Saves the answer of the person. The first answer counts. A change that was proposed for older details
+   * is not saved, because it would undo what was accepted since.
    */
   answerProposal(id: number, accept: boolean, file: Profile, at: Date): 'saved' | 'declined' | 'answered_before' | 'outdated' {
     return this.#db
       .transaction(() => {
         const row = this.#db
-          .prepare('SELECT before, accepted FROM profile_changes WHERE id = ? AND profile_id = ?')
-          .get(id, file.id) as { before: string; accepted: number | null } | undefined;
+          .prepare(`SELECT accepted, ${CHANGE_COLUMNS} FROM profile_changes WHERE id = ? AND profile_id = ?`)
+          .get(id, file.id) as (ChangeRow & { accepted: number | null }) | undefined;
         if (!row) return 'outdated' as const;
         if (row.accepted !== null) return 'answered_before' as const;
-        const isCurrent = row.before === JSON.stringify(this.currentProfile(file).profile);
+        const now = this.currentDetails(file);
+        const isCurrent = (row.before === null || row.before === JSON.stringify(now.profile))
+          && (row.companyBefore === null || row.companyBefore === JSON.stringify(now.company));
         const accepted = accept && isCurrent;
         this.#db
           .prepare('UPDATE profile_changes SET accepted = ?, answered_at = ? WHERE id = ?')

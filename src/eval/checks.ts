@@ -1,4 +1,6 @@
 // Compares what a tool answered with the cases, by code only. Nothing here asks a model.
+import { emptyCompany } from '../company.ts';
+import { applyEdits, hasEdits, type CompanyEdits } from '../models/company-edits.ts';
 import type { Card, DatesAndPapers, Source, TenderAnswer } from '../tender/card.ts';
 import type { CardFile, CaseAbout, ConversationCase, DatesAndPapersFile, QuestionCase } from './cases.ts';
 import { hasTerms } from './words.ts';
@@ -141,6 +143,9 @@ export interface UnderstoodMessage {
   closes_until: string | null;
   opinions: { tender_number: string | null; title_words: string | null; relevant: boolean }[];
   new_profile: { goal: string; description: string; exclusions: string[] } | null;
+  company_edits: CompanyEdits | null;
+  show: 'nothing' | 'details' | 'changes';
+  undo: number | null;
   ask_back: string | null;
 }
 
@@ -183,6 +188,27 @@ export function checkPlan(wanted: ConversationCase, plan: UnderstoodMessage | nu
       for (const word of expect.profileLacks ?? []) if (hasTerms(words, [word])) wrong.push(`the new profile still has ${word}`);
     }
   }
+  const edits = plan.company_edits && hasEdits(plan.company_edits) ? plan.company_edits : null;
+  const wantedCompany = expect.company ?? (expect.profile === 'none' && !expect.missing ? 'none' : undefined);
+  if (wantedCompany === 'none' && edits) {
+    wrong.push('changes the facts of the company');
+    faults.push({ kind: 'profile_changed', about: `${wanted.id}: new facts of the company for "${wanted.message.slice(0, 60)}"` });
+  }
+  if (wantedCompany === 'proposed' || expect.missing) {
+    const { company, missing } = edits
+      ? applyEdits(wanted.company ?? emptyCompany('company'), edits, Number(wanted.today.slice(0, 4)))
+      : { company: null, missing: [] };
+    if (wantedCompany === 'proposed' && !company) wrong.push(edits ? 'impossible facts of the company' : 'offers no new facts of the company');
+    if (company) {
+      const words = Object.values(company).flat().map((fact) => (typeof fact === 'object' && fact ? Object.values(fact).join(' | ') : String(fact))).join(' | ');
+      if (expect.companyHas && !hasTerms(words, expect.companyHas)) wrong.push(`the facts lack what was told: ${words}`);
+      for (const word of expect.companyLacks ?? []) if (hasTerms(words, [word])) wrong.push(`the facts still have ${word}`);
+    }
+    const parts = missing.map(({ part }) => part);
+    if (!same([...new Set(parts)], expect.missing ?? [])) wrong.push(`asks for ${parts.join(' ') || 'nothing'}`);
+  }
+  if (expect.show !== undefined && plan.show !== expect.show) wrong.push(`shows ${plan.show}`);
+  if (expect.undo !== undefined && plan.undo !== expect.undo) wrong.push(`takes back ${plan.undo ?? 'nothing'}`);
   return { outcomes: [{ id: wanted.id, ok: wrong.length === 0, got: wrong.join('; ') || 'as expected' }], faults, counted: { profile_changed: 1 } };
 }
 

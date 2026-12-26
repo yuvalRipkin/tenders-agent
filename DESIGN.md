@@ -12,10 +12,10 @@ A file in `src/` imports only from its own folder and from the rows below its ow
 | `telegram/` | Sending to Telegram and reading from it |
 | `daily/`, `chat/`, `mcp/`, `eval/`, `triage/`, `langsmith/` | The sync, sorting into types of business, schedule, day checks and reminders, the conversation, the connection for other agents, the accuracy evaluation and the quality evals, the triage of a tender (see Triage), and the copy of a trace for LangSmith. None of them imports another |
 | `graph/` | The graph, its state, the report and the trace |
-| `models/` | Prompts, providers, prices and the cost limit |
+| `models/` | Prompts, providers, prices, the cost limit, and how code applies what a model answers about the facts of a company |
 | `source/`, `store/` | Reading mr.gov.il, and the database. Neither knows the other |
 | `tender/` | What a tender is, which ones can be bid on, the types of business, and what a judgment and a card of one hold |
-| `log.ts`, `text.ts`, `israel-time.ts`, `profile.ts` | Used everywhere |
+| `log.ts`, `text.ts`, `israel-time.ts`, `profile.ts`, `company.ts` | Used everywhere. The last two are what is known about the business: what to look for, and the facts that a triage checks conditions against |
 
 `Store` (`src/store/store.ts`) has one part for each subject, such as `store.tenders` and `store.runs`, each in its own file. A new subject gets a new file.
 
@@ -29,7 +29,7 @@ The top folder `web/` is the web app, also a package of its own. It is a public 
 flowchart LR
   site[mr.gov.il] -->|sync, in the morning| db[(database)]
   db --> agent[agent, at any hour] --> report
-  db <-->|at any hour| chat[questions, feedback, profile]
+  db <-->|at any hour| chat[questions, feedback, profile, company facts]
   db -->|MCP server, at any hour| others[other agents]
 ```
 
@@ -238,13 +238,13 @@ Another agent connects through an MCP server (`src/mcp/server.ts`). It reads the
 
 ## Conversation
 
-A person writes in free language, and the agent works out what is wanted. `src/chat/conversation.ts` holds all of it and knows no channel: the limits, the approval of a profile change, the feedback and the memory of the last messages. Two thin connections carry it: `src/telegram/chat.ts` and the terminal (`pnpm paid:chat --profile <file>`). Another channel needs only such a connection.
+A person writes in free language, and the agent works out what is wanted. `src/chat/conversation.ts` holds all of it and knows no channel: the limits, the approval of a change, the feedback and the memory of the last messages. Two thin connections carry it: `src/telegram/chat.ts` and the terminal (`pnpm paid:chat --profile <file>`). Another channel needs only such a connection.
 
 ```mermaid
 flowchart LR
   message --> plan[plan: what is wanted] --> code{code}
   code -->|opinion| feedback[(feedback)]
-  code -->|new profile| proposal --> yes{person says yes} --> profile[(profile_changes)]
+  code -->|new profile, company facts, or going back| proposal --> yes{person says yes} --> profile[(profile_changes)]
   code -->|question| look[saved tenders] --> answer[answer: choose and explain] --> reply
 ```
 
@@ -265,9 +265,23 @@ flowchart LR
 - New feedback does not cause rejected tenders to be judged again, because that could use up the budget of a run each time. A change of the profile does.
 - Only feedback with the source `person` counts for any of this.
 
-### Change of the profile
+### Change of the profile and of the company facts
 
-The change is kept in the database, because the profile files are part of the image. `ChatStore.currentProfile` gives the last accepted one, or the file when there is none. `paid:run` and the daily schedule use it. `paid:sample`, `paid:evaluate` and `tenders:fetch` use the file. The `id` never changes, so the memory stays.
+The person tells what is new in free words, such as "we hired two testers and got ISO 27001", and does not name fields. `plan` works out which parts change:
+
+- **The profile** (`src/profile.ts`): what to look for. `plan` gives the whole new text.
+- **The facts of the company** (`src/company.ts`): the founding year, turnover, staff, certificates, projects and other facts. The tender card compares them with the conditions (see Triage). `plan` gives only the edits, each with the number of its fact, and code makes them (`src/models/company-edits.ts`). So a cheap model cannot change a fact that nobody talked about.
+
+Then code does the rest:
+
+- **What is missing** is asked for with fixed questions, such as in which years a project was, or whether it still goes on. A fact without a part that it needs is not saved, and the other facts of the message do not wait for it.
+- **One change, one yes.** The reply shows every difference in both parts. A change of the last 5 messages that still waits for an answer becomes part of the next one, so facts can be added over several messages, unless the details were changed elsewhere since. Impossible facts, such as the turnover of a year to come, are refused.
+- **"Update my company details"** without saying what shows everything that is written, by code and without a second question to a model.
+- **Going back:** each saved change has a number that never changes. The person can ask for the list (the 8 newest), and to take one back by its number or its subject. That proposes what was there before it, in the parts that it changed, and also takes back what was changed after it there. It needs a yes like every change, and can be taken back too.
+
+The facts belong to the id of the profile and start empty, so a new business is described from nothing. They stay until the person changes them, also when the conversation itself is no longer remembered. `paid:card` uses them, unless `--company` names a file. While there are none, also after all were taken back, it uses the made-up company and says so.
+
+A change is kept in the database, because the profile files are part of the image. `ChatStore.currentProfile` gives the last accepted one, or the file when there is none. `paid:run` and the daily schedule use it. `paid:sample`, `paid:evaluate` and `tenders:fetch` use the file. The `id` never changes, so the memory stays.
 
 When the file is edited after a change was accepted, the accepted one still counts, and each run logs a warning. To go back, ask the agent to return to the original profile: it proposes the text of the file.
 
@@ -591,7 +605,7 @@ The accuracy evaluation above measures one step with one sample. The quality eva
 | `card` | A threshold condition, with the words and the page where it was read | The card shows it, every quote of the card is on its page, and "met" appears only where the case agrees |
 | `questions` | A question about a tender, with its answer and the words it was read in, or "the documents do not say" | The answer holds the expected words and a source, or is "not found" |
 | `dates-and-papers` | A date or a paper to hand in, with its words and page | The day and time are exact, and the paper is listed |
-| `conversation` | One message of the person, with what was shown before | What `askPlan` understood: where to look, which tenders, which dates, which opinions, and a new profile only when asked |
+| `conversation` | One message of the person, with what was shown before | What `askPlan` understood: where to look, which tenders, which dates, which opinions, which facts of the company and what is missing in them, which change to take back, and a change only when asked |
 | `types` | A tender with its topics, and the types of business it is for | The first type is the expected one, and a planted instruction in the text is ignored |
 | `flow` | A tender of the saved list, and what a report may do with it | Two runs of the whole graph on a copy that remembers no earlier run: shown, not shown as a match, or never shown to a model. The second run shows nothing again |
 

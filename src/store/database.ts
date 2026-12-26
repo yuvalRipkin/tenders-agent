@@ -292,6 +292,29 @@ const MIGRATIONS = [
     sorted_at TEXT NOT NULL
   ) STRICT;
   `,
+  `
+  -- A change can now be of the profile, of the facts of the company, or of both, with one yes. A part that does not change is null.
+  CREATE TABLE new_profile_changes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    turn_id INTEGER NOT NULL REFERENCES chat_turns,
+    profile_id TEXT NOT NULL,
+    before TEXT,
+    after TEXT,
+    -- The profile file at that time, to notice when it was edited later.
+    file TEXT,
+    company_before TEXT,
+    company_after TEXT,
+    accepted INTEGER CHECK (accepted IN (0, 1)),
+    answered_at TEXT,
+    CHECK ((before IS NULL) = (after IS NULL) AND (before IS NULL) = (file IS NULL)),
+    CHECK ((company_before IS NULL) = (company_after IS NULL)),
+    CHECK (after IS NOT NULL OR company_after IS NOT NULL)
+  ) STRICT;
+  INSERT INTO new_profile_changes (id, turn_id, profile_id, before, after, file, accepted, answered_at)
+    SELECT id, turn_id, profile_id, before, after, file, accepted, answered_at FROM profile_changes;
+  DROP TABLE profile_changes;
+  ALTER TABLE new_profile_changes RENAME TO profile_changes;
+  `,
 ];
 
 /** Opens the database, creates it when missing, and brings its tables up to date. */

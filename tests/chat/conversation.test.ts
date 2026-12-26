@@ -8,7 +8,7 @@ import { GIVEN_UP, type SpendLimits } from '../../src/store/chat.ts';
 import { openDatabase } from '../../src/store/database.ts';
 import type { Opinion } from '../../src/store/feedback.ts';
 import { Store } from '../../src/store/store.ts';
-import { FakeModel, plan } from '../helpers/model.ts';
+import { edits, FakeModel, plan } from '../helpers/model.ts';
 import { details, NOW, tender } from '../helpers/tenders.ts';
 import { MemorySaver } from '@langchain/langgraph';
 
@@ -224,7 +224,7 @@ describe('text of a tender', () => {
   });
 
   it('can only lead to text and a choice of tenders', async () => {
-    const wanted = { new_profile: { goal: 'x', description: 'x', exclusions: [] }, opinions: [{ tender_number: '14', title_words: null, relevant: true }] };
+    const wanted = { new_profile: { goal: 'x', description: 'x', exclusions: [] }, company_edits: edits({ founded_year: 1999 }), undo: 1, opinions: [{ tender_number: '14', title_words: null, relevant: true }] };
     model.answers.push(plan({ question: 'q', look_in: 'open_tenders' }), { text: 'ok', tender_numbers: ['14'], ...wanted });
     await say('מה פתוח?');
     expect(store.feedback.listFeedback('p')).toEqual([]);
@@ -369,6 +369,196 @@ describe('a change of the profile', () => {
     await say('כן');
     expect(store.chat.currentProfile(profile).fileChanged).toBe(false);
     expect(store.chat.currentProfile({ ...profile, goal: 'נערך' })).toEqual({ profile: { ...profile, goal: 'אחר' }, fileChanged: true });
+  });
+});
+
+describe('the facts of the company', () => {
+  const saved = () => store.chat.savedCompany('p');
+  const TESTERS = { number: null, item: { role: 'בודקי תוכנה', count: 2, detail: null } };
+  const project = (years: { from_year: number | null; to_year: number | null }) =>
+    ({ number: null, item: { customer: 'מרפאה', customer_type: 'חברה פרטית', goes_on: null, nis: 400_000, description: 'אתר לזימון תורים', ...years } });
+  const facts = (parts: object, more: object = {}) => plan({ company_edits: edits(parts), ...more });
+  /** Each change is accepted a minute after the one before. */
+  const later = () => { clock = new Date(clock.getTime() + 60_000); };
+  async function accept(...answers: object[]) {
+    model.answers.push(...answers);
+    await say('עדכון');
+    later();
+    return say('כן');
+  }
+
+  it('are worked out from free words, shown, and saved only after a yes', async () => {
+    model.answers.push(facts({ staff: [TESTERS], certificates: [{ number: null, item: 'ISO 27001' }] }));
+    const reply = await say('גייסנו שני בודקי תוכנה וקיבלנו ISO 27001');
+    expect(reply).toContain('- נוסף: צוות: 2 בודקי תוכנה\n- נוסף: תעודה: ISO 27001');
+    // The search did not change, so nothing is said about it.
+    expect(reply).not.toContain('בהרצה הבאה');
+    expect(saved()).toBeNull();
+    later();
+    expect(await say('כן')).toContain('כרטיס המכרז הבא יבדוק מולו');
+    expect(saved()).toMatchObject({ id: 'p', staff: [{ role: 'בודקי תוכנה', count: 2, detail: null }], certificates: ['ISO 27001'] });
+    // Facts alone do not freeze the profile: an edit of its file still counts.
+    expect(store.chat.currentProfile({ ...profile, goal: 'נערך' })).toEqual({ profile: { ...profile, goal: 'נערך' }, fileChanged: false });
+  });
+
+  it('are asked for when a part is missing, and one yes saves all', async () => {
+    model.answers.push(
+      facts({ staff: [TESTERS], projects: [project({ from_year: null, to_year: null })] }),
+      facts({ projects: [project({ from_year: 2025, to_year: 2026 })] }),
+    );
+    const reply = await say('גייסנו שני בודקים ובנינו אתר למרפאה');
+    expect(reply).toContain('באילו שנים היה הפרויקט: מרפאה?');
+    expect(reply).toContain('צוות: 2 בודקי תוכנה');
+    const next = await say('2025 עד 2026');
+    // The model saw the facts that wait for the yes, so that it does not add them again.
+    expect(model.asked[1]?.input['company']).toMatchObject({ staff: [{ number: 1, role: 'בודקי תוכנה' }] });
+    expect(next).toContain('צוות: 2 בודקי תוכנה');
+    expect(next).toContain('פרויקט: מרפאה (חברה פרטית), 2025 - 2026, 400,000 ש״ח: אתר לזימון תורים');
+    await say('כן');
+    expect(saved()).toMatchObject({ staff: [{ count: 2 }], projects: [{ fromYear: 2025, toYear: 2026 }] });
+  });
+
+  it('that wait for a yes are not lost by a mistake, a question, or another change', async () => {
+    model.answers.push(
+      facts({ staff: [TESTERS] }),
+      facts({ turnover: [{ year: 2031, nis: 1 }] }),
+      plan({ question: 'q' }), { text: 'x', tender_numbers: [] },
+      change({ goal: 'אחר' }),
+    );
+    await say('גייסנו שני בודקים');
+    const refused = await say('המחזור ב-2031 היה שקל');
+    expect(refused).toContain('לא ייתכן');
+    expect(refused).toContain('צוות: 2 בודקי תוכנה');
+    await say('מה השעה?');
+    const all = await say('וגם תחפש משהו אחר');
+    expect(all).toContain('צוות: 2 בודקי תוכנה');
+    expect(all).toContain('אחרי השינוי: אחר');
+    await say('כן');
+    expect(saved()?.staff).toHaveLength(1);
+    expect(store.chat.currentProfile(profile).profile.goal).toBe('אחר');
+  });
+
+  it('that wait never take back what was accepted in another channel', async () => {
+    model.answers.push(
+      facts({ staff: [TESTERS] }),
+      facts({ certificates: [{ number: null, item: 'ISO 27001' }] }),
+      facts({ founded_year: 2018 }),
+    );
+    await say('גייסנו שני בודקים');
+    await say('קיבלנו ISO 27001', { channel: 'terminal' });
+    await say('כן', { channel: 'terminal' });
+    expect(await say('הוקמנו ב-2018')).not.toContain('הוסר');
+    await say('כן');
+    expect(saved()).toMatchObject({ certificates: ['ISO 27001'], foundedYear: 2018, staff: [] });
+  });
+
+  it('only ask, when nothing can be saved yet', async () => {
+    model.answers.push(facts({ projects: [project({ from_year: null, to_year: null })] }));
+    const reply = await say('בנינו אתר למרפאה');
+    expect(reply).toContain('באילו שנים');
+    expect(reply).not.toContain('לשמור');
+    expect(db.prepare('SELECT count(*) FROM profile_changes').pluck().get()).toBe(0);
+  });
+
+  it('change together with the profile, with one yes', async () => {
+    model.answers.push(facts({ staff: [{ number: null, item: { role: 'עובדים', count: 60, detail: null } }] }, { new_profile: { ...profile, id: undefined, description: 'חברת תוכנה, 60 עובדים' } }));
+    await say('אנחנו עכשיו 60 עובדים');
+    later();
+    await say('כן');
+    expect(saved()?.staff).toEqual([{ role: 'עובדים', count: 60, detail: null }]);
+    expect(store.chat.currentProfile(profile).profile.description).toBe('חברת תוכנה, 60 עובדים');
+  });
+
+  it('are refused when they are impossible, or say what is written already', async () => {
+    await accept(facts({ founded_year: 2018 }));
+    model.answers.push(facts({ founded_year: 2031 }), facts({ founded_year: 2018 }), plan({ company_edits: edits() }));
+    expect(await say('הוקמנו ב-2031')).toContain('לא ייתכן');
+    expect(await say('הוקמנו ב-2018')).toContain('כבר כתוב כך');
+    // Edits that hold nothing are no change at all.
+    expect(await say('תודה')).toContain('אפשר לכתוב לי בחופשיות');
+    expect(saved()?.foundedYear).toBe(2018);
+  });
+
+  it('and the profile are shown by code, without a second question to a model', async () => {
+    model.answers.push(plan({ show: 'details', question: 'מה כתוב בפרופיל?' }));
+    const reply = await say('מה כתוב אצלך על החברה שלי?');
+    expect(reply).toContain('מכרזי תוכנה');
+    expect(reply).toContain('עוד לא כתוב כאן דבר');
+    expect(model.asked).toHaveLength(1);
+  });
+
+  it('of one profile stay out of another', async () => {
+    await accept(facts({ founded_year: 2018 }));
+    expect(store.chat.savedCompany('other')).toBeNull();
+    expect(store.chat.savedChanges('other', 5)).toEqual([]);
+  });
+
+  describe('and taking a change back', () => {
+    beforeEach(async () => {
+      await accept(facts({ founded_year: 2018 }));
+      await accept(change({ goal: 'אחר' }));
+      await accept(facts({ founded_year: 2019 }));
+    });
+
+    it('lists the saved changes with their numbers', async () => {
+      model.answers.push(plan({ show: 'changes' }));
+      const reply = await say('מה שינית?');
+      expect(reply?.match(/שינוי \d, /g)).toEqual(['שינוי 1, ', 'שינוי 2, ', 'שינוי 3, ']);
+      expect(reply).toContain('- הוסר: שנת הקמה: 2018\n- נוסף: שנת הקמה: 2019');
+      expect(model.asked.at(-1)?.input['saved_changes']).toMatchObject([{ number: 1 }, { number: 2, what: expect.stringContaining('אחר') as string }, { number: 3 }]);
+    });
+
+    it('goes back only after a yes, and is itself a change that can be taken back', async () => {
+      model.answers.push(plan({ undo: 3 }));
+      expect(await say('תחזיר את השינוי האחרון')).toContain('- הוסר: שנת הקמה: 2019\n- נוסף: שנת הקמה: 2018');
+      expect(saved()?.foundedYear).toBe(2019);
+      later();
+      await say('כן');
+      expect(saved()?.foundedYear).toBe(2018);
+      await accept(plan({ undo: 4 }));
+      expect(saved()?.foundedYear).toBe(2019);
+    });
+
+    it('goes back to before an older change, only in the part that it changed', async () => {
+      await accept(plan({ undo: 1 }));
+      expect(saved()?.foundedYear).toBeNull();
+      expect(store.chat.currentProfile(profile).profile.goal).toBe('אחר');
+      await accept(plan({ undo: 2 }));
+      expect(store.chat.currentProfile(profile).profile).toEqual(profile);
+    });
+
+    it('keeps a change of the other part that waits for a yes', async () => {
+      model.answers.push(facts({ staff: [TESTERS] }));
+      await say('גייסנו שני בודקים');
+      await accept(plan({ undo: 2 }));
+      expect(store.chat.currentProfile(profile).profile).toEqual(profile);
+      expect(saved()?.staff).toHaveLength(1);
+    });
+
+    it('shows the list when it is not clear which one is meant, or when it is not there', async () => {
+      model.answers.push(plan({ undo: 0 }), plan({ undo: 17 }));
+      expect(await say('תבטל שינוי')).toContain('השינויים שנשמרו');
+      expect(await say('תבטל את 17')).toContain('השינויים שנשמרו');
+      expect(saved()?.foundedYear).toBe(2019);
+    });
+  });
+
+  it('say that there is nothing to take back', async () => {
+    model.answers.push(plan({ undo: 0 }));
+    expect(await say('undo the last change')).toContain('nothing to undo');
+  });
+
+  it('answer a press in the 200 characters that Telegram shows', async () => {
+    model.answers.push(
+      facts({ founded_year: 2018 }, { new_profile: { goal: 'other', description: 'other', exclusions: [] } }),
+      facts({ founded_year: 2019 }, { new_profile: { goal: 'אחר', description: 'אחר', exclusions: [] } }),
+    );
+    for (const message of ['we were founded in 2018', 'הוקמנו ב-2019']) {
+      const turn = await open().say({ channel: 'test', text: message });
+      const { text } = open().answerProposal(turn?.reply?.proposalId ?? 0, true);
+      expect(text.length).toBeGreaterThan(80);
+      expect(text.length).toBeLessThanOrEqual(200);
+    }
   });
 });
 

@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { CardSchema, DatesAndPapersSchema, TenderAnswerSchema } from '../../src/tender/card.ts';
-import { loadCompany } from '../../src/triage/company.ts';
+import { loadCompany } from '../../src/company.ts';
 import { CardRequestSchema, DatesAndPapersRequestSchema, FailureSchema, QuestionRequestSchema } from '../../src/triage/contract.ts';
 
 const FOLDER = 'triage/contract';
