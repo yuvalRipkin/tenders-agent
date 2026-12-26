@@ -3,12 +3,12 @@
 // Loopback is blocked too, because an HTTP proxy often listens there.
 import net from 'node:net';
 
-const KEYS = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'OPENAI_API_KEY', 'GOOGLE_API_KEY', 'TELEGRAM_BOT_TOKEN'];
+const KEYS = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'OPENAI_API_KEY', 'GOOGLE_API_KEY', 'TELEGRAM_BOT_TOKEN', 'LANGSMITH_API_KEY'];
 
 if (process.env['CI']) {
   const present = KEYS.filter((name) => process.env[name]);
   if (present.length > 0) {
-    throw new Error(`CI must not hold model or Telegram credentials, but found: ${present.join(', ')}`);
+    throw new Error(`CI must not hold model, Telegram or LangSmith credentials, but found: ${present.join(', ')}`);
   }
 }
 

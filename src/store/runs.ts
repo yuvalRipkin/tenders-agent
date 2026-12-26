@@ -299,4 +299,36 @@ export class RunStore {
       .all(runId) as (Omit<TraceEvent, 'data'> & { data: string })[];
     return rows.map((row) => ({ ...row, data: JSON.parse(row.data) as TraceEvent['data'] }));
   }
+
+  /**
+   * Runs with events since this time that were not sent to LangSmith, oldest first. Leaves out a run
+   * that is still working. It can already be `completed` while its last events are being saved.
+   */
+  runsToTrace(time: Date): { run: RunRecord; input: string | null; events: TraceEvent[] }[] {
+    const isWorking = this.isRunWorking();
+    return this.#db.transaction(() => {
+      const rows = this.#db
+        .prepare(
+          `SELECT r.id, r.input, coalesce(s.last_event_id, 0) AS sent FROM runs r LEFT JOIN sent_traces s ON s.run_id = r.id
+           WHERE EXISTS (SELECT 1 FROM run_events e WHERE e.run_id = r.id AND e.id > coalesce(s.last_event_id, 0) AND e.started_at >= ?)
+           ORDER BY r.started_at`,
+        )
+        .all(time.toISOString()) as { id: string; input: string | null; sent: number }[];
+      return rows.flatMap(({ id, input, sent }) => {
+        const run = this.getRun(id);
+        const events = this.runEvents(id).filter((e) => e.id > sent);
+        const mayGoOn = isWorking && (run?.status === 'running' || events.some((e) => e.ms === null));
+        return run && !mayGoOn ? [{ run, input, events }] : [];
+      });
+    })();
+  }
+
+  setTraceSent(runId: string, lastEventId: number, at: Date): void {
+    this.#db
+      .prepare(
+        `INSERT INTO sent_traces (run_id, last_event_id, sent_at) VALUES (?, ?, ?)
+         ON CONFLICT (run_id) DO UPDATE SET last_event_id = excluded.last_event_id, sent_at = excluded.sent_at`,
+      )
+      .run(runId, lastEventId, at.toISOString());
+  }
 }

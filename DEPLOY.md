@@ -57,6 +57,10 @@ All are in `.env`. After a change, run `docker compose up -d`.
 | `RUN_AT_UTC` | Start of the daily sync, which the run follows, from 04:00 to 08:14 | `04:15` |
 | `MAX_COST_USD` | A run stops looking at this cost. The last step can add about $0.05 | `0.04` |
 | `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` | Where reports and alerts go. See the next section | none, so nothing is sent |
+| `LANGSMITH_API_KEY` | Sends a copy of each run's trace to LangSmith. See Traces in LangSmith | none, so nothing is sent |
+| `LANGSMITH_ENDPOINT` | Where the LangSmith account is: `https://api.smith.langchain.com` (US) or `https://eu.api.smith.langchain.com` | US |
+| `LANGSMITH_WORKSPACE_ID` | The id of the workspace. Only a key of the whole organization needs it | none |
+| `LANGSMITH_PROJECT` | The project there. It is made by itself | `tenders-agent` |
 | `TELEGRAM_REMINDERS` | `ask`: the bot asks before each deadline reminder. `automatic`: reminders go out by themselves | `ask` |
 
 Profiles are part of the image, so a changed file needs an update. A change that you accept in the conversation needs none, and counts before the file.
@@ -87,6 +91,21 @@ docker compose exec agent node src/cli/chat.ts --profile profiles/software.json
 ```
 
 The alert is sent by this server. When it is off, the alert about the missed days comes only once it is back.
+
+## Traces in LangSmith
+
+Optional. [SECURITY.md](SECURITY.md) says what is sent.
+
+1. Make a free account at [smith.langchain.com](https://smith.langchain.com), or at [eu.smith.langchain.com](https://eu.smith.langchain.com) to keep the traces in the EU. This cannot be changed later.
+2. In its settings, create an API key for one workspace. A key of the whole organization can do more than this needs, and works only with `LANGSMITH_WORKSPACE_ID`.
+3. On the host, open `.env` in an editor and put the key after `LANGSMITH_API_KEY=`. For an EU account, set `LANGSMITH_ENDPOINT` too. Never send the key to anyone, also not in a chat with an agent.
+4. Run `docker compose up -d`, and try the key with the runs of the last week. This is free:
+
+   ```sh
+   docker compose exec agent node src/cli/send-traces.ts
+   ```
+
+The traces are then in the project `tenders-agent`. A key that does not work shows a warning in the log, and the runs go on.
 
 ## Triage of a tender
 

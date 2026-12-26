@@ -15,7 +15,7 @@ const profile: Profile = { id: 'p1', goal: 'מטרה סודית', description: '
 const judge = (publicationNumber: string, verdict: Judgment['verdict']): Judgment => ({
   publicationNumber, verdict, score: 70, confidence: 0.8, reason: `סיבה ${verdict}`,
 });
-const use = { model: 'fake-1', inputTokens: 120, outputTokens: 30 };
+const use = { model: 'fake-1', inputTokens: 120, outputTokens: 30, outputCostUsd: 0.01 };
 
 let db: Database.Database;
 let store: Store;

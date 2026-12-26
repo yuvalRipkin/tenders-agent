@@ -3,7 +3,7 @@ import { destination, pino, stdTimeFunctions, type DestinationStream, type Logge
 export type { Logger };
 
 /** API keys, also the masked ones that a provider quotes back in an error. */
-const KEY = /\bsk-[\w*.-]+/g;
+const KEY = /\b(?:sk-|lsv2_)[\w*.-]+/g;
 /** The token of a Telegram bot. */
 const BOT_TOKEN = /\d{6,}:[\w-]{30,}/g;
 /** Lengths are limited so that a long string stays quick. A package path (`zod@4.6.7`) is no address. */

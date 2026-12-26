@@ -114,6 +114,7 @@ describe('openDatabase', () => {
   it('keeps saved triage requests when their table is made again', () => {
     store.tenders.saveList([tender('1')], true, NOW);
     db.exec(`
+      DROP TABLE sent_traces;
       DROP TABLE triage_requests;
       CREATE TABLE triage_requests (
         id INTEGER PRIMARY KEY AUTOINCREMENT, publication_number TEXT NOT NULL REFERENCES tenders,
@@ -123,8 +124,8 @@ describe('openDatabase', () => {
       CREATE INDEX triage_requests_by_tender ON triage_requests (publication_number, kind);
       INSERT INTO triage_requests VALUES (7, '1', 'question', NULL, 'מה?', '{}', NULL, 0.01, '${NOW.toISOString()}', NULL);
     `);
-    // The table was made again in the last step. A later step makes this number wrong.
-    db.pragma(`user_version = ${(db.pragma('user_version', { simple: true }) as number) - 1}`);
+    // The table was made again two steps ago, and the last step added sent_traces. A later step makes this number wrong.
+    db.pragma(`user_version = ${(db.pragma('user_version', { simple: true }) as number) - 2}`);
     db.close();
     db = openDatabase(file);
     const { triage } = new Store(db);
