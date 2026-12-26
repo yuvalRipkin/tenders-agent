@@ -338,6 +338,19 @@ export class TenderStore {
   }
 
   /**
+   * Whether the page of a tender was never read, and failed again on a later day than the one the
+   * tender was first listed on. A page that failed only on its first day gets another try.
+   */
+  isPageMissing(publicationNumber: string): boolean {
+    return this.#db
+      .prepare(
+        `SELECT 1 FROM tenders WHERE publication_number = ? AND date(page_failed_at) > date(first_seen_at)
+           AND publication_number NOT IN (SELECT publication_number FROM tender_details)`,
+      )
+      .get(publicationNumber) !== undefined;
+  }
+
+  /**
    * Listed tenders whose status accepts bids, newest update first. A deadline can pass between two
    * syncs, so check it too: see `filterTenders`.
    */
