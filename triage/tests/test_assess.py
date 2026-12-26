@@ -17,7 +17,7 @@ def condition(quote: str, comparison: Comparison = Comparison.NONE, at_least: fl
     part = Part(1, quote)
     source = Source(document_id="A1", quote=quote, page=1, section=None)
     measure = Measure(comparison=comparison, at_least=at_least, years=list(years))
-    return Found(Kind.CONDITION, quote, source, measure, ReadDocument(BOOKLET, "print", [part]), part, 0)
+    return Found(Kind.CONDITION, quote, source, measure, ReadDocument(BOOKLET, [part]), part, 0)
 
 
 EACH = Comparison.TURNOVER_EACH_YEAR
@@ -55,6 +55,11 @@ def test_a_missing_fact_is_unknown_and_named() -> None:
     assert turnover and turnover.missing_fact == "מחזור החברה בשנים 2023, 2024, 2025"
 
 
+def test_a_turnover_that_no_tender_would_ask_for_is_unknown() -> None:
+    verdict = compare(condition("המחזור לשנת 2024 עולה על 2.9 ₪", EACH, 2.9, 2024), COMPANY, 2026)
+    assert verdict and verdict.status is Status.UNKNOWN
+
+
 def test_periods_count_back_from_the_deadline() -> None:
     request = CardRequest(documents=[BOOKLET], company=COMPANY, today="2026-12-26", deadline=None, max_cost_usd=1)
     assert count_from(request) == date(2026, 12, 26)
@@ -75,7 +80,7 @@ def test_a_booklet_with_many_conditions_fits_in_the_default_budget(library: Libr
 
     quote = "המציע מעסיק עשרה מפתחים בעלי ניסיון. " * 7
     found = [condition(f"{n} {quote}") for n in range(20)]
-    document = ReadDocument(BOOKLET, "print", [f.part for f in found])
+    document = ReadDocument(BOOKLET, [f.part for f in found])
     request = CardRequest(documents=[BOOKLET], company=COMPANY, today="2026-12-26", deadline=None, max_cost_usd=0.15)
     models = models_for(Priced(Judgments=all_met), 0.15)
 

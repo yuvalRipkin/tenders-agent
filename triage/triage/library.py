@@ -135,7 +135,9 @@ class Library:
 
     @staticmethod
     def _key(models: Models, document: ReadDocument) -> str:
-        return _hash(f"{VERSION} {models.provider.embedding_model} {document.fingerprint}")
+        # By its text and not by the file, because a later version of the code can read the file in other parts.
+        text = "\0".join(f"{p.number} {p.text}" for p in document.parts)
+        return _hash(f"{VERSION} {models.provider.embedding_model} {text}")
 
 
 def split(text: str) -> list[str]:

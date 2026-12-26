@@ -27,8 +27,9 @@ async def read_all(documents: list[Document], folder: Path) -> tuple[list[ReadDo
     unread: list[UnreadDocument] = []
     for document, result in zip(documents, results, strict=True):
         if isinstance(result, ReadDocument):
-            first = done.get(result.fingerprint)
-            done[result.fingerprint] = _one_of(first, result) if first else result
+            # By the text, because a file can be there again with other bytes and the same words.
+            first = done.get(_text(result))
+            done[_text(result)] = _one_of(first, result) if first else result
         elif isinstance(result, UnreadableError):
             unread.append(UnreadDocument(document_id=document.id, reason=str(result)))
         else:

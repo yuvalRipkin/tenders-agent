@@ -27,7 +27,7 @@ def test_a_file_under_two_names_keeps_the_date_it_was_first_there() -> None:
 
 def read_as(id: str, text: str, name: str = "חוברת המכרז") -> ReadDocument:
     document = Document(id=id, name=name, file=f"{id}.pdf", published_at="2026-12-01T08:00:00.000Z")
-    return ReadDocument(document, id, [Part(1, text)])
+    return ReadDocument(document, [Part(1, text)])
 
 
 def test_a_translation_is_named_and_not_read_when_the_hebrew_one_is_there(monkeypatch: pytest.MonkeyPatch) -> None:

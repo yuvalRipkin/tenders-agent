@@ -358,7 +358,7 @@ It is one repository because the two change together: a new field in the card to
 
 ### The card
 
-1. **Read** (`documents.py`). Text page by page from a PDF, and by heading from a Word file, in a process with limited time and memory. A page with a picture and almost no text counts as a scan, and a picture beside text is listed to check, also one shaped like a line of text: some real files keep whole clauses that way. A Hebrew letter that a file stores as a Latin one, such as "ð" for "נ", is repaired (`text.py`). One real booklet has 4,559 of them, and without this no search for "תנאי" finds anything in it. A file that is there twice is read once. A version in another language is named as unread when the Hebrew one is there. So are Excel, ZIP and old Word files.
+1. **Read** (`documents.py`). Text page by page from a PDF, and by heading from a Word file, also with the heading styles of the government's template, in a process with limited time and memory. A page with a picture and almost no text counts as a scan, and a picture beside text is listed to check, also one shaped like a line of text: some real files keep whole clauses that way. A Hebrew letter that a file stores as a Latin one, such as "ð" for "נ", is repaired (`text.py`). One real booklet has 4,559 of them, and without this no search for "תנאי" finds anything in it. A file that is there twice is read once. A version in another language is named as unread when the Hebrew one is there. So are Excel, ZIP and old Word files.
 2. **Find conditions** (`conditions.py`). The cheap model reads all of the text, not only what a search finds, because a missed condition is the worst mistake. Code looks for each quote in the pages. What is shown is the text of the page and not the words of the model. A claimed condition whose quote is not there is dropped, and its page is listed to check. So is a page with words such as "minimum turnover" where no condition was found.
 3. **Put in order** (`tidy.py`). A real booklet states a condition in its chapter of conditions, again in the offer form, and again in a declaration. The stronger model says which conditions ask for nothing beyond earlier ones, and code refuses it when an amount, a date or the date of the document differs, or when code could compare the repeat with the company and not the first. A repeat is shown as a page beside the first, and an answer that changes its paragraph changes the condition. The model also sets apart routine papers, and what the offer has to describe for its score. Both are listed in short and not compared with the company, except what code can compare. The most serious risks come first.
 4. **Apply changes** (`changes.py`). A later document, such as answers to questions, can replace or cancel a condition. The model says which one, and code accepts it only when the document has a later date. The card shows the old words too.
@@ -374,7 +374,7 @@ Passages of about 900 letters are searched by meaning (embeddings) and by exact 
 - Each request has a hard budget: $0.15 for a card and $0.02 for a question, or `--max-cost`. The highest cost of a call is set aside before it is sent. When the budget ends, the card lists the pages that were not read.
 - The same text is never paid for twice: embeddings and answers are kept, also when the card is made again for other facts.
 - Every request is saved in `triage_requests` with its cost, also when it failed.
-- Five real tenders of 20 to 137 pages: up to $0.07 for each card on 2026-12-26, while the steps still changed.
+- Ten real tenders of 25 to 183 pages: $0.01 to $0.06 for short ones, and up to $0.17 for the longest (see What was tried).
 
 The service runs only with OpenAI. `MODEL_PROVIDER` does not change it. Another provider is one more class beside `OpenAIProvider` in `models.py`, and Anthropic has no embeddings, so those would stay with OpenAI.
 
@@ -386,14 +386,24 @@ The service runs only with OpenAI. `MODEL_PROVIDER` does not change it. Another 
 
 On 2026-12-25, with real models, on two made-up documents of 9 pages together (`triage/tests/fixtures/`): all 7 conditions were found on the right page, one was replaced and one cancelled as it should be, the scanned page was listed, and a sentence that asks to mark every condition as met changed nothing. The card cost less than $0.01. This shows that the parts work together and not how accurate they are: no real booklet was read then.
 
-On 2026-12-26, on the first 5 real tenders, against lists made by hand before the cards. The code changed between the cards, so this is a first check and not a result:
+On 2026-12-26, on 10 real tenders, against lists of conditions made by hand before the cards were made:
 
-- Three have their conditions as text. On two, every line of the lists was found, also a yearly commitment that stands 20 pages after the conditions. On the third one was missed: a minimum quality score of 75%, below which an offer is disqualified. Its page was listed to check. The prompt of `conditions.py` now asks for minimum scores, which was not tried yet.
-- One is a scan and one has its conditions in a file that is not on the site. Their cards say what was not read. The scan's card also lists requirements from a Word annex as conditions, although an answer says that they do not disqualify.
-- No condition was wrongly marked as met. Only the cards of 2 tenders were compared with the company in full.
-- Before `tidy.py`, a 113-page tender had 72 conditions. With it 41 decided, 10 were papers, 3 were descriptions and 18 were repeats. The checks of code became stricter after that, and gave the same on the saved answer. Two of its repeats ask for a little more than the condition that covers them, so this step has to be measured too.
+| Target (PRODUCT.md) | Result |
+| --- | --- |
+| All conditions found | Almost. Of the first 5, one condition was missed: a minimum quality score. After a fix, all 10 were made. A minimum score was missed again, in another tender, because the model added "the" to two words of the quote. It is found since `find_quote` accepts that, and nothing else. Two smaller lines are not on the cards as such: that a subcontractor also has to meet the administrative conditions, and that a partner pays at least 50% of each project, which the card gives without the percentage |
+| Quotes on the page the card names | Code found each one there. Of 578 quotes from PDF files, a second PDF reader found nearly the same words on the same page for 462, and at least two thirds of the words for the rest, where the two readers split words in different places. Word files named the wrong chapter, which is fixed |
+| No condition wrongly marked as met | Missed. One form says "2.9 ₪" where the booklet says 2.9 million, and three lines of it were marked as met. A turnover below 10,000 shekels is now unknown. The other "met" were right |
+| The search finds the passage for 9 of 10 questions | 10 of 10. 9 answers were right. One said that an alternative turnover replaced the first one, and is right after a change of the prompt |
 
-The accuracy of the five prompts of the service (`conditions.py`, `tidy.py`, `changes.py`, `assess.py` and `question.py`) is therefore not measured yet. Their evaluation is the 10 real booklets of PRODUCT.md, against lists of conditions made by hand before looking at the card. A pull request that changes one of these prompts, or the model behind it, gives that result again or says that it was not measured. No test checks this.
+So the card stays experimental. The fixes were made after looking at these 10 tenders, so a new result needs tenders that were not used here. The hand lists have mistakes too: for one tender, the card found five conditions that the list had left out.
+
+What else it showed:
+
+- Four tenders have no readable list of conditions, or only a part: a scan, or a file that is not on the site. Their cards say so. The card of the scan also lists requirements from a Word annex as conditions, although an answer says that they do not disqualify.
+- The tenders with more than 100 pages did not fit in one run of $0.09. They took two or three, up to $0.17 together, some of it for the same work again.
+- Most conditions are "unknown", because the made-up company has few facts.
+
+The accuracy of the five prompts of the service (`conditions.py`, `tidy.py`, `changes.py`, `assess.py` and `question.py`) was measured only by this. A pull request that changes one of these prompts, or the model behind it, gives this result again or says that it was not measured. No test checks this.
 
 ## Testing
 

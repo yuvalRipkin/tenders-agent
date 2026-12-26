@@ -5,7 +5,6 @@ A document is written by others, so it is read in a process of its own that has 
 """
 
 import asyncio
-import hashlib
 import json
 import re
 import resource
@@ -37,6 +36,8 @@ PICTURE_SHARE = (0.2, 0.85)
 LINE_WIDTH, LINE_HEIGHT, LINE_SHAPE = 0.15, (5, 25), 5
 SECTION_CHARACTERS = 3_000
 MAX_WORD_XML = 50_000_000
+LONGEST_HEADING = 120
+HEADINGS_WITHOUT_NAMES = {f"{word}{n}": False for word in ("", "Heading") for n in range(1, 10)}
 
 
 @dataclass(frozen=True)
@@ -54,8 +55,6 @@ class Part:
 @dataclass(frozen=True)
 class ReadDocument:
     document: Document
-    # Of the bytes of the file, so that the same document is never paid for twice.
-    fingerprint: str
     parts: list[Part]
 
     def source(self, part: Part, quote: str) -> Source:
@@ -103,8 +102,7 @@ async def read(document: Document, folder: Path) -> ReadDocument:
     if "error" in result:
         raise UnreadableError(result["error"])
     parts = [Part(**p | {"problem": PageProblem(p["problem"]) if p["problem"] else None}) for p in result["parts"]]
-    fingerprint = hashlib.sha256(await asyncio.to_thread(path.read_bytes)).hexdigest()
-    return ReadDocument(document, fingerprint, parts)
+    return ReadDocument(document, parts)
 
 
 def read_parts(path: Path) -> list[Part]:
@@ -170,6 +168,7 @@ def _read_word(path: Path) -> list[Part]:
         if archive.getinfo("word/document.xml").file_size > MAX_WORD_XML:
             raise UnreadableError("הטקסט ארוך מדי")
         root = ElementTree.fromstring(archive.read("word/document.xml"))
+        headings = _heading_styles(archive)
         notes = [_notes(archive, name) for name in ("word/footnotes.xml", "word/endnotes.xml")]
     parts: list[Part] = []
     heading, lines, continued, has_picture = "תחילת המסמך", list[str](), 1, False
@@ -190,10 +189,9 @@ def _read_word(path: Path) -> list[Part]:
             continue
         style = paragraph.find(f"{_W}pPr/{_W}pStyle")
         name = "" if style is None else style.get(f"{_W}val", "")
-        # Hebrew Word names the styles of headings by number only.
-        if re.fullmatch(r"(?i)heading\d|[1-9]", name):
+        if name in headings and (len(text) <= LONGEST_HEADING or not headings[name]):
             close()
-            heading, continued = text[:120], 1
+            heading, continued = text[:LONGEST_HEADING], 1
         elif sum(map(len, lines)) > SECTION_CHARACTERS:
             close()
             continued += 1
@@ -202,6 +200,25 @@ def _read_word(path: Path) -> list[Part]:
     close()
     text = "\n".join(filter(None, notes))
     return [*parts, Part(len(parts) + 1, text, "הערות שוליים")] if text else parts
+
+
+def _heading_styles(archive: zipfile.ZipFile) -> dict[str, bool]:
+    """The styles that start a chapter, and whether whole paragraphs have that style too.
+
+    Word's own, which Hebrew Word names by number only, and "1 - כותרת" of the template of government tenders.
+    That template also has a style "3" for a plain paragraph, so the name decides and not the number.
+    """
+    if "word/styles.xml" not in archive.namelist():
+        return HEADINGS_WITHOUT_NAMES
+    if archive.getinfo("word/styles.xml").file_size > MAX_WORD_XML:
+        raise UnreadableError("הטקסט ארוך מדי")
+    found: dict[str, bool] = {}
+    for style in ElementTree.fromstring(archive.read("word/styles.xml")).iter(f"{_W}style"):
+        name = style.find(f"{_W}name")
+        text = "" if name is None else name.get(f"{_W}val", "")
+        if re.fullmatch(r"(?i)heading [1-9]|כותרת [1-9]|1 ?[-.] ?כותרת", text):
+            found[style.get(f"{_W}styleId", "")] = text.startswith("1")
+    return found
 
 
 def _notes(archive: zipfile.ZipFile, name: str) -> str:

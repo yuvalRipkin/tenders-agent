@@ -11,7 +11,7 @@ from triage.library import Library
 
 
 def document(*pages: str) -> ReadDocument:
-    return ReadDocument(BOOKLET, "print", [Part(n, text) for n, text in enumerate(pages, 1)])
+    return ReadDocument(BOOKLET, [Part(n, text) for n, text in enumerate(pages, 1)])
 
 
 def find(provider: FakeProvider, library: Library, *pages: str, limit: float = 1) -> conditions.Findings:

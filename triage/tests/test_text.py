@@ -28,6 +28,15 @@ def test_changed_missing_or_too_short_words_are_no_quote(quote: str) -> None:
     assert find_quote(PAGE, quote) is None
 
 
+def test_an_added_the_does_not_lose_the_quote_and_another_word_does() -> None:
+    page = "ציון סף איכותי: ציון הסף האיכותי הוא 65 נקודות (מתוך 100 נקודות אפשריות)."
+    quote = "ציון הסף האיכותי: ציון הסף האיכותי הוא 65 נקודות (מתוך 100 נקודות אפשריות)."
+    assert find_quote(page, quote) == page
+    page = "המציע רשאי להגיש הצעה משותפת, ובעל ניסיון של שלוש שנים לפחות במתן שירותים"
+    assert find_quote(page, "המציע אינו רשאי להגיש הצעה משותפת") is None
+    assert find_quote(page, "ובעל ניסיון של חמש שנים לפחות במתן שירותים") is None
+
+
 @pytest.mark.parametrize(
     ("page", "quote", "expected"),
     [

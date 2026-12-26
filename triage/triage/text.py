@@ -39,11 +39,22 @@ def find_quote(text: str, quote: str) -> str | None:
     # A PDF can hold "27001 ISO", which a model puts right. The same words in another order are found
     # too, and what is shown is the text of the document.
     words = [(m.start(), m.end(), _letters(m.group())[0]) for m in re.finditer(r"\w+", text)]
-    order = sorted(_letters(w)[0] for w in re.findall(r"\w+", quote))
+    copied = [_letters(w)[0] for w in re.findall(r"\w+", quote)]
+    order = sorted(copied)
     for i in range(len(words) - len(order) + 1):
         if sorted(w for _, _, w in words[i : i + len(order)]) == order:
             return _slice(text, words[i][0], words[i + len(order) - 1][1])
+    # A model can also add or leave out "the", which is one letter in Hebrew. Any other word has to be there,
+    # because one word is enough to turn a condition around.
+    plain = [_without_the(w) for w in copied]
+    for i in range(len(words) - len(plain) + 1):
+        if all(_without_the(w) == p for (_, _, w), p in zip(words[i : i + len(plain)], plain, strict=True)):
+            return _slice(text, words[i][0], words[i + len(plain) - 1][1])
     return None
+
+
+def _without_the(word: str) -> str:
+    return word[1:] if len(word) > 2 and word[0] == "ה" else word
 
 
 def _slice(text: str, start: int, end: int) -> str:

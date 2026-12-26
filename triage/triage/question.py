@@ -32,7 +32,8 @@ its documents.
 - quotes: the words that hold the answer, exactly as they are in the passage, one to three sentences each.
 - answer: short, and only what the quotes say. Write it in the language of the question, also when the \
 documents are in another one. When a later document \
-changes an earlier one, answer by the later one and say what changed. Null when the passages do not answer \
+changes an earlier one, answer by the later one and say what changed. An alternative \
+(לחילופין) stands beside the earlier rule and does not replace it, so give both. Null when the passages do not answer \
 the question.
 
 {DATA_RULE}"""

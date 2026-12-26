@@ -15,7 +15,7 @@ from triage.tidy import Tidy, tidy
 
 
 def findings(*quotes: str, kind: Kind = Kind.CONDITION) -> Findings:
-    document = ReadDocument(Document(id="A", name="x", file="x.pdf", published_at=None), "f", [])
+    document = ReadDocument(Document(id="A", name="x", file="x.pdf", published_at=None), [])
     parts = [Part(n, q) for n, q in enumerate(quotes, 1)]
     return Findings([Found(kind, p.text, document.source(p, p.text), NOT_A_NUMBER, document, p, 0) for p in parts])
 

@@ -16,6 +16,8 @@ from triage.text import numbers, years
 # Small, because the highest cost of each call has to fit in what is left of the budget.
 CONDITIONS_A_CALL = 4
 PASSAGES_A_CONDITION = 2
+# In shekels a year. No tender asks for less.
+LEAST_TURNOVER = 10_000
 MAX_OUTPUT_TOKENS = 3_500
 
 
@@ -131,6 +133,9 @@ def compare(condition: Found, company: Company, year: int) -> Verdict | None:
             return Verdict(Status.UNMET, f"נדרשות {measure.at_least:g} שנים, והחברה נוסדה ב-{company.founded_year}.")
         return None
     if measure.comparison in (Comparison.TURNOVER_EACH_YEAR, Comparison.TURNOVER_AVERAGE):
+        if measure.at_least < LEAST_TURNOVER:
+            # A real form says "2.9 ₪" where the booklet asks for 2.9 million. Every company would meet that.
+            return Verdict(Status.UNKNOWN, "הסכום שכתוב במסמך נמוך מדי למחזור. ייתכן שחסרה בו מילה כמו מיליון.")
         wanted = sorted(set(measure.years))
         if not wanted or set(wanted) != years(quote):
             return None

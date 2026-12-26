@@ -53,6 +53,31 @@ def test_reads_a_word_file_by_its_headings(tmp_path: Path) -> None:
     assert (source.page, source.section) == (None, "תנאי סף")
 
 
+def test_the_name_of_a_word_style_decides_what_is_a_heading(tmp_path: Path) -> None:
+    """The template of government tenders calls a chapter "1 - כותרת", and a plain paragraph "3"."""
+
+    def paragraph(style: str, text: str) -> str:
+        return f'<w:p><w:pPr><w:pStyle w:val="{style}"/></w:pPr><w:r><w:t>{text}</w:t></w:r></w:p>'
+
+    body = paragraph("1-0", "תנאים להשתתפות") + paragraph("3", "פרק ד' - הסכם") + paragraph("1-0", "ארוך " * 40)
+    names = {"1-0": "1 - כותרת", "3": "סעיף רמה 3"}
+    styles = "".join(f'<w:style w:styleId="{i}"><w:name w:val="{n}"/></w:style>' for i, n in names.items())
+    with zipfile.ZipFile(tmp_path / "a.docx", "w") as archive:
+        archive.writestr("word/document.xml", f"<w:document {W}><w:body>{body}</w:body></w:document>")
+        archive.writestr("word/styles.xml", f"<w:styles {W}>{styles}</w:styles>")
+    result = asyncio.run(read(Document(id="X", name="x", file="a.docx", published_at=None), tmp_path))
+    assert [p.section for p in result.parts] == ["תנאים להשתתפות"]
+
+
+def test_a_long_heading_of_word_itself_still_starts_a_section(tmp_path: Path) -> None:
+    title = "תנאי סף " * 20
+    body = f'<w:p><w:pPr><w:pStyle w:val="1"/></w:pPr><w:r><w:t>{title}</w:t></w:r></w:p>'
+    with zipfile.ZipFile(tmp_path / "a.docx", "w") as archive:
+        archive.writestr("word/document.xml", f"<w:document {W}><w:body>{body}</w:body></w:document>")
+    result = asyncio.run(read(Document(id="X", name="x", file="a.docx", published_at=None), tmp_path))
+    assert [p.section for p in result.parts] == [title[:120]]
+
+
 def test_a_word_file_keeps_hyphens_and_footnotes_and_names_pictures(tmp_path: Path) -> None:
     body = (
         "<w:p><w:r><w:t>ניסיון של 3</w:t><w:noBreakHyphen/><w:t>5 שנים</w:t></w:r></w:p>"
