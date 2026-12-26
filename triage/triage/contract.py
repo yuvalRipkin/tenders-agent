@@ -84,6 +84,14 @@ class QuestionRequest(Message):
     max_cost_usd: Annotated[float, Field(gt=0)]
 
 
+class DatesAndPapersRequest(Message):
+    documents: Annotated[list[Document], Field(min_length=1)]
+    # The last moment to hand in an offer, as the official page gives it: the date and the time in Israel.
+    deadline_date: Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")] | None
+    deadline_time: Annotated[str, Field(pattern=r"^\d{2}:\d{2}$")] | None
+    max_cost_usd: Annotated[float, Field(gt=0)]
+
+
 class Source(Message):
     """Where a quote is. Code found it there, so it is never the word of a model."""
 
@@ -142,9 +150,9 @@ class PageProblem(StrEnum):
     GARBLED = "garbled"
     # The budget or the time ran out, or the model gave no usable answer.
     NOT_READ = "not_read"
-    # A model claimed a condition here, but its quote is not in the document.
+    # A model claimed something here, such as a condition, but its quote is not in the document.
     QUOTE_NOT_FOUND = "quote_not_found"
-    # Words such as "minimum turnover" are here, but no condition was found.
+    # Words such as "minimum turnover" are here, but nothing of the kind was found.
     WORDS_ONLY = "words_only"
 
 
@@ -190,6 +198,73 @@ class Answer(Message):
     cost_usd: Dollars
 
 
+class DateKind(StrEnum):
+    QUESTIONS = "questions"
+    ANSWERS = "answers"
+    CONFERENCE = "conference"
+    # From when offers can be handed in.
+    OPENING = "opening"
+    SUBMISSION = "submission"
+    OFFER_VALIDITY = "offer_validity"
+    # Of the guarantee of the offer, not of the one that a winner gives.
+    GUARANTEE_VALIDITY = "guarantee_validity"
+    OTHER = "other"
+
+
+class DateStatus(StrEnum):
+    STANDS = "stands"
+    # The official page or a later document gives another date.
+    REPLACED = "replaced"
+    # The documents or the official page disagree, and code cannot tell which one stands.
+    UNCLEAR = "unclear"
+
+
+class TenderDate(Message):
+    kind: DateKind
+    # In Hebrew and in the words of a model. The quote is what counts.
+    text: Text
+    source: Source
+    # `YYYY-MM-DD`. Null when the documents give only a rule that code did not count, or a date it cannot read.
+    date: str | None
+    # `HH:MM`, when the quote states it.
+    time: str | None
+    # The quote gives a period, such as 90 days, and code counted it from the deadline of the official page.
+    is_counted: bool
+    status: DateStatus
+    also_at: list[Source]
+
+
+class PaperStage(StrEnum):
+    OFFER = "offer"
+    # Only if the customer asks for it before it chooses.
+    ON_REQUEST = "on_request"
+    WINNER = "winner"
+
+
+class Paper(Message):
+    name: Text
+    source: Source
+    stage: PaperStage
+    # A later document cancelled it.
+    is_cancelled: bool
+    # What an earlier document said, when `source` is a later one that changed it.
+    replaced: Source | None
+    also_at: list[Source]
+
+
+class DatesAndPapers(Message):
+    # By date. Those without one come last.
+    dates: list[TenderDate]
+    # In the order of the documents.
+    papers: list[Paper]
+    # Changes of papers in later documents that could not be matched to one.
+    unmatched_changes: list[Point]
+    pages_to_check: list[PageToCheck]
+    unread_documents: list[UnreadDocument]
+    pages: int
+    cost_usd: Dollars
+
+
 class Failure(Message):
     """Sent with an error status. What was spent is known also then."""
 
@@ -197,7 +272,15 @@ class Failure(Message):
     cost_usd: Dollars
 
 
-MESSAGES: list[type[BaseModel]] = [CardRequest, Card, QuestionRequest, Answer, Failure]
+MESSAGES: list[type[BaseModel]] = [
+    CardRequest,
+    Card,
+    QuestionRequest,
+    Answer,
+    DatesAndPapersRequest,
+    DatesAndPapers,
+    Failure,
+]
 
 
 def schema() -> dict[str, Any]:

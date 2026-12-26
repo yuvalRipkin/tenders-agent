@@ -5,11 +5,12 @@ import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openDatabase } from '../../src/store/database.ts';
 import { Store } from '../../src/store/store.ts';
-import { CardSchema, type Card } from '../../src/tender/card.ts';
+import { CardSchema, DatesAndPapersSchema, type Card, type DatesAndPapers } from '../../src/tender/card.ts';
 import type { TenderDocument } from '../../src/tender/tender.ts';
 import { makeCard, renderCard, settle } from '../../src/triage/card.ts';
 import { TriageClient, TriageError } from '../../src/triage/client.ts';
 import { loadCompany } from '../../src/triage/company.ts';
+import { listDatesAndPapers, renderDatesAndPapers } from '../../src/triage/dates-and-papers.ts';
 import { askTender, renderAnswer } from '../../src/triage/question.ts';
 import { details, NOW, tender } from '../helpers/tenders.ts';
 
@@ -137,6 +138,50 @@ describe('ask a tender', () => {
   it('says that there is no answer in the documents', async () => {
     const { answer, files } = await askTender(context(answers(example('Answer.not-found'))), NUMBER, 'מה?', 0.02);
     expect(renderAnswer(answer, files)).toContain('לא נמצאה תשובה במסמכים שנקראו.');
+  });
+});
+
+describe('dates and papers', () => {
+  const list = DatesAndPapersSchema.parse(example('DatesAndPapers'));
+  const shownList = async (made: DatesAndPapers) => {
+    const result = await listDatesAndPapers(context(answers(made)), NUMBER, 0.09);
+    return { ...result, text: renderDatesAndPapers(result.list, result.files, '2026-12-26') };
+  };
+
+  it('sends the documents and the official deadline in Israel time, and saves what it cost', async () => {
+    const service = answers(example('DatesAndPapers'));
+    await listDatesAndPapers(context(service), NUMBER, 0.09);
+    const [url, request] = service.mock.calls[0]!;
+    expect((url as URL).href).toBe('http://triage:8020/dates-and-papers');
+    expect(JSON.parse(request?.body as string)).toEqual({
+      documents: [{ id: '0A1B', name: 'חוברת המכרז', file: `${NUMBER}/0A1B.pdf`, publishedAt: '2026-12-01T08:00:00.000Z' }],
+      deadlineDate: '2027-01-31', deadlineTime: '12:00', maxCostUsd: 0.09,
+    });
+    expect(store.triage.spentSince(NOW)).toBe(list.costUsd);
+  });
+
+  it('sends no deadline when the official page has none', async () => {
+    store.tenders.saveList([tender(NUMBER, { deadline: null })], false, NOW);
+    const service = answers(example('DatesAndPapers'));
+    const { files } = await listDatesAndPapers(context(service), NUMBER, 0.09);
+    expect(JSON.parse(service.mock.calls[0]![1]?.body as string)).toMatchObject({ deadlineDate: null, deadlineTime: null });
+    expect(renderDatesAndPapers(list, files, '2026-12-26')).toContain('בעמוד הרשמי: לא ידוע');
+  });
+
+  it('shows what stands apart from what was replaced or cancelled, with each quote and page', async () => {
+    const { text, files } = await shownList(list);
+    expect(text).toContain('**המועד האחרון להגשה בעמוד הרשמי: 31.01.2027, 12:00**');
+    expect(text).toContain('**10.12.2026 14:00 (עבר)** שאלות הבהרה, מועד אחרון');
+    expect(text.indexOf('**17.01.2027 12:00**')).toBeGreaterThan(text.indexOf('### מועדים קודמים שהוחלפו'));
+    expect(text.indexOf('- המלצות')).toBeGreaterThan(text.indexOf('### בוטלו במסמך מאוחר יותר'));
+    expect(text.match(/https?:\/\/[^\s)]+/g)).toEqual([files.tender.url]);
+    expect(text).toMatchSnapshot();
+  });
+
+  it('says which usual dates and papers were not found', async () => {
+    const { text } = await shownList({ ...list, dates: [], papers: [] });
+    expect(text).toContain('- לא נמצא במסמכים שנקראו: שאלות הבהרה, מועד אחרון; הגשת הצעות, מועד אחרון; תוקף ההצעה');
+    expect(text).toContain('לא נמצאו ניירות במסמכים שנקראו. זה לא אומר שאין.');
   });
 });
 

@@ -1,6 +1,6 @@
 import pytest
 
-from triage.text import find_quote, has_broken_letters, is_reversed, numbers, repair_letters, years
+from triage.text import clocks, dates, find_quote, has_broken_letters, is_reversed, numbers, repair_letters, years
 
 PAGE = """2.3 מחזור ההכנסות של המציע עמד על 2,000,000 ש"ח לפחות בכל אחת מהשנים ,2023 2024 ו.2025-
 2.6 בידי המציע תעודת הסמכה תקפה לתקן 27001 ISO לניהול אבטחת מידע."""
@@ -91,3 +91,17 @@ def test_text_with_turned_letters_is_noticed() -> None:
     text = "המציע מעסיק מפתחים בעלי ניסיון של שלוש שנים לפחות בתחום אבטחת מידע ואינם קבלנים של אף גוף"
     assert not is_reversed(text)
     assert is_reversed(text[::-1])
+
+
+def test_reads_the_dates_of_real_files() -> None:
+    for text, expected in (
+        ("ב 22/11/2026 בשעה 10:00", ["2026-11-22"]),
+        ("כנס ב2026\\11\\18בשעה 10:00", ["2026-11-18"]),
+        ("ביום .15.2.2027 וביום ,27.12.2026 בשעה .17:00", ["2027-02-15", "2026-12-27"]),
+        ("ביום 28 באוקטובר 2026, עד ל17 לדצמבר 2026, 5 מרס 2027", ["2026-10-28", "2026-12-17", "2027-03-05"]),
+        ("עד 5.1.27.", ["2027-01-05"]),
+        # A number of a tender, of a paragraph and of a day that does not exist.
+        ("מכרז 32/11.2026, סעיף 4.3.1.1 וסעיף 2.3.24.1, 31.2.2027", []),
+    ):
+        assert [day.isoformat() for _, day in dates(text)] == expected
+    assert clocks("בשעה 9:30, עד השעה .14:00, ביחס 25:10") == {"09:30", "14:00"}

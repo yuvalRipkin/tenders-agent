@@ -247,6 +247,26 @@ const MIGRATIONS = [
   ) STRICT;
   CREATE INDEX triage_requests_by_tender ON triage_requests (publication_number, kind);
   `,
+  `
+  -- One more kind of request: the dates and papers of a tender. SQLite cannot change a CHECK, so the table is made again.
+  CREATE TABLE new_triage_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    publication_number TEXT NOT NULL REFERENCES tenders,
+    kind TEXT NOT NULL CHECK (kind IN ('card', 'question', 'dates_and_papers')),
+    company_id TEXT CHECK ((kind = 'card') = (company_id IS NOT NULL)),
+    question TEXT CHECK ((kind = 'question') = (question IS NOT NULL)),
+    result TEXT,
+    error TEXT,
+    cost_usd REAL NOT NULL,
+    started_at TEXT NOT NULL,
+    finished_at TEXT
+  ) STRICT;
+  INSERT INTO new_triage_requests
+    SELECT id, publication_number, kind, company_id, question, result, error, cost_usd, started_at, finished_at FROM triage_requests;
+  DROP TABLE triage_requests;
+  ALTER TABLE new_triage_requests RENAME TO triage_requests;
+  CREATE INDEX triage_requests_by_tender ON triage_requests (publication_number, kind);
+  `,
 ];
 
 /** Opens the database, creates it when missing, and brings its tables up to date. */

@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import { mayBeBilled } from '../models/ask.ts';
-import { CardSchema, TenderAnswerSchema, type Card, type TenderAnswer } from '../tender/card.ts';
-import { FailureSchema, type CardRequest, type QuestionRequest } from './contract.ts';
+import { CardSchema, DatesAndPapersSchema, TenderAnswerSchema, type Card, type DatesAndPapers, type TenderAnswer } from '../tender/card.ts';
+import { FailureSchema, type CardRequest, type DatesAndPapersRequest, type QuestionRequest } from './contract.ts';
 
 /** Longer than the service works on one request (`MAX_SECONDS` in triage/triage/server.py). */
 const TIMEOUT_MS = 295_000;
@@ -34,6 +34,10 @@ export class TriageClient {
 
   question(request: QuestionRequest): Promise<TenderAnswer> {
     return this.#ask('question', request, TenderAnswerSchema);
+  }
+
+  datesAndPapers(request: DatesAndPapersRequest): Promise<DatesAndPapers> {
+    return this.#ask('dates-and-papers', request, DatesAndPapersSchema);
   }
 
   async #ask<T>(tool: string, request: object, schema: z.ZodType<T>): Promise<T> {

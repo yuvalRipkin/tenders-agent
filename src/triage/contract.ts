@@ -32,5 +32,14 @@ export const QuestionRequestSchema = z.strictObject({
 });
 export type QuestionRequest = z.output<typeof QuestionRequestSchema>;
 
+export const DatesAndPapersRequestSchema = z.strictObject({
+  documents: z.array(DocumentSchema).min(1),
+  /** The deadline on the official page, as the date and the time in Israel. Periods are counted from it. */
+  deadlineDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  deadlineTime: z.string().regex(/^\d{2}:\d{2}$/).nullable(),
+  maxCostUsd: z.number().gt(0),
+});
+export type DatesAndPapersRequest = z.output<typeof DatesAndPapersRequestSchema>;
+
 /** Sent with an error status. What was spent is known also then. */
 export const FailureSchema = z.strictObject({ error: z.string().min(1), costUsd: z.number().min(0) });
