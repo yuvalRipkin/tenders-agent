@@ -66,6 +66,20 @@ def _goes_on(text: str, at: int) -> bool:
     )
 
 
+def repair_letters(text: str) -> str:
+    """Some real files give one Hebrew letter as a Latin one: "ð" for "נ", its code in the old Hebrew table.
+
+    Only inside a word that has Hebrew letters. A whole word of such letters is a broken font, below.
+    """
+
+    def repaired(word: re.Match[str]) -> str:
+        if not re.search("[א-ת]", word.group()):
+            return word.group()
+        return re.sub("[à-ú÷]", lambda c: c.group().encode("latin-1").decode("cp1255"), word.group())
+
+    return re.sub("[א-תà-ú÷]+", repaired, text)
+
+
 def has_broken_letters(text: str) -> bool:
     """Whether a font without a proper list of its letters gave signs in place of Hebrew."""
     letters = [c for c in text if c.isalpha() or unicodedata.category(c) in ("Co", "So")]

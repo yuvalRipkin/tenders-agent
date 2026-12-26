@@ -1,6 +1,6 @@
 import pytest
 
-from triage.text import find_quote, has_broken_letters, is_reversed, numbers, years
+from triage.text import find_quote, has_broken_letters, is_reversed, numbers, repair_letters, years
 
 PAGE = """2.3 מחזור ההכנסות של המציע עמד על 2,000,000 ש"ח לפחות בכל אחת מהשנים ,2023 2024 ו.2025-
 2.6 בידי המציע תעודת הסמכה תקפה לתקן 27001 ISO לניהול אבטחת מידע."""
@@ -44,6 +44,11 @@ def test_a_quote_never_cuts_a_number_or_a_word(page: str, quote: str, expected: 
 def test_signs_of_a_broken_font_are_noticed() -> None:
     assert has_broken_letters("úðàé ñó ìäùúúôåú áîëøæ äîöéò äåà úàâéã")
     assert not has_broken_letters("תנאי סף: המציע הוא תאגיד רשום, ISO 27001, café")
+
+
+def test_a_hebrew_letter_that_a_file_stores_as_a_latin_one_is_repaired() -> None:
+    assert repair_letters("תðאי סף: ðיסיון של 3 שðים") == "תנאי סף: ניסיון של 3 שנים"
+    assert repair_letters("café בישראל, 5÷2, naïve") == "café בישראל, 5÷2, naïve"
 
 
 def test_direction_marks_and_line_breaks_do_not_matter() -> None:

@@ -18,7 +18,7 @@ from xml.etree import ElementTree
 import pypdfium2 as pdfium
 
 from triage.contract import Document, PageProblem, PageToCheck, Source
-from triage.text import has_broken_letters, is_reversed
+from triage.text import has_broken_letters, is_reversed, repair_letters
 
 # Kept together, because the first real booklets may change them.
 MAX_PAGES = 800
@@ -129,7 +129,7 @@ def _read_pdf(path: Path) -> list[Part]:
     for index in range(len(file)):
         try:
             page = file[index]
-            text = _clean(page.get_textpage().get_text_range())
+            text = repair_letters(_clean(page.get_textpage().get_text_range()))
             is_garbled = is_reversed(text) or has_broken_letters(text)
             problem = PageProblem.GARBLED if is_garbled else _missing_text(page, text)
             page.close()
