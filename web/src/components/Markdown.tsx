@@ -60,12 +60,12 @@ function Table({ lines, pageOf }: { lines: string[]; pageOf: PageOf }) {
   return (
     <div className="table">
       <table>
-        <thead><tr>{names.map((name, index) => (name ? <th key={index} scope="col" dir="auto">{inline(name, pageOf)}</th> : <td key={index} />))}</tr></thead>
+        <thead><tr>{names.map((name, index) => (name ? <th key={index} scope="col"><bdi>{inline(name, pageOf)}</bdi></th> : <td key={index} />))}</tr></thead>
         <tbody>
           {rows.map(([name = '', ...cells], index) => (
             <tr key={index}>
               <th scope="row">{inline(name, pageOf)}</th>
-              {cells.map((cell, column) => <td key={column} dir="auto">{inline(cell, pageOf)}</td>)}
+              {cells.map((cell, column) => <td key={column}><bdi>{inline(cell, pageOf)}</bdi></td>)}
             </tr>
           ))}
         </tbody>
