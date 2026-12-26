@@ -123,6 +123,7 @@ describe('recentRuns', () => {
 
 /** The tables of reminders before several businesses had them. */
 const OLD_REMINDERS = `
+  DROP TABLE day_profiles;
   DROP TABLE chosen_businesses;
   DROP TABLE reminders;
   DROP TABLE reminder_batches;
@@ -170,7 +171,11 @@ describe('openDatabase', () => {
     store.tenders.saveList([tender('1'), tender('2')], true, NOW);
     store.runs.startRun('r1', 'p1', NOW);
     store.runs.completeRun(result());
-    store.runs.startRun('r2', 'p2', new Date(NOW.getTime() + 1));
+    store.runs.saveReportAnswer('r1', true, NOW);
+    // The person tried another profile by hand, and did not approve its report.
+    store.runs.startRun('r2', 'p0', new Date(NOW.getTime() + 1));
+    store.runs.completeRun(result({ runId: 'r2', profile: { ...profile, id: 'p0' } }));
+    store.runs.startRun('r3', 'p2', new Date(NOW.getTime() + 2));
     const [deadline, at] = ['2027-01-01T10:00:00.000Z', NOW.toISOString()];
     db.exec(OLD_REMINDERS);
     // The second one has no saved match, so it goes to the last run.

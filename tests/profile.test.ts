@@ -48,8 +48,10 @@ describe('loadBusinesses', () => {
 
   it('refuses a list that is empty, too long or not clear', () => {
     expect(() => loadBusinesses(' ,')).toThrow('names no file');
-    expect(() => loadBusinesses('profiles/software.json,profiles/software.json')).toThrow('the same id');
-    expect(() => loadBusinesses([profile('a', { name: 'Same' }), profile('b', { name: 'same' })].join())).toThrow('the same name');
+    expect(() => loadBusinesses('profiles/software.json,profiles/software.json')).toThrow('both be called "תוכנה"');
+    expect(() => loadBusinesses([profile('a', { name: 'Same' }), profile('b', { name: 'same' })].join())).toThrow('both be called "same"');
+    // The person could not say which one they mean.
+    expect(() => loadBusinesses([profile('a-b', { name: 'Courses' }), profile('c', { name: 'A b' })].join())).toThrow('both be called "a b"');
     expect(() => loadBusinesses(['a', 'b', 'c', 'd', 'e', 'f'].map((id) => profile(id)).join())).toThrow('at most 5');
     expect(() => loadBusinesses(profile('a', { name: '<b>' }))).toThrow(/name/);
   });

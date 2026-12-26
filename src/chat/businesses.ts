@@ -1,5 +1,5 @@
 import { israelDate } from '../israel-time.ts';
-import type { Business } from '../profile.ts';
+import { namesOf, type Business } from '../profile.ts';
 import type { Turn } from '../store/chat.ts';
 import { plain } from '../text.ts';
 import { Conversation, HELP, type ConversationDeps, type Incoming } from './conversation.ts';
@@ -22,8 +22,8 @@ const GO = '(?:עבור|עברי|תעבור|תעברי|לעבור|נעבור|ב�
 const POLITE = '(?:\\s+(?:בבקשה|please|עכשיו|now|חזרה|back))?';
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');
 /** Matches a message that only says to go to this business. */
-const switchTo = ({ name, profile }: Business) => {
-  const names = [...new Set([name, profile.id, profile.id.replaceAll('-', ' ')])].map(escaped).join('|');
+const switchTo = (business: Business) => {
+  const names = namesOf(business).map(escaped).join('|');
   return new RegExp(`^/?(?:${GO}${POLITE}\\s+(?:לעסק(?:\\s+של)?\\s+|ל-?|to\\s+(?:the\\s+)?))?(?:${names})(?:\\s+business)?${POLITE}$`, 'i');
 };
 

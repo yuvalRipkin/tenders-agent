@@ -42,15 +42,14 @@ describe('doRuns', () => {
       done.push(`${profileId} ends`);
       return profileId === 'b' ? 'exit code 1' : null;
     };
-    expect(await doRuns(due, run)).toBe('b: exit code 1');
+    expect(await doRuns(due, run, () => true)).toBe('b: exit code 1');
     expect(done).toEqual(['a starts', 'a ends', 'b starts', 'b ends', 'c starts', 'c ends']);
-    expect(await doRuns(due.slice(0, 1), run)).toBeNull();
+    expect(await doRuns(due.slice(0, 1), run, () => true)).toBeNull();
   });
 
-  it('starts no other one after a handover', async () => {
-    const handingOver = new AbortController();
+  it('starts no other one after a handover or midnight', async () => {
     const done: string[] = [];
-    await doRuns(due, ({ profileId }) => { done.push(profileId); handingOver.abort(); return Promise.resolve(null); }, handingOver.signal);
+    await doRuns(due, ({ profileId }) => Promise.resolve(done.push(profileId)).then(() => null), () => done.length === 0);
     expect(done).toEqual(['a']);
   });
 });

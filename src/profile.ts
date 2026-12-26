@@ -37,11 +37,15 @@ export function loadBusinesses(setting: string): [Business, ...Business[]] {
   if (!first) throw new Error('PROFILE names no file');
   const all: [Business, ...Business[]] = [first, ...others];
   if (all.length > MOST_BUSINESSES) throw new Error(`PROFILE may name at most ${MOST_BUSINESSES} files, not ${all.length}`);
-  for (const [what, values] of [['id', all.map((b) => b.profile.id)], ['name', all.map((b) => b.name.toLowerCase())]] as const) {
-    if (new Set(values).size < all.length) throw new Error(`Two files in PROFILE have the same ${what}`);
-  }
+  const names = all.flatMap(namesOf);
+  const twice = names.find((name, i) => names.indexOf(name) < i);
+  if (twice !== undefined) throw new Error(`Two files in PROFILE can both be called "${twice}"`);
   return all;
 }
+
+/** What the person can write to mean this business, in small letters. */
+export const namesOf = ({ name, profile: { id } }: Business): string[] =>
+  [...new Set([name, id, id.replaceAll('-', ' ')].map((text) => text.toLowerCase()))];
 
 /** Null when it is the only one, because then there is nothing to tell apart. */
 export function nameAmong(businesses: readonly Business[], profileId: string): string | null {

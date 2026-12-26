@@ -189,4 +189,28 @@ describe('DayWatch', () => {
     await both.check(at(`${DAY}T12:11`));
     expect(alerts).toEqual([[{ day: DAY, result: 'run_failed', failed: ['q'] }]]);
   });
+
+  it('alerts about each business once, whenever its result is known', async () => {
+    const both = (time: string) => new DayWatch(store, ['p', 'q'], (problems) => Promise.resolve(void alerts.push(problems))).check(at(time));
+    await check(`${DAY}T03:00`);
+    sync(`${DAY}T04:15`);
+    run('a', `${DAY}T04:20`, 'failed');
+    await check(`${DAY}T05:00`);
+    // Added now, and its run cannot start all day.
+    await both(`${DAY}T12:00`);
+    expect(alerts).toEqual([[{ day: DAY, result: 'run_failed', failed: ['p'] }]]);
+    await both('2026-12-27T00:01');
+    await both('2026-12-27T00:02');
+    expect(alerts.slice(1)).toEqual([[{ day: DAY, result: 'not_started', failed: ['q'] }]]);
+  });
+
+  it('expects nothing of a business on the days before it was added', async () => {
+    await check(`${DAY}T03:00`);
+    sync(`${DAY}T04:15`);
+    run('a', `${DAY}T04:20`, 'failed');
+    store.days.isDayDone = () => false;
+    await check(`${DAY}T05:00`);
+    await new DayWatch(store, ['p', 'q'], (problems) => Promise.resolve(void alerts.push(problems))).check(at('2026-12-27T01:00'));
+    expect(alerts).toEqual([[{ day: DAY, result: 'run_failed', failed: ['p'] }]]);
+  });
 });

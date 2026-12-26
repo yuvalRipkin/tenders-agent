@@ -17,6 +17,7 @@ import { createLogger } from '../log.ts';
 import { connectChatModel, modelFromEnvironment } from '../models/provider.ts';
 import { loadBusinesses } from '../profile.ts';
 import { needsMigration, openDatabase, tryMigration } from '../store/database.ts';
+import { utcDay } from '../store/days.ts';
 import { Store } from '../store/store.ts';
 import { TelegramBot, telegramFromEnvironment, type TelegramSettings } from '../telegram/bot.ts';
 import { runMessenger } from '../telegram/messenger.ts';
@@ -147,7 +148,8 @@ if (releaseDaily) await runDaily({
       const failed = await (resume ? runScript('run-agent.ts', '--resume', resume) : runScript('run-agent.ts', '--profile', file, '--automatic'));
       isAnyGood ||= failed === null;
       return failed;
-    }, handOver);
+    // The new container does the rest. After midnight in UTC, a run would count for the next day.
+    }, () => !handOver.aborted && utcDay(new Date()) === utcDay(day));
     // After the reports, which do not need it. When it fails, the tenders wait for the next day.
     if (isAnyGood && !handOver.aborted) {
       const unsorted = await runScript('sort-tenders.ts');

@@ -464,7 +464,7 @@ export class Conversation {
 
   #facts(sync: SyncRecord, matches: readonly SavedMatch[]) {
     const { store, now } = this.#deps;
-    const lastRun = store.runs.recentRuns(1)[0];
+    const lastRun = store.runs.lastRun(this.#deps.profile.id);
     return {
       site_last_read: formatIsraelTime(sync.startedAt, 'en'),
       open_tenders: store.tenders.openTenders().filter((tender) => isBeforeDeadline(tender, now())).length,

@@ -72,7 +72,7 @@ export class ReportDelivery {
   readonly #onApproved: (profileId: string) => void;
   readonly #graph: ReturnType<typeof buildDelivery>;
 
-  /** `onApproved` gets the profile of a report that the person just approved. */
+  /** `onApproved` gets the profile of a report that the person approves. It can be called again when saving fails. */
   constructor(deps: DeliveryDeps, onApproved: (profileId: string) => void = () => {}) {
     refuseTracing();
     this.#onApproved = onApproved;
@@ -120,10 +120,11 @@ export class ReportDelivery {
     const isNew = saved.exists && store.runs.reportAnswer(runId) === null;
     const approved = answer === 'send';
     if (isNew) {
+      const profileId = store.runs.getRun(runId)?.profileId;
+      // Before the answer is saved, because a press that failed is handled again only until then.
+      if (approved && profileId !== undefined) this.#onApproved(profileId);
       store.runs.saveReportAnswer(runId, approved, now());
       log.info({ runId, approved }, 'the report was answered');
-      const profileId = store.runs.getRun(runId)?.profileId;
-      if (approved && profileId !== undefined) this.#onApproved(profileId);
     }
     // Telegram refuses this for an old press. The message must still show the answer.
     await bot.answerPress(query.id, isNew ? 'התקבל' : saved.exists ? 'כבר טופל' : 'הדוח כבר לא זמין לשליחה')

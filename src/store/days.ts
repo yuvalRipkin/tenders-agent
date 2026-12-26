@@ -111,8 +111,27 @@ export class DayStore {
     return this.#db.prepare('SELECT day, result FROM day_checks ORDER BY day').all() as DayCheck[];
   }
 
-  saveDayChecks(checks: readonly DayCheck[], at: Date): void {
+  /** `profileIds` are those that the check was about. Their part of the day is settled. */
+  saveDayChecks(checks: readonly (DayCheck & { profileIds?: readonly string[] })[], at: Date): void {
     const save = this.#db.prepare('INSERT OR REPLACE INTO day_checks (day, result, checked_at) VALUES (?, ?, ?)');
-    this.#db.transaction(() => checks.forEach(({ day, result }) => save.run(day, result, at.toISOString()))).immediate();
+    const settle = this.#db.prepare('INSERT OR REPLACE INTO day_profiles (day, profile_id, checked) VALUES (?, ?, 1)');
+    this.#db
+      .transaction(() => checks.forEach(({ day, result, profileIds = [] }) => {
+        save.run(day, result, at.toISOString());
+        profileIds.forEach((id) => settle.run(day, id));
+      }))
+      .immediate();
+  }
+
+  /** Remembers that this day needs a run for each of these profiles, also when the setting changes later. */
+  expectRuns(day: string, profileIds: readonly string[]): void {
+    const known = new Set(this.expectedRuns(day).map(({ profileId }) => profileId));
+    const save = this.#db.prepare('INSERT OR IGNORE INTO day_profiles (day, profile_id) VALUES (?, ?)');
+    profileIds.filter((id) => !known.has(id)).forEach((id) => save.run(day, id));
+  }
+
+  expectedRuns(day: string): { profileId: string; checked: boolean }[] {
+    const rows = this.#db.prepare('SELECT profile_id AS profileId, checked FROM day_profiles WHERE day = ?').all(day) as { profileId: string; checked: number }[];
+    return rows.map(({ profileId, checked }) => ({ profileId, checked: checked === 1 }));
   }
 }

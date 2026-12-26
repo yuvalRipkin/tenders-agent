@@ -6,7 +6,7 @@ import { nextRunAt, parseRunTime } from './schedule.ts';
 
 const DAY_MS = 24 * 60 * 60_000;
 
-const key = ({ day, result }: DayCheck) => `${day} ${result}`;
+const key = ({ day, result, failed = [] }: DayCheck) => [day, result, ...failed].join(' ');
 const dayOf = (at: Date) => at.toISOString().slice(0, 10);
 
 /** True until it is too late to start the sync of today. */
@@ -92,22 +92,34 @@ export class DayWatch {
       this.#store.days.saveDayChecks([{ day, result: 'ok' }], now);
       return;
     }
-    const results: DayCheck[] = [];
+    const today = dayOf(now);
+    if (this.#store.days.syncedOn(now)) this.#store.days.expectRuns(today, this.#profileIds);
+    const results: (DayCheck & { isNews: boolean; profileIds: readonly string[] })[] = [];
     for (let at = Date.parse(first); at <= now.getTime(); at += DAY_MS) {
       const day = dayOf(new Date(at));
       const before = checked.find((c) => c.day === day)?.result;
-      // A person can sync again by hand after a failed sync, and then the paid runs of the day start.
-      // One who adds a business to the setting starts its run on a day that was good already.
-      const canChange = before === 'sync_failed' || (before === 'ok' && day === dayOf(now));
-      if (before && !(canChange && this.#store.days.syncedOn(new Date(day)))) continue;
-      const result = dayResult(this.#store, day, now, this.#profileIds);
-      if (result && result.result !== before) results.push(result);
+      const synced = this.#store.days.syncedOn(new Date(day)) !== null;
+      const profileIds = synced ? this.#unsettled(day, before) : [];
+      // After it was settled, a day changes only when a person synced by hand after a failed sync, or
+      // added a business to the setting. Both start paid runs.
+      if (before && profileIds.length === 0) continue;
+      const result = dayResult(this.#store, day, now, profileIds);
+      if (!result) continue;
+      const isStillBad = result.result === 'ok' && before !== undefined && before !== 'sync_failed';
+      results.push({ ...result, ...(isStillBad ? { result: before } : {}), isNews: result.result !== 'ok', profileIds });
     }
-    const problems = results.filter((r) => r.result !== 'ok' && !this.#alerted.has(key(r)));
+    const problems = results.filter((r) => r.isNews && !this.#alerted.has(key(r)));
     if (problems.length > 0) {
-      await this.#alert(problems);
+      await this.#alert(problems.map(({ day, result, failed }) => ({ day, result, ...(failed ? { failed } : {}) })));
       problems.forEach((problem) => this.#alerted.add(key(problem)));
     }
     if (results.length > 0) this.#store.days.saveDayChecks(results, now);
+  }
+
+  /** The profiles that this day needed a run for, and whose result is not known yet. */
+  #unsettled(day: string, before: DayResult | undefined): readonly string[] {
+    const expected = this.#store.days.expectedRuns(day);
+    if (expected.length === 0) return before && before !== 'sync_failed' ? [] : this.#profileIds;
+    return expected.filter(({ profileId, checked }) => !checked && this.#profileIds.includes(profileId)).map(({ profileId }) => profileId);
   }
 }

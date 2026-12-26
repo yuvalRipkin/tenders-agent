@@ -59,13 +59,12 @@ export interface DailyRuns {
 
 /**
  * Does the due runs one after another, because they share a lock. One that fails does not hold up the
- * others. Gives null when all worked, or why some failed.
+ * others. `mayStart` is asked before each. Gives null when all worked, or why some failed.
  */
-export async function doRuns(due: readonly DueRun[], run: (due: DueRun) => Promise<string | null>, handOver?: AbortSignal): Promise<string | null> {
+export async function doRuns(due: readonly DueRun[], run: (due: DueRun) => Promise<string | null>, mayStart: () => boolean): Promise<string | null> {
   const failures: string[] = [];
   for (const next of due) {
-    // The new container does the rest.
-    if (handOver?.aborted) break;
+    if (!mayStart()) break;
     const failure = await run(next);
     if (failure !== null) failures.push(`${next.profileId}: ${failure}`);
   }

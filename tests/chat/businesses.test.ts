@@ -129,4 +129,15 @@ describe('Businesses', () => {
     one.choose(CHANNEL, 'software');
     expect(chosen()).toBeNull();
   });
+
+  it('tells about the last run of the business that is talked about', async () => {
+    store.tenders.saveList([tender('1')], true, NOW);
+    store.tenders.finishSync(store.tenders.startSync(NOW), { status: 'completed', error: null, metrics: null }, NOW);
+    store.runs.startRun('r1', 'software', NOW);
+    store.runs.startRun('r2', 'training', new Date(NOW.getTime() + 1));
+    store.runs.failRun('r2', 'stopped', null, NOW);
+    model.answers.push(plan({ question: 'did the last search work?', look_in: 'open_tenders' }), { text: 'Yes.', tender_numbers: [] });
+    await say('Did the last search work?');
+    expect(model.asked[1]?.input['facts']).toMatchObject({ last_run: { status: 'running' } });
+  });
 });
