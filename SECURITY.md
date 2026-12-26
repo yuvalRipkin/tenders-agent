@@ -5,14 +5,14 @@
 | Limit | Enforced by |
 | --- | --- |
 | Nothing is sent outside the project without a person's approval, except the messages and traces below | An `interrupt()` before the sending step in `src/telegram/delivery.ts`. A test that no other code sends. `deny` rules for `send:*` scripts, mail commands and direct Telegram calls |
-| A conversation spends at most $0.02 for a message and $0.10 for a day, on top of the daily run | `CHAT_LIMITS` in `src/chat/conversation.ts`, checked in `ChatStore.reserve` before each request is sent |
+| A conversation spends at most $0.02 for a message and $0.10 for a day, on top of the daily runs and for all businesses together | `CHAT_LIMITS` in `src/chat/conversation.ts`, checked in `ChatStore.reserve` before each request is sent |
 | Text of a tender cannot change the profile or the facts of the company, save feedback or cause a paid call | Only the question that sees no such text can lead to these. See Conversation |
 | A change of the profile or of the facts of the company, also one that takes back an earlier change, needs a yes from the person | `ChatStore.answerProposal`. Code recognises the yes, never a model, and only for the last thing that was shown (see DESIGN.md) |
 | A trace goes to LangSmith only when a person sets `LANGSMITH_API_KEY`, and without the text of the profile or the opinions of the person | `langSmithFromEnvironment` and `ENDPOINTS` in `src/langsmith/send.ts`, `asked` in `src/models/agent-models.ts`, and `tests/langsmith/send.test.ts`. See Traces in LangSmith |
 | LangChain sends no trace by itself, which would hold the whole state | `TendersAgent` refuses to start when an environment variable turns that on |
 | No paid model calls in CI | Workflows may not use secrets. Tests fail if CI holds a model key. Tests block the network |
 | A person approves each paid run that Claude starts | `ask` rule for `paid:*` scripts |
-| The daily schedule pays for at most one run a day, with at most one retry inside the same budget | `isDayDone` and `runToRetry` in `src/store/days.ts`, which reads the syncs and runs from the database |
+| The daily schedule pays for at most one run a day for each business in `PROFILE`, with at most one retry inside the same budget, and for at most 5 businesses | `isDayDone` and `dueRuns` in `src/store/days.ts`, which reads the syncs and runs from the database, and `MOST_BUSINESSES` in `src/profile.ts` |
 | Sorting tenders into types of business spends at most $0.05 at a time, and the schedule does it only after a good run | `SORT_MAX_COST_USD` in `src/daily/sort.ts`, checked before each request is sent, and `src/cli/schedule.ts` |
 | Working with saved tenders causes no request to mr.gov.il | The graph has no access to the site. Only the sync, `tenders:fetch` and `tenders:documents` use `PoliteFetcher` |
 | A request to the triage service cannot cost more than its budget | `Budget` in `triage/triage/models.py` sets the highest cost aside before each call. The agent saves each request with its highest cost before it is sent |
@@ -25,9 +25,9 @@ The rules are in `.claude/settings.json`, and the checks are in `tests/guardrail
 
 ## What is sent without approval
 
-Only to Yuval's private chat with the bot. Yuval approved the first three on 2026-12-25, and the last on 2026-12-26. The text of all is written in `src/telegram/text.ts`, and never holds text from a page, a model or an error.
+Only to Yuval's private chat with the bot. Yuval approved the first three on 2026-12-25, and the last on 2026-12-26. The text of all is written in `src/telegram/text.ts`, and never holds text from a page, a model or an error. With several businesses, the first three also hold the name of the business from its profile file.
 
-- **An alert** when a day has no finished run, normally at most one for a day (see DESIGN.md). It holds dates and a fixed sentence for each.
+- **An alert** when a day has no finished run, normally at most one for a day (see DESIGN.md). It holds dates and a fixed sentence for each, and the names of the businesses whose run failed.
 - **The question** whether to send a new report. It holds the number of tenders and two buttons, and nothing else about the report.
 - **The question** whether to send a deadline reminder. It holds the number of tenders and two buttons.
 - **An alert** when a new version did not start, once for each version. It holds a fixed sentence and a link to the commit. `deploy/update.sh` causes it.

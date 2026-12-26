@@ -128,7 +128,7 @@ export async function answerTypes({ ask, only }: { ask: AskModel; only: Readonly
 /** What the saved list knew of earlier runs. A copy without it is a first day. A table stands before the one that it points at. */
 export const MEMORY_OF_RUNS = [
   'matches', 'undecided', 'feedback', 'report_answers', 'report_updates', 'run_events', 'sent_traces', 'runs',
-  'profile_changes', 'chat_turns', 'reminders', 'reminder_batches',
+  'profile_changes', 'chat_turns', 'reminders', 'reminder_batches', 'chosen_businesses',
 ];
 
 export interface FlowOptions {

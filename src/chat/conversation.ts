@@ -24,6 +24,8 @@ import { languageOf, renderFreshness, renderTender, TEXTS, type Language } from 
  */
 export const CHAT_LIMITS: SpendLimits = { perQuestionUsd: 0.02, perDayUsd: 0.1 };
 
+/** A whole message that asks what one can write here. */
+export const HELP = /^\/?(?:start|help|עזרה)$/i;
 const MAX_MESSAGE = 1_000;
 const MOST_SHOWN = 10;
 const MOST_IN_DETAIL = 8;
@@ -161,7 +163,7 @@ export class Conversation {
       let response: Response;
       if (!message) response = { reply: { text: TEXTS.he.onlyText } };
       else if (isTooLong) response = { reply: { text: TEXTS[language].tooLong(MAX_MESSAGE) } };
-      else if (/^\/?(?:start|help|עזרה)$/i.test(message)) response = { reply: { text: `${TEXTS.he.help}\n\n${TEXTS.en.help}` } };
+      else if (HELP.test(message)) response = { reply: { text: `${TEXTS.he.help}\n\n${TEXTS.en.help}` } };
       else response = this.#answerOpenProposal(id, message, sentAt ?? at, language) ?? (await this.#respond(id, message, language));
       store.chat.saveReply(id, response.reply, response, now());
     } finally {

@@ -1,9 +1,9 @@
 import { DayWatch } from '../daily/day-check.ts';
 import { TelegramError, type Update } from './bot.ts';
-import type { Conversation } from '../chat/conversation.ts';
-import { TelegramChat } from './chat.ts';
+import { nameAmong } from '../profile.ts';
+import { TelegramChat, type TelegramChatDeps } from './chat.ts';
 import { ReportDelivery, type DeliveryDeps } from './delivery.ts';
-import { DeadlineReminders, type ReminderSettings } from './reminders.ts';
+import { DeadlineReminders, type ReminderMode } from './reminders.ts';
 import { alertText } from './text.ts';
 
 /** How long Telegram holds a request when nobody presses a button. The rest is looked at in between. */
@@ -22,18 +22,18 @@ const LONGEST_PAUSE_MS = 10 * 60_000;
  */
 export async function runMessenger(
   { conversation, handOver, ...deps }: DeliveryDeps & {
-    reminders: ReminderSettings;
-    conversation: Conversation;
+    reminders: ReminderMode;
+    conversation: TelegramChatDeps['conversation'];
     /** Ends the work after the message that is answered now. */
     handOver?: AbortSignal;
   },
 ): Promise<void> {
-  const { bot, store, now, sleep, log } = deps;
-  const delivery = new ReportDelivery(deps);
+  const { bot, store, businesses, now, sleep, log } = deps;
   const chat = new TelegramChat({ bot, conversation, sleep, log });
+  const delivery = new ReportDelivery(deps, (profileId) => { chat.choose(profileId); });
   const reminders = new DeadlineReminders(deps, deps.reminders);
-  const days = new DayWatch(store, async (problems) => {
-    await bot.send(alertText(problems));
+  const days = new DayWatch(store, businesses.map(({ profile }) => profile.id), async (problems) => {
+    await bot.send(alertText(problems, (profileId) => nameAmong(businesses, profileId)));
     log.info({ problems }, 'alert sent');
   });
   const attempt = async (what: string, work: () => Promise<void>) => {

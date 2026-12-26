@@ -157,8 +157,9 @@ Two questions about a tender are kept apart:
 `src/cli/schedule.ts` waits for the planned time, and starts `sync-tenders.ts` and then `run-agent.ts` as separate processes, so a crash in one does not stop the schedule. It lives in the image, not in the host's cron, so every host runs the same thing. [DEPLOY.md](DEPLOY.md) has the steps.
 
 - The time is in UTC, like the visiting hours of the site, so it fits in winter and summer time.
-- At most one automatic run a day. Any run after the first sync of the day counts, also one that a person started, so a restart never pays twice. An earlier run does not count, because it did not see the new tenders.
-- After a good run, `sort-tenders.ts` sorts the new tenders into types of business. The report does not wait for it, and when it fails, the run still counts as good and the tenders are sorted the next day.
+- `PROFILE` names one business or several, up to 5 (`loadBusinesses`). The site is read once for all. Then each gets its own run, one after another because of the run lock, with its own budget, report and retry (`dueRuns`, `doRuns`). One that fails does not hold up the others.
+- At most one automatic run a day for each business. Any run for it after the first sync of the day counts, also one that a person started, so a restart never pays twice. An earlier run does not count, because it did not see the new tenders.
+- After the runs, if one was good, `sort-tenders.ts` sorts the new tenders into types of business. The reports do not wait for it, and when it fails, the run still counts as good and the tenders are sorted the next day.
 - A daily run that failed or crashed is continued once, 30 minutes later, from the step that failed and on saved data. Both attempts share one budget. After that a person decides. A run that a person started is never tried again by itself (`runToRetry`).
 - When the site refuses or does not answer at the start of the list, that day has no more syncs and no paid run. A sync that was cut short later is followed by the run, on what is saved. A sync that crashed is started again. After a sync, the run can start at any hour of that day. `tests/daily/schedule.test.ts` plays the loop on a fake clock.
 - When the host was off at the planned time, the work starts once it is back and online, if the site stays open for 30 more minutes.
@@ -236,7 +237,7 @@ Another agent connects through an MCP server (`src/mcp/server.ts`). It reads the
 
 ## Conversation
 
-A person writes in free language, and the agent works out what is wanted. `src/chat/conversation.ts` holds all of it and knows no channel: the limits, the approval of a change, the feedback and the memory of the last messages. Two thin connections carry it: `src/telegram/chat.ts` and the terminal (`pnpm paid:chat --profile <file>`). Another channel needs only such a connection.
+A person writes in free language, and the agent works out what is wanted. `src/chat/conversation.ts` holds all of it and knows no channel: the limits, the approval of a change, the feedback and the memory of the last messages. It is about one business. Two thin connections carry it: `src/telegram/chat.ts` and the terminal (`pnpm paid:chat --profile <file>`). Another channel needs only such a connection.
 
 ```mermaid
 flowchart LR
@@ -256,6 +257,17 @@ flowchart LR
 - **Limits:** $0.02 for a message and $0.10 for a day in Israel, apart from the daily run and shared by all channels (`CHAT_LIMITS`). Before each request, the most it can cost is saved and checked, and a request that could pass a limit is not sent. On 2026-12-25 a message cost $0.0003 to $0.0015 with `gpt-6-luna`, on 226 saved tenders.
 - **Failures:** a message is saved before it is answered, and an answer before it is sent. So a message that Telegram gives twice is answered once, and an answer that did not arrive is sent again without a new question to a model. After a crash in the middle, the agent says that it was stopped, and does not pay again by itself.
 
+### Several businesses in one chat
+
+`Businesses` (`src/chat/businesses.ts`) stands between Telegram and the conversations, and holds one `Conversation` for each business. So messages, opinions and changes of one never reach the questions of another.
+
+- **Which one a message is about** is decided by code: the business that the person chose last in that channel (`chosen_businesses`), or the first of the setting. A message that is only the name of a business, or only says to go to it, switches. No model decides it, because a wrong guess would save an opinion for the wrong business.
+- **Approving a report** switches to its business, because what the person writes next is probably about that report.
+- **Every reply starts with the name.** It is added when the reply is sent, and not saved.
+- **A yes** counts only for a change of the business that is talked about, and not any more after a switch. A button works for its own change at any time.
+- **The daily limit** of the conversation is shared.
+- With one business, none of this shows. The terminal always talks about one.
+
 ### How feedback is used
 
 - `evaluate` sees the 20 newest opinions of the person and `investigate` the 10 newest, with the title and the start of the note, as examples of what fits. If the provider refuses a request because of their text, it is asked again without them. Without any, the prompt is exactly the one that was measured (see Accuracy evaluation). How much this improves the results is not measured yet.
@@ -267,7 +279,7 @@ flowchart LR
 
 The person tells what is new in free words, such as "we hired two testers and got ISO 27001", and does not name fields. `plan` works out which parts change:
 
-- **The profile** (`src/profile.ts`): what to look for. `plan` gives the whole new text.
+- **The profile** (`src/profile.ts`): what to look for. The `name` in its file is only for people: no model sees it. `plan` gives the whole new text.
 - **The facts of the company** (`src/company.ts`): the founding year, turnover, staff, certificates, projects and other facts. The tender card compares them with the conditions (see Triage). `plan` gives only the edits, each with the number of its fact, and code makes them (`src/models/company-edits.ts`). So a cheap model cannot change a fact that nobody talked about.
 
 Then code does the rest:
@@ -305,7 +317,7 @@ flowchart LR
 
 ### Alerts
 
-`src/daily/day-check.ts` decides from the database how each day ended: a completed run after the sync is good. Anything else is not. It waits while the schedule may still try again, so there is at most one alert for a day. The exception is a failed sync that a person fixed by hand: a run that then fails gets its own alert. A missed day is known when the site closes, at 08:45 UTC. When the sync worked but no run could start, the schedule tries until the day is over in UTC, so that alert comes at night. A run whose process is gone is recognised by its free lock. An alert that could not be sent is tried again.
+`src/daily/day-check.ts` decides from the database how each day ended: a completed run after the sync for each business is good. Anything else is not, and the alert names the businesses whose run did not work when there are several. It waits while the schedule may still try again, so there is at most one alert for a day. The exception is a failed sync that a person fixed by hand: a run that then fails gets its own alert. A missed day is known when the site closes, at 08:45 UTC. When the sync worked but no run could start, the schedule tries until the day is over in UTC, so that alert comes at night. A run whose process is gone is recognised by its free lock. An alert that could not be sent is tried again.
 
 **It runs on the same server as the agent, so it cannot tell when that server is off, offline or without Docker.** The alert about those days comes when the server is back. Nothing is sent either when the bot token is wrong or the database cannot be read. Only something outside the server can notice these at once, and that is not built.
 
@@ -325,6 +337,7 @@ A completed run is good also when the site was read only in part. Its report say
 `src/daily/reminders.ts` decides from the database which reminders are due, without a model, and `src/telegram/reminders.ts` sends them.
 
 - **Which tenders:** those of the current profile in a report that a person approved, also the ones marked as worth a check, and those that the report showed only because they changed. They must still be open. A tender whose newest feedback from the person says not relevant is left out. Feedback of another agent changes nothing.
+- **For each business** that a report was approved for. Two that know the same tender each get their own reminder.
 - **When:** 7 days before the deadline and again 2 days before, counted on the calendar in Israel. When a day was missed, the reminder comes on the next one. It starts between 08:00 and 21:00 in Israel, also in summer time, and after the sync of the day, so that a deadline that moved this morning is known. If the sync failed or did not happen, it does not wait longer than the visiting hours, and says when the site was last read. There is none on the day the report was approved, because the report shows the deadline.
 - **No repeats:** a tender gets one reminder for each deadline and stage (`reminders` table). A new deadline starts again, also when it moves back, and the reminder says what the last one said. When the 7-day question is answered late, after the 2-day one was made, it sends nothing.
 - **Approval:** `TELEGRAM_REMINDERS` is `ask` or `automatic` (see SECURITY.md). When nobody answers a question, it is not asked again, but the 2-day reminder has its own. The message is written when it is sent, so a tender that closed or moved since the question is left out.

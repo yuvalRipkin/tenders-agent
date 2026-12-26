@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createLogger } from '../../src/log.ts';
-import { nextRunAt, parseRunTime, runDaily } from '../../src/daily/schedule.ts';
+import { doRuns, nextRunAt, parseRunTime, runDaily } from '../../src/daily/schedule.ts';
 
 const at = (text: string) => new Date(`${text}:00Z`);
 
@@ -28,6 +28,30 @@ describe('nextRunAt', () => {
     ['keeps the UTC hour in summer time', '2027-07-01T03:00', false, '2027-07-01T04:15'],
   ])('%s', (_, now, ranToday, expected) => {
     expect(nextRunAt(at(now), minute, ranToday)).toEqual(at(expected));
+  });
+});
+
+describe('doRuns', () => {
+  const due = ['a', 'b', 'c'].map((profileId) => ({ profileId, resume: null }));
+
+  it('does them one after another, also after one that failed', async () => {
+    const done: string[] = [];
+    const run = async ({ profileId }: { profileId: string }) => {
+      done.push(`${profileId} starts`);
+      await Promise.resolve();
+      done.push(`${profileId} ends`);
+      return profileId === 'b' ? 'exit code 1' : null;
+    };
+    expect(await doRuns(due, run)).toBe('b: exit code 1');
+    expect(done).toEqual(['a starts', 'a ends', 'b starts', 'b ends', 'c starts', 'c ends']);
+    expect(await doRuns(due.slice(0, 1), run)).toBeNull();
+  });
+
+  it('starts no other one after a handover', async () => {
+    const handingOver = new AbortController();
+    const done: string[] = [];
+    await doRuns(due, ({ profileId }) => { done.push(profileId); handingOver.abort(); return Promise.resolve(null); }, handingOver.signal);
+    expect(done).toEqual(['a']);
   });
 });
 

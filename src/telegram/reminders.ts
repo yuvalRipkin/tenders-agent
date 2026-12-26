@@ -1,5 +1,7 @@
 import { dueReminders, isTimeToRemind, reminderEntries } from '../daily/reminders.ts';
-import { MOST_REMINDERS, renderReminder } from '../graph/report.ts';
+import { MOST_REMINDERS, renderReminder, type ReminderEntry } from '../graph/report.ts';
+import { nameAmong } from '../profile.ts';
+import { plain } from '../text.ts';
 import { TelegramError, BETWEEN_MESSAGES_MS, type Update } from './bot.ts';
 import type { DeliveryDeps } from './delivery.ts';
 import { reminderNotice, toMessages } from './text.ts';
@@ -13,13 +15,7 @@ export function readReminderMode(env: Record<string, string | undefined> = proce
   return mode;
 }
 
-export interface ReminderSettings {
-  mode: ReminderMode;
-  /** Only tenders that were judged for this profile. */
-  profileId: string;
-}
-
-type Deps = Pick<DeliveryDeps, 'bot' | 'store' | 'now' | 'sleep' | 'log'>;
+type Deps = Pick<DeliveryDeps, 'bot' | 'store' | 'businesses' | 'now' | 'sleep' | 'log'>;
 
 /**
  * Reminds of tenders that close soon, from reports that a person approved. A batch is one message,
@@ -28,25 +24,27 @@ type Deps = Pick<DeliveryDeps, 'bot' | 'store' | 'now' | 'sleep' | 'log'>;
  */
 export class DeadlineReminders {
   readonly #deps: Deps;
-  readonly #settings: ReminderSettings;
+  readonly #mode: ReminderMode;
   /** What was sent but could not be saved, for example on a full disk, must not be sent every minute. */
   readonly #done = new Set<string>();
 
-  constructor(deps: Deps, settings: ReminderSettings) {
+  constructor(deps: Deps, mode: ReminderMode) {
     this.#deps = deps;
-    this.#settings = settings;
+    this.#mode = mode;
   }
 
   /** Makes the reminders that are due, and goes on with those that could not be sent. */
   async advance(): Promise<void> {
-    const { store, now, sleep, log } = this.#deps;
+    const { store, businesses, now, sleep, log } = this.#deps;
     const isTime = isTimeToRemind(store, now());
     if (isTime) {
-      const due = dueReminders(store, this.#settings.profileId, now());
-      for (let i = 0; i < due.length; i += MOST_REMINDERS) store.reminders.createReminderBatch(due.slice(i, i + MOST_REMINDERS), now());
+      for (const { profile } of businesses) {
+        const due = dueReminders(store, profile.id, now());
+        for (let i = 0; i < due.length; i += MOST_REMINDERS) store.reminders.createReminderBatch(profile.id, due.slice(i, i + MOST_REMINDERS), now());
+      }
     }
     for (const { id, askedAt, approved } of store.reminders.openReminderBatches()) {
-      const mayGo = approved === true || (this.#settings.mode === 'automatic' && isTime);
+      const mayGo = approved === true || (this.#mode === 'automatic' && isTime);
       if (!mayGo && !(isTime && askedAt === null)) continue;
       try {
         await (mayGo ? this.#send(id) : this.#ask(id));
@@ -71,7 +69,7 @@ export class DeadlineReminders {
     if (query.message?.chat.id !== bot.chatId) return true;
     const id = Number(digits);
     const approved = answer === 'send';
-    const count = reminderEntries(store, this.#settings.profileId, id, now()).length;
+    const count = this.#entries(id).length;
     const isNew = store.reminders.answerReminderBatch(id, approved, now());
     if (isNew) log.info({ approved }, 'the reminder was answered');
     try {
@@ -92,12 +90,25 @@ export class DeadlineReminders {
     return true;
   }
 
+  /** Nothing for a business that is not in the setting any more. */
+  #entries(id: number): ReminderEntry[] {
+    const { store, businesses, now } = this.#deps;
+    const batch = store.reminders.getReminderBatch(id);
+    return batch && businesses.some(({ profile }) => profile.id === batch.profileId) ? reminderEntries(store, batch, now()) : [];
+  }
+
+  #name(id: number): string | null {
+    const { store, businesses } = this.#deps;
+    const batch = store.reminders.getReminderBatch(id);
+    return batch && nameAmong(businesses, batch.profileId);
+  }
+
   async #ask(id: number): Promise<void> {
     const { bot, store, now } = this.#deps;
-    const count = reminderEntries(store, this.#settings.profileId, id, now()).length;
+    const count = this.#entries(id).length;
     if (count === 0) return store.reminders.closeReminderBatch(id, [], now());
     await this.#once(`ask ${id}`, () =>
-      bot.send(reminderNotice(count), [
+      bot.send(reminderNotice(count, this.#name(id)), [
         { text: 'לשלוח', data: `remind:send:${id}` },
         { text: 'לא לשלוח', data: `remind:skip:${id}` },
       ]),
@@ -109,12 +120,14 @@ export class DeadlineReminders {
   async #send(id: number): Promise<void> {
     const { bot, store, now, log } = this.#deps;
     const batch = store.reminders.getReminderBatch(id);
-    const mayGo = batch?.approved ?? this.#settings.mode === 'automatic';
+    const mayGo = batch?.approved ?? this.#mode === 'automatic';
     if (!batch || !mayGo || batch.closedAt !== null) throw new Error('No approved reminder to send');
-    const entries = reminderEntries(store, this.#settings.profileId, id, now());
+    const entries = this.#entries(id);
     if (entries.length > 0) {
+      const name = this.#name(id);
+      const reminder = renderReminder(entries, store.tenders.lastSync());
       await this.#once(`send ${id}`, async () => {
-        for (const message of toMessages(renderReminder(entries, store.tenders.lastSync()))) await bot.send(message);
+        for (const message of toMessages(name ? `## ${plain(name)}\n\n${reminder}` : reminder)) await bot.send(message);
         log.info({ tenders: entries.length }, 'reminder sent');
       });
     }

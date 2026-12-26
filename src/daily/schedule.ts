@@ -1,5 +1,6 @@
 import type { Logger } from '../log.ts';
 import { isVisitAllowed } from '../source/polite-fetcher.ts';
+import type { DueRun } from '../store/days.ts';
 
 const MINUTE_MS = 60_000;
 /** Long enough for a short outage of the model provider to end. */
@@ -47,9 +48,9 @@ export interface DailyRuns {
   isSynced: (day: Date) => boolean;
   /** Reads mr.gov.il. Free. Gives null when it worked, or why it failed. */
   sync: () => Promise<string | null>;
-  /** True when the run of this day failed and may be tried once more. See `store.days.runToRetry`. */
+  /** True when a run of this day failed and may be tried once more. See `store.days.runToRetry`. */
   willRetry: (day: Date) => boolean;
-  /** Runs the agent, or continues the run that failed. Gives null when it worked, or why it failed. */
+  /** Does the runs that are due. Gives null when all worked, or why one failed. See `doRuns`. */
   run: (day: Date) => Promise<string | null>;
   log: Pick<Logger, 'info' | 'warn' | 'error'>;
   /** Ends the schedule after the sync or run that is working now. */
@@ -57,8 +58,23 @@ export interface DailyRuns {
 }
 
 /**
- * Starts the daily runs, until `handOver`. It pays for at most one run a day. A failed one is
- * continued once, within its own budget.
+ * Does the due runs one after another, because they share a lock. One that fails does not hold up the
+ * others. Gives null when all worked, or why some failed.
+ */
+export async function doRuns(due: readonly DueRun[], run: (due: DueRun) => Promise<string | null>, handOver?: AbortSignal): Promise<string | null> {
+  const failures: string[] = [];
+  for (const next of due) {
+    // The new container does the rest.
+    if (handOver?.aborted) break;
+    const failure = await run(next);
+    if (failure !== null) failures.push(`${next.profileId}: ${failure}`);
+  }
+  return failures.length === 0 ? null : failures.join(', ');
+}
+
+/**
+ * Starts the daily runs, until `handOver`. It pays for at most one run a day for each profile. A failed
+ * one is continued once, within its own budget.
  */
 export async function runDaily({ runMinute, now, sleep, isDone, isOnline, isSynced, sync, willRetry, run, log, handOver }: DailyRuns): Promise<void> {
   let announced = 0;

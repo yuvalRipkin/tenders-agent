@@ -1,4 +1,5 @@
-// Reads the site and runs the agent once a day, until it is stopped. PAID: each run calls a model, up to the budget.
+// Reads the site once a day and then runs the agent for each business in PROFILE, until it is stopped.
+// PAID: each run calls a model, up to the budget.
 // With Telegram, it also answers messages at any hour. PAID too, up to CHAT_LIMITS a day.
 // This is what the Docker image starts. The settings come from the environment: see env.example.
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -8,13 +9,13 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
-import { Conversation } from '../chat/conversation.ts';
+import { Businesses } from '../chat/businesses.ts';
 import { takeDuty } from '../daily/handover.ts';
-import { parseRunTime, runDaily } from '../daily/schedule.ts';
+import { doRuns, parseRunTime, runDaily } from '../daily/schedule.ts';
 import { langSmithFromEnvironment } from '../langsmith/send.ts';
 import { createLogger } from '../log.ts';
 import { connectChatModel, modelFromEnvironment } from '../models/provider.ts';
-import { loadProfile } from '../profile.ts';
+import { loadBusinesses } from '../profile.ts';
 import { needsMigration, openDatabase, tryMigration } from '../store/database.ts';
 import { Store } from '../store/store.ts';
 import { TelegramBot, telegramFromEnvironment, type TelegramSettings } from '../telegram/bot.ts';
@@ -23,16 +24,16 @@ import { readReminderMode } from '../telegram/reminders.ts';
 import { DEFAULT_PROFILE, DATABASE_FILE, CHECKPOINT_FILE, READY_FILE } from './files.ts';
 import { readMaxCost } from './settings.ts';
 
-const profile = process.env['PROFILE'] || DEFAULT_PROFILE;
 const runMinute = parseRunTime(process.env['RUN_AT_UTC'] || '04:15');
 
 // A wrong setting should show now, not at the first run.
-const profileOfFile = loadProfile(profile);
+const businesses = loadBusinesses(process.env['PROFILE'] || DEFAULT_PROFILE);
+const profileIds = businesses.map(({ profile }) => profile.id);
 modelFromEnvironment();
 readMaxCost();
 langSmithFromEnvironment();
 const telegram = telegramFromEnvironment();
-const reminders = { mode: readReminderMode(), profileId: profileOfFile.id };
+const reminders = readReminderMode();
 const log = createLogger();
 tryMigration(DATABASE_FILE);
 
@@ -99,13 +100,8 @@ async function startMessenger(settings: TelegramSettings): Promise<void> {
   await runMessenger({
     bot: new TelegramBot(settings),
     store,
-    conversation: new Conversation({
-      store,
-      connect: connectChatModel,
-      profile: profileOfFile,
-      now: () => new Date(),
-      log,
-    }),
+    businesses,
+    conversation: new Businesses(businesses, { store, connect: connectChatModel, now: () => new Date(), log }),
     checkpointer: SqliteSaver.fromConnString(CHECKPOINT_FILE),
     now: () => new Date(),
     sleep,
@@ -138,17 +134,22 @@ if (releaseDaily) await runDaily({
   runMinute,
   now: () => new Date(),
   sleep,
-  isDone: (day) => fromStore((store) => store.days.isDayDone(day)),
+  isDone: (day) => fromStore((store) => store.days.isDayDone(day, profileIds)),
   isOnline,
   isSynced: (day) => fromStore((store) => store.days.syncedOn(day) !== null),
   sync: () => runScript('sync-tenders.ts'),
-  willRetry: (day) => fromStore((store) => store.days.runToRetry(day) !== null),
+  willRetry: (day) => fromStore((store) => store.days.dueRuns(day, profileIds).some(({ resume }) => resume !== null)),
   // A new run reads its budget from the environment by itself. A retry keeps the one it had.
   run: async (day) => {
-    const failed = fromStore((store) => store.days.runToRetry(day));
-    const failure = await (failed ? runScript('run-agent.ts', '--resume', failed) : runScript('run-agent.ts', '--profile', profile, '--automatic'));
-    // After the report, which does not need it. When it fails, the tenders wait for the next day.
-    if (failure === null && !handOver.aborted) {
+    let isAnyGood = false;
+    const failure = await doRuns(fromStore((store) => store.days.dueRuns(day, profileIds)), async ({ profileId, resume }) => {
+      const { file } = businesses.find(({ profile }) => profile.id === profileId)!;
+      const failed = await (resume ? runScript('run-agent.ts', '--resume', resume) : runScript('run-agent.ts', '--profile', file, '--automatic'));
+      isAnyGood ||= failed === null;
+      return failed;
+    }, handOver);
+    // After the reports, which do not need it. When it fails, the tenders wait for the next day.
+    if (isAnyGood && !handOver.aborted) {
       const unsorted = await runScript('sort-tenders.ts');
       if (unsorted !== null) log.warn({ failure: unsorted }, 'the new tenders were not sorted by type of business');
     }

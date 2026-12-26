@@ -11,6 +11,7 @@ export interface Reply {
 
 export interface Turn {
   id: number;
+  profileId: string;
   message: string;
   reply: Reply | null;
   /** Publication numbers in the order the reply shows them. */
@@ -45,6 +46,7 @@ export interface Change {
 export interface Proposal extends Change {
   id: number;
   turnId: number;
+  profileId: string;
   accepted: boolean | null;
 }
 
@@ -92,7 +94,7 @@ interface TurnRow extends Omit<Turn, 'reply' | 'shown' | 'rest' | 'followed'> {
   followed: number;
 }
 
-const TURN_COLUMNS = 'id, message, reply, shown, rest, delivered, delivered_at AS deliveredAt, followed';
+const TURN_COLUMNS = 'id, profile_id AS profileId, message, reply, shown, rest, delivered, delivered_at AS deliveredAt, followed';
 const toTurn = (row: TurnRow): Turn => ({
   ...row,
   reply: row.reply === null ? null : (JSON.parse(row.reply) as Reply),
@@ -143,6 +145,16 @@ export class ChatStore {
       )
       .all(id, id, since.toISOString(), count) as TurnRow[];
     return rows.map(toTurn).reverse();
+  }
+
+  /** The profile that the person chose to talk about in this channel. Null when they never chose. */
+  chosenBusiness(channel: string): string | null {
+    const id = this.#db.prepare('SELECT profile_id FROM chosen_businesses WHERE channel = ?').pluck().get(channel) as string | undefined;
+    return id ?? null;
+  }
+
+  chooseBusiness(channel: string, profileId: string): void {
+    this.#db.prepare('INSERT OR REPLACE INTO chosen_businesses (channel, profile_id) VALUES (?, ?)').run(channel, profileId);
   }
 
   /** Turns of a channel that have no reply, or whose reply did not fully arrive. Oldest first. */
@@ -238,10 +250,10 @@ export class ChatStore {
 
   proposal(id: number): Proposal | null {
     const row = this.#db
-      .prepare(`SELECT id, turn_id AS turnId, accepted, ${CHANGE_COLUMNS} FROM profile_changes WHERE id = ?`)
-      .get(id) as (ChangeRow & { id: number; turnId: number; accepted: number | null }) | undefined;
+      .prepare(`SELECT id, turn_id AS turnId, profile_id AS profileId, accepted, ${CHANGE_COLUMNS} FROM profile_changes WHERE id = ?`)
+      .get(id) as (ChangeRow & { id: number; turnId: number; profileId: string; accepted: number | null }) | undefined;
     if (!row) return null;
-    return { id: row.id, turnId: row.turnId, accepted: row.accepted === null ? null : row.accepted === 1, ...toChange(row) };
+    return { id: row.id, turnId: row.turnId, profileId: row.profileId, accepted: row.accepted === null ? null : row.accepted === 1, ...toChange(row) };
   }
 
   /** The newest saved changes, oldest first. */
