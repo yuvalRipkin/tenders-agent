@@ -2,7 +2,7 @@
 
 An AI agent that reads Israeli government tenders, decides which ones fit a small business, and writes a short report with a link to each official page.
 
-The government publishes tenders on [mr.gov.il](https://mr.gov.il). On 2026-12-26 it listed 440 as open, and 167 of them could still be bid on. A small business has no time to go through them every day, so it misses the ones that suit it. You describe the business once, in plain language. The agent then goes over every open tender, removes in code what cannot fit, asks a cheap model about the rest, looks closer at the unclear ones with a stronger model, and never reports the same tender twice, unless its deadline changes or it closes early.
+The government publishes tenders on [mr.gov.il](https://mr.gov.il). On 2026-12-26 it listed 440 as open, and 167 of them could still be bid on. A small business has no time to go through them every day, so it misses the ones that suit it. You describe the business once, in plain language. The agent then goes over every open tender, removes in code what cannot fit, asks a cheap model about the rest, looks closer at the unclear ones and at the matches with a stronger model, and never reports the same tender twice, unless its deadline changes or it closes early.
 
 Built with TypeScript, [LangGraph.js](https://docs.langchain.com/oss/javascript/langgraph/overview), SQLite, and OpenAI or Claude models.
 
@@ -17,7 +17,7 @@ flowchart LR
   subgraph agent [the agent, a LangGraph graph]
     filter --> next{next step}
     next -->|not judged yet| evaluate --> next
-    next -->|unclear| investigate --> next
+    next -->|unclear or match| investigate --> next
     next -->|done, or budget used| compose_report --> persist
   end
   persist --> db
@@ -29,7 +29,7 @@ flowchart LR
 | --- | --- | --- |
 | `filter` | Removes tenders that are closed, past their deadline, excluded by the profile, or already decided | Code |
 | `evaluate` | Scores 10 tenders at a time by title, type and publisher: match, reject or unclear, with a reason | Cheap model |
-| `investigate` | Reads the topics and document list of one unclear tender, and decides again | Stronger model |
+| `investigate` | Reads the topics and document list of one tender that is unclear or a match by its title, and decides again | Stronger model |
 | `compose_report` | Writes the report, with the deadline, score, reason and official link of each match | Code |
 | `persist` | Remembers every decision, so that the next run does not repeat it | Code |
 
