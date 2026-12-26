@@ -289,7 +289,10 @@ try {
     // Only a whole area, with what the repository ships, becomes the result that the next run is compared with.
     if (isShipped && whole && Object.keys(result.cases).length > 0) {
       last.areas[area] = { ...result, ...about };
-      writeFileSync(RESULT_FILE, `${JSON.stringify(last, null, 2)}\n`);
+      // Another run may have saved its area meanwhile, so the file is read again and only this area is replaced.
+      const saved = readResult();
+      saved.areas[area] = last.areas[area];
+      writeFileSync(RESULT_FILE, `${JSON.stringify(saved, null, 2)}\n`);
     }
   }
 } finally {
