@@ -358,11 +358,12 @@ It is one repository because the two change together: a new field in the card to
 
 ### The card
 
-1. **Read** (`documents.py`). Text page by page from a PDF, and by heading from a Word file, in a process with limited time and memory. A page with a picture and almost no text counts as a scan, and a picture beside text is listed to check. Excel, ZIP and old Word files are named as unread.
+1. **Read** (`documents.py`). Text page by page from a PDF, and by heading from a Word file, in a process with limited time and memory. A page with a picture and almost no text counts as a scan, and a picture beside text is listed to check, also one shaped like a line of text: some real files keep whole clauses that way. A file that is there twice is read once. A version in another language is named as unread when the Hebrew one is there. So are Excel, ZIP and old Word files.
 2. **Find conditions** (`conditions.py`). The cheap model reads all of the text, not only what a search finds, because a missed condition is the worst mistake. Code looks for each quote in the pages. What is shown is the text of the page and not the words of the model. A claimed condition whose quote is not there is dropped, and its page is listed to check. So is a page with words such as "minimum turnover" where no condition was found.
-3. **Apply changes** (`changes.py`). A later document, such as answers to questions, can replace or cancel a condition. The model says which one, and code accepts it only when the document has a later date. The card shows the old words too.
-4. **Compare** (`assess.py`). Code compares turnover, and the most years that the company can be in business, when the quote itself states the number. Periods count back from the deadline. The stronger model judges the rest, from the facts and the 2 best passages for each condition. A yes or no that does not name a given fact becomes "unknown".
-5. **Recommend** (`card.py`). Code decides: one unmet condition is "no". An unknown condition, a page or document that was not read, or a change that could not be matched is "check first". Only the rest is "go". A paper that has to be prepared, such as a guarantee, counts as unknown, so most first cards say "check first". The card is experimental until it meets the targets in PRODUCT.md on 10 real booklets. Until then `src/triage/card.ts` says so on every card and turns "go" into "check first".
+3. **Put in order** (`tidy.py`). A real booklet states a condition in its chapter of conditions, again in the offer form, and again in a declaration. The stronger model says which conditions ask for nothing beyond earlier ones, and code refuses it when an amount, a date or the date of the document differs, or when code could compare the repeat with the company and not the first. A repeat is shown as a page beside the first, and an answer that changes its paragraph changes the condition. The model also sets apart routine papers, and what the offer has to describe for its score. Both are listed in short and not compared with the company, except what code can compare. The most serious risks come first.
+4. **Apply changes** (`changes.py`). A later document, such as answers to questions, can replace or cancel a condition. The model says which one, and code accepts it only when the document has a later date. The card shows the old words too.
+5. **Compare** (`assess.py`). Code compares turnover, and the most years that the company can be in business, when the quote itself states the number. Periods count back from the deadline. The stronger model judges the rest, from the facts and the 2 best passages for each condition. A yes or no that does not name a given fact becomes "unknown".
+6. **Recommend** (`card.py`). Code decides: one unmet condition is "no". An unknown condition, a page or document that was not read, or a change that could not be matched is "check first". Only the rest is "go". A paper that has to be prepared, such as a guarantee, counts as unknown, so most first cards say "check first". The card is experimental until it meets the targets in PRODUCT.md on 10 real booklets. Until then `src/triage/card.ts` says so on every card and turns "go" into "check first".
 
 ### Search
 
@@ -373,7 +374,7 @@ Passages of about 900 letters are searched by meaning (embeddings) and by exact 
 - Each request has a hard budget: $0.15 for a card and $0.02 for a question, or `--max-cost`. The highest cost of a call is set aside before it is sent. When the budget ends, the card lists the pages that were not read.
 - The same text is never paid for twice: embeddings and answers are kept, also when the card is made again for other facts.
 - Every request is saved in `triage_requests` with its cost, also when it failed.
-- Estimate for a booklet of 120 pages: about $0.07. It was not measured on a real one yet.
+- Five real tenders of 20 to 137 pages: up to $0.07 for each card on 2026-12-26, while the steps still changed.
 
 The service runs only with OpenAI. `MODEL_PROVIDER` does not change it. Another provider is one more class beside `OpenAIProvider` in `models.py`, and Anthropic has no embeddings, so those would stay with OpenAI.
 
@@ -383,9 +384,16 @@ The service runs only with OpenAI. `MODEL_PROVIDER` does not change it. Another 
 
 ### What was tried
 
-On 2026-12-25, with real models, on two made-up documents of 9 pages together (`triage/tests/fixtures/`): all 7 conditions were found on the right page, one was replaced and one cancelled as it should be, the scanned page was listed, and a sentence that asks to mark every condition as met changed nothing. The card cost less than $0.01. This shows that the parts work together and not how accurate they are: no real booklet was read yet.
+On 2026-12-25, with real models, on two made-up documents of 9 pages together (`triage/tests/fixtures/`): all 7 conditions were found on the right page, one was replaced and one cancelled as it should be, the scanned page was listed, and a sentence that asks to mark every condition as met changed nothing. The card cost less than $0.01. This shows that the parts work together and not how accurate they are: no real booklet was read then.
 
-The accuracy of the four prompts of the service (`conditions.py`, `changes.py`, `assess.py` and `question.py`) was therefore not measured yet. Their evaluation is the 10 real booklets of PRODUCT.md, against lists of conditions made by hand before looking at the card. A pull request that changes one of these prompts, or the model behind it, gives that result again or says that it was not measured. No test checks this.
+On 2026-12-26, on the first 5 real tenders, against lists made by hand before the cards. The code changed between the cards, so this is a first check and not a result:
+
+- Three have their conditions as text. On two, every line of the lists was found, also a yearly commitment that stands 20 pages after the conditions. On the third one was missed: a minimum quality score of 75%, below which an offer is disqualified. Its page was listed to check. The prompt of `conditions.py` now asks for minimum scores, which was not tried yet.
+- One is a scan and one has its conditions in a file that is not on the site. Their cards say what was not read. The scan's card also lists requirements from a Word annex as conditions, although an answer says that they do not disqualify.
+- No condition was wrongly marked as met. Only the cards of 2 tenders were compared with the company in full.
+- Before `tidy.py`, a 113-page tender had 72 conditions. With it 41 decided, 10 were papers, 3 were descriptions and 18 were repeats. The checks of code became stricter after that, and gave the same on the saved answer. Two of its repeats ask for a little more than the condition that covers them, so this step has to be measured too.
+
+The accuracy of the five prompts of the service (`conditions.py`, `tidy.py`, `changes.py`, `assess.py` and `question.py`) is therefore not measured yet. Their evaluation is the 10 real booklets of PRODUCT.md, against lists of conditions made by hand before looking at the card. A pull request that changes one of these prompts, or the model behind it, gives that result again or says that it was not measured. No test checks this.
 
 ## Testing
 

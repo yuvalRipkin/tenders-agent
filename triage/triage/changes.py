@@ -5,7 +5,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
-from triage.conditions import Findings, Found, Kind
+from triage.conditions import Found
 from triage.library import Library
 from triage.models import DATA_RULE, BudgetReachedError, Models, Question, Tier, as_data
 
@@ -43,8 +43,8 @@ class _Links(BaseModel):
 
 INSTRUCTIONS = f"""You get the conditions of an Israeli government tender, and sentences of its later \
 documents that may change them. text_before is what stands just before each one, such as the number of a \
-paragraph. For each sentence, by its number, say what it does. When it \
-changes several conditions, give one entry for each:
+paragraph, and also_before the same for other places that state the condition again. For each sentence, by \
+its number, say what it does. When it changes several conditions, give one entry for each:
 
 replaces: it sets a new version of one condition. Give the number of that condition.
 cancels: it removes one condition completely. Give the number of that condition.
@@ -55,16 +55,23 @@ unclear: it changes something, and you cannot tell which condition, or it change
 {DATA_RULE}"""
 
 
-async def apply(models: Models, library: Library, findings: Findings) -> tuple[list[Current], list[Found]]:
-    """The conditions as they stand, and the changes that could not be matched to one."""
-    conditions, changes = findings.of(Kind.CONDITION), findings.of(Kind.CHANGE)
+async def apply(
+    models: Models, library: Library, conditions: list[Found], changes: list[Found], also_at: dict[int, list[Found]]
+) -> tuple[list[Current], list[Found]]:
+    """The conditions as they stand, and the changes that could not be matched to one.
+
+    `also_at`: other places that state a condition again, by its identity. A change can name one of those.
+    """
     if not changes:
         return [Current(c) for c in conditions], []
     question = Question(
         tier=Tier.STRONG,
         instructions=INSTRUCTIONS,
         input=as_data({
-            "conditions": [_shown(n, c) for n, c in enumerate(conditions, 1)],
+            "conditions": [
+                _shown(n, c) | {"also_before": [again.before for again in also_at.get(id(c), [])]}
+                for n, c in enumerate(conditions, 1)
+            ],
             "sentences": [_shown(n, c) for n, c in enumerate(changes, 1)],
         }),
         schema=_Links,

@@ -12,7 +12,16 @@
       "status": "met",
       "reason": "החברה נוסדה ב-2018.",
       "missingFact": null,
-      "replaced": null
+      "replaced": null,
+      "alsoAt": [
+        {
+          "documentId": "0A1B",
+          "quote": "המציע מצהיר על ותק של 5 שנים לפחות.",
+          "page": 9,
+          "section": null
+        }
+      ],
+      "group": "decides"
     },
     {
       "requirement": "שישה מפתחים",
@@ -30,7 +39,9 @@
         "quote": "המציע מעסיק לפחות עשרה מפתחים.",
         "page": 3,
         "section": null
-      }
+      },
+      "alsoAt": [],
+      "group": "decides"
     },
     {
       "requirement": "ערבות הצעה",
@@ -43,7 +54,9 @@
       "status": "unknown",
       "reason": "הערבות עוד לא הוכנה.",
       "missingFact": "ערבות הצעה מהבנק",
-      "replaced": null
+      "replaced": null,
+      "alsoAt": [],
+      "group": "decides"
     },
     {
       "requirement": "תעודת הסמכה",
@@ -61,7 +74,24 @@
         "quote": "בידי המציע תעודת הסמכה תקפה.",
         "page": 4,
         "section": null
-      }
+      },
+      "alsoAt": [],
+      "group": "decides"
+    },
+    {
+      "requirement": "אישור ניהול פנקסים",
+      "source": {
+        "documentId": "0A1B",
+        "quote": "יש לצרף אישור על ניהול פנקסים.",
+        "page": 8,
+        "section": null
+      },
+      "status": "unknown",
+      "reason": "לא הושווה לחברה.",
+      "missingFact": null,
+      "replaced": null,
+      "alsoAt": [],
+      "group": "paper"
     }
   ],
   "criteria": [
@@ -138,7 +168,7 @@
   "unreadDocuments": [
     {
       "documentId": "0E3F",
-      "reason": "files of type .xlsx are not read yet"
+      "reason": "עוד לא קוראים קבצים מסוג .xlsx"
     }
   ],
   "pages": 12,

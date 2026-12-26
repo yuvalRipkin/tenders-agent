@@ -25,6 +25,10 @@ const ConditionSchema = z.strictObject({
   missingFact: z.string().nullable(),
   /** What an earlier document said, when `source` is a later one that changed it. */
   replaced: SourceSchema.nullable(),
+  /** Where else the documents ask for the same, such as the offer form. */
+  alsoAt: z.array(SourceSchema),
+  /** Only those that decide were compared with the company. `described`: probably only for the score. */
+  group: z.enum(['decides', 'paper', 'described']),
 });
 export type Condition = z.output<typeof ConditionSchema>;
 
@@ -44,6 +48,7 @@ export const CardSchema = z.strictObject({
   conditions: z.array(ConditionSchema),
   /** How offers are scored. */
   criteria: z.array(PointSchema),
+  /** The most serious first. */
   risks: z.array(PointSchema),
   /** Changes in later documents that could not be matched to a condition. */
   unmatchedChanges: z.array(PointSchema),

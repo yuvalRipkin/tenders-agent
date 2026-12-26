@@ -58,9 +58,12 @@ def link(data: dict[str, Any]) -> object:
     }
 
 
+NOTHING_TO_TIDY: dict[str, Any] = {"conditions": [], "serious_risks": []}
+
+
 @pytest.fixture
 def provider() -> FakeProvider:
-    return FakeProvider(Items=read, Judgments=judge, Links=link)
+    return FakeProvider(Items=read, Judgments=judge, Links=link, Order=lambda _: NOTHING_TO_TIDY)
 
 
 @pytest.fixture
@@ -111,11 +114,34 @@ def test_one_sentence_can_cancel_two_conditions(client: TestClient, provider: Fa
     assert [c.status for c in card.conditions] == ["met", "cancelled", "cancelled"]
 
 
+def test_a_cancelled_paper_is_shown_as_cancelled(client: TestClient, provider: FakeProvider) -> None:
+    papers: list[dict[str, Any]] = [{"number": n, "covered_by": [], "group": "paper"} for n in (1, 2, 3)]
+    provider.scripts["Order"] = lambda _: NOTHING_TO_TIDY | {"conditions": papers}
+    card = ask(client, BOOKLET, ANSWERS)
+    assert [c.status for c in card.conditions] == ["met", "met", "cancelled"]
+
+
 def test_a_change_counts_only_when_its_document_is_later(client: TestClient) -> None:
     undated = ANSWERS.model_copy(update={"published_at": None})
     card = ask(client, BOOKLET, undated)
     assert len(card.unmatched_changes) == 2
     assert card.recommendation == "no"
+
+
+def test_a_repeated_condition_stands_once_and_a_routine_paper_is_not_judged(
+    client: TestClient, provider: FakeProvider
+) -> None:
+    places = [
+        {"number": 2, "covered_by": [], "group": "paper"},
+        {"number": 3, "covered_by": [1], "group": "decides"},
+    ]
+    provider.scripts["Order"] = lambda _: NOTHING_TO_TIDY | {"conditions": places}
+    card = ask(client, BOOKLET)
+    # The certificate names a number (27001) that the first condition does not have, so it stays.
+    shown = [(c.source.page, c.group, c.status) for c in card.conditions]
+    assert shown == [(3, "decides", "met"), (3, "paper", "unknown"), (4, "decides", "unknown")]
+    [judged] = [data for name, data in provider.asked if name == "Judgments"]
+    assert ["תעודת הסמכה" in c["quote"] for c in judged["conditions"]] == [True]
 
 
 def test_a_file_that_cannot_be_read_is_named_and_prevents_a_go(client: TestClient) -> None:

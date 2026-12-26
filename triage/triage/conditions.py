@@ -95,7 +95,8 @@ class Findings:
 INSTRUCTIONS = f"""You read pages of the documents of an Israeli government tender. List every item of these kinds:
 
 condition: something a bidder must have, be or hand in so that the offer is considered at all (תנאי סף, \
-תנאים מקדמיים). Such as experience, turnover, staff, certificates, a licence, a guarantee, registration. \
+תנאים מקדמיים). Such as experience, turnover, staff, certificates, a licence, a guarantee, registration, or a \
+minimum quality score below which an offer is disqualified or does not go on. \
 One item for each numbered paragraph or row of a table, also when it holds several requirements. \
 Leave out duties of the winner during the contract, and definitions.
 criterion: how the quality or price of an offer is scored, with its weight.

@@ -26,6 +26,13 @@ def test_a_scanned_page_is_a_problem_and_not_an_empty_page() -> None:
     assert [(p.number, p.problem) for p in parts if p.problem] == [(6, PageProblem.NO_TEXT)]
 
 
+def test_a_clause_that_is_an_image_of_a_line_is_not_missed() -> None:
+    [part] = asyncio.run(read(Document(id="L", name="x", file="lines.pdf", published_at=None), FIXTURES)).parts
+    assert "המזמין רשאי לבטל" in part.text
+    assert "ניהול פנקסים" not in part.text
+    assert part.problem is PageProblem.PICTURE
+
+
 W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 
 
@@ -72,5 +79,5 @@ def test_a_damaged_file_is_unreadable_and_does_not_stop_the_service(tmp_path: Pa
     (tmp_path / "bad.pdf").write_bytes(b"%PDF-1.7 nothing")
     (tmp_path / "bad.docx").write_bytes(b"PK\x03\x04 nothing")
     for file in ("bad.pdf", "bad.docx"):
-        with pytest.raises(UnreadableError, match="damaged"):
+        with pytest.raises(UnreadableError, match="פגום"):
             read_file(file, tmp_path)

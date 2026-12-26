@@ -278,6 +278,16 @@
               "type": "null"
             }
           ]
+        },
+        "alsoAt": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "title": "Alsoat",
+          "type": "array"
+        },
+        "group": {
+          "$ref": "#/$defs/Group"
         }
       },
       "required": [
@@ -286,7 +296,9 @@
         "status",
         "reason",
         "missingFact",
-        "replaced"
+        "replaced",
+        "alsoAt",
+        "group"
       ],
       "title": "Condition",
       "type": "object"
@@ -351,6 +363,15 @@
       ],
       "title": "Failure",
       "type": "object"
+    },
+    "Group": {
+      "enum": [
+        "decides",
+        "paper",
+        "described"
+      ],
+      "title": "Group",
+      "type": "string"
     },
     "PageProblem": {
       "enum": [

@@ -104,6 +104,15 @@ class Status(StrEnum):
     CANCELLED = "cancelled"
 
 
+class Group(StrEnum):
+    # Whether the offer is considered at all.
+    DECIDES = "decides"
+    # A paper or formality that every ordinary business can hand in. Not compared with the company.
+    PAPER = "paper"
+    # Asked for in the offer, probably only for its score, or from the winner. Not compared either.
+    DESCRIBED = "described"
+
+
 class Condition(Message):
     # In Hebrew and in the words of a model. The quote is what counts.
     requirement: Text
@@ -114,6 +123,9 @@ class Condition(Message):
     missing_fact: str | None
     # What an earlier document said, when `source` is a later one that changed it.
     replaced: Source | None
+    # Where else the documents ask for the same, such as the offer form.
+    also_at: list[Source]
+    group: Group
 
 
 class Point(Message):
@@ -159,6 +171,7 @@ class Card(Message):
     conditions: list[Condition]
     # How offers are scored.
     criteria: list[Point]
+    # The most serious first.
     risks: list[Point]
     # Changes in later documents that could not be matched to a condition.
     unmatched_changes: list[Point]

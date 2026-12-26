@@ -2,7 +2,7 @@ import { israelDate } from '../israel-time.ts';
 import type { Card, Condition } from '../tender/card.ts';
 import type { Company } from './company.ts';
 import type { TriageDocument } from './contract.ts';
-import { recorded, renderSource, renderToCheck, shown, tenderFiles, type TenderFiles, type TriageContext } from './tool.ts';
+import { recorded, renderPlaces, renderSource, renderToCheck, shown, tenderFiles, type TenderFiles, type TriageContext } from './tool.ts';
 
 /**
  * True until the card meets its targets on 10 real booklets (PRODUCT.md, "Success"). While it is true, the
@@ -42,37 +42,53 @@ const STATUS: [Condition['status'], string][] = [
   ['unmet', 'לא מתקיימים'], ['unknown', 'לא ידוע'], ['met', 'מתקיימים'], ['cancelled', 'בוטלו'],
 ];
 
+/** The others are only counted, with their pages. */
+const MOST_RISKS = 8;
+
 /** Written by code from the card, in Hebrew like the daily report. The only link is the official page. */
 export function renderCard(card: Card, files: TenderFiles): string {
   const { tender, documents } = files;
+  // A cancelled one is always named as such.
+  const groupOf = (c: Condition) => (c.status === 'cancelled' ? 'decides' : c.group);
+  const deciding = card.conditions.filter((c) => groupOf(c) === 'decides');
+  const short = (title: string, group: Condition['group']) => {
+    const lines = card.conditions.filter((c) => groupOf(c) === group).map((c) => `- ${shown(c.requirement)} (${renderPlaces([c.source, ...c.alsoAt], documents)})`);
+    return lines.length === 0 ? [] : [`## ${title} (${lines.length})`, lines.join('\n')];
+  };
   const conditions = STATUS.flatMap(([status, title]) => {
-    const chosen = card.conditions.filter((c) => c.status === status);
+    const chosen = deciding.filter((c) => c.status === status);
     return chosen.length === 0 ? [] : [`### ${title} (${chosen.length})`, chosen.map((c) => renderCondition(c, documents)).join('\n')];
   });
-  const points = (title: string, list: Card['risks']) =>
-    list.length === 0 ? [] : [`## ${title}`, list.map((p) => `- ${shown(p.text)} ${renderSource(p.source, documents)}`).join('\n')];
+  const points = (title: string, list: Card['risks'], most = list.length) => {
+    const lines = list.slice(0, most).map((p) => `- ${shown(p.text)} ${renderSource(p.source, documents)}`);
+    if (list.length > most) lines.push(`- ועוד ${list.length - most}, ב${renderPlaces(list.slice(most).map((p) => p.source), documents)}`);
+    return list.length === 0 ? [] : [`## ${title}`, lines.join('\n')];
+  };
   const check = renderToCheck(card, files);
   return [
     `# ${shown(tender.title)}`,
     `**${RECOMMENDATION[card.recommendation]}**`,
     ...(EXPERIMENTAL ? ['כרטיס ניסיוני: הדיוק שלו עוד לא הוכח על חוברות אמיתיות, ולכן הוא אף פעם לא ממליץ להתקדם.'] : []),
-    `## תנאי סף (${card.conditions.length})`,
+    `## תנאי סף (${deciding.length})`,
     ...(conditions.length === 0 ? ['לא נמצאו תנאי סף במסמכים שנקראו. זה לא אומר שאין.'] : conditions),
+    ...short('ניירות והצהרות להכין', 'paper'),
+    ...short('מתבקש בהצעה או מהזוכה, כנראה לא תנאי סף', 'described'),
     ...points('שינויים שלא שויכו לתנאי', card.unmatchedChanges),
     ...points('איך נבחרת ההצעה', card.criteria),
-    ...points('סיכונים', card.risks),
+    ...points('סיכונים', card.risks, MOST_RISKS),
     ...(check.length === 0 ? [] : ['## לבדוק במסמכים', check.map((line) => `- ${line}`).join('\n')]),
     `הציטוטים הם מהמסמכים. הסיכומים וההשוואה לחברה הם הערכה. לפני הגשה יש לבדוק את התנאים [בעמוד הרשמי](${tender.url}).`,
   ].join('\n\n');
 }
 
 function renderCondition(condition: Condition, documents: readonly TriageDocument[]): string {
-  const { requirement, source, reason, missingFact, replaced } = condition;
+  const { requirement, source, reason, missingFact, replaced, alsoAt } = condition;
   return [
     `- ${shown(requirement)}`,
     `  - ציטוט: ${renderSource(source, documents)}`,
     `  - ${shown(reason)}`,
     ...(missingFact ? [`  - חסר: ${shown(missingFact)}`] : []),
+    ...(alsoAt.length > 0 ? [`  - גם ב${renderPlaces(alsoAt, documents)}`] : []),
     ...(replaced ? [`  - במקום: ${renderSource(replaced, documents)}`] : []),
   ].join('\n');
 }

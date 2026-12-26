@@ -32,6 +32,9 @@ LEAST_TEXT = 20
 EMPTY_PAGE_SHAPES = 50
 # An image of this share of a page can hold text beside the text of the page. A larger one is a background.
 PICTURE_SHARE = (0.2, 0.85)
+# Some real files keep whole clauses as one image for each line, between lines of text. The least share of
+# the page's width, the heights in points, and how many times wider than high such an image is.
+LINE_WIDTH, LINE_HEIGHT, LINE_SHAPE = 0.15, (5, 25), 5
 SECTION_CHARACTERS = 3_000
 MAX_WORD_XML = 50_000_000
 
@@ -72,9 +75,9 @@ def locate(folder: Path, file: str) -> Path:
     """The file of a request, which must be inside the folder of downloaded documents."""
     path = (folder / file).resolve()
     if not path.is_relative_to(folder.resolve()):
-        raise UnreadableError("the file is outside the folder of documents")
+        raise UnreadableError("הקובץ מחוץ לתיקיית המסמכים")
     if not path.is_file():
-        raise UnreadableError("the file is not here")
+        raise UnreadableError("הקובץ לא נמצא כאן")
     return path
 
 
@@ -89,13 +92,13 @@ async def read(document: Document, folder: Path) -> ReadDocument:
     try:
         output, _ = await asyncio.wait_for(process.communicate(), MAX_SECONDS)
     except TimeoutError:
-        raise UnreadableError("reading it took too long") from None
+        raise UnreadableError("הקריאה ארכה יותר מדי זמן") from None
     finally:
         if process.returncode is None:
             process.kill()
             await process.wait()
     if process.returncode != 0:
-        raise UnreadableError("the file is damaged or too large")
+        raise UnreadableError("הקובץ פגום או גדול מדי")
     result = json.loads(output)
     if "error" in result:
         raise UnreadableError(result["error"])
@@ -111,7 +114,7 @@ def read_parts(path: Path) -> list[Part]:
         case ".docx":
             return _read_word(path)
         case other:
-            raise UnreadableError(f"files of type {other or 'unknown'} are not read yet")
+            raise UnreadableError(f"עוד לא קוראים קבצים מסוג {other or 'לא ידוע'}")
 
 
 def _read_pdf(path: Path) -> list[Part]:
@@ -119,9 +122,9 @@ def _read_pdf(path: Path) -> list[Part]:
     try:
         file = pdfium.PdfDocument(path)
     except pdfium.PdfiumError as error:
-        raise UnreadableError("the file is damaged or needs a password") from error
+        raise UnreadableError("הקובץ פגום או דורש סיסמה") from error
     if len(file) > MAX_PAGES:
-        raise UnreadableError(f"it has more than {MAX_PAGES} pages")
+        raise UnreadableError(f"יש בו יותר מ-{MAX_PAGES} עמודים")
     parts = []
     for index in range(len(file)):
         try:
@@ -142,14 +145,20 @@ def _missing_text(page: pdfium.PdfPage, text: str) -> PageProblem | None:
     length = len(re.sub(r"\s", "", text))
     items = list(page.get_objects(max_depth=3))
     if length >= LEAST_TEXT_BESIDE_IMAGE:
-        width, height = page.get_size()
-        low, high = PICTURE_SHARE
         images = [item.get_bounds() for item in items if item.type == pdfium.raw.FPDF_PAGEOBJ_IMAGE]
-        shares = [(right - left) * (top - bottom) / (width * height) for left, bottom, right, top in images]
-        return PageProblem.PICTURE if any(low < share < high for share in shares) else None
+        sizes = [(right - left, top - bottom) for left, bottom, right, top in images]
+        return PageProblem.PICTURE if any(_may_hold_text(*size, *page.get_size()) for size in sizes) else None
     kinds = [item.type for item in items]
     is_drawn = length < LEAST_TEXT and kinds.count(pdfium.raw.FPDF_PAGEOBJ_PATH) > EMPTY_PAGE_SHAPES
     return PageProblem.NO_TEXT if pdfium.raw.FPDF_PAGEOBJ_IMAGE in kinds or is_drawn else None
+
+
+def _may_hold_text(width: float, height: float, page_width: float, page_height: float) -> bool:
+    low, high = PICTURE_SHARE
+    if low < width * height / (page_width * page_height) < high:
+        return True
+    lowest, highest = LINE_HEIGHT
+    return width > LINE_WIDTH * page_width and lowest < height < highest and width > LINE_SHAPE * height
 
 
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -159,7 +168,7 @@ def _read_word(path: Path) -> list[Part]:
     """Word numbers its headings by itself, so those numbers are not in the text."""
     with zipfile.ZipFile(path) as archive:
         if archive.getinfo("word/document.xml").file_size > MAX_WORD_XML:
-            raise UnreadableError("the text is too long")
+            raise UnreadableError("הטקסט ארוך מדי")
         root = ElementTree.fromstring(archive.read("word/document.xml"))
         notes = [_notes(archive, name) for name in ("word/footnotes.xml", "word/endnotes.xml")]
     parts: list[Part] = []
@@ -200,7 +209,7 @@ def _notes(archive: zipfile.ZipFile, name: str) -> str:
     if name not in archive.namelist():
         return ""
     if archive.getinfo(name).file_size > MAX_WORD_XML:
-        raise UnreadableError("the text is too long")
+        raise UnreadableError("הטקסט ארוך מדי")
     paragraphs = ElementTree.fromstring(archive.read(name)).iter(f"{_W}p")
     return "\n".join(filter(None, (_clean("".join(_word_text(p))) for p in paragraphs)))
 
@@ -231,7 +240,7 @@ def main(file: str) -> None:
     try:
         parts = read_parts(Path(file))
         if not parts:
-            raise UnreadableError("it has no text")
+            raise UnreadableError("אין בו טקסט")
         print(json.dumps({"parts": [asdict(p) for p in parts]}))
     except UnreadableError as error:
         print(json.dumps({"error": str(error)}))
