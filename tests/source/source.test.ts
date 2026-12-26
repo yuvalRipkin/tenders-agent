@@ -61,6 +61,11 @@ describe('searchUrl', () => {
 });
 
 describe('searchTenders', () => {
+  it('fails when the site ignores the search text', async () => {
+    const { source } = sourceServing(() => firstPage);
+    await expect(source.searchTenders({ text: 'תוכנה' })).rejects.toThrow('ignored the search text');
+  });
+
   it('accepts a search with no results as complete', async () => {
     const { source, requested } = sourceServing(() => fixture('search-none.html'));
     const result = await source.searchTenders({ text: 'קזזקזזקז', maxPages: 5 });

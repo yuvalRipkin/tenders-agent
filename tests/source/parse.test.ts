@@ -32,6 +32,11 @@ describe('parseSearchPage', () => {
     });
   });
 
+  it('reads which text the site searched for', () => {
+    expect(parseSearchPage(fixture('search-none.html')).searchedText).toBe('קזזקזזקז');
+    expect(parseSearchPage(searchHtml).searchedText).toBeNull();
+  });
+
   it('reads upcoming tenders, also those with no deadline yet', () => {
     const page = parseSearchPage(fixture('search-upcoming.html'));
     expect(page).toMatchObject({ total: 15, results: 15, problems: [] });

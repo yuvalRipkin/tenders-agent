@@ -304,7 +304,7 @@ On 2026-12-26 the reader sent 12 requests inside the visiting hours. The site an
 
 - `page=1` asks for the second page of results
 - several `status` filters in one query mean "any of these". The reader also checks each status itself
-- free text goes in the `text` parameter, and works together with filters. At the start of `q` the site ignores it and returns every tender
+- free text goes in the `text` parameter, and works together with filters. At the start of `q` the site ignores it and returns every tender. The heading of the results quotes the text, and the reader fails when it does not
 - free text seems to match whole words only: `תוכנה` found none of the 440 tenders that can still take bids, and 18 of all tenders. So a text search can miss tenders that fit, and the sync reads the whole list instead
 - a page with one result or none uses the same words, `נמצאו 1 תוצאות` and `נמצאו 0 תוצאות`
 - a tender without a deadline shows an empty deadline field, so a missing field means that the layout changed
