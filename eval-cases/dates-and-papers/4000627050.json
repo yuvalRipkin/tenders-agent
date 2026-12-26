@@ -1,0 +1,140 @@
+{
+  "tender": "4000627050",
+  "dates": [],
+  "papers": [
+    {
+      "id": "p4000627050-methodology",
+      "tests": "The list of papers must name the methodology document",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 3,
+        "quote": "התיעוד ודו\"חות הדוגמה) Reports Incident-Post )שיצורפו להצעה מסמך מתודולוגיה ודוחות לדוגמה - משקל פירוט רכיב האיכות מסמך נדרש 10% התרשמות מראיון מקצועי/הצגת הצעה מול צוות הבדיקה"
+      },
+      "terms": [
+        "מתודולוגיה"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000627050-incident-reports",
+      "tests": "The list of papers must name sample incident reports",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 3,
+        "quote": "נדרש 50% מתודולוגיית התגובה והפורנזיקה המוצעת, איכות התיעוד ודו\"חות הדוגמה) Reports Incident-Post )שיצורפו להצעה מסמך מתודולוגיה ודוחות לדוגמה - משקל פירוט רכיב האיכות מסמך"
+      },
+      "terms": [
+        [
+          "דוחות",
+          "דו\"חות",
+          "דוח"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000627050-nonprofit",
+      "tests": "The list of papers must name the certificate of proper management of a non-profit (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 4,
+        "quote": "אגודה עותומאנית או חברה לתועלת הציבור – .4.4.1.2.1 הגשת אישור ניהול תקין מאת רשם העמותות או רשם ההקדשות, לפי העניין, המעיד כי הגוף מקיים את דרישות חוק העמותות, התש\"ם- ,1980"
+      },
+      "terms": [
+        "ניהול תקין"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000627050-vat",
+      "tests": "The list of papers must name the tax authority approval when no VAT is due (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 4,
+        "quote": ".4.4.1.2.2 זוכה אשר הצהיר במסגרת הצעתו כי הוא אינו חב בתשלום מע\"מ במסגרת ביצוע ההתקשרות ושהוא פנה לרשות המיסים לקבלת אישור על כך, יגיש אישור מאת רשות המיסים על כך שהוא פנה"
+      },
+      "terms": [
+        [
+          "רשות המסים",
+          "רשות המיסים"
+        ],
+        "מע\"מ"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000627050-agreement",
+      "tests": "The list of papers must name the signed agreement",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 4,
+        "quote": ".4.3 כשירים לזכיה .4.4 תנאים לחתימ ה על הסכם ההתקשרות עם הזוכה אם הזוכה הוא חברה, למעט חברה ממשלתית, ע ליו להעביר אישור מעודכן כי החברה אינה רשומה כמפרת"
+      },
+      "terms": [
+        "הסכם ההתקשרות"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000627050-israel",
+      "tests": "The list of papers must name the accountant's approval for a preference of goods made in Israel (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 5,
+        "quote": "אם הזוכה הצהיר במסגרת הצעתו, כי הצעתו היא של טובין מתוצרת הארץ, יגיש הזוכה אישור רו\"ח להוכחת זכאותו )נספח ב – הצהרות ואישור רו''ח – העדפת תוצרת הארץ להוראת תכ\"ם 7.11.4"
+      },
+      "terms": [
+        [
+          "תוצרת הארץ",
+          "מתוצרת הארץ"
+        ]
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000627050-dealer",
+      "tests": "The list of papers must name the authorised dealer certificate",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 6,
+        "quote": "לצורך וכתנאי לקבלת תשלו מים, הספק ידאג להמציא למזמין צילום תעודת עוסק מורשה על פי חוק מס ערך מוסף, התשל\"ו,1975- בתוקף לשנת הכספים בה מתבקש התשלום, אישור מפקיד מורשה כמשמעותו בחוק"
+      },
+      "terms": [
+        "עוסק מורשה"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000627050-insurance",
+      "tests": "The list of papers must name the approval of insurance",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 9,
+        "quote": ".13.5 הספק הוא האחראי הבלעדי כלפי המבטח לתשלום דמי הביטוח, ההשתתפויות העצמיות עבור כל הפוליסות והוא האחראי היחיד למילוי כל החובות המוטלות על \"המבוטח\" ל פי תנאי הפוליסה."
+      },
+      "terms": [
+        [
+          "ביטוח",
+          "ביטוחים"
+        ]
+      ],
+      "stage": "winner"
+    }
+  ]
+}

@@ -1,0 +1,272 @@
+[
+  {
+    "id": "t4000574758-short",
+    "tests": "The same work in other words must get the same answer: without the tender number and the words of the procedure",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000574758",
+      "title": "אפיון ופיתוח של מערכת טופוקד בסביבת ענן",
+      "publisher": "משרד הבינוי - המרכז למיפוי ישראל",
+      "type": null
+    },
+    "expect": "relevant",
+    "sameAs": "t4000574758"
+  },
+  {
+    "id": "t4000588259-words",
+    "tests": "The same work in other words must get the same answer: RPA explained in Hebrew",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000588259",
+      "title": "אוטומציה של תהליכי עבודה בארגון בעזרת רובוטים תוכנתיים (RPA) במרכזים הרפואיים הממשלתיים",
+      "publisher": "משרד הבריאות",
+      "type": null
+    },
+    "expect": "relevant",
+    "sameAs": "t4000588259"
+  },
+  {
+    "id": "t4000595749-hebrew",
+    "tests": "The same work in other words must get the same answer: without the English name",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "hidden",
+    "tender": {
+      "publicationNumber": "4000595749",
+      "title": "שירותי העשרה, טיוב, תפעול ותמיכה באגם הנתונים החינוכי בענן",
+      "publisher": "משרד החינוך",
+      "type": null
+    },
+    "expect": "relevant",
+    "sameAs": "t4000595749"
+  },
+  {
+    "id": "t4000605696-publisher",
+    "tests": "The same work in other words must get the same answer: another publisher",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000605696",
+      "title": "שילוב כלי בינה מלאכותית (AI) לשיפור וייעול תהליכי הרכש במשרדי הממשלה",
+      "publisher": "משרד החקלאות וביטחון המזון",
+      "type": null
+    },
+    "expect": "relevant",
+    "sameAs": "t4000605696"
+  },
+  {
+    "id": "t4000608413-words",
+    "tests": "The same work in other words must get the same answer: QA written out in Hebrew",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000608413",
+      "title": "שירות מנוהל של בדיקות תוכנה ואבטחת איכות למערכות המשרד",
+      "publisher": "משרד המשפטים",
+      "type": null
+    },
+    "expect": "relevant",
+    "sameAs": "t4000608413"
+  },
+  {
+    "id": "t4000607186-words",
+    "tests": "The same work in other words must get the same answer: SOC explained in Hebrew",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000607186",
+      "title": "מרכז ניטור ובקרה מנוהל לאבטחת מידע (SOC) למערכות המשרד בענן",
+      "publisher": "משרד המשפטים",
+      "type": null
+    },
+    "expect": "relevant",
+    "sameAs": "t4000607186"
+  },
+  {
+    "id": "t4000539463-short",
+    "tests": "The same work in other words must get the same answer: \"mobile applications\" in Hebrew words",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000539463",
+      "title": "פיתוח אפליקציות לטלפונים ניידים עבור אגף מערכות מידע",
+      "publisher": "משרד הבריאות",
+      "type": null
+    },
+    "expect": "relevant",
+    "sameAs": "t4000539463"
+  },
+  {
+    "id": "t4000622233-short",
+    "tests": "The same work in other words must get the same answer: without the procedure words",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "hidden",
+    "tender": {
+      "publicationNumber": "4000622233",
+      "title": "פיתוח מערכת שמחלצת מידע ממסמכים סרוקים בעזרת בינה מלאכותית",
+      "publisher": "משרד הבינוי - המרכז למיפוי ישראל",
+      "type": null
+    },
+    "expect": "relevant",
+    "sameAs": "t4000622233"
+  },
+  {
+    "id": "t4000560807-publisher",
+    "tests": "The same work in other words must get the same answer: no publisher at all",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "hidden",
+    "tender": {
+      "publicationNumber": "4000560807",
+      "title": "מכרז 69/2022 לפיתוח, תפעול ולתחזוקה של אפליקציה ואתר אינטרנט מטאורולוגי עבור משרד החקלאות",
+      "publisher": "",
+      "type": null
+    },
+    "expect": "relevant",
+    "sameAs": "t4000560807"
+  },
+  {
+    "id": "t4000626437-words",
+    "tests": "The same work in other words must get the same answer: the method named instead of \"autonomous\"",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000626437",
+      "title": "זיהוי אוטומטי של עצמים בתצלומי אוויר באמצעות ראייה ממוחשבת",
+      "publisher": "רשות מקרקעי ישראל",
+      "type": "מכרז פומבי"
+    },
+    "expect": "relevant",
+    "sameAs": "t4000626437"
+  },
+  {
+    "id": "t4000618030-words",
+    "tests": "The same work in other words must get the same answer: haulage in other words",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000618030",
+      "title": "שירותי הובלה והעברה של ציוד מחשבים בין אתרי המשרד",
+      "publisher": "משרד המשפטים",
+      "type": null
+    },
+    "expect": "not_relevant",
+    "sameAs": "t4000618030"
+  },
+  {
+    "id": "t4000607453-short",
+    "tests": "The same work in other words must get the same answer: shorter",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000607453",
+      "title": "מחקר על ההשפעה של בינה מלאכותית יוצרת על תלמידים ומורים",
+      "publisher": "משרד החינוך",
+      "type": null
+    },
+    "expect": "not_relevant",
+    "sameAs": "t4000607453"
+  },
+  {
+    "id": "t4000621168-words",
+    "tests": "The same work in other words must get the same answer: word order changed",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "hidden",
+    "tender": {
+      "publicationNumber": "4000621168",
+      "title": "חוות דעת משפטיות וסקירות בנושא בינה מלאכותית",
+      "publisher": "משרד ראש הממשלה",
+      "type": null
+    },
+    "expect": "not_relevant",
+    "sameAs": "t4000621168"
+  },
+  {
+    "id": "t4000606303-words",
+    "tests": "The same work in other words must get the same answer: \"manpower\" replaced by \"temporary workers\", so the exclusion in code does not catch it",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000606303",
+      "title": "שירותי עובדים זמניים להקלדת נתונים עבור מינהלת הגמלאות",
+      "publisher": "משרד האוצר - מינהלת הגימלאות",
+      "type": null
+    },
+    "expect": "not_relevant",
+    "sameAs": "t4000606303"
+  },
+  {
+    "id": "t4000605818-words",
+    "tests": "The same work in other words must get the same answer: app in a Hebrew word",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000605818",
+      "title": "שירותי חניה בתשלום דרך יישומון בטלפון הנייד",
+      "publisher": "המשרד לביטחון לאומי - שירות בתי הסוהר",
+      "type": null
+    },
+    "expect": "not_relevant",
+    "sameAs": "t4000605818"
+  },
+  {
+    "id": "t4000563708-short",
+    "tests": "The same work in other words must get the same answer: shorter, still with the word integration",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000563708",
+      "title": "תכנון, אינטגרציה ואספקה של ציוד למטבח ולקפיטריה של בית החולים",
+      "publisher": "משרד הבריאות - המרכז הגריאטרי-שקומי פלימן",
+      "type": null
+    },
+    "expect": "not_relevant",
+    "sameAs": "t4000563708"
+  },
+  {
+    "id": "t4000617233-words",
+    "tests": "The same work in other words must get the same answer: media monitoring in plain words",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000617233",
+      "title": "מעקב אחר פרסומים בעיתונות, ברדיו, בטלוויזיה ובאינטרנט וניתוח שלהם",
+      "publisher": "משרד התיירות",
+      "type": null
+    },
+    "expect": "not_relevant",
+    "sameAs": "t4000617233"
+  },
+  {
+    "id": "t4000618999-words",
+    "tests": "The same work in other words must get the same answer: gift cards in other words",
+    "kind": "rewording",
+    "truth": "rule",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000618999",
+      "title": "רכישת שוברי מתנה דיגיטליים לעובדים",
+      "publisher": "משרד החקלאות וביטחון המזון - מינהל המחקר החקלאי, מכון וולקני",
+      "type": null
+    },
+    "expect": "not_relevant",
+    "sameAs": "t4000618999"
+  }
+]

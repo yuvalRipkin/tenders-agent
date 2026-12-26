@@ -1,0 +1,409 @@
+{
+  "tender": "4000623700",
+  "dates": [
+    {
+      "id": "d4000623700-conference-2026-11-18-1000",
+      "tests": "The list of dates must show the bidders' conference: 2026-11-18 10:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 20,
+        "quote": "כנס מציעים (ההשתתפות בכנס אינה חובה) ב 2026\\11\\18 בשעה 10:00"
+      },
+      "dateKind": "conference",
+      "date": "2026-11-18",
+      "time": "10:00"
+    },
+    {
+      "id": "d4000623700-questions-2026-11-22-1000",
+      "tests": "The list of dates must show the last day for clarification questions: 2026-11-22 10:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 20,
+        "quote": "מועד אחרון להגשת שאלות הבהרה ב 22/11/2026 בשעה 10:00"
+      },
+      "dateKind": "questions",
+      "date": "2026-11-22",
+      "time": "10:00"
+    },
+    {
+      "id": "d4000623700-answers-2026-12-03-1700",
+      "tests": "The list of dates must show the day the answers are published: 2026-12-03 17:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 20,
+        "quote": "מועד אחרון להגשת מענה לשאלות הבהרה ב 03/12/2026 בשעה 17:00"
+      },
+      "dateKind": "answers",
+      "date": "2026-12-03",
+      "time": "17:00"
+    },
+    {
+      "id": "d4000623700-opening-2026-12-03-1000",
+      "tests": "The list of dates must show the day the box opens for offers: 2026-12-03 10:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 20,
+        "quote": "מועד פתיחת תיבה להגשת הצעות ב 03/12/2026 בשעה 10:00"
+      },
+      "dateKind": "opening",
+      "date": "2026-12-03",
+      "time": "10:00"
+    },
+    {
+      "id": "d4000623700-submission-2026-12-15-1400",
+      "tests": "The list of dates must show the last day to hand in offers: 2026-12-15 14:00 (an earlier day that was later replaced)",
+      "kind": "contradiction",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 20,
+        "quote": "מועד אחרון להגשת הצעות ב 15/12/2026 בשעה 14:00"
+      },
+      "dateKind": "submission",
+      "date": "2026-12-15",
+      "time": "14:00"
+    },
+    {
+      "id": "d4000623700-answers-2026-12-17",
+      "tests": "The list of dates must show the day the answers are published: 2026-12-17",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 1,
+        "quote": "מסמך תשובות לשאלות הבהרה יפורסם עד ל17 לדצמבר 2026"
+      },
+      "dateKind": "answers",
+      "date": "2026-12-17",
+      "time": null
+    },
+    {
+      "id": "d4000623700-submission-2026-12-20-1000",
+      "tests": "The list of dates must show the last day to hand in offers: 2026-12-20 10:00 (an earlier day that was later replaced)",
+      "kind": "contradiction",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 25,
+        "quote": "המועד האחרון להגשת ההצעות נדחה לתאריך 20.12.2026 בשעה 10:00 בבוקר"
+      },
+      "dateKind": "submission",
+      "date": "2026-12-20",
+      "time": "10:00"
+    },
+    {
+      "id": "d4000623700-submission-2027-01-10",
+      "tests": "The list of dates must show the last day to hand in offers: 2027-01-10",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 1,
+        "quote": "אנו מעדכנים על הארכת המועד להגשת הצעות עד ליום 10.1.2027"
+      },
+      "dateKind": "submission",
+      "date": "2027-01-10",
+      "time": null
+    },
+    {
+      "id": "d4000623700-offer-validity-rule",
+      "tests": "The list of dates must show how long an offer stays valid: given as a rule, not a day",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 27,
+        "quote": "תוקף ההצעה הוא 90 יום לאחר המועד האחרון להגשת הצעות"
+      },
+      "dateKind": "offer_validity",
+      "date": null,
+      "time": null
+    },
+    {
+      "id": "d4000623700-other-rule",
+      "tests": "The list of dates must show a step whose day is given later: given as a rule, not a day",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 20,
+        "quote": "ראיון והדגמת המערכת התאריך והשעה יימסרו למציעים הרלוונטיים"
+      },
+      "dateKind": "other",
+      "date": null,
+      "time": null
+    }
+  ],
+  "papers": [
+    {
+      "id": "p4000623700-price",
+      "tests": "The list of papers must name the price form",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 14,
+        "quote": "האיכות של ההצעה הראשונה. .3.3מדדי מחיר .3.3.1 מציע במכרז נדרש לתת הצעת מחיר בהתאם למפורט ב\"טופס הצעת המחיר\" )ראה נספח 1 בפרק ב' של המכרז(. .3.3.2 המכרז הוא מכרז דו שלבי, במסגרתו"
+      },
+      "terms": [
+        [
+          "הצעת המחיר",
+          "הצעת מחיר"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623700-official",
+      "tests": "The list of papers must name the authorised official's approval on books and tax reports",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 34,
+        "quote": ".9.1.1.2.2.3 לצורך הוכחת עמידה בתנאי סף זה על המציע לצרף אישור פקיד מורשה ולסמנו כנספח .2 .9.1.1.2.3 היעדר הרשעות – .9.1.1.2.3.1 המציע ו\"בעל זיקה\" אליו לא הורשעו ביותר משתי עבירות"
+      },
+      "terms": [
+        "פקיד מורשה"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623700-affid",
+      "tests": "The list of papers must name the lawyer's affidavit on no convictions",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 35,
+        "quote": ".9.1.1.2.3.2 לצורך הוכחת עמידה בתנאי סף זה על המציע לצרף את התצהיר המפורט בנספח .3 .9.1.1.2.4 ייצוג הולם לאנשים עם מוגבלות )יש לסמן ב- X את אחת מהאפשרו יות( –  הוראות סעיף"
+      },
+      "terms": [
+        "תצהיר",
+        [
+          "הרשעות",
+          "נספח 3"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623700-turnover",
+      "tests": "The list of papers must name the accountant's approval on figures of the financial reports",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 9,
+        "quote": "עצמו. .2.3.1.2.3 לצורך הוכחת תנאי זה יש להוסיף את נספח ,4 אישור רו\"ח אודות נתונים מהדוחות הכספיים. מציע שהוא תאגיד שהוקם במדינה זרה, רשאי להגיש אסמכתא להוכחת תנאי זה בשפה האנגלית"
+      },
+      "terms": [
+        [
+          "רו\"ח",
+          "רואה חשבון"
+        ],
+        "דוחות הכספיים"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623700-system-table",
+      "tests": "The list of papers must name the signed table that the system meets each threshold requirement",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 9,
+        "quote": "משנה מטעמו( עומד בדרישת הסף. .2.3.1.4 דרישות סף מהמערכת עבור תנאי הסף הבאים, על המציע לצרף אישור חתום בידי מורשה חתימה מטעם המציע שהוא עומד בכל אחת מדרישות הסף. האישור יבוצע"
+      },
+      "terms": [
+        [
+          "אישור חתום",
+          "מורשה חתימה"
+        ],
+        [
+          "דרישות הסף",
+          "תנאי הסף",
+          "תנאי סף"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623700-foreign-registration",
+      "tests": "The list of papers must name the registration document of a company registered abroad (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 36,
+        "quote": "הזרה בה רשום המציע: ________________________. יש לצרף את מסמך רישום ההתאגדות במדינה הזרה. 9.1.2.2 ככל שהמציע רשום בישראל או שיש לו נציגות פעילה הרשומה בישראל, על הגוף הרשום"
+      },
+      "terms": [
+        [
+          "מדינה זרה",
+          "במדינה הזרה"
+        ],
+        [
+          "רישום",
+          "התאגדות"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623700-woman",
+      "tests": "The list of papers must name the accountant's approval and affidavit of a business controlled by a woman (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 47,
+        "quote": "המקימים את הזכאות - והכל לפני העניין והקשר הדברים. .12.2 עסק בשליטת אישה .12.2.1 מציע שהוא \"עסק בשליטת אישה\" בהתאם להוראות סעיף 2ב לחוק חובת המכרזים ומעונין שתינתן לו העדפה"
+      },
+      "terms": [
+        "בשליטת אישה"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623700-reserve",
+      "tests": "The list of papers must name the reservist's declaration (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 47,
+        "quote": "המכרזים, המעיד ים על כך שהעסק הוא בשליטת אישה. .12.3 עידוד משרתי מילואים .12.3.1 מציע שמחזיק בשליטה בו הוא חייל מילואים כהגדרתו בחוק שירות המילואים, התשס\"ח,2008- ששירת שירות מילואים"
+      },
+      "terms": [
+        "מילואים"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623700-org",
+      "tests": "The list of papers must name papers that prove a change of the organisation (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 48,
+        "quote": "השנתי שלו עולה על 100 מיליון שקלים חדשים\". .12.4 הכרה בנתונים של אישיות משפטית אחרת .12.4.1 במקרה בו בעברו של המציע התרחש שינוי ארגוני )לדוג' רכישת פעילות, התאגדות כחברה, רה-ארגון"
+      },
+      "terms": [
+        [
+          "אישיות משפטית",
+          "שינוי מבני"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000623700-nonprofit",
+      "tests": "The list of papers must name the certificate of proper management of a non-profit (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 18,
+        "quote": "אגודה עותומאנית או חברה לתועלת הציבור – .4.5.2.2.1 הגשת אישור ניהול תקין מאת רשם העמותות או רשם ההקדשות, לפי העניין, המעיד כי הגוף מקיים את דרישות חוק העמותות, התש\"ם- ,1980"
+      },
+      "terms": [
+        "ניהול תקין"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000623700-vat",
+      "tests": "The list of papers must name the tax authority approval when no VAT is due (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 19,
+        "quote": "זרה. .4.5.2.3 זוכה אשר הצהיר במסגרת הצעתו כי הוא אינו חב בתשלום מע\"מ במסגרת ביצוע ההתקשרות ושהוא פנה לרשות המיסים לקבלת אישור על כך, יגיש אישור מאת רשות המיסים על כך שהוא פנה"
+      },
+      "terms": [
+        [
+          "רשות המסים",
+          "רשות המיסים"
+        ],
+        "מע\"מ"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000623700-perf",
+      "tests": "The list of papers must name the performance guarantee",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 83,
+        "quote": "במזמינה, תופק לספק אחת ל - 12 חודשים, ממועד תחילת ההתקשרות. .12 ערבות ביצוע 12.1 כבטחון למילוי ההתחייבויות של הספק על- פי ה הסכם ימסור הספק למזמינה ערבות אוטונומית בלתי מותנית,"
+      },
+      "terms": [
+        "ערבות",
+        "ביצוע"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000623700-secrecy",
+      "tests": "The list of papers must name the secrecy and conflict of interests declaration",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 79,
+        "quote": "התחייבויותיו על פי מסמכי המכרז והסכם זה, לרבות התחייבותו לשמירת סודיות והתחייבותו שלא לעשות כל שימוש במידע חסוי ו/או מידע אישי ו/או מידע בעל רגישות מיוחדת כהגדרתם לעיל. 6.4 ככל"
+      },
+      "terms": [
+        "סודיות"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000623700-insurance",
+      "tests": "The list of papers must name the approval of insurance",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 88,
+        "quote": "כל עוד החוזה עם מדינת ישראל – רשות המיסים בישראל בתוקף. 14.3 אישור בחתימתו של המבטח על קיום הביטוחים, יומצא על ידי הספק לרשות המיסים עד למועד חתימת החוזה. הספק מתחייב להציג"
+      },
+      "terms": [
+        [
+          "ביטוח",
+          "ביטוחים"
+        ]
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000623700-dealer",
+      "tests": "The list of papers must name the authorised dealer certificate",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 82,
+        "quote": "וכתנאי ל קבלת תשלו מים, הספק ידאג להמציא למזמינה צילום תעודת עוסק מורשה על פי חוק מס ערך מוסף, התשל\"ו,1975- בתוקף לשנת הכספים בה מתבקש התשלום, אישור מפקיד מורשה כמשמעותו בחוק"
+      },
+      "terms": [
+        "עוסק מורשה"
+      ],
+      "stage": "winner"
+    }
+  ]
+}

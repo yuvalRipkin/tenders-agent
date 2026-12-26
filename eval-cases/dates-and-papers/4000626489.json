@@ -1,0 +1,20 @@
+{
+  "tender": "4000626489",
+  "dates": [
+    {
+      "id": "d4000626489-submission-2027-02-08-1300",
+      "tests": "The list of dates must show the last day to hand in offers: 2027-02-08 13:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "את ההצעה למכרז יש להגיש לא יאוחר מיום 8.2.27 בשעה 13:00"
+      },
+      "dateKind": "submission",
+      "date": "2027-02-08",
+      "time": "13:00"
+    }
+  ],
+  "papers": []
+}

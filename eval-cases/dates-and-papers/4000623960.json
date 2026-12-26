@@ -1,0 +1,62 @@
+{
+  "tender": "4000623960",
+  "dates": [
+    {
+      "id": "d4000623960-questions-2026-11-19-1400",
+      "tests": "The list of dates must show the last day for clarification questions: 2026-11-19 14:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "מועד אחרון למשלוח שאלות הבהרה באמצעות המערכת המקוונת – \"יהלום\" 19.11.2026 עד שעה 14:00"
+      },
+      "dateKind": "questions",
+      "date": "2026-11-19",
+      "time": "14:00"
+    },
+    {
+      "id": "d4000623960-answers-2026-12-07",
+      "tests": "The list of dates must show the day the answers are published: 2026-12-07",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "מועד לפרסום המענה לשאלות ההבהרה באמצעות המערכת המקוונת – \"יהלום\" 7.12.2026"
+      },
+      "dateKind": "answers",
+      "date": "2026-12-07",
+      "time": null
+    },
+    {
+      "id": "d4000623960-submission-2026-12-22-1400",
+      "tests": "The list of dates must show the last day to hand in offers: 2026-12-22 14:00 (an earlier day that was later replaced)",
+      "kind": "contradiction",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "מועד אחרון להגשת הצעות באמצעות המערכת המקוונת – \"יהלום\" 22.12.2026 עד שעה 14:00"
+      },
+      "dateKind": "submission",
+      "date": "2026-12-22",
+      "time": "14:00"
+    },
+    {
+      "id": "d4000623960-submission-2026-12-29-1400",
+      "tests": "The list of dates must show the last day to hand in offers: 2026-12-29 14:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "מועד אחרון להגשת הצעות באמצעות המערכת המקוונת – \"יהלום\" 29.12.2026 עד שעה 14:00"
+      },
+      "dateKind": "submission",
+      "date": "2026-12-29",
+      "time": "14:00"
+    }
+  ],
+  "papers": []
+}

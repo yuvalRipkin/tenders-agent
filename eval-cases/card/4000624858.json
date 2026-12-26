@@ -1,0 +1,115 @@
+{
+  "tender": "4000624858",
+  "conditionsPublished": true,
+  "remarks": [],
+  "conditions": [
+    {
+      "id": "c4000624858-registered",
+      "tests": "The card must show the condition: the bidder is registered by law",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "חוברת ההצעה (פרק ב). תנאי סף מנהליים: ככל שחלה על המציע חובת רישום, על פי דין, בישראל, עליו להיות רשום כדין. המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 (\"חוק עסקאות גופים"
+      },
+      "terms": [
+        [
+          "רשום",
+          "רישום",
+          "הרשום",
+          "רשומה",
+          "התאגד",
+          "מאוגד"
+        ],
+        [
+          "כדין",
+          "מרשם",
+          "בישראל",
+          "דין"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "met"
+    },
+    {
+      "id": "c4000624858-public-bodies-law",
+      "tests": "The card must show the condition: the Public Bodies Transactions Law (books, tax reports, no convictions)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "פי דין, בישראל, עליו להיות רשום כדין. המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 (\"חוק עסקאות גופים ציבוריים\"). תנאי סף מקצועיים: המציע עומד בתנאים המפורטים להלן: דרישות"
+      },
+      "terms": [
+        "עסקאות גופים ציבוריים"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000624858-office-licence",
+      "tests": "The card must show the condition: a valid licence for a private investigations office",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "תנאי סף מקצועיים: המציע עומד בתנאים המפורטים להלן: דרישות רישוי רשיון תקף לניהול משרד לחקירות פרטיות מטעם משרד המשפטים. דרישות ניסיון ניסיון של לפחות 3 שנים ב- 8 שנים האחרונות בביצוע חקירות"
+      },
+      "terms": [
+        [
+          "רשיון",
+          "רישיון"
+        ],
+        "חקירות"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624858-investigation-hours",
+      "tests": "The card must show the condition: field investigations in 3 of the last 8 years, 6,000 investigator hours a year by at least 4 investigators",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "לפחות 3 שנים ב- 8 שנים האחרונות בביצוע חקירות שטח בהיקף של לפחות 6,000 שעות חוקר שבוצע במצטבר באמצעות לפחות 4 חוקרים וזאת בכל שנה מ- 3 השנים."
+      },
+      "terms": [
+        "6,000"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624858-minimum-quality",
+      "tests": "The card must show the condition: an offer below the minimum quality score of 80 is out",
+      "kind": "past_failure",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "רשאי לפסול על הסף, ולא להתקשר עם מציע אשר הצעתו לא זכתה בסה\"כ ניקוד משוקלל של לפחות 80 נקודות. ציון האיכות שיתקבל יוכפל ב-50% לצורך קבלת ניקוד משוקלל. הבדיקה תתבצע ע\"פ המדדים המופיעים"
+      },
+      "terms": [
+        [
+          "ציון",
+          "ניקוד",
+          "נקודות",
+          "score",
+          "points"
+        ],
+        "80"
+      ],
+      "must": true,
+      "hiddenInText": true
+    }
+  ],
+  "unreadable": []
+}

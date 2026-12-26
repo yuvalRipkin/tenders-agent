@@ -1,0 +1,19 @@
+{
+  "tender": "4000627050",
+  "conditionsPublished": false,
+  "remarks": [
+    "The conditions are in a specification that is not among the published files.",
+    "Many clauses of the rules document are pictures of lines."
+  ],
+  "conditions": [],
+  "unreadable": [
+    {
+      "id": "c4000627050-unread-4ef301",
+      "tests": "The card must say that it did not read this file: pages of the rules document are pictures or hold no text",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "documentId": "005056BF4F1A1FE1BFF290CB4F4EF301"
+    }
+  ]
+}

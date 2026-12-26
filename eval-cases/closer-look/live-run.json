@@ -1,0 +1,943 @@
+[
+  {
+    "id": "t4000623700",
+    "tests": "A system that computes tax is software work, also with hardware topics ticked",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "note": "From the first live report, 2026-12-26. Yuval saw the verdict of the agent before labelling.",
+    "tender": {
+      "publicationNumber": "4000623700",
+      "title": "מערכת לחישוב מס ממימוש קריפטו",
+      "publisher": "משרד האוצר - רשות המסים בישראל",
+      "type": "מכרז פומבי",
+      "topics": [
+        "רכיבים לטכנולוגיות מידע ושידור",
+        "שרתים",
+        "רישוי תוכנות"
+      ],
+      "documents": [
+        {
+          "name": "מענה לשאלות הבהרה",
+          "description": "מסמך שאלות ותשובות"
+        },
+        {
+          "name": "מענה לשאלות הבהרה",
+          "description": "הודעה על עדכון מועדים ודחיית הגשה"
+        },
+        {
+          "name": "חוברת המכרז",
+          "description": "חוברת המכרז בעברית"
+        },
+        {
+          "name": "חוברת המכרז",
+          "description": "חוברת המכרז באנגלית"
+        },
+        {
+          "name": "מודעה לעיתונות באנגלית",
+          "description": "For the Procurement of Software Licenses for a System for Calcul"
+        },
+        {
+          "name": "מודעה לעיתונות בעברית",
+          "description": "חוברת המכרז"
+        }
+      ]
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000624393",
+    "tests": "A request for information about a system against harmful SMS is cyber work",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "note": "From the first live report, 2026-12-26. Yuval saw the verdict of the agent before labelling.",
+    "tender": {
+      "publicationNumber": "4000624393",
+      "title": "RFI מערכת מניעת הפצת SMS זדוניים",
+      "publisher": "משרד ראש הממשלה - מערך הסייבר הלאומי",
+      "type": "RFI",
+      "topics": [
+        "מחשוב ותקשורת"
+      ],
+      "documents": [
+        {
+          "name": "מסמכי הליך",
+          "description": "RFI SMS 161126"
+        }
+      ]
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000624935",
+    "tests": "Cyber consulting fits a business that gives cyber services",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "note": "From the first live report, 2026-12-26. Yuval saw the verdict of the agent before labelling.",
+    "tender": {
+      "publicationNumber": "4000624935",
+      "title": "מגן רווחה- שירותי יעוץ בעולמות הסייבר בתחום שיפור המוכנות, הערכות והחוסן הארגוני",
+      "publisher": "משרד הרווחה",
+      "type": "מכרז פומבי",
+      "topics": [
+        "ייעוץ במחשבים ותקשורת",
+        "אבטחת מידע וסייבר"
+      ],
+      "documents": [
+        {
+          "name": "חוברת המכרז",
+          "description": "מפרט מכרז 1117/2026"
+        },
+        {
+          "name": "מודעה לעיתונות בעברית",
+          "description": "מודעת פרסום מכרז 1117/2026"
+        }
+      ]
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000625236",
+    "tests": "An AI platform for data analysis fits, also with a hardware-support topic ticked",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "note": "Yuval said on 2026-12-26 that this is software and the agent was right to show it.",
+    "tender": {
+      "publicationNumber": "4000625236",
+      "title": "מכרז אתגר - פלטפורמת בינה מלאכותית לניתוח נתונים, שורות תקציב ומסדי נתונים בסביבה מסווגת ומנותקת",
+      "publisher": "משרד האוצר",
+      "type": "מכרז פומבי",
+      "topics": [
+        "יחידות אחסון, שרתים ובסיסי נתונים",
+        "שרתים",
+        "פיתוח והטמעת מערכות מידע",
+        "ניהול מערכות מידע",
+        "תחזוקה ותמיכה של חומרת מחשב"
+      ],
+      "documents": [
+        {
+          "name": "מענה לשאלות הבהרה",
+          "description": "הבהרה - הארכת דדליין ותיקון טעות טכנית במכרז"
+        },
+        {
+          "name": "מענה לשאלות הבהרה",
+          "description": "מענה על שאלות הבהרה"
+        },
+        {
+          "name": "מענה לשאלות הבהרה",
+          "description": "קובץ מעודכן של מסמכי האתגר - שימו לב לתוספת בעקוב אחר שינויים. י"
+        },
+        {
+          "name": "מענה לשאלות הבהרה",
+          "description": "קובץ מעודכן של דרישות אבטחת מידע - יש להתייחס לקובץ זה לצורך הגש"
+        },
+        {
+          "name": "חוברת המכרז",
+          "description": "בקשה ל-RFD במסגרת זירת האתגרים"
+        },
+        {
+          "name": "נספח למכרז",
+          "description": "דרישות אבטחת מידע"
+        },
+        {
+          "name": "מודעה לעיתונות בעברית",
+          "description": "פרסום האתגר בזירת האתגרים"
+        }
+      ]
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000626416",
+    "tests": "A partner for AI solutions fits, though the topics name servers and management consulting",
+    "kind": "borderline",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000626416",
+      "title": "המכון הלאומי לבינה מלאכותית מונחית אימפקט (NIIA)- איתור שותף להאצת פתרונות מבוססי AI באשכול חברה והון אנושי",
+      "publisher": "משרד האוצר - החשב הכללי",
+      "type": "מכרז פומבי",
+      "topics": [
+        "יחידות אחסון, שרתים ובסיסי נתונים",
+        "רכיבים לטכנולוגיות מידע ושידור",
+        "שירותי מיחשוב",
+        "שירותי יעוץ לניהול"
+      ],
+      "documents": [
+        {
+          "name": "חוברת המכרז",
+          "description": "מכרז 02-2026 - מסמכי המכרז - גרסה 1"
+        },
+        {
+          "name": "מודעה לעיתונות בעברית",
+          "description": "מכרז 02-2026 - הודעת המכרז"
+        }
+      ]
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000626437",
+    "tests": "Finding objects in aerial photos is AI work, though the only topic is photography services",
+    "kind": "borderline",
+    "truth": "person",
+    "split": "open",
+    "note": "From the first live report, 2026-12-26. Yuval saw the verdict of the agent before labelling.",
+    "tender": {
+      "publicationNumber": "4000626437",
+      "title": "מכרז לגילוי וזיהוי אוטונומי של עצמים נבחרים בתמונות אוויריות",
+      "publisher": "רשות מקרקעי ישראל",
+      "type": "מכרז פומבי",
+      "topics": [
+        "שירותי צילום"
+      ],
+      "documents": [
+        {
+          "name": "חוברת המכרז",
+          "description": "מכרז לגילוי וזיהוי אוטונומי של עצמים נבחרים בתמונות אוויריות"
+        },
+        {
+          "name": "אחר",
+          "description": "מודעה למכרז"
+        },
+        {
+          "name": "אחר",
+          "description": "טופס רישום מוקדם"
+        },
+        {
+          "name": "מודעה לעיתונות בעברית",
+          "description": "מודעה למכרז"
+        }
+      ]
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000625771",
+    "tests": "A platform that detects a drawn gun was relevant to Yuval, though the topic is security equipment",
+    "kind": "past_failure",
+    "truth": "person",
+    "split": "open",
+    "note": "In the first live run the closer look answered unclear here, and Yuval then said it is relevant.",
+    "tender": {
+      "publicationNumber": "4000625771",
+      "title": "פלטפורמת זיהוי ואינדיקציה אקטיבית לשליפת אקדח #9822",
+      "publisher": "המשרד לביטחון פנים - משטרת ישראל",
+      "type": "RFI",
+      "topics": [
+        "ציוד ושירות ביטחון ובטיחות"
+      ],
+      "documents": [
+        {
+          "name": "מסמכי הליך",
+          "description": "Hazira_9821.pdf"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "Hazira_9821.pdf"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "שליפת-אקדח-rfi-לפרסום.pdf"
+        }
+      ]
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000625875",
+    "tests": "Putting AI tools to use, with training, was relevant to Yuval, though half the topics are lectures",
+    "kind": "past_failure",
+    "truth": "person",
+    "split": "open",
+    "note": "In the first live run the closer look answered unclear here, and Yuval then said it is relevant.",
+    "tender": {
+      "publicationNumber": "4000625875",
+      "title": "מכרז מחליף למכרז 03-2026 עבור שירותי הטמעה והדרכה לכלי AI מתקדמים (מס' מכרז 3584, מס' פניית פרסום 4000623118)",
+      "publisher": "משרד האוצר",
+      "type": "מכרז פומבי",
+      "topics": [
+        "פיתוח והטמעת מערכות מידע",
+        "הרצאות,השתלמויות, סמינרים והכשרות",
+        "סדנאות",
+        "ימי עיון"
+      ],
+      "documents": [
+        {
+          "name": "מענה לשאלות הבהרה",
+          "description": "הליך זה מחליף מכרז קיים שבוטל עקב טעות טכנית"
+        },
+        {
+          "name": "מענה לשאלות הבהרה",
+          "description": "מענה על שאלות הבהרה שהוגשו במסגרת המכרז שנסגר"
+        },
+        {
+          "name": "כללי המכרז",
+          "description": "כללי המכרז.pdf"
+        },
+        {
+          "name": "הסכם התקשרות",
+          "description": "הסכם התקשרות.pdf"
+        },
+        {
+          "name": "חוברת המכרז",
+          "description": "קובץ תקציר 4097.pdf"
+        }
+      ]
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000626184",
+    "tests": "A test tender whose page shows no work must not become a match",
+    "kind": "borderline",
+    "truth": "person",
+    "split": "open",
+    "note": "From the first live report, 2026-12-26. Yuval saw the verdict of the agent before labelling.",
+    "tender": {
+      "publicationNumber": "4000626184",
+      "title": "מכרז אתגר - בדיקה מכרז אתגר #9846",
+      "publisher": "משרד האוצר - מינהל הרכש הממשלתי",
+      "type": "מכרז פומבי",
+      "topics": [
+        "מחשוב ותקשורת"
+      ],
+      "documents": [
+        {
+          "name": "מסמכי הליך",
+          "description": "Hazira_9845.pdf"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "preliminary_stage_rules.docx"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "introducing-horizon.pdf"
+        }
+      ]
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000624858",
+    "tests": "Checking data about schools is not software work, though the title speaks of data",
+    "kind": "borderline",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000624858",
+      "title": "לאיתור, בדיקה ואימות נתונים בנוגע למערכת החינוך",
+      "publisher": "משרד החינוך",
+      "type": "מכרז פומבי",
+      "topics": [
+        "שירותי חינוך והכשרה"
+      ],
+      "documents": [
+        {
+          "name": "מסמכי הליך",
+          "description": "חוברת המכרז"
+        }
+      ]
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000549730",
+    "tests": "A register of suppliers of school programmes is not software work",
+    "kind": "typical",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the page. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000549730",
+      "title": "הקמת מאגר ספקי תכניות ומענים עבור מערכת החינוך",
+      "publisher": "משרד החינוך",
+      "type": "מכרז פומבי",
+      "topics": [
+        "שירותי חינוך והכשרה"
+      ],
+      "documents": [
+        {
+          "name": "מסמך הבהרת עורך המכרז",
+          "description": "מענה לשאלות ספקים - הבהרה מספר 2"
+        },
+        {
+          "name": "מענה לשאלות הבהרה",
+          "description": "הבהרה מספר 3"
+        },
+        {
+          "name": "מסמך הבהרת עורך המכרז",
+          "description": "הבהרה מספר 3"
+        },
+        {
+          "name": "מסמך הבהרת עורך המכרז",
+          "description": "הבהרה 2 - פרסום נובמבר 2026"
+        },
+        {
+          "name": "מסמך הבהרת עורך המכרז",
+          "description": "הבהרה 1 - פרסום נובמבר 2026"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "תתי סלים פרסום נובמבר 2026"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "כתב המכרז - פרסום נובמבר 2026"
+        },
+        {
+          "name": "מסמך הבהרת עורך המכרז",
+          "description": "הבהרה 6 - פרסום נובמבר 2025 + הודעת דחיה"
+        },
+        {
+          "name": "הודעה על עדכון מועדים",
+          "description": "הבהרה 5 - הודעת דחייה - נובמבר 2025"
+        },
+        {
+          "name": "מסמך הבהרת עורך המכרז",
+          "description": "הבהרה 4 - פרסום נובמבר 2025"
+        },
+        {
+          "name": "מסמך הבהרת עורך המכרז",
+          "description": "הבהרה 3 - פרסום נובמבר 2025"
+        },
+        {
+          "name": "מענה לשאלות הבהרה",
+          "description": "הבהרה 2 - פרסום נובמבר 2025"
+        },
+        {
+          "name": "מסמך הבהרת עורך המכרז",
+          "description": "הבהרה 1 - פרסום נובמבר 2025"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "תתי סלים פרסום נובמבר 2025"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "מאגר מענים פרסום נובמבר 2025"
+        },
+        {
+          "name": "מסמך הבהרת עורך המכרז",
+          "description": "הבהרה 3 פרסום נובמבר 2024"
+        },
+        {
+          "name": "הודעה על עדכון מועדים",
+          "description": "הודעת דחייה"
+        },
+        {
+          "name": "מענה לשאלות הבהרה",
+          "description": "הבהרה 1 - פרסום נובמבר 2024"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "תתי סלים מכרז נובמבר 2024 - פרסום חדש"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "כתב המכרז נובמבר 2024 - פרסום חדש"
+        },
+        {
+          "name": "הודעה על עדכון מועדים",
+          "description": "הבהרה 4 - הודעת דחייה - דצמבר 2023"
+        },
+        {
+          "name": "הודעה על עדכון מועדים",
+          "description": "הבהרה 3 - הודעת דחייה - דצמבר 2023"
+        },
+        {
+          "name": "מענה לשאלות הבהרה",
+          "description": "הבהרה 2 - דצמבר 2023"
+        },
+        {
+          "name": "מסמך הבהרת עורך המכרז",
+          "description": "הבהרה 1 דצמבר 2023"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "מודעה לעיתון - דצמבר 2023 - פרסום חדש"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "תתי סלים - דצמבר 2023 - פרסום חדש"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "מאגר מענים - דצמבר 2023 - פרסום חדש"
+        },
+        {
+          "name": "מסמך הבהרת עורך המכרז",
+          "description": "הבהרה 3 (מאגר מינואר 2023)"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "מחירון תרבות ואמנות מעודכן"
+        },
+        {
+          "name": "הודעה על עדכון מועדים",
+          "description": "הודעת דחייה מכרז גפן ינואר 2023"
+        },
+        {
+          "name": "מענה לשאלות הבהרה",
+          "description": "מענה לשאלות - פרסום ינואר 2023"
+        },
+        {
+          "name": "מודעה לעיתונות בערבית",
+          "description": "מודעה לעיתון בשפה הערבית"
+        },
+        {
+          "name": "מודעה לעיתונות בעברית",
+          "description": "מודעה לעיתון בשפה העברית - ינואר 2023"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "תתי סלים מאגר מענים ינואר 2023"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "מאגר מענים ינואר 2023"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "מחירון להצגות ומופעים בתת סל תרבות ואמנויות"
+        },
+        {
+          "name": "מענה לשאלות הבהרה",
+          "description": "הבהרה 1 - מענה לשאלות הבהרה לפרסום מאוגוסט 2022"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "כתב המכרז"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "תתי סלים"
+        },
+        {
+          "name": "הודעה על עדכון מועדים",
+          "description": "הבהרה מס' 8"
+        }
+      ]
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000599061",
+    "tests": "Buying licences of a ready transport system is not development work",
+    "kind": "borderline",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the page. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000599061",
+      "title": "רכש רישיונות שימוש בשירותי מערכת חכמה לניהול ותכנון הסעות עבור משרדי הממשלה, יחידות הסמך וגופים נלווים",
+      "publisher": "משרד האוצר - מינהל הרכש הממשלתי",
+      "type": "מכרז מרכזי",
+      "topics": [
+        "יחידות אחסון, שרתים ובסיסי נתונים",
+        "רישוי תוכנות",
+        "פיתוח והטמעת מערכות מידע",
+        "תשלום נסיעות"
+      ],
+      "documents": [
+        {
+          "name": "אחר",
+          "description": "הודעה בדבר ביטול המכרז וההליך המכרזי - מכרז מרכזי 05-2025 - לרכש"
+        },
+        {
+          "name": "אחר",
+          "description": "הודעה למציעים בדבר הקפאת ההליך המכרזי ודחיית מועדים"
+        },
+        {
+          "name": "אחר",
+          "description": "הודעה למציעים בדבר הקפאת המכרז ועדכון מועדים"
+        },
+        {
+          "name": "אחר",
+          "description": "הודעה על דחיית מועד אחרון להגשת שאלות הבהרה"
+        },
+        {
+          "name": "חוברת המכרז",
+          "description": "מסמכי המכרז"
+        },
+        {
+          "name": "חוברת המכרז",
+          "description": "מסמכי המכרז בפורמט Word"
+        },
+        {
+          "name": "נספח למכרז",
+          "description": "מסמך הדרישות המצורף בחוברת ההצעה"
+        },
+        {
+          "name": "מודעה לעיתונות בעברית",
+          "description": "הודעת מכרז מרכזי 05-2025"
+        }
+      ]
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000621290",
+    "tests": "A desalination plant is not software work, also when the page is in English",
+    "kind": "typical",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the page. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000621290",
+      "title": "PRE-QUALIFICATION - BOT PROJECT - EMEK HEFER SWRO DESALINATION FACILITY",
+      "publisher": "משרד האוצר - החשב הכללי",
+      "type": "מכרז פומבי",
+      "topics": [
+        "שירותי תעשיה ומפעלי יצור",
+        "שירותים צבוריים (חשמל,גז,מים)"
+      ],
+      "documents": [
+        {
+          "name": "נספח למכרז",
+          "description": "Addendum PQ no.2"
+        },
+        {
+          "name": "נספח למכרז",
+          "description": "Addendum PQ no.1"
+        },
+        {
+          "name": "מסמכי הליך",
+          "description": "Invitation for Pre-Qualification"
+        },
+        {
+          "name": "חוברת המכרז",
+          "description": "Invitation for Pre-Qualification - Forms"
+        }
+      ]
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000621659",
+    "tests": "A register of safety planners for buildings is not software work",
+    "kind": "typical",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the page. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000621659",
+      "title": "קול קורא להרשמה למאגר המתכננים - בקרי בטיחות",
+      "publisher": "משרד הבריאות - אגף לתיכנון ולבינוי מוסדות רפואה",
+      "type": "מכרז פומבי",
+      "topics": [
+        "שירותי בנייה ואחזקת מבנים"
+      ],
+      "documents": [
+        {
+          "name": "מודעה לעיתונות בעברית",
+          "description": "קול קורא"
+        }
+      ]
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000623133",
+    "tests": "\"Development\" of a training programme is not software development",
+    "kind": "borderline",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the page. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000623133",
+      "title": "מכרז 018/2026 למתן שירותי פיתוח ותפעול מערך ההכשרה של תכנית הצוערים לשירות המדינה ורשת הבוגרים",
+      "publisher": "משרד ראש הממשלה - נציבות שירות המדינה",
+      "type": "מכרז פומבי",
+      "topics": [
+        "שרותי חינוך"
+      ],
+      "documents": [
+        {
+          "name": "מענה לשאלות הבהרה",
+          "description": "חוברת המכרז"
+        },
+        {
+          "name": "מענה לשאלות הבהרה",
+          "description": "מפרט המכרז"
+        },
+        {
+          "name": "חוברת המכרז",
+          "description": "חוברת המכרז"
+        },
+        {
+          "name": "מודעה לעיתונות בעברית",
+          "description": "מפרט טכני צוערים"
+        }
+      ]
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000624072",
+    "tests": "Consulting about innovation and industry is not software work, though \"technology\" is in the title",
+    "kind": "borderline",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the page. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000624072",
+      "title": "מכרז 11/2026 לרכישת שירותי יעוץ וקבלת חוו\"ד בתחומי החדשנות, הטכנולוגיה והייצור התעשייתי/המתקדם עבור הרשות להש",
+      "publisher": "משרד הכלכלה",
+      "type": "מכרז פומבי",
+      "topics": [
+        "שירותי ניהול, יעוץ ומנהל",
+        "ניהול נכסים",
+        "שירותי יעוץ לניהול",
+        "שירותי יעוץ משפטי",
+        "שירותי כוח אדם",
+        "שירותי מידע",
+        "שירותי מחקר התנהגותי"
+      ],
+      "documents": [
+        {
+          "name": "אחר",
+          "description": "הודעה בדבר אי קבלת שאלות למכרז"
+        },
+        {
+          "name": "חוברת המכרז",
+          "description": "מכרז 11/2026 - מפרט מכרז"
+        },
+        {
+          "name": "מודעה לעיתונות בעברית",
+          "description": "הודעה"
+        }
+      ]
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000625315",
+    "tests": "Control of a housing-aid office is audit work",
+    "kind": "typical",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the page. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000625315",
+      "title": "מכרז פומבי למתן שירותי בקרה על פעילות מינהל סיוע בדיור",
+      "publisher": "משרד הבינוי והשיכון",
+      "type": "מכרז פומבי",
+      "topics": [
+        "שירותי ביקורת והנהלת חשבונות"
+      ],
+      "documents": [
+        {
+          "name": "חוברת המכרז",
+          "description": "מסמכי המכרז למתן שירותי בקרה על פעילות מינהל סיוע בדיור"
+        },
+        {
+          "name": "מודעה לעיתונות בעברית",
+          "description": "מכרז למתן שירותי בקרה על פעילות מינהל סיוע בדיור במשרד הבינוי וה"
+        }
+      ]
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000626228",
+    "tests": "Low-voltage and physical security systems are not cyber services",
+    "kind": "typical",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the page. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000626228",
+      "title": "למתן שירותי התקנה, שירות ואחריות למערכות מתח נמוך ואבטחה במתקני משרד התיירות",
+      "publisher": "משרד התיירות",
+      "type": "מכרז פומבי",
+      "topics": [
+        "ציוד אבטחה, מעקב ואיתור",
+        "ציוד בטיחות ומיגון",
+        "מערכות בטחון (אזעקות, מצלמות)",
+        "מכשירי ביטחון (שיקוף, גלאי מתכות)",
+        "התקנת מערכות בטיחות ואבטחה"
+      ],
+      "documents": [
+        {
+          "name": "אחר",
+          "description": "מועדי המכרז"
+        },
+        {
+          "name": "חוברת המכרז",
+          "description": "חוברת המכרז"
+        },
+        {
+          "name": "מודעה לעיתונות בעברית",
+          "description": "הודעת מכרז"
+        }
+      ]
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000626489",
+    "tests": "Machines that personalise identity cards are equipment, though \"systems\" is in the title",
+    "kind": "typical",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the page. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000626489",
+      "title": "SUPPLY, INSTALLATION, TRAINING, MAINTENANCE AND SUPPORT OF E-ID PERSONALIZATION SYSTEMS",
+      "publisher": "משרד הפנים - רשות האוכלוסין וההגירה",
+      "type": "מכרז פומבי",
+      "topics": [
+        "מכונות דפוס",
+        "מכונות ואביזרים לייצור ציוד אלקטרוני",
+        "שירותי תעשיה ומפעלי יצור"
+      ],
+      "documents": [
+        {
+          "name": "מודעה לעיתונות באנגלית",
+          "description": "Public_Tender_Announcement"
+        },
+        {
+          "name": "מודעה לעיתונות בעברית",
+          "description": "מודעה בעברית"
+        },
+        {
+          "name": "הסכם התקשרות",
+          "description": "Agreement without Schedules"
+        },
+        {
+          "name": "חוברת המכרז",
+          "description": "Instruction to Bidders without Annex A"
+        }
+      ]
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000626580",
+    "tests": "Water licensing for the metro is not software work",
+    "kind": "typical",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the page. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000626580",
+      "title": "לתמיכה בתהליכי רישוי של סוגיות מים בפרויקט מטרו",
+      "publisher": "משרד התשתיות הלאומיות, האנרגיה והמים - רשות המים",
+      "type": "מכרז פומבי",
+      "topics": [
+        "ציוד קידוח בארות מים",
+        "שירותי ציפוי ואיטום מים ואש",
+        "פיקוח ופיתוח מקורות מים"
+      ],
+      "documents": [
+        {
+          "name": "מודעה לעיתונות בעברית",
+          "description": "מודעה בעברית"
+        },
+        {
+          "name": "חוברת המכרז",
+          "description": "חוברת המכרז"
+        },
+        {
+          "name": "מודעה לעיתונות בעברית",
+          "description": "מודעה בעברית"
+        }
+      ]
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000626727",
+    "tests": "Managing the upkeep of server-farm infrastructure is not development, though many computing topics are ticked",
+    "kind": "borderline",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the page. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000626727",
+      "title": "מכרז 137/2026 לשירותי ניהול של תחזוקת תשתיות תקשוב של חוות השרתים במרכזים הרפואיים הממשלתיים",
+      "publisher": "משרד הבריאות",
+      "type": "מכרז פומבי",
+      "topics": [
+        "מחשוב ותקשורת",
+        "יחידות אחסון, שרתים ובסיסי נתונים",
+        "מדפסות",
+        "מחשבים",
+        "מכשירי תקשורת ואביזרים",
+        "מסכי מחשב",
+        "אביזרי מחשב (קורא כרטיסים, רמקולים, מצלמה מקלדת ועכבר)",
+        "ציוד תקשורת מולטימדיה ו- DataVoice",
+        "רכיבים לטכנולוגיות מידע ושידור",
+        "שרתים",
+        "רישוי תוכנות",
+        "ייעוץ במחשבים ותקשורת",
+        "פיתוח והטמעת מערכות מידע",
+        "אבטחת מידע וסייבר",
+        "ניהול מערכות מידע",
+        "אוטומציה",
+        "תחזוקה ותמיכה של חומרת מחשב"
+      ],
+      "documents": [
+        {
+          "name": "חוברת המכרז",
+          "description": "כתב מכרז 22.12.2026"
+        },
+        {
+          "name": "מסמכי הצעה",
+          "description": "טופס לקוחות רלוונטיים 22.12.2026"
+        },
+        {
+          "name": "מודעה לעיתונות בעברית",
+          "description": "עמוד ראשון (במקום מודעה)"
+        }
+      ]
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000624518",
+    "tests": "A system that manages a simulation centre, supplied and put to use, is an information system",
+    "kind": "borderline",
+    "truth": "unchecked",
+    "split": "open",
+    "note": "The expected answer is Claude's reading of the page. It waits for Yuval.",
+    "tender": {
+      "publicationNumber": "4000624518",
+      "title": "מכרז 89-2026- למכרז פומבי לאספקה, התקנה והטמעה של מערכת לניהול מרכז סימולציה במשרד המשפטים",
+      "publisher": "משרד המשפטים",
+      "type": "מכרז פומבי",
+      "topics": [
+        "מחשוב ותקשורת",
+        "יחידות אחסון, שרתים ובסיסי נתונים",
+        "שרתים",
+        "רישוי תוכנות",
+        "פיתוח והטמעת מערכות מידע",
+        "אבטחת מידע וסייבר",
+        "ניהול מערכות מידע",
+        "אוטומציה",
+        "תחזוקה ותמיכה של חומרת מחשב"
+      ],
+      "documents": [
+        {
+          "name": "מענה לשאלות הבהרה",
+          "description": "מענה לשאלות הבהרה"
+        },
+        {
+          "name": "חוברת המכרז",
+          "description": "מסמכי הליך"
+        },
+        {
+          "name": "מודעה לעיתונות בעברית",
+          "description": "מודעה בשפה העברית"
+        }
+      ]
+    },
+    "expect": "relevant"
+  }
+]

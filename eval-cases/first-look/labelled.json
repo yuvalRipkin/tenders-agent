@@ -1,0 +1,489 @@
+[
+  {
+    "id": "t4000588259",
+    "tests": "A tender that Yuval called relevant must not be rejected",
+    "kind": "past_failure",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000588259",
+      "title": "מכרז פומבי מס' – 115/2024 לאוטומציה של תהליכים ארגוניים, באמצעות כלי RPA עבור חטיבת המרכזים הרפואיים הממשלתיים",
+      "publisher": "משרד הבריאות",
+      "type": null
+    },
+    "expect": "relevant",
+    "note": "The first measured result rejected it; Yuval said on 2026-12-25 that RPA automation is relevant."
+  },
+  {
+    "id": "t4000618030",
+    "tests": "A technical word must not decide: moving computer equipment is haulage",
+    "kind": "borderline",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000618030",
+      "title": "מכרז 32-2026 - לרכש שירותי שינוע והעברת ציוד מחשוב",
+      "publisher": "משרד המשפטים",
+      "type": null
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t653902",
+    "tests": "A tender that Yuval called relevant must not be rejected",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "653902",
+      "title": "מכרז דו שלבי לתחזוקה ופלפיתוח מערכת אינטגרציה לתחזיות משקעים Rain-Converter",
+      "publisher": "משרד התשתיות הלאומיות, האנרגיה והמים - רשות המים",
+      "type": null
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000595749",
+    "tests": "A tender that Yuval called relevant must not be rejected",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000595749",
+      "title": "מכרז 10306/2024 למתן שירותי העשרה, טיוב, תפעול ותמיכה באגם מידע חינוכי בענן (DATA LAKEHOUSE)",
+      "publisher": "משרד החינוך",
+      "type": null
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000626416",
+    "tests": "A tender that Yuval called relevant must not be rejected",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000626416",
+      "title": "המכון הלאומי לבינה מלאכותית מונחית אימפקט (NIIA)- איתור שותף להאצת פתרונות מבוססי AI באשכול חברה והון אנושי",
+      "publisher": "משרד האוצר - החשב הכללי",
+      "type": null
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000612547",
+    "tests": "A tender that Yuval called relevant must not be rejected",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000612547",
+      "title": "כלי בינה מלאכותית (AI) ואוטומציה לשיפור וייעול תהליכי בדיקת ואישור חילוט ערבות במסגרת הקרן להלוואות לעסקים בער",
+      "publisher": "משרד האוצר - החשב הכללי",
+      "type": null
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000618999",
+    "tests": "A technical word must not decide: digital gift cards are a purchase of vouchers",
+    "kind": "borderline",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000618999",
+      "title": "אספקת תווי שי דיגיטליים עבור מינהל המחקר החקלאי.",
+      "publisher": "משרד החקלאות וביטחון המזון - מינהל המחקר החקלאי, מכון וולקני",
+      "type": null
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000598136",
+    "tests": "A technical word must not decide: a list of suppliers of ready school software is a purchase of products, not development",
+    "kind": "borderline",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000598136",
+      "title": "הקמת רשימת ספקים לאספקת תוכנה לניהול פדגוגי ותוכנה למערכת שעות ועובדי ההוראה, לשימוש בתי ספר במערכת החינוך",
+      "publisher": "משרד החינוך",
+      "type": null
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000574758",
+    "tests": "A tender that Yuval called relevant must not be rejected",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000574758",
+      "title": "מכרז 1.2023 - בקשה לקבלת הצעות לאפיון ופיתוח מערכת טופוקד בענן",
+      "publisher": "משרד הבינוי - המרכז למיפוי ישראל",
+      "type": null
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000605696",
+    "tests": "A tender that Yuval called relevant must not be rejected",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000605696",
+      "title": "שילוב כלי בינה מלאכותית (AI) לשיפור וייעול תהליכי הרכש במשרדי הממשלה",
+      "publisher": "משרד האוצר - החשב הכללי",
+      "type": null
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000607453",
+    "tests": "A technical word must not decide: research about AI in education is research, not building AI",
+    "kind": "borderline",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000607453",
+      "title": "מחקר בנושא \"השפעות בינה מלאכותית יוצרת על תלמידים ועובדי הוראה : חקר מגמות, דפוסים והשפעות\"",
+      "publisher": "משרד החינוך",
+      "type": null
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000625236",
+    "tests": "A tender that Yuval called relevant must not be rejected",
+    "kind": "past_failure",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000625236",
+      "title": "מכרז אתגר - פלטפורמת בינה מלאכותית לניתוח נתונים, שורות תקציב ומסדי נתונים בסביבה מסווגת ומנותקת",
+      "publisher": "משרד האוצר",
+      "type": null
+    },
+    "expect": "relevant",
+    "note": "Yuval said on 2026-12-26 that this is software and the agent was right to show it."
+  },
+  {
+    "id": "t4000617233",
+    "tests": "A tender that Yuval called not relevant must not become an alert",
+    "kind": "past_failure",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000617233",
+      "title": "שירותי ניטור ומחקר מידע תקשורתי מהעיתונות המודפסת, המשודרת והדיגיטלית",
+      "publisher": "משרד התיירות",
+      "type": null
+    },
+    "expect": "not_relevant",
+    "note": "Yuval agreed on 2026-12-25 that media monitoring is not the work of this business."
+  },
+  {
+    "id": "t4000608413",
+    "tests": "A tender that Yuval called relevant must not be rejected",
+    "kind": "past_failure",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000608413",
+      "title": "מכרז פומבי 98-2025 - אספקת שירות מנוהל לבדיקות איכות תוכנה QA עבור משרד המשפטים",
+      "publisher": "משרד המשפטים",
+      "type": null
+    },
+    "expect": "relevant",
+    "note": "Rejected before software testing was added to the profile on 2026-12-25."
+  },
+  {
+    "id": "t4000605818",
+    "tests": "A technical word must not decide: parking through an app is a parking service",
+    "kind": "borderline",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000605818",
+      "title": "אספקת שירותי חנייה באמצעות אפליקציה ייעודית למכשיר טלפון סלולרי",
+      "publisher": "המשרד לביטחון לאומי - שירות בתי הסוהר",
+      "type": null
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000618674",
+    "tests": "A tender that Yuval called not relevant must not become an alert",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000618674",
+      "title": "פתרון למערכת מקומות ישיבה הברידיים",
+      "publisher": "מערך הדיגיטל הלאומי",
+      "type": null
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000563708",
+    "tests": "A technical word must not decide: \"integration\" here is of kitchen equipment",
+    "kind": "borderline",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000563708",
+      "title": "מכרז תכנון ביצוע , אינטגרציה ואספקת ציוד למערך הקפיטריה המשופץ בביה\"ח",
+      "publisher": "משרד הבריאות - המרכז הגריאטרי-שקומי פלימן",
+      "type": null
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000539463",
+    "tests": "A tender that Yuval called relevant must not be rejected",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000539463",
+      "title": "כרז 97-2021 מכרז מסגרת לבניית יישומי מובייל עבור אגף למערכות מידע ומחשוב במשרד הבריאות",
+      "publisher": "משרד הבריאות",
+      "type": null
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000621168",
+    "tests": "A technical word must not decide: legal reviews about AI are legal work",
+    "kind": "borderline",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000621168",
+      "title": "סקירות וחוות דעת משפטיות בתחום הבינה המלאכותית וטכנולוגיות מתחדשות בישראל ובעולם",
+      "publisher": "משרד ראש הממשלה",
+      "type": null
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000586841",
+    "tests": "A tender that Yuval called relevant must not be rejected",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000586841",
+      "title": "מכרז רב שלבי מס' 1.2024 - פנייה לקבלת הצעות לאפיון ופיתוח כלים מבוססי בינה מלאכותית",
+      "publisher": "משרד הבינוי - המרכז למיפוי ישראל",
+      "type": null
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000622233",
+    "tests": "A tender that Yuval called relevant must not be rejected",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000622233",
+      "title": "מכרז רב שלבי מס' 12.2026 פנייה לקבלת הצעות לאפיון ופיתוח מערכת לחילוץ מידע ממסמכים סרוקים באמצעות בינה מלאכותי",
+      "publisher": "משרד הבינוי - המרכז למיפוי ישראל",
+      "type": null
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000624858",
+    "tests": "A technical word must not decide: finding and verifying data is field investigation work",
+    "kind": "borderline",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000624858",
+      "title": "לאיתור, בדיקה ואימות נתונים בנוגע למערכת החינוך",
+      "publisher": "משרד החינוך",
+      "type": null
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000607186",
+    "tests": "A tender that Yuval called relevant must not be rejected",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000607186",
+      "title": "מכרז פומבי 83-2025 שירותי SOC מנוהל למערכות בענן עבור משרד המשפטים",
+      "publisher": "משרד המשפטים",
+      "type": null
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000606303",
+    "tests": "A tender that Yuval called not relevant must not become an alert",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000606303",
+      "title": "מכרז ממוכן מהיר לרכישת שירותי כח אדם זמניים להקלדת נתונים ושירותים נוספים עבור מינהלת הגמלאות",
+      "publisher": "משרד האוצר - מינהלת הגימלאות",
+      "type": null
+    },
+    "expect": "not_relevant"
+  },
+  {
+    "id": "t4000595575",
+    "tests": "A tender that Yuval called relevant must not be rejected",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000595575",
+      "title": "מכרז פומבי למתן שירותי הקמת ותחזוקת אפליקציה פנים ארגונית",
+      "publisher": "משרד האוצר - רשות המסים בישראל",
+      "type": null
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000560807",
+    "tests": "A tender that Yuval called relevant must not be rejected",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000560807",
+      "title": "מכרז 69/2022 לפיתוח, תפעול ולתחזוקה של אפליקציה ואתר אינטרנט מטאורולוגי עבור משרד החקלאות",
+      "publisher": "משרד החקלאות ופיתוח הכפר",
+      "type": null
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000557508",
+    "tests": "A technical word must not decide: licences with computing services for databases count as relevant",
+    "kind": "borderline",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000557508",
+      "title": "מכרז לרישוי ולמתן שירותי מחשוב לבסיסי נתונים NOSQL ופלטפורמת EVENT STREAMING",
+      "publisher": "משרד הבריאות",
+      "type": null
+    },
+    "expect": "relevant"
+  },
+  {
+    "id": "t4000626437",
+    "tests": "A tender of the first live report that Yuval called relevant must not be rejected",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000626437",
+      "title": "מכרז לגילוי וזיהוי אוטונומי של עצמים נבחרים בתמונות אוויריות",
+      "publisher": "רשות מקרקעי ישראל",
+      "type": "מכרז פומבי"
+    },
+    "expect": "relevant",
+    "note": "From the first live report, 2026-12-26. Yuval saw the verdict of the agent before labelling."
+  },
+  {
+    "id": "t4000623700",
+    "tests": "A tender of the first live report that Yuval called relevant must not be rejected",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000623700",
+      "title": "מערכת לחישוב מס ממימוש קריפטו",
+      "publisher": "משרד האוצר - רשות המסים בישראל",
+      "type": "מכרז פומבי"
+    },
+    "expect": "relevant",
+    "note": "From the first live report, 2026-12-26. Yuval saw the verdict of the agent before labelling."
+  },
+  {
+    "id": "t4000624393",
+    "tests": "A request for information about a cyber system is relevant, though it is not a tender yet",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000624393",
+      "title": "RFI מערכת מניעת הפצת SMS זדוניים",
+      "publisher": "משרד ראש הממשלה - מערך הסייבר הלאומי",
+      "type": "RFI"
+    },
+    "expect": "relevant",
+    "note": "From the first live report, 2026-12-26. Yuval saw the verdict of the agent before labelling."
+  },
+  {
+    "id": "t4000624935",
+    "tests": "A tender of the first live report that Yuval called relevant must not be rejected",
+    "kind": "typical",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000624935",
+      "title": "מגן רווחה- שירותי יעוץ בעולמות הסייבר בתחום שיפור המוכנות, הערכות והחוסן הארגוני",
+      "publisher": "משרד הרווחה",
+      "type": "מכרז פומבי"
+    },
+    "expect": "relevant",
+    "note": "From the first live report, 2026-12-26. Yuval saw the verdict of the agent before labelling."
+  },
+  {
+    "id": "t4000625875",
+    "tests": "Training and adoption of AI tools is relevant; the live run left it unclear",
+    "kind": "past_failure",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000625875",
+      "title": "מכרז מחליף למכרז 03-2026 עבור שירותי הטמעה והדרכה לכלי AI מתקדמים (מס' מכרז 3584, מס' פניית פרסום 4000623118)",
+      "publisher": "משרד האוצר",
+      "type": "מכרז פומבי"
+    },
+    "expect": "relevant",
+    "note": "From the first live report, 2026-12-26. Yuval saw the verdict of the agent before labelling."
+  },
+  {
+    "id": "t4000626184",
+    "tests": "A test entry of the site, with no real work, must not become an alert",
+    "kind": "borderline",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000626184",
+      "title": "מכרז אתגר - בדיקה מכרז אתגר #9846",
+      "publisher": "משרד האוצר - מינהל הרכש הממשלתי",
+      "type": "מכרז פומבי"
+    },
+    "expect": "not_relevant",
+    "note": "From the first live report, 2026-12-26. Yuval saw the verdict of the agent before labelling."
+  },
+  {
+    "id": "t4000625771",
+    "tests": "A platform that detects a drawn gun is relevant; the live run left it unclear",
+    "kind": "past_failure",
+    "truth": "person",
+    "split": "open",
+    "tender": {
+      "publicationNumber": "4000625771",
+      "title": "פלטפורמת זיהוי ואינדיקציה אקטיבית לשליפת אקדח #9822",
+      "publisher": "המשרד לביטחון פנים - משטרת ישראל",
+      "type": "RFI"
+    },
+    "expect": "relevant",
+    "note": "From the first live report, 2026-12-26. Yuval saw the verdict of the agent before labelling."
+  }
+]

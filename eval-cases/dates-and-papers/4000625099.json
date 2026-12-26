@@ -1,0 +1,20 @@
+{
+  "tender": "4000625099",
+  "dates": [
+    {
+      "id": "d4000625099-offer-validity-rule",
+      "tests": "The list of dates must show how long an offer stays valid: given as a rule, not a day",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "תוקף ההצעה הוא 90 יום לאחר המועד האחרון להגשת הצעות"
+      },
+      "dateKind": "offer_validity",
+      "date": null,
+      "time": null
+    }
+  ],
+  "papers": []
+}

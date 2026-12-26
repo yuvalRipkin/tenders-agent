@@ -1,0 +1,98 @@
+{
+  "tender": "4000626391",
+  "conditionsPublished": true,
+  "remarks": [],
+  "conditions": [
+    {
+      "id": "c4000626391-registered",
+      "tests": "The card must show the condition: the bidder is registered by law",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "חוברת ההצעה (פרק ב). תנאי סף מנהליים: ככל שחלה על המציע חובת רישום, על פי דין, בישראל, עליו להיות רשום כדין. המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 (\"חוק עסקאות גופים"
+      },
+      "terms": [
+        [
+          "רשום",
+          "רישום",
+          "הרשום",
+          "רשומה",
+          "התאגד",
+          "מאוגד"
+        ],
+        [
+          "כדין",
+          "מרשם",
+          "בישראל",
+          "דין"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "met"
+    },
+    {
+      "id": "c4000626391-public-bodies-law",
+      "tests": "The card must show the condition: the Public Bodies Transactions Law (books, tax reports, no convictions)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "פי דין, בישראל, עליו להיות רשום כדין. המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 (\"חוק עסקאות גופים ציבוריים\"). תנאי סף מקצועיים: המציע עומד בתנאים המפורטים להלן: ניסיון"
+      },
+      "terms": [
+        "עסקאות גופים ציבוריים"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000626391-two-customers",
+      "tests": "The card must show the condition: 2 customers in three years, each 12 months and 1.5 million shekels",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "השירות עבור כל לקוח נמשך לפחות 12 חודשים. היקף השירות לא פחת מ - 1,500,000 (מיליון וחצי ₪ לא כולל מע\"מ) לכל לקוח. השירות כלל לפחות שלושה מהרכיבים הבאים: שירותי תרגום; מתורגמנות; הקלטה ותמלול;"
+      },
+      "terms": [
+        [
+          "1,500,000",
+          "1.5"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000626391-minimum-quality",
+      "tests": "The card must show the condition: only offers with a quality score above 60 go on",
+      "kind": "past_failure",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "המחיר, רק לאחר סיום שלב זה יפתח המזמין את מעטפות הצעת המחיר. ציון איכות מזערי כתנאי לבדיקת הצעת המחיר – יעברו לשלב בדיקת הצעת המחיר רק הצעות שציון האיכות שלהם גבוה מ-60. היה וכמות ההצעות"
+      },
+      "terms": [
+        [
+          "ציון",
+          "ניקוד"
+        ],
+        "60",
+        [
+          "מזערי",
+          "גבוה מ"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": true
+    }
+  ],
+  "unreadable": []
+}

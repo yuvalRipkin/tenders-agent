@@ -1,0 +1,90 @@
+{
+  "tender": "4000626437",
+  "dates": [
+    {
+      "id": "d4000626437-conference-2027-01-12-1000",
+      "tests": "The list of dates must show the bidders' conference: 2027-01-12 10:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 1,
+        "quote": "כנס מציעים 12/01/2027 10:00"
+      },
+      "dateKind": "conference",
+      "date": "2027-01-12",
+      "time": "10:00"
+    },
+    {
+      "id": "d4000626437-questions-2027-01-28-1500",
+      "tests": "The list of dates must show the last day for clarification questions: 2027-01-28 15:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 1,
+        "quote": "מועד אחרון להגשת שאלות הבהרה 28/01/2027 15:00"
+      },
+      "dateKind": "questions",
+      "date": "2027-01-28",
+      "time": "15:00"
+    },
+    {
+      "id": "d4000626437-opening-2027-02-15-1500",
+      "tests": "The list of dates must show the day the box opens for offers: 2027-02-15 15:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 1,
+        "quote": "מועד פתיחת תיבת המכרזים להגשת הצעות"
+      },
+      "dateKind": "opening",
+      "date": "2027-02-15",
+      "time": "15:00"
+    },
+    {
+      "id": "d4000626437-submission-2027-02-28-1500",
+      "tests": "The list of dates must show the last day to hand in offers: 2027-02-28 15:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 1,
+        "quote": "מועד אחרון להגשת הצעות למכרז 28/02/2027 15:00"
+      },
+      "dateKind": "submission",
+      "date": "2027-02-28",
+      "time": "15:00"
+    },
+    {
+      "id": "d4000626437-guarantee-validity-rule",
+      "tests": "The list of dates must show how long the guarantee stays valid: given as a rule, not a day",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 8,
+        "quote": "תוקפה של הערבות יפורט בדרישת עורך המכרז להגשתה, ויהיה 90 יום"
+      },
+      "dateKind": "guarantee_validity",
+      "date": null,
+      "time": null
+    },
+    {
+      "id": "d4000626437-offer-validity-rule",
+      "tests": "The list of dates must show how long an offer stays valid: given as a rule, not a day",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 20,
+        "quote": "תוקף ההצעה הוא 90 יום לאחר המועד האחרון להגשת הצעות"
+      },
+      "dateKind": "offer_validity",
+      "date": null,
+      "time": null
+    }
+  ],
+  "papers": []
+}

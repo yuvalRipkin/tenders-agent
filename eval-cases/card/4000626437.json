@@ -1,0 +1,275 @@
+{
+  "tender": "4000626437",
+  "conditionsPublished": true,
+  "remarks": [],
+  "conditions": [
+    {
+      "id": "c4000626437-registered",
+      "tests": "The card must show the condition: the bidder is registered by law",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 6,
+        "quote": "ההצעה )פרק ב(. .4.2 תנאי סף מנהליים: .4.2.1 אם חלה על המציע חובת רישום, על פי דין, בישראל, עליו להיות רשום כדין. .4.2.2 המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 )\" חוק"
+      },
+      "terms": [
+        [
+          "רשום",
+          "רישום",
+          "הרשום",
+          "רשומה",
+          "התאגד",
+          "מאוגד"
+        ],
+        [
+          "כדין",
+          "מרשם",
+          "בישראל",
+          "דין"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "met"
+    },
+    {
+      "id": "c4000626437-public-bodies-law",
+      "tests": "The card must show the condition: the Public Bodies Transactions Law (books, tax reports, no convictions)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 6,
+        "quote": "בישראל, עליו להיות רשום כדין. .4.2.2 המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 )\" חוק עסקאות גופים ציבוריים\"(. .4.2.3 על הספק להיות בעל אישור בתוקף, אודות עמידתו בתקן"
+      },
+      "terms": [
+        "עסקאות גופים ציבוריים"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000626437-iso-27001",
+      "tests": "The card must show the condition: a valid ISO 27001 certificate",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 6,
+        "quote": "אישור בתוקף, אודות עמידתו בתקן לניהול מערכת אבטחת מידע בארגון, 27001:2013 ISO. .4.2.4 התחייבות לשיתוף פעולה תעשייתי .4.2.4.1 מציע שהינו ספק חוץ כהגדרתו בתקנות חובת המכרזים )חובת שיתוף"
+      },
+      "terms": [
+        "ISO",
+        [
+          "27001:2013",
+          "27001"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown",
+      "note": "The made-up company holds ISO 9001 only."
+    },
+    {
+      "id": "c4000626437-industrial-cooperation",
+      "tests": "The card must show the condition: a foreign supplier commits to industrial cooperation",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 6,
+        "quote": "לניהול מערכת אבטחת מידע בארגון, 27001:2013 ISO. .4.2.4 התחייבות לשיתוף פעולה תעשייתי .4.2.4.1 מציע שהינו ספק חוץ כהגדרתו בתקנות חובת המכרזים )חובת שיתוף פעולה תעשייתי(, תשס\"ז2007- )\"תקנות"
+      },
+      "terms": [
+        [
+          "שיתוף פעולה תעשייתי",
+          "רכש גומלין"
+        ]
+      ],
+      "must": false,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000626437-conference",
+      "tests": "The card must show the condition: taking part in the bidders conference",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 6,
+        "quote": "וההנחיות המפורסמות בהתאם לתקנות על פי דין היה ויזכה במכרז. .4.2.5 כנס מציעים .4.2.5.1 לצורך היערכות לכנס המציעים, המציעים מתבקשים להירשם מראש באמצעות טופס הרשמה שיפורסם בעמוד המכרז, כפי שהוא"
+      },
+      "terms": [
+        [
+          "כנס",
+          "מפגש"
+        ],
+        [
+          "מציעים",
+          "ספקים"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000626437-six-projects",
+      "tests": "The card must show the condition: 6 technological projects, 2021-2025",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 7,
+        "quote": "המפורטים להלן: 4.3.1 ניסיון כללי לחברה ניסיון בביצוע והשלמת לפחות 6 פרוייקטים טכנולוגיים )כהגדרתם בסעיף 2 בטבלת ההגדרות( וזאת בין השנים .2021-2025 4.3.2 ניסיון במתן שירותי AI למציע ניסיון"
+      },
+      "terms": [
+        "6",
+        [
+          "פרויקטים",
+          "פרוייקטים"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000626437-ai-projects",
+      "tests": "The card must show the condition: AI services in 4 projects, 2 of them from 2024",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 7,
+        "quote": "טכנולוגיים )כהגדרתם בסעיף 2 בטבלת ההגדרות( וזאת בין השנים .2021-2025 4.3.2 ניסיון במתן שירותי AI למציע ניסיון במתן שירותי AI בלפחות 4 פרויקטים, כאשר לפחות 2 פרויקטים בשנים 2024 ואילך, באחד או"
+      },
+      "terms": [
+        "4",
+        [
+          "בינה מלאכותית",
+          "AI"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000626437-computer-vision",
+      "tests": "The card must show the condition: 2 computer vision projects of 5,000 square km a year together",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 7,
+        "quote": "של ראייה ממוחשבת מבוססי למידה עמוקה, בהיקף שטח מצטבר של לפחות 5,000 קמ\"ר בשנה, וזאת בשנים 2024 ואילך 4.3.4 הפניות ולקוחות המציע יציג לפחות שני לקוחות, ממגזר ה -Enterprise או המגזר הציבורי,"
+      },
+      "terms": [
+        "5,000"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000626437-deep-learning",
+      "tests": "The card must show the condition: 2 customers with deep learning models, 1,000 square km each project",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 7,
+        "quote": "2024 ואילך, באחד או יותר מהתחומים הבאים: Machine Learning (ML) DeeP Learning (DL) Big Data (BD) 4.3.3 ניסיון מוכח בפרוייקט ראייה ממוחשבת על המציע להוכיח ניסיון מוכח ב- 2 פרויקטים של ראייה"
+      },
+      "terms": [
+        "1,000",
+        [
+          "למידה עמוקה",
+          "Deep",
+          "deep"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000626437-saas",
+      "tests": "The card must show the condition: an existing SaaS system",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 7,
+        "quote": "פרויקט. 4.3.5 בשלות המערכת המערכת המוצעת חייבת להיות מערכת קיימת SAAS ואינה פיתוח שמתחיל מאפס לצורך מכרז זה. 4.3.6 צוות ליבה אורגני על המציע להעסיק צוות ליבה אורגני קבוע:"
+      },
+      "terms": [
+        "SAAS"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000626437-core-team",
+      "tests": "The card must show the condition: an own core team: AI expert, full stack developer and project manager",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 7,
+        "quote": "מערכת קיימת SAAS ואינה פיתוח שמתחיל מאפס לצורך מכרז זה. 4.3.6 צוות ליבה אורגני על המציע להעסיק צוות ליבה אורגני קבוע:"
+      },
+      "terms": [
+        [
+          "צוות ליבה",
+          "Fullstack"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000626437-offer-guarantee",
+      "tests": "The card must show the condition: an offer guarantee of 175,000 shekels within 7 working days",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 8,
+        "quote": "הצעה אוטונומית ובלתי מותנית כבטוחה לקיום הצעתו במכרז בסך של 175,000 ,₪ תוך 7 ימי עבודה מיום קבלת דרישה מעורך המכרז. 4.4.2 הגשת הערבות תהיה תנאי מקדים לבדיקת איכות ההצעות. אין להגיש"
+      },
+      "terms": [
+        "175,000"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000626437-minimum-quality",
+      "tests": "The card must show the condition: an offer below the minimum quality score of 75 is out",
+      "kind": "past_failure",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 10,
+        "quote": "לבקש לבחון את איכות השירות בכל דרך שתמצא לנכון. 5.4.5 ההצעות שציון האיכות שלהן, כולל ה- POC, יעמדו בדרישות וציונן לא יהיה נמוך מ- 75 )מתוך 100(, תעבורנה לשלב הבא. במידה ולא יהיו לפחות"
+      },
+      "terms": [
+        [
+          "ציון",
+          "ניקוד",
+          "נקודות",
+          "score",
+          "points"
+        ],
+        "75"
+      ],
+      "must": true,
+      "hiddenInText": true
+    }
+  ],
+  "unreadable": []
+}

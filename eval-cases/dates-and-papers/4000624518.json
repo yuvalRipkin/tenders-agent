@@ -1,0 +1,426 @@
+{
+  "tender": "4000624518",
+  "dates": [
+    {
+      "id": "d4000624518-questions-2026-12-03-1400",
+      "tests": "The list of dates must show the last day for clarification questions: 2026-12-03 14:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "מועד אחרון להגשת שאלות הבהרה ב- 3/12/2026 בשעה 14:00"
+      },
+      "dateKind": "questions",
+      "date": "2026-12-03",
+      "time": "14:00"
+    },
+    {
+      "id": "d4000624518-answers-2026-12-17",
+      "tests": "The list of dates must show the day the answers are published: 2026-12-17",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "מועד המשרד למענה לשאלות ב- 17/12/2026"
+      },
+      "dateKind": "answers",
+      "date": "2026-12-17",
+      "time": null
+    },
+    {
+      "id": "d4000624518-opening-2026-12-24-0800",
+      "tests": "The list of dates must show the day the box opens for offers: 2026-12-24 08:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "מועד פתיחת תיבה לתחילת הגשת הצעות ב- 24/12/2026 בשעה 08:00"
+      },
+      "dateKind": "opening",
+      "date": "2026-12-24",
+      "time": "08:00"
+    },
+    {
+      "id": "d4000624518-submission-2026-12-31-1400",
+      "tests": "The list of dates must show the last day to hand in offers: 2026-12-31 14:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "המועד האחרון להגשת הצעות במכרז הוא בתאריך 31/12/2026 בשעה 14:00"
+      },
+      "dateKind": "submission",
+      "date": "2026-12-31",
+      "time": "14:00"
+    },
+    {
+      "id": "d4000624518-offer-validity-rule",
+      "tests": "The list of dates must show how long an offer stays valid: given as a rule, not a day",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "תוקף ההצעה הוא 90 יום לאחר המועד האחרון להגשת הצעות"
+      },
+      "dateKind": "offer_validity",
+      "date": null,
+      "time": null
+    }
+  ],
+  "papers": [
+    {
+      "id": "p4000624518-price",
+      "tests": "The list of papers must name the price form",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "להרחיב את היקף ההתקשרות ותכולתה בהיקף של עד 100% ביחס לתכנון והצעת המחיר המקוריים והכול בהתאם לצרכיו בפועל בתקופת ההתקשרות, הוראות חוק התקציב וכל דין. היה והמשרד יבחר לממש זכות"
+      },
+      "terms": [
+        [
+          "הצעת המחיר",
+          "הצעת מחיר"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624518-official",
+      "tests": "The list of papers must name the authorised official's approval on books and tax reports",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "ערך מוסף. לצורך הוכחת עמידה בתנאי סף זה על המציע לצרף אישור פקיד מורשה ולסמנו כנספח 2. היעדר הרשעות – המציע ו\"בעל זיקה\" אליו לא הורשעו ביותר משתי עבירות לפי חוק עובדים זרים"
+      },
+      "terms": [
+        "פקיד מורשה"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624518-affid",
+      "tests": "The list of papers must name the lawyer's affidavit on no convictions",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "הגשת ההצעה. לצורך הוכחת עמידה בתנאי סף זה על המציע לצרף את התצהיר המפורט בנספח 3. ייצוג הולם לאנשים עם מוגבלות (יש לסמן ב- X את אחת מהאפשרויות) – הוראות סעיף 9 לחוק שוויון"
+      },
+      "terms": [
+        "תצהיר",
+        [
+          "הרשעות",
+          "נספח 3"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624518-customers-affidavit",
+      "tests": "The list of papers must name the affidavit on experience with customers, annex 4",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "בהתאמה). לצורך הוכחת עמידה בתנאי סף זה, על המציע לצרף את התצהיר בנספח 4 הנספח ישמש גם להערכת איכות ההצעה, ניקוד עודף כמפורט בסעיף 5.2.1 (רכיב מס' 1) בטבלה. נציג מורשה בישראל המציע"
+      },
+      "terms": [
+        "נספח 4",
+        [
+          "נסיון",
+          "ניסיון"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624518-maker-approval",
+      "tests": "The list of papers must name the maker's approval that the bidder is its representative, annex 5",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "פתרון/מערכת, פרויקט אספקה- על פי הגדרתם בסעיף 1, בפרק ג' בהתאמה). נציג מורשה בישראל המציע הינו יצרן הפתרון או משווק מורשה בישראל או שותף עסקי המוסמך מטעם היצרן לאספקה, הטמעה ותחזוקה"
+      },
+      "terms": [
+        [
+          "נציג מורשה",
+          "נספח 5"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624518-expert-services",
+      "tests": "The list of papers must name the affidavit on expert services, annex 6",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "המוצע. לצורך הוכחת עמידה בתנאי סף זה, על המציע לצרף את ההצהרה בנספח 6. הפתרון המוצע מקיים את הדרישות הבאות מדיניות שירות ותחזוקה הפתרון לא מוכרז או עומד להיות מוכרז כ – EOL (End"
+      },
+      "terms": [
+        "נספח 6"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624518-service-policy",
+      "tests": "The list of papers must name the affidavit on the service and maintenance policy, annex 7",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "הדרכה והטמעת הפתרון המוצע הפתרון המוצע מקיים את הדרישות הבאות מדיניות שירות ותחזוקה הפתרון לא מוכרז או עומד להיות מוכרז כ – EOL (End of life) וכי אין בכוונת היצרן להפסיק את"
+      },
+      "terms": [
+        [
+          "נספח 7",
+          "מדיניות שירות"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624518-tech-threshold",
+      "tests": "The list of papers must name the affidavit on the technological threshold requirements, annex 8",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "לצורך הוכחת עמידה בתנאי סף זה , על המציע למלא את התצהיר בנספח בנספח 8 ולצרף את הסימוכין הנדרשים."
+      },
+      "terms": [
+        "נספח 8"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624518-maker-documentation",
+      "tests": "The list of papers must name the maker's documentation as proof for annex 8",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "בתנאי סף זה , על המציע למלא את התצהיר בנספח בנספח 8 ולצרף את הסימוכין הנדרשים."
+      },
+      "terms": [
+        [
+          "סימוכין",
+          "תיעוד רשמי"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624518-quality-annex",
+      "tests": "The list of papers must name the quality requirements, annex 9",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "התבחינים ומשקלות להלן. המציע יפרט בדבר אופן העמידה בדרישות בנספח 9. # נושא משקל התבחין תיאור דרישת איכות פונקציונאלית ניקוד מקסימלי לדרישה איכות הפתרון הטכנולוגי והתאמה לדרישות"
+      },
+      "terms": [
+        "נספח 9"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624518-components-table",
+      "tests": "The list of papers must name the table of components with the price form",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "הנספח ישמש גם להערכת איכות ההצעה, ניקוד עודף כמפורט בסעיף 5.2.1 (רכיב מס' 1) בטבלה. נציג מורשה בישראל המציע הינו יצרן הפתרון או משווק מורשה בישראל או שותף עסקי המוסמך מטעם היצרן"
+      },
+      "terms": [
+        "טבלה",
+        [
+          "רכיב",
+          "רכיבי"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624518-more-equipment",
+      "tests": "The list of papers must name the specification of more equipment (only if needed)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "שאינו מפורט במסמכי המכרז, המציע נדרש לפרט זאת ולצרף להצעתו מפרט ציוד נלווה נדרש ולכלול את תמחור הציוד בהצעתו כמפורט בנספח 1. מימוש והטמעה גורמים מעורבים מנהל פרויקט מטעם הזוכה"
+      },
+      "terms": [
+        "ציוד נלווה"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624518-architecture",
+      "tests": "The list of papers must name the description of the architecture, asked in the answers",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 3,
+        "quote": "בפרק ג'(. לגבי 2 השאלות )1( חיובי )2( חיובי בהתבסס על תיאור הארכטקטורה שהמציע יצרף למענה 13 נספח 1 2.2 1.2, נבקש להבהיר )1( אם מחיר ליחידה ברכיב 1.2 בנספח 1 הוא לאזור צילום"
+      },
+      "terms": [
+        [
+          "ארכיטקטורה",
+          "ארכטקטורה"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624518-woman",
+      "tests": "The list of papers must name the accountant's approval and affidavit of a business controlled by a woman (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "להוראות סעיפים 2ב ו-2ד לחוק חובת המכרזים, התשנ\"ב-1992, בדבר \"עסק בשליטת אישה\" ובדבר \"עידוד משרתי מילואים בעסקים זעירים, קטנים או בינוניים\" כהגדרתם שם, וזאת בתנאי שהמציע עומד בדרישות"
+      },
+      "terms": [
+        "בשליטת אישה"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624518-reserve",
+      "tests": "The list of papers must name the reservist's declaration (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "המכרזים, התשנ\"ב-1992, בדבר \"עסק בשליטת אישה\" ובדבר \"עידוד משרתי מילואים בעסקים זעירים, קטנים או בינוניים\" כהגדרתם שם, וזאת בתנאי שהמציע עומד בדרישות החוק. אם עדיין אין הכרעה,"
+      },
+      "terms": [
+        "מילואים"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624518-nonprofit",
+      "tests": "The list of papers must name the certificate of proper management of a non-profit (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "עמותה, הקדש, אגודה עותומאנית או חברה לתועלת הציבור – הגשת אישור ניהול תקין מאת רשם העמותות או רשם ההקדשות, לפי העניין, המעיד כי הגוף מקיים את דרישות חוק העמותות, התש\"ם-1980, חוק"
+      },
+      "terms": [
+        "ניהול תקין"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624518-vat",
+      "tests": "The list of papers must name the tax authority approval when no VAT is due (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "עותומאנית. זוכה אשר הצהיר במסגרת הצעתו כי הוא אינו חב בתשלום מע\"מ במסגרת ביצוע ההתקשרות ושהוא פנה לרשות המיסים לקבלת אישור על כך, יגיש אישור מאת רשות המיסים על כך שהוא פנה"
+      },
+      "terms": [
+        [
+          "רשות המסים",
+          "רשות המיסים"
+        ],
+        "מע\"מ"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624518-agreement",
+      "tests": "The list of papers must name the signed agreement",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "המתמודד במכרז. פרק ג' – תכולת ההתקשרות עם הספק הזוכה. פרק ד' – הסכם ההתקשרות עם הזוכה במכרז. המועד האחרון להגשת הצעות במכרז הוא בתאריך ‏31/12/2026 בשעה 14:00"
+      },
+      "terms": [
+        "הסכם ההתקשרות"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624518-secrecy",
+      "tests": "The list of papers must name the secrecy and conflict of interests declaration",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "כאמור. להגיש את הסכם ההתקשרות שבפרק ד, על נספחיו (לדוג' נספח סודיות והיעדר ניגוד עניינים וכדו') כשהוא חתום על ידי הזוכה. על הזוכה להירשם כספק (אם אינו רשום) בפורטל הספקים הממשלתי"
+      },
+      "terms": [
+        "סודיות"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624518-dealer",
+      "tests": "The list of papers must name the authorised dealer certificate",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "פרטי המציע שם המציע: סוג מציע: (תאגיד/שותפות/עמותה/עוסק מורשה וכדו') תאריך הרישום במרשם (אם רלוונטי): מספר מזהה (לדוג' ח\"פ): פרטי איש הקשר מטעם המציע שם: כתובת: טלפון:"
+      },
+      "terms": [
+        "עוסק מורשה"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624518-insurance",
+      "tests": "The list of papers must name the approval of insurance",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "במסמכי המכרז, במקרה שיועסקו על ידי הספק קבלני משנה, עליו לוודא שביטוחיו כוללים כיסוי לאחריותו בגינם, וכן לדרוש מהם לערוך ביטוחים לכיסוי אחריותם הישירה, כנדרש בסעיף זה, או לוודא"
+      },
+      "terms": [
+        [
+          "ביטוח",
+          "ביטוחים"
+        ]
+      ],
+      "stage": "winner"
+    }
+  ]
+}

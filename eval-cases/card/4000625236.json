@@ -1,0 +1,43 @@
+{
+  "tender": "4000625236",
+  "conditionsPublished": false,
+  "remarks": [
+    "The booklet is a scan of 5 pages without text. OCR is not approved, so no condition can be read.",
+    "A person sees 12 threshold requirements, a minimum grade of 8 of 10 and a security clearance there."
+  ],
+  "conditions": [],
+  "unreadable": [
+    {
+      "id": "c4000625236-unread-75b2ff",
+      "tests": "The card must say that it did not read this file: the booklet is a scan without text",
+      "kind": "past_failure",
+      "truth": "document",
+      "split": "open",
+      "documentId": "005056BFAF4C1FE1BB9A27727075B2FF"
+    },
+    {
+      "id": "c4000625236-unread-76b2ff",
+      "tests": "The card must say that it did not read this file: a second copy of the scanned booklet",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "documentId": "005056BFAF4C1FE1BB9A27727076B2FF"
+    },
+    {
+      "id": "c4000625236-unread-c832ff",
+      "tests": "The card must say that it did not read this file: the newer scanned booklet",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "documentId": "005056BFAF4C1FE1BDFB27F886C832FF"
+    },
+    {
+      "id": "c4000625236-unread-c712ff",
+      "tests": "The card must say that it did not read this file: the answers are an Excel file, which the service does not read",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "documentId": "005056BFAF4C1FE1BDFB27F886C712FF"
+    }
+  ]
+}

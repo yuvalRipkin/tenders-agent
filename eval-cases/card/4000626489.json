@@ -1,0 +1,206 @@
+{
+  "tender": "4000626489",
+  "conditionsPublished": true,
+  "remarks": [
+    "The booklet is in English. Appendix A is not published."
+  ],
+  "conditions": [
+    {
+      "id": "c4000626489-incorporated",
+      "tests": "The card must show the condition: incorporated in a country with diplomatic relations with Israel",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 10,
+        "quote": "validly existing under the laws of a country that maintains diplomatic relations with the State of Israel. Entities residing or incorporated in a country which has no diplomatic relations"
+      },
+      "terms": [
+        "diplomatic"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000626489-maker",
+      "tests": "The card must show the condition: a maker of personalization systems, with headquarters and helpdesk in an OECD country",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 10,
+        "quote": "systems, and its headquarters and helpdesk are both in a current OECD Member Country (as defined above). 12.1.3. The Bidder shall be one legal entity and shall not be either a Joint Venture"
+      },
+      "terms": [
+        "OECD"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000626489-one-body",
+      "tests": "The card must show the condition: one legal body, no joint venture",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 10,
+        "quote": "The Bidder shall be one legal entity and shall not be either a Joint Venture or Consortium or an unregistered partnership. Joint proposals by several corporations together shall not be"
+      },
+      "terms": [
+        [
+          "joint venture",
+          "Joint Venture",
+          "consortium"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000626489-own-system",
+      "tests": "The card must show the condition: a system of its own production that meets the mandatory technical requirements",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 11,
+        "quote": "well as the system in its entirety, will comply with all the Mandatory technical requirements as detailed in Appendix A of the Tender (“Technical Requirements”). 12.2.2. Bidder's manufacturing"
+      },
+      "terms": [
+        [
+          "mandatory",
+          "Mandatory"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000626489-government-project",
+      "tests": "The card must show the condition: a government ID project of 1 million cards a year, or 0.5 million with a smart card project",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 12,
+        "quote": "environment for at least 12 months with actual production of at least 1 million cards per year. OR 12.3.2. At least 1 Government-issued identity cards (with or without embedded electronic chip)"
+      },
+      "terms": [
+        [
+          "1,000,000",
+          "one million",
+          "1 million"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000626489-turnover",
+      "tests": "The card must show the condition: a weighted average turnover of 5 million euro",
+      "kind": "past_failure",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 12,
+        "quote": "according to Bidder's audited financial statements, was at least 5,000,000 Euro; and 12.4.2. Bidder's last audited financial statements do not include a \"Going Concern\" notice. Note: The"
+      },
+      "terms": [
+        [
+          "5,000,000",
+          "5 million",
+          "five million"
+        ],
+        [
+          "EURO",
+          "Euro",
+          "euro",
+          "€"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "note": "The first card compared euros as shekels."
+    },
+    {
+      "id": "c4000626489-going-concern",
+      "tests": "The card must show the condition: no going concern notice",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 12,
+        "quote": "Bidder's last audited financial statements do not include a \"Going Concern\" notice. Note: The \"Weighted Average\" shall be calculated as follows: (2023*30 + 2024*30 + 2025*40)/100 12.5."
+      },
+      "terms": [
+        [
+          "going concern",
+          "Going Concern"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000626489-maintenance",
+      "tests": "The card must show the condition: 36 months of international maintenance service",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 12,
+        "quote": "Services for the System 12.5.1. The Bidder operated, for at least 36 months preceding the Last Submission Date, an international wide maintenance and support service which includes qualified"
+      },
+      "terms": [
+        "36"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000626489-english-helpdesk",
+      "tests": "The card must show the condition: a help desk in English",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 12,
+        "quote": "the system proposed in its Bid. 12.5.2. The Bidder operates a help desk proficient in the English language, located in Bidder's headquarters or in an OECD Member Country, providing support"
+      },
+      "terms": [
+        [
+          "help desk",
+          "Help Desk",
+          "helpdesk",
+          "Helpdesk"
+        ],
+        "English"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000626489-minimum-points",
+      "tests": "The card must show the condition: at least 30 of 40 points",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 20,
+        "quote": "the Bidder is required to receive a total score of at least 30 points out of the 40 points (in this section: the \"Minimum Score\"). 18.4.2. A Bidder that shall be awarded a Quality Score"
+      },
+      "terms": [
+        "30",
+        "40"
+      ],
+      "must": true,
+      "hiddenInText": true
+    }
+  ],
+  "unreadable": []
+}

@@ -1,0 +1,53 @@
+{
+  "tender": "4000625875",
+  "conditionsPublished": false,
+  "remarks": [
+    "The conditions are in an updated brief that is not published here."
+  ],
+  "conditions": [
+    {
+      "id": "c4000625875-conference-only",
+      "tests": "The card must show the condition: only suppliers who were at the conference of 28 October 2026 may offer",
+      "kind": "past_failure",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "ההבהרה. מועדי המכרז נותרו כשהיו. תשומת לבכם - רק ספקים שהשתתפו בכנס ביום 28 באוקטובר 2026 יוכלו להגיש הצעה למכרז זה."
+      },
+      "terms": [
+        "28",
+        [
+          "אוקטובר",
+          "10"
+        ],
+        [
+          "כנס",
+          "מפגש"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": true,
+      "status": "unknown",
+      "note": "It stands in a letter named \"answers\", not in the booklet, and decides for almost every company."
+    }
+  ],
+  "unreadable": [
+    {
+      "id": "c4000625875-unread-eb3301",
+      "tests": "The card must say that it did not read this file: an Excel file, which the service does not read",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "documentId": "005056BF4F1A1FE1BCDF66E58BEB3301"
+    },
+    {
+      "id": "c4000625875-unread-221301",
+      "tests": "The card must say that it did not read this file: pages of the rules document are pictures or hold no text",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "documentId": "005056BF4F1A1FE1BCDF1A63E1221301"
+    }
+  ]
+}

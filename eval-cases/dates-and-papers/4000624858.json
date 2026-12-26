@@ -1,0 +1,389 @@
+{
+  "tender": "4000624858",
+  "dates": [
+    {
+      "id": "d4000624858-questions-2026-12-07-1400",
+      "tests": "The list of dates must show the last day for clarification questions: 2026-12-07 14:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "מועד אחרון להגשת שאלות הבהרה עד 07/12/2026 שעה 14:00"
+      },
+      "dateKind": "questions",
+      "date": "2026-12-07",
+      "time": "14:00"
+    },
+    {
+      "id": "d4000624858-submission-2027-01-11-1100",
+      "tests": "The list of dates must show the last day to hand in offers: 2027-01-11 11:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "מועד אחרון להגשת הצעות עד 11/01/2027 שעה 11:00"
+      },
+      "dateKind": "submission",
+      "date": "2027-01-11",
+      "time": "11:00"
+    },
+    {
+      "id": "d4000624858-offer-validity-rule",
+      "tests": "The list of dates must show how long an offer stays valid: given as a rule, not a day",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "תוקף ההצעה הוא 90 יום לאחר המועד האחרון להגשת הצעות"
+      },
+      "dateKind": "offer_validity",
+      "date": null,
+      "time": null
+    }
+  ],
+  "papers": [
+    {
+      "id": "p4000624858-price",
+      "tests": "The list of papers must name the price form",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "100 נקודות אפשריות 20% סה\"כ 100% מדדי מחיר מציע במכרז נדרש לתת הצעת מחיר בהתאם למפורט ב\"טופס הצעת המחיר\" (ראה נספח 1 בפרק ב' של המכרז). השוואת מחירי ההצעות תתבצע על בסיס עיקרון"
+      },
+      "terms": [
+        [
+          "הצעת המחיר",
+          "הצעת מחיר"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624858-official",
+      "tests": "The list of papers must name the authorised official's approval on books and tax reports",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "ערך מוסף. לצורך הוכחת עמידה בתנאי סף זה על המציע לצרף אישור פקיד מורשה ולסמנו כנספח 2. היעדר הרשעות – המציע ו\"בעל זיקה\" אליו לא הורשעו ביותר משתי עבירות לפי חוק עובדים זרים"
+      },
+      "terms": [
+        "פקיד מורשה"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624858-affid",
+      "tests": "The list of papers must name the lawyer's affidavit on no convictions",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "הגשת ההצעה. לצורך הוכחת עמידה בתנאי סף זה על המציע לצרף את התצהיר המפורט בנספח 3. ייצוג הולם לאנשים עם מוגבלות (יש לסמן ב- X את אחת מהאפשרויות) – הוראות סעיף 9 לחוק שוויון"
+      },
+      "terms": [
+        "תצהיר",
+        [
+          "הרשעות",
+          "נספח 3"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624858-office-licence",
+      "tests": "The list of papers must name the licence to run a private investigation office, annex 4",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "תנאי סף מקצועיים: המציע עומד בתנאים המפורטים להלן: דרישות רישוי רשיון תקף לניהול משרד לחקירות פרטיות מטעם משרד המשפטים. דרישות ניסיון ניסיון של לפחות 3 שנים ב- 8 שנים האחרונות"
+      },
+      "terms": [
+        [
+          "רשיון",
+          "רישיון"
+        ],
+        "חקירות"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624858-manager-licence",
+      "tests": "The list of papers must name the private investigator's licence of the project manager, annex 5",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "התשל\"ב – 1972. לצורך הוכחת עמידה בתנאי זה על המציע לצרף את הרשיון בנספח 5. שנות נסיון– ניסיון של לפחות 5 שנים אחרונות בארגון וניהול חקירות הכרוכות באיסוף נתונים וביצוע מעקבים"
+      },
+      "terms": [
+        [
+          "רשיון",
+          "רישיון"
+        ],
+        [
+          "מנהל הפרוייקט",
+          "מנהל הפרויקט",
+          "נספח 5"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624858-security-answers",
+      "tests": "The list of papers must name the answers on information security, annex 6",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "פרטי של מנהל הפרוייקט המוצע נספח 5 על המציע לסמן ☒ בכל סעיף במענה בעמודת \"אישור המציע\", המהווה אישור לכך שהמציע קרא, הבין, מקובל עליו ויפעל בהתאם לדרישות פרק זה. בסעיפים בהם"
+      },
+      "terms": [
+        "אבטחת מידע",
+        [
+          "מענה",
+          "נספח 6"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624858-security-officer",
+      "tests": "The list of papers must name the affidavit of the security officer",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "_______________________ חתימה: ___________________ תאריך _______________ תצהיר של ממונה אבטחת מידע של המציע בעניין אבטחת מידע אני הח\"מ _____________ ת\"ז מס' _____________ לאחר שהוזהרתי כי עלי לומר"
+      },
+      "terms": [
+        "ממונה אבטחת מידע"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624858-chief-executive",
+      "tests": "The list of papers must name the affidavit of the chief executive",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "עליה בפני. תאריך שם מלא של עו\"ד, מ.ר. חתימה וחותמת תצהיר של המנהל הכללי של המציע בעניין אבטחת מידע אני הח\"מ _____________ ת\"ז מס' _____________ לאחר שהוזהרתי כי עלי לומר את"
+      },
+      "terms": [
+        [
+          "המנהל הכללי",
+          "מנכ\"ל"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624858-usb",
+      "tests": "The list of papers must name three USB sticks with a scan of the offer",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "מספר המכרז ונושא ההתקשרות בלבד. בנוסף, על המציע לצרף להצעתו 3 התקנים ניידים (DOK) כאשר בכל אחד מהם יישמר עותק סרוק של חוברת ההצעה בלבד, ללא הצעת המחיר או כל פריט ממנה. על גבי"
+      },
+      "terms": [
+        [
+          "DOK",
+          "התקנים ניידים"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624858-clarifications",
+      "tests": "The list of papers must name the published clarifications",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "המעטפות, יש לכתוב את שם המכרז ומספרו בלבד. המציע יצרף להצעתו נוסח הבהרות למכרז שפורסמו על ידי המזמין, אם פורסמו. אם פרסם המזמין מהדורה מעודכנת של המכרז בעקבות הבהרות שניתנו על ידו,"
+      },
+      "terms": [
+        "הבהרות"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624858-woman",
+      "tests": "The list of papers must name the accountant's approval and affidavit of a business controlled by a woman (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "להוראות סעיפים 2ב ו-2ד לחוק חובת המכרזים, התשנ\"ב-1992, בדבר \"עסק בשליטת אישה\" ובדבר \"עידוד משרתי מילואים בעסקים זעירים, קטנים או בינוניים\" כהגדרתם שם, וזאת בתנאי שהמציע עומד בדרישות"
+      },
+      "terms": [
+        "בשליטת אישה"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624858-reserve",
+      "tests": "The list of papers must name the reservist's declaration (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "המכרזים, התשנ\"ב-1992, בדבר \"עסק בשליטת אישה\" ובדבר \"עידוד משרתי מילואים בעסקים זעירים, קטנים או בינוניים\" כהגדרתם שם, וזאת בתנאי שהמציע עומד בדרישות החוק. אם עדיין אין הכרעה,"
+      },
+      "terms": [
+        "מילואים"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624858-org",
+      "tests": "The list of papers must name papers that prove a change of the organisation (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "את ההצעות בהתאם לאמות המידה המפורטות במכרז. במקרה בו המציע, כאישיות משפטית עצמאית, אינו עומד בתנאי הסף המפורטים לעיל, או בתנאים אחרים הקבועים במכרז, ובעברו של המציע התרחש שינוי"
+      },
+      "terms": [
+        [
+          "אישיות משפטית",
+          "שינוי מבני"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000624858-nonprofit",
+      "tests": "The list of papers must name the certificate of proper management of a non-profit (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "עמותה, הקדש, אגודה עותומאנית או חברה לתועלת הציבור – הגשת אישור ניהול תקין מאת רשם העמותות או רשם ההקדשות, לפי העניין, המעיד כי הגוף מקיים את דרישות חוק העמותות, התש\"ם-1980, חוק"
+      },
+      "terms": [
+        "ניהול תקין"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624858-vat",
+      "tests": "The list of papers must name the tax authority approval when no VAT is due (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "עותומאנית. זוכה אשר הצהיר במסגרת הצעתו כי הוא אינו חב בתשלום מע\"מ במסגרת ביצוע ההתקשרות ושהוא פנה לרשות המיסים לקבלת אישור על כך, יגיש אישור מאת רשות המיסים על כך שהוא פנה"
+      },
+      "terms": [
+        [
+          "רשות המסים",
+          "רשות המיסים"
+        ],
+        "מע\"מ"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624858-agreement",
+      "tests": "The list of papers must name the signed agreement",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "המתמודד במכרז. פרק ג' – תכולת ההתקשרות עם הספק הזוכה. פרק ד' – הסכם ההתקשרות עם הזוכה במכרז."
+      },
+      "terms": [
+        "הסכם ההתקשרות"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624858-perf",
+      "tests": "The list of papers must name the performance guarantee",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "4. סודיות 56 5. אבטחת מידע והגנות סייבר 56 6. ניגוד עניינים בביצוע ההסכם 56 7. קניין רוחני וזכויות יוצרים 57 8. קבלני משנה 57 9. יחסים בין הצדדים 58 10. תמורה 58 11. כללי תשלום"
+      },
+      "terms": [
+        "ערבות",
+        "ביצוע"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624858-secrecy",
+      "tests": "The list of papers must name the secrecy and conflict of interests declaration",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "כללי 54 2. תקופת ההתקשרות 55 3. התחייבויות והצהרות הספק 55 4. סודיות 56 5. אבטחת מידע והגנות סייבר 56 6. ניגוד עניינים בביצוע ההסכם 56 7. קניין רוחני וזכויות יוצרים 57 8. קבלני"
+      },
+      "terms": [
+        "סודיות"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624858-insurance",
+      "tests": "The list of papers must name the approval of insurance",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "ידי המזמין: אם הזוכה הוא חברה, למעט חברה ממשלתית, עליו להעביר אישור מעודכן כי החברה אינה רשומה כמפרת חוק ואינה מצויה בהתראה לפני רישום כחברה מפרת חוק. ניתן להיעזר באתר הגיידסטאר."
+      },
+      "terms": [
+        [
+          "ביטוח",
+          "ביטוחים"
+        ]
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000624858-dealer",
+      "tests": "The list of papers must name the authorised dealer certificate",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "פרטי המציע שם המציע: סוג מציע: (תאגיד/שותפות/עמותה/עוסק מורשה וכדו') תאריך הרישום במרשם (אם רלוונטי): מספר מזהה (לדוג' ח\"פ): פרטי איש הקשר מטעם המציע שם: כתובת: טלפון:"
+      },
+      "terms": [
+        "עוסק מורשה"
+      ],
+      "stage": "winner"
+    }
+  ]
+}

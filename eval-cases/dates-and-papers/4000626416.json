@@ -1,0 +1,337 @@
+{
+  "tender": "4000626416",
+  "dates": [
+    {
+      "id": "d4000626416-conference-2027-01-12-1200",
+      "tests": "The list of dates must show the bidders' conference: 2027-01-12 12:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 1,
+        "quote": "כנס מציעים יתקיים כ- Webinar ביום 12.01.2027 בשעה 12:00"
+      },
+      "dateKind": "conference",
+      "date": "2027-01-12",
+      "time": "12:00"
+    },
+    {
+      "id": "d4000626416-questions-2027-01-20-1300",
+      "tests": "The list of dates must show the last day for clarification questions: 2027-01-20 13:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 1,
+        "quote": "מועד אחרון להגשת שאלות הבהרה: 20.01.2027 בשעה 13:00"
+      },
+      "dateKind": "questions",
+      "date": "2027-01-20",
+      "time": "13:00"
+    },
+    {
+      "id": "d4000626416-submission-2027-02-17-1300",
+      "tests": "The list of dates must show the last day to hand in offers: 2027-02-17 13:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 1,
+        "quote": "מועד אחרון להגשת הצעות לתיבת המכרזים הדיגיטלית: 17.02.2027 בשעה 13:00"
+      },
+      "dateKind": "submission",
+      "date": "2027-02-17",
+      "time": "13:00"
+    },
+    {
+      "id": "d4000626416-offer-validity-rule",
+      "tests": "The list of dates must show how long an offer stays valid: given as a rule, not a day",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 18,
+        "quote": "תוקף ההצעה הוא 90 יום לאחר המועד האחרון להגשת הצעות"
+      },
+      "dateKind": "offer_validity",
+      "date": null,
+      "time": null
+    }
+  ],
+  "papers": [
+    {
+      "id": "p4000626416-commitment-form",
+      "tests": "The list of papers must name the form of the commitment amount, annex 1",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 7,
+        "quote": "למציעים. .5.3 מדדי מחיר .5.3.1 מציע במכרז נדרש לנקוב בסכום ההתחייבות השנתי להשתתפות במימון הפרויקטים )להלן: \"סכום ההתחייבות\"(, בהתאם ל\"טופס הצעת סכום התחייבות\" )נספח 1 לפרק"
+      },
+      "terms": [
+        "טופס",
+        "התחייבות"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000626416-official",
+      "tests": "The list of papers must name the authorised official's approval on books and tax reports",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 22,
+        "quote": ".9.4.2.1.2.1.3 לצורך הוכחת עמידה בתנאי סף זה על המציע לצרף אישור פקיד מורשה ולסמנו כנספח .2 .9.4.2.1.3 היעדר הרשעות – .9.4.2.1.3.1 המציע ו\"בעל זיקה\" אליו לא הורשעו ביותר משתי עבירות"
+      },
+      "terms": [
+        "פקיד מורשה"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000626416-affid",
+      "tests": "The list of papers must name the lawyer's affidavit on no convictions",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 23,
+        "quote": ".9.4.2.1.3.2 לצורך הוכחת עמידה בתנאי סף זה על המציע לצרף את התצהיר המפורט בנספח .3 .9.4.2.1.4 ייצוג הולם לאנשים עם מוגבלות )יש לסמן ב- X את אחת מהאפשרויות(– ◻ הוראות סעיף 9"
+      },
+      "terms": [
+        "תצהיר",
+        [
+          "הרשעות",
+          "נספח 3"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000626416-operating-plan",
+      "tests": "The list of papers must name the operating plan, annex 4",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 24,
+        "quote": "כך, יספק המציע מענה מפורט על הנושאים בנספח 4 לחוברת ההצעה – תכנית הפעלה להאצת האשכול. .10 התחייבויות נוספות של המציע .10.1 כשירות להתמודדות במכרז .10.1.1המציע קרא בעיון רב"
+      },
+      "terms": [
+        [
+          "תכנית הפעלה",
+          "תוכנית הפעלה",
+          "תכנית ההפעלה",
+          "תוכנית ההפעלה"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000626416-cv",
+      "tests": "The list of papers must name the CVs",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 37,
+        "quote": "ותפעול מיטביים של הפעילות השוטפת. .4.2.4 עבור כל מועמד יש להציג קורות חיים וכל מסמך תומך רלוונטי נוסף. הצגת בעל תפקיד אחר במסגרת ההתקשרות או החלפת בעל תפקיד יבוצעו בהתאם למפורט"
+      },
+      "terms": [
+        "קורות חיים"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000626416-woman",
+      "tests": "The list of papers must name the accountant's approval and affidavit of a business controlled by a woman (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 25,
+        "quote": "המקימים את הזכאות - והכל לפי העניין והקשר הדברים. .11.2 עסק בשליטת אישה .11.2.1מציע שהוא \"עסק בשליטת אישה\" בהתאם להוראות סעיף 2ב לחוק חובת המכרזים ומעונין שתינתן לו העדפה"
+      },
+      "terms": [
+        "בשליטת אישה"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000626416-reserve",
+      "tests": "The list of papers must name the reservist's declaration (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 25,
+        "quote": "המכרזים, המעידים על כך שהעסק הוא בשליטת אישה. .11.3 עידוד משרתי מילואים"
+      },
+      "terms": [
+        "מילואים"
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000626416-org",
+      "tests": "The list of papers must name papers that prove a change of the organisation (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 26,
+        "quote": "השנתי שלו עולה על 100 מיליון שקלים חדשים\". .11.4 הכרה בנתונים של אישיות משפטית אחרת .11.4.1במקרה בו בעברו של המציע התרחש שינוי ארגוני )לדוג' רכישת פעילות, התאגדות כחברה, רה-ארגון"
+      },
+      "terms": [
+        [
+          "אישיות משפטית",
+          "שינוי מבני"
+        ]
+      ],
+      "stage": "offer"
+    },
+    {
+      "id": "p4000626416-commitment-approval",
+      "tests": "The list of papers must name the approval of an accountant, CEO or CFO on the yearly commitment",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 10,
+        "quote": "רישום כחברה מפרת חוק. ניתן להיעזר באתר הגיידסטאר. .6.4.1.2 אישור רו\"ח חיצוני, מנכ\"ל או סמנכ\"ל כספים במציע, להתחייבות הוצאה בגובה סכום ההתחייבות השנתי שנקב המציע בהצעתו. .6.4.1.3"
+      },
+      "terms": [
+        [
+          "רו\"ח",
+          "רואה חשבון"
+        ],
+        [
+          "מנכ\"ל",
+          "סמנכ\"ל"
+        ]
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000626416-nonprofit",
+      "tests": "The list of papers must name the certificate of proper management of a non-profit (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 10,
+        "quote": "אגודה עותומאנית או חברה לתועלת הציבור: .6.4.1.3.1 הגשת אישור ניהול תקין מאת רשם העמותות או רשם ההקדשות, לפי העניין, המעיד כי הגוף מקיים את דרישות חוק העמותות, התש\"ם- 1980 ,חוק"
+      },
+      "terms": [
+        "ניהול תקין"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000626416-vat",
+      "tests": "The list of papers must name the tax authority approval when no VAT is due (only if it applies)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 10,
+        "quote": "עותומאנית. .6.4.1.4 זוכה אשר הצהיר במסגרת הצעתו כי הוא אינו חב בתשלום מע\"מ במסגרת ביצוע ההתקשרות ושהוא פנה לרשות המיסים לקבלת אישור על כך, יגיש אישור מאת רשות המיסים על כך שהוא פנה"
+      },
+      "terms": [
+        [
+          "רשות המסים",
+          "רשות המיסים"
+        ],
+        "מע\"מ"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000626416-secrecy",
+      "tests": "The list of papers must name the secrecy and conflict of interests declaration",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 71,
+        "quote": "יועצים וקבלני משנה, שיועסקו על ידו לצורך ביצוע ההסכם על הצהרת הסודיות והיעדר ניגוד עניינים בנוסח המופיע כנספח ד' להסכם זה."
+      },
+      "terms": [
+        "סודיות"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000626416-insurance",
+      "tests": "The list of papers must name the approval of insurance",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 86,
+        "quote": "משרד ____________, בתוקף. ג. אישור בחתימתו של המבטח על קיום הביטוחים, יומצא על ידי הספק למשרד ____________, עד למועד חתימת החוזה. הספק מתחייב להציג את האישור חתום בחתימת המבטח"
+      },
+      "terms": [
+        [
+          "ביטוח",
+          "ביטוחים"
+        ]
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000626416-workers-list",
+      "tests": "The list of papers must name the list of the workers",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 68,
+        "quote": "שהדבר נדרש לפי הוראות הממונה על הביטחון של עורך המכרז, אך ורק עובדים שיקבלו אישור בטחוני מוקדם מטעם עורך המכרז ואשר הוחתמו על הצהרת סודיות מתאימה בהתאם להוראות הביטחוניות של"
+      },
+      "terms": [
+        "רשימ",
+        [
+          "העובדים",
+          "עובדים"
+        ]
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000626416-dealer",
+      "tests": "The list of papers must name the authorised dealer certificate",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 76,
+        "quote": "וכתנאי לקבלת תשלומים, הספק ידאג להמציא ל עורך המכרז צילום תעודת עוסק מורשה על פי חוק מס ערך מוסף, התשל\"ו,1975- בתוקף לשנת הכספים בה מתבקש התשלום, אישור מפקיד מורשה כמשמעותו בחוק"
+      },
+      "terms": [
+        "עוסק מורשה"
+      ],
+      "stage": "winner"
+    },
+    {
+      "id": "p4000626416-funding-sources",
+      "tests": "The list of papers must name the affidavit on the sources of funding",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 61,
+        "quote": "נחוצה לפרויקט, או ששוויה לא הוכח לשביעות רצונו. .5.1.8 הצהרה על מקורות מימון – בעת הגשת תיק פרויקט, ובתחילת כל שנת התקשרות, יגיש הספק תצהיר בדבר מקורות המימון שלו לפרויקטים, בהתאמה"
+      },
+      "terms": [
+        [
+          "מקורות המימון",
+          "מקורות מימון"
+        ]
+      ],
+      "stage": "winner"
+    }
+  ]
+}

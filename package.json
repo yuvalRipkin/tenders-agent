@@ -15,6 +15,7 @@
     "tenders:fetch": "node src/cli/fetch-tenders.ts",
     "tenders:documents": "node src/cli/fetch-documents.ts",
     "runs:show": "node src/cli/show-runs.ts",
+    "evals:sources": "node src/cli/check-eval-sources.ts",
     "paid:run": "node --env-file-if-exists=.env src/cli/run-agent.ts",
     "paid:chat": "node --env-file-if-exists=.env src/cli/chat.ts",
     "paid:schedule": "node --env-file-if-exists=.env src/cli/schedule.ts",

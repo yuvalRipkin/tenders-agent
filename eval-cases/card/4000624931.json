@@ -1,0 +1,198 @@
+{
+  "tender": "4000624931",
+  "conditionsPublished": true,
+  "remarks": [],
+  "conditions": [
+    {
+      "id": "c4000624931-registered",
+      "tests": "The card must show the condition: the bidder is registered by law",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "בלבד. לא תותר הגשת הצעה משותפת (Joint venture) של מספר ספקים אשר התאגדו לצורך הגשת מענה למכרז זה בלבד. תנאי סף מנהליים: המציע רשום כדין בישראל, במרשם המתאים ברשם התאגידים. המציע עומד בדרישות"
+      },
+      "terms": [
+        [
+          "רשום",
+          "רישום",
+          "הרשום",
+          "רשומה",
+          "התאגד",
+          "מאוגד"
+        ],
+        [
+          "כדין",
+          "מרשם",
+          "בישראל",
+          "דין"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "met"
+    },
+    {
+      "id": "c4000624931-public-bodies-law",
+      "tests": "The card must show the condition: the Public Bodies Transactions Law (books, tax reports, no convictions)",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "כדין בישראל, במרשם המתאים ברשם התאגידים. המציע עומד בדרישות חוק עסקאות גופים ציבוריים, התשל\"ו- 1976 (\"חוק עסקאות גופים ציבוריים\"). תנאי סף מקצועיים: המציע הינו אחד מאלה: בעל רישיון תקף"
+      },
+      "terms": [
+        "עסקאות גופים ציבוריים"
+      ],
+      "must": true,
+      "hiddenInText": false
+    },
+    {
+      "id": "c4000624931-isp-licence",
+      "tests": "The card must show the condition: a licence or registration at the Ministry of Communications",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "התקשורת (בזק ושידורים), התשמ\"ב – 1982, או רשום במרשם המנוהל על ידי משרד התקשורת, לאספקת שירותי גישה לאינטרנט. למציע לפחות 2 נקודות מתן שירות (POP - Point of Presence) שונות בישראל, שלפחות"
+      },
+      "terms": [
+        "משרד התקשורת"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624931-points-of-presence",
+      "tests": "The card must show the condition: 2 points of presence, above 100 Gbps together",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "עם חיבור קבוע לשדרת האינטרנט בחו\"ל, בקצב קישור כולל העולה על 100Gbps סימטריים לשתי נקודות השירות יחד. קצב הקישור הכולל של המציע לשדרת ה- Internet בחו\"ל עולה על 50Gbps סימטריים. המציע"
+      },
+      "terms": [
+        "100",
+        [
+          "Gbps",
+          "Gb",
+          "ג'יגה"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624931-abroad-capacity",
+      "tests": "The card must show the condition: above 50 Gbps to the internet abroad",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "חיבור קבוע לשדרת האינטרנט בחו\"ל, בקצב קישור כולל העולה על 100Gbps סימטריים לשתי נקודות השירות יחד. קצב הקישור הכולל של המציע לשדרת ה- Internet בחו\"ל עולה על 50Gbps סימטריים. המציע מספק"
+      },
+      "terms": [
+        "50",
+        [
+          "Gbps",
+          "Gb"
+        ],
+        [
+          "חו\"ל",
+          "לחו\"ל",
+          "בינלאומי"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624931-isp-customers",
+      "tests": "The card must show the condition: an internet provider for 50 customers of 500 users",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "יחד. קצב הקישור הכולל של המציע לשדרת ה- Internet בחו\"ל עולה על 50Gbps סימטריים. המציע מספק בעצמו שירותי ספק אינטרנט (ISP) עבור לפחות 50 לקוחות בישראל, שלכל אחד מהם לפחות 500 משתמשים, בקצב"
+      },
+      "terms": [
+        "50",
+        "לקוחות",
+        "500"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624931-users",
+      "tests": "The card must show the condition: 100,000 users in all",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "לקוח. המציע מספק שירותי ספק אינטרנט (ISP) בהיקף מצטבר עבור לפחות 100,000 משתמשים, נכון למועד הגשת ההצעות למכרז. המציע או קבלן משנה מטעמו מספק שירותי חיבור לאינטרנט עבור לפחות 5 לקוחות, אשר"
+      },
+      "terms": [
+        "100,000"
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown"
+    },
+    {
+      "id": "c4000624931-large-customers",
+      "tests": "The card must show the condition: 5 customers of 500 users and 0.5 million shekels each in 12 months",
+      "kind": "contradiction",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "לקוחות, אשר לכל אחד מהם לפחות 500 משתמשים ובהיקף של מצטבר של לפחות 0.5 מיליון ש\"ח לכל לקוח, במהלך 12 החודשים שקדמו למועד הגשת ההצעה למכרז. יובהר כי הדרישה בסעיף 3.4.6 לעיל חורגת מהאמור בתוספת"
+      },
+      "terms": [
+        [
+          "500,000",
+          "0.5",
+          "חצי מיליון"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false,
+      "status": "unknown",
+      "note": "It was 2 million before the answers. The card has to give the newer number."
+    },
+    {
+      "id": "c4000624931-one-body",
+      "tests": "The card must show the condition: one legal body, no joint offer",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "בכל מקרה כזה האחריות הכוללת תחול על המציע הזוכה. המציע יהווה אישיות משפטית אחת בלבד. לא תותר הגשת הצעה משותפת (Joint venture) של מספר ספקים אשר התאגדו לצורך הגשת מענה למכרז זה בלבד."
+      },
+      "terms": [
+        [
+          "הצעה משותפת",
+          "במשותף",
+          "ישות משפטית אחת",
+          "אישיות משפטית אחת"
+        ]
+      ],
+      "must": true,
+      "hiddenInText": false
+    }
+  ],
+  "unreadable": []
+}

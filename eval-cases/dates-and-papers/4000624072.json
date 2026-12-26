@@ -1,0 +1,34 @@
+{
+  "tender": "4000624072",
+  "dates": [
+    {
+      "id": "d4000624072-submission-2026-12-30-1200",
+      "tests": "The list of dates must show the last day to hand in offers: 2026-12-30 12:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "המועד האחרון להגשת ההצעות למכרז כ' טבת תשפ\"ז, 30.12.2026 עד השעה 12:00"
+      },
+      "dateKind": "submission",
+      "date": "2026-12-30",
+      "time": "12:00"
+    },
+    {
+      "id": "d4000624072-offer-validity-rule",
+      "tests": "The list of dates must show how long an offer stays valid: given as a rule, not a day",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": null,
+        "quote": "תוקף ההצעה הוא 90 יום לאחר המועד האחרון להגשת הצעות"
+      },
+      "dateKind": "offer_validity",
+      "date": null,
+      "time": null
+    }
+  ],
+  "papers": []
+}

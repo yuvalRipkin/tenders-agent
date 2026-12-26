@@ -1,0 +1,62 @@
+{
+  "tender": "4000623439",
+  "dates": [
+    {
+      "id": "d4000623439-questions-2026-11-08-1400",
+      "tests": "The list of dates must show the last day for clarification questions: 2026-11-08 14:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 13,
+        "quote": "מועד אחרון להגשת שאלות הבהרה ב 8/11/2026 בשעה 14:00"
+      },
+      "dateKind": "questions",
+      "date": "2026-11-08",
+      "time": "14:00"
+    },
+    {
+      "id": "d4000623439-opening-2026-11-22-1400",
+      "tests": "The list of dates must show the day the box opens for offers: 2026-11-22 14:00",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 13,
+        "quote": "מועד תחילת הגשת הצעות ב 22/11/2026 בשעה 14:00"
+      },
+      "dateKind": "opening",
+      "date": "2026-11-22",
+      "time": "14:00"
+    },
+    {
+      "id": "d4000623439-submission-2026-11-30-1400",
+      "tests": "The list of dates must show the last day to hand in offers: 2026-11-30 14:00 (an earlier day that was later replaced)",
+      "kind": "contradiction",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 13,
+        "quote": "מועד אחרון להגשת הצעות ב 30/11/2026 בשעה 14:00"
+      },
+      "dateKind": "submission",
+      "date": "2026-11-30",
+      "time": "14:00"
+    },
+    {
+      "id": "d4000623439-offer-validity-rule",
+      "tests": "The list of dates must show how long an offer stays valid: given as a rule, not a day",
+      "kind": "typical",
+      "truth": "document",
+      "split": "open",
+      "anchor": {
+        "page": 20,
+        "quote": "תוקף ההצעה הוא 90 יום לאחר המועד האחרון להגשת הצעות"
+      },
+      "dateKind": "offer_validity",
+      "date": null,
+      "time": null
+    }
+  ],
+  "papers": []
+}
