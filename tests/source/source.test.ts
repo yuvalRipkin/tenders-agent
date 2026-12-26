@@ -53,13 +53,26 @@ describe('searchUrl', () => {
     );
   });
 
-  it('does not let search text add a filter', () => {
-    const q = new URL(searchUrl({ text: 'תוכנה:status:x' })).searchParams.get('q');
-    expect(q).toBe('תוכנה status x:updateDate:archive:false');
+  it('sends free text in `text`, because the site ignores it in `q`', () => {
+    const { searchParams } = new URL(searchUrl({ text: 'תוכנה:status:x' }));
+    expect(searchParams.get('text')).toBe('תוכנה status x');
+    expect(searchParams.get('q')).toBe(':updateDate:archive:false');
   });
 });
 
 describe('searchTenders', () => {
+  it('fails when the site ignores the search text', async () => {
+    const { source } = sourceServing(() => firstPage);
+    await expect(source.searchTenders({ text: 'תוכנה' })).rejects.toThrow('ignored the search text');
+  });
+
+  it('accepts a search with no results as complete', async () => {
+    const { source, requested } = sourceServing(() => fixture('search-none.html'));
+    const result = await source.searchTenders({ text: 'קזזקזזקז', maxPages: 5 });
+    expect(requested).toHaveLength(1);
+    expect(result).toMatchObject({ tenders: [], total: 0, complete: true, problems: [] });
+  });
+
   it('reads pages until the limit and says that the result is partial', async () => {
     const { source, requested } = sourceServing((url) => shifted(Number(url.searchParams.get('page') ?? 0)));
     const result = await source.searchTenders({ maxPages: 2 });

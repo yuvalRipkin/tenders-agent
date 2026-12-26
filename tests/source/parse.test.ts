@@ -32,6 +32,18 @@ describe('parseSearchPage', () => {
     });
   });
 
+  it('reads which text the site searched for', () => {
+    expect(parseSearchPage(fixture('search-none.html')).searchedText).toBe('קזזקזזקז');
+    expect(parseSearchPage(searchHtml).searchedText).toBeNull();
+  });
+
+  it('reads upcoming tenders, also those with no deadline yet', () => {
+    const page = parseSearchPage(fixture('search-upcoming.html'));
+    expect(page).toMatchObject({ total: 15, results: 15, problems: [] });
+    expect(page.tenders.every((t) => t.status === 'upcoming')).toBe(true);
+    expect(page.tenders.filter((t) => t.deadline === null)).toHaveLength(8);
+  });
+
   it('never calls a status it does not know open', () => {
     const [first] = parseSearchPage(searchHtml.replace('>עודכן<', '>סטטוס חדש לגמרי<')).tenders;
     expect(first).toMatchObject({ status: 'unknown', statusText: 'סטטוס חדש לגמרי' });

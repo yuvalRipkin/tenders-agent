@@ -8,6 +8,8 @@ import { detailUrl, ORIGIN, STATUS_BY_TEXT } from './urls.ts';
 export interface SearchPage {
   /** Number of results the site reports for the whole query. */
   total: number;
+  /** The free text the site says it searched for. Null when it searched for none. */
+  searchedText: string | null;
   /** Number of results on this page, including those we could not read. */
   results: number;
   tenders: Tender[];
@@ -68,9 +70,11 @@ function toTender(
 
 export function parseSearchPage(html: string): SearchPage {
   const page = parseHtml(html);
-  const count = /נמצאו\s+([\d,]+)\s+תוצאות/.exec(textContent(findAll(page, '.search-results-head-wrapper')));
+  const heading = clean(textContent(findAll(page, '.search-results-head-wrapper')));
+  const count = /נמצאו\s+([\d,]+)\s+תוצאות/.exec(heading);
   if (!count?.[1]) throw new UnexpectedPageError('No result count on the search page');
   const total = Number(count[1].replaceAll(',', ''));
+  const searchedText = /עבור ערך "(.+)"/.exec(heading)?.[1] ?? null;
 
   const tenders: Tender[] = [];
   const problems: string[] = [];
@@ -109,7 +113,7 @@ export function parseSearchPage(html: string): SearchPage {
       unreadable.push(/\/p\/(\d+)$/.exec(href)?.[1] ?? null);
     }
   }
-  return { total, results: results.length, tenders, problems, unreadable };
+  return { total, searchedText, results: results.length, tenders, problems, unreadable };
 }
 
 /**
