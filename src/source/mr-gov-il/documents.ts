@@ -67,9 +67,10 @@ export async function findSaved(
   const saved = new Map<string, FoundDocument>();
   const missing: TenderDocument[] = [];
   for (const document of documents) {
-    const id = documentId(document.url);
-    const file = byId.get(id);
-    if (file) saved.set(id, { document, id, file: `${publicationNumber}/${file}` });
+    // A link that is not to a document was not downloaded either, and the others can still be read.
+    const id = idIn(document.url);
+    const file = id && byId.get(id);
+    if (id && file) saved.set(id, { document, id, file: `${publicationNumber}/${file}` });
     else missing.push(document);
   }
   const unlisted = [...byId].filter(([id, file]) => !file.startsWith('half-') && !saved.has(id)).length;
@@ -86,10 +87,13 @@ async function filesById(folder: string): Promise<Map<string, string>> {
 
 /** The site's own id of a document, which is safe as a file name. */
 export function documentId(url: string): string {
-  const id = /\/p\/attachment\/([0-9A-F]+)\//i.exec(new URL(url).pathname)?.[1];
+  const id = idIn(url);
   if (!id) throw new Error(`No document id in ${url}`);
-  return id.toUpperCase();
+  return id;
 }
+
+const idIn = (url: string): string | undefined =>
+  /\/p\/attachment\/([0-9A-F]+)\//i.exec(new URL(url).pathname)?.[1]?.toUpperCase();
 
 /** By the content, because the address does not show the type. */
 function fileType(content: Uint8Array): string {

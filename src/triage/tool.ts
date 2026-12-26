@@ -32,7 +32,7 @@ export async function tenderFiles({ store, folder }: TriageContext, publicationN
   if (saved.length === 0) throw new Error(`No document of tender ${publicationNumber} is here. Download with: pnpm tenders:documents ${publicationNumber}`);
   return {
     tender,
-    documents: saved.map(({ id, file, document }) => ({ id, file, name: document.name, publishedAt: document.publishedAt })),
+    documents: saved.map(({ id, file, document }) => ({ id, file, name: document.name || id, publishedAt: document.publishedAt })),
     gaps: [
       ...(missing.length === 0 ? [] : [`מסמכים שלא הורדו: ${missing.map(({ name }) => shown(name)).join('; ')}`]),
       ...(tender.problems.length === 0 ? [] : [`חלקים בעמוד הרשמי שלא נקראו: ${tender.problems.length}`]),

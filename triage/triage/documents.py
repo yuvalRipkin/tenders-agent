@@ -57,6 +57,11 @@ class ReadDocument:
     document: Document
     parts: list[Part]
 
+    @property
+    def pages_have_numbers(self) -> bool:
+        """True for a PDF. A Word file has sections."""
+        return all(part.section is None for part in self.parts)
+
     def source(self, part: Part, quote: str) -> Source:
         page = part.number if part.section is None else None
         return Source(document_id=self.document.id, quote=quote, page=page, section=part.section)

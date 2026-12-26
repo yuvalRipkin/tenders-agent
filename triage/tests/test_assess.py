@@ -60,6 +60,17 @@ def test_a_turnover_that_no_tender_would_ask_for_is_unknown() -> None:
     assert verdict and verdict.status is Status.UNKNOWN
 
 
+@pytest.mark.parametrize("money", ["אירו", "Euro", "דולר", "$"])
+def test_a_turnover_in_foreign_money_is_not_compared_with_shekels(money: str) -> None:
+    verdict = compare(condition(f"turnover for 2024 of 1,000,000 {money}", EACH, 1e6, 2024), COMPANY, 2026)
+    assert verdict and verdict.status is Status.UNKNOWN
+
+
+def test_a_turnover_from_events_is_not_in_euros() -> None:
+    verdict = compare(condition('מחזור של 90,000,000 ש"ח מהפקת אירועים בשנת 2024', EACH, 9e7, 2024), COMPANY, 2026)
+    assert verdict and verdict.status is Status.UNMET
+
+
 def test_periods_count_back_from_the_deadline() -> None:
     request = CardRequest(documents=[BOOKLET], company=COMPANY, today="2026-12-26", deadline=None, max_cost_usd=1)
     assert count_from(request) == date(2026, 12, 26)

@@ -360,11 +360,11 @@ It is one repository because the two change together: a new field in the card to
 
 ### The card
 
-1. **Read** (`documents.py`). Text page by page from a PDF, and by heading from a Word file, also with the heading styles of the government's template, in a process with limited time and memory. A page with a picture and almost no text counts as a scan, and a picture beside text is listed to check, also one shaped like a line of text: some real files keep whole clauses that way. A Hebrew letter that a file stores as a Latin one, such as "ð" for "נ", is repaired (`text.py`). One real booklet has 4,559 of them, and without this no search for "תנאי" finds anything in it. A file that is there twice is read once. A version in another language is named as unread when the Hebrew one is there. So are Excel, ZIP and old Word files.
+1. **Read** (`documents.py`). Text page by page from a PDF, and by heading from a Word file, also with the heading styles of the government's template, in a process with limited time and memory. A page with a picture and almost no text counts as a scan, and a picture beside text is listed to check, also one shaped like a line of text: some real files keep whole clauses that way. A Hebrew letter that a file stores as a Latin one, such as "ð" for "נ", is repaired (`text.py`). One real booklet has 4,559 of them, and without this no search for "תנאי" finds anything in it. A file that is there twice is read once. Of a booklet that was published again after answers, only the newest version is read, and the others are named as unread (`tools.py`): files that share more than 60% of their runs of four words. Files published at the same time are not versions of each other, except a Word file and its PDF, because the booklets of two parts of a tender can be nearly the same. A version in another language is named as unread when the Hebrew one is there. So are Excel, ZIP and old Word files.
 2. **Find conditions** (`conditions.py`). The cheap model reads all of the text, not only what a search finds, because a missed condition is the worst mistake. Code looks for each quote in the pages. What is shown is the text of the page and not the words of the model. A claimed condition whose quote is not there is dropped, and its page is listed to check. So is a page with words such as "minimum turnover" where no condition was found.
 3. **Put in order** (`tidy.py`). A real booklet states a condition in its chapter of conditions, again in the offer form, and again in a declaration. The stronger model says which conditions ask for nothing beyond earlier ones, and code refuses it when an amount, a date or the date of the document differs, or when code could compare the repeat with the company and not the first. A repeat is shown as a page beside the first, and an answer that changes its paragraph changes the condition. The model also sets apart routine papers, and what the offer has to describe for its score. Both are listed in short and not compared with the company, except what code can compare. The most serious risks come first.
 4. **Apply changes** (`changes.py`). A later document, such as answers to questions, can replace or cancel a condition. The model says which one, and code accepts it only when the document has a later date. The card shows the old words too.
-5. **Compare** (`assess.py`). Code compares turnover, and the most years that the company can be in business, when the quote itself states the number. Periods count back from the deadline. The stronger model judges the rest, from the facts and the 2 best passages for each condition. A yes or no that does not name a given fact becomes "unknown".
+5. **Compare** (`assess.py`). Code compares turnover, and the most years that the company can be in business, when the quote itself states the number. Periods count back from the deadline. A turnover in a foreign currency is unknown. The stronger model judges the rest, from the facts and the 2 best passages for each condition. A yes or no that does not name a given fact becomes "unknown".
 6. **Recommend** (`card.py`). Code decides: one unmet condition is "no". An unknown condition, a page or document that was not read, or a change that could not be matched is "check first". Only the rest is "go". A paper that has to be prepared, such as a guarantee, counts as unknown, so most first cards say "check first". The card is experimental until it meets the targets in PRODUCT.md on 10 real booklets. Until then `src/triage/card.ts` says so on every card and turns "go" into "check first".
 
 ### Search
@@ -397,13 +397,26 @@ On 2026-12-26, on 10 real tenders, against lists of conditions made by hand befo
 | No condition wrongly marked as met | Missed. One form says "2.9 ₪" where the booklet says 2.9 million, and three lines of it were marked as met. A turnover below 10,000 shekels is now unknown. The other "met" were right |
 | The search finds the passage for 9 of 10 questions | 10 of 10. 9 answers were right. One said that an alternative turnover replaced the first one, and is right after a change of the prompt |
 
-So the card stays experimental. The fixes were made after looking at these 10 tenders, so a new result needs tenders that were not used here. The hand lists have mistakes too: for one tender, the card found five conditions that the list had left out.
+So the card stayed experimental, and the fixes were tested on tenders that were not used here (the second test below). The hand lists have mistakes too: for one tender, the card found five conditions that the list had left out.
 
 What else it showed:
 
 - Four tenders have no readable list of conditions, or only a part: a scan, or a file that is not on the site. Their cards say so. The card of the scan also lists requirements from a Word annex as conditions, although an answer says that they do not disqualify.
 - The tenders with more than 100 pages did not fit in one run of $0.09. They took two or three, up to $0.17 together, some of it for the same work again.
 - Most conditions are "unknown", because the made-up company has few facts.
+
+The same day, on 10 other tenders, chosen before anyone read them, again against lists made by hand first:
+
+| Target (PRODUCT.md) | Result of the first cards |
+| --- | --- |
+| All conditions found | Almost. All the main conditions were there, also the minimum quality scores that are not in the chapter of conditions. Two smaller ones were missing: that an offer has to be in English, and that only experience after registration as an engineer counts. In one tender an answer lowered an amount from 2 million to 0.5 million, and the card did not connect the change with its condition |
+| Quotes on the page the card names | Code found each one there. Of 529 quotes from PDF files, a second PDF reader found at least 93% of the words on the same page for 510, and at least three quarters for the rest |
+| No condition wrongly marked as met | Reached: 3 were marked as met, and all 3 are right. One turnover of 5 million euros was compared as shekels. The answer was "not met", so no harm was done, and it is unknown now |
+| The search finds the passage for 9 of 10 questions | Not tested again |
+
+The main fault was repetition. Five tenders hold several versions of the booklet, or many forms, and their cards had 25 to 145 lines of conditions. With only the newest version read, two went from 131 to 9 and from 145 to 21, and the amount that was lowered is right. One tender without versions still has 52 lines for about 15 conditions, because the budget ended before they were put in order. These second cards were made after seeing the faults, so they show that the fixes work and are not a new result.
+
+A card cost $0.02 to $0.07. The conditions are not all found, so the card stays experimental.
 
 The accuracy of the five prompts of the service (`conditions.py`, `tidy.py`, `changes.py`, `assess.py` and `question.py`) was measured only by this. A pull request that changes one of these prompts, or the model behind it, gives this result again or says that it was not measured. No test checks this.
 

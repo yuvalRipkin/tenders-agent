@@ -1,5 +1,6 @@
 """Compares the company with each condition. Code compares numbers, and a stronger model judges the rest."""
 
+import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from enum import StrEnum
@@ -18,6 +19,8 @@ CONDITIONS_A_CALL = 4
 PASSAGES_A_CONDITION = 2
 # In shekels a year. No tender asks for less.
 LEAST_TURNOVER = 10_000
+# Whole words, because "אירועים" (events) starts like the euro.
+FOREIGN_MONEY = re.compile(r"(?i)\b[בהול]?(?:אירו|יורו|דולר(?:ים)?|ליש\"ט)\b|\b(?:euros?|eur|dollars?|usd)\b|[€$£]")
 MAX_OUTPUT_TOKENS = 3_500
 
 
@@ -133,6 +136,8 @@ def compare(condition: Found, company: Company, year: int) -> Verdict | None:
             return Verdict(Status.UNMET, f"נדרשות {measure.at_least:g} שנים, והחברה נוסדה ב-{company.founded_year}.")
         return None
     if measure.comparison in (Comparison.TURNOVER_EACH_YEAR, Comparison.TURNOVER_AVERAGE):
+        if FOREIGN_MONEY.search(quote):
+            return Verdict(Status.UNKNOWN, "הסכום הוא במטבע זר, והמחזור של החברה ידוע בשקלים.")
         if measure.at_least < LEAST_TURNOVER:
             # A real form says "2.9 ₪" where the booklet asks for 2.9 million. Every company would meet that.
             return Verdict(Status.UNKNOWN, "הסכום שכתוב במסמך נמוך מדי למחזור. ייתכן שחסרה בו מילה כמו מיליון.")

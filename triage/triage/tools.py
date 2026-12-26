@@ -3,6 +3,7 @@
 import asyncio
 import re
 from dataclasses import replace
+from itertools import groupby
 from pathlib import Path
 
 from triage.contract import Document, PageToCheck, UnreadDocument
@@ -13,6 +14,9 @@ READ_AT_ONCE = 2
 # Of the numbers in a translation, how many the Hebrew version has too. On a real tender the translation had
 # 82%, and other files of the same tender at most 40%.
 SAME_NUMBERS = 0.6
+# Of the runs of four words in one version of a file, how many the other has too. On real tenders, versions
+# had 73% or more of the longer one, also a Word file and its PDF, and other files at most 31%.
+SAME_WORDS = 0.6
 
 
 async def read_all(documents: list[Document], folder: Path) -> tuple[list[ReadDocument], list[UnreadDocument]]:
@@ -34,7 +38,8 @@ async def read_all(documents: list[Document], folder: Path) -> tuple[list[ReadDo
             unread.append(UnreadDocument(document_id=document.id, reason=str(result)))
         else:
             raise result
-    documents_read = list(done.values())
+    documents_read, older = _newest_versions(list(done.values()))
+    unread += [UnreadDocument(document_id=d.document.id, reason="גרסה אחרת של מסמך שנקרא") for d in older]
     # Its conditions would stand twice on the card. Conditions are quoted in Hebrew when they can be.
     translations = [d for d in documents_read if any(_is_translation(d, other) for other in documents_read)]
     unread += [UnreadDocument(document_id=d.document.id, reason="גרסה בשפה אחרת של מסמך שנקרא") for d in translations]
@@ -55,6 +60,42 @@ def _one_of(a: ReadDocument, b: ReadDocument) -> ReadDocument:
     first = min(a.document.published_at or "9", b.document.published_at or "9")
     published = None if first == "9" else first
     return replace(best, document=best.document.model_copy(update={"published_at": published}))
+
+
+def _newest_versions(documents: list[ReadDocument]) -> tuple[list[ReadDocument], list[ReadDocument]]:
+    """The newest version of each file, and the others. A tender can hold its booklet again after each round of
+    answers, and every version would be paid for and repeat each condition, also those that were changed."""
+
+    def published(d: ReadDocument) -> tuple[str, bool]:
+        # Of two with one date, the PDF, because its pages have numbers.
+        return d.document.published_at or "", d.pages_have_numbers
+
+    words = {d.document.id: _runs_of_words(d) for d in documents}
+    newest: list[ReadDocument] = []
+    older: list[ReadDocument] = []
+    for _, same_time in groupby(sorted(documents, key=published, reverse=True), key=published):
+        together = list(same_time)
+        pairs = [(_share_of_words(words[a.document.id], words[b.document.id]), a, b) for a in newest for b in together]
+        replaced: list[ReadDocument] = []
+        by: list[ReadDocument] = []
+        # Files published together, such as the booklets of two parts of a tender, can be nearly the same and
+        # are not versions of each other. So a newer file replaces only the one that is most like it.
+        for share, a, b in sorted(pairs, key=lambda pair: pair[0], reverse=True):
+            if share > SAME_WORDS and a not in by and b not in replaced:
+                by.append(a)
+                replaced.append(b)
+        older += replaced
+        newest += [d for d in together if d not in replaced]
+    return [d for d in documents if d in newest], older
+
+
+def _runs_of_words(document: ReadDocument) -> set[str]:
+    words = re.findall(r"\w+", _text(document))
+    return {" ".join(words[i : i + 4]) for i in range(len(words) - 3)}
+
+
+def _share_of_words(a: set[str], b: set[str]) -> float:
+    return len(a & b) / max(len(a), len(b), 1)
 
 
 def _is_translation(document: ReadDocument, other: ReadDocument) -> bool:
