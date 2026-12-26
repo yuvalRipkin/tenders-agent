@@ -148,6 +148,7 @@ To read the documents of one tender, with [uv](https://docs.astral.sh/uv/) insta
 pnpm paid:triage-service                           # in another terminal. Starting it is free
 pnpm tenders:documents <number>                    # free, in the hours of the site
 pnpm paid:card <number>                            # threshold conditions with quotes and pages
+pnpm paid:dates <number>                           # every date, and every paper to hand in
 pnpm paid:ask <number> "<question>"
 ```
 
@@ -164,7 +165,7 @@ To use it for another business, write another file like [profiles/software.json]
 | `src/daily/` | The morning sync, the schedule, the day checks and the reminders |
 | `src/store/` | The SQLite tables and what the agent remembers |
 | `src/chat/` | The conversation in free language, for Telegram and the terminal |
-| `src/triage/`, `triage/` | The tender card and questions about a tender: the agent's side, and the Python service that reads the documents and searches them (RAG) |
+| `src/triage/`, `triage/` | The tender card, dates and papers, and questions about a tender: the agent's side, and the Python service that reads the documents and searches them (RAG) |
 | `src/telegram/`, `src/mcp/` | Approved reports, deadline reminders and alerts, and the connection for other agents |
 
 [PRODUCT.md](PRODUCT.md) has the scope and the success measures, [DESIGN.md](DESIGN.md) the reasoning behind each part, and [SECURITY.md](SECURITY.md) the hard limits and what enforces them.

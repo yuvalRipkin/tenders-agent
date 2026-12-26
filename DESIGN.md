@@ -343,7 +343,7 @@ On 2026-12-26 the reader sent 12 requests inside the visiting hours. The site an
 
 ## Triage
 
-Reads the documents of one tender, in two tools: the tender card (`src/triage/card.ts`) and ask a tender (`src/triage/question.ts`). Both are started by a person. The daily run does not use them.
+Reads the documents of one tender, in three tools: the tender card (`src/triage/card.ts`), dates and papers (`src/triage/dates-and-papers.ts`) and ask a tender (`src/triage/question.ts`). All are started by a person. The daily run does not use them.
 
 ### Two parts
 
@@ -356,7 +356,7 @@ Reads the documents of one tender, in two tools: the tender card (`src/triage/ca
 
 The agent sends the names of the downloaded files, the facts and a budget. The service answers with a card or an answer, and what it cost. `triage/contract/schema.json` describes the messages. It is written from `triage/triage/contract.py`, and tests of both sides compare it with their own code and read the same examples.
 
-It is one repository because the two change together: a new field in the card touches both. **A new tool** gets one file in `triage/triage/`, one address in `server.py`, a message in the contract, and one file in `src/triage/`. `tools.py` and `tool.ts` hold what all tools share.
+It is one repository because the two change together: a new field in the card touches both. **A new tool** gets one file in `triage/triage/`, one address in `server.py`, a message in the contract, and one file in `src/triage/`. `tools.py` and `tool.ts` hold what all tools share, and `reading.py` reads all pages with the cheap model and finds each quote in them.
 
 ### The card
 
@@ -367,13 +367,21 @@ It is one repository because the two change together: a new field in the card to
 5. **Compare** (`assess.py`). Code compares turnover, and the most years that the company can be in business, when the quote itself states the number. Periods count back from the deadline. A turnover in a foreign currency is unknown. The stronger model judges the rest, from the facts and the 2 best passages for each condition. A yes or no that does not name a given fact becomes "unknown".
 6. **Recommend** (`card.py`). Code decides: one unmet condition is "no". An unknown condition, a page or document that was not read, or a change that could not be matched is "check first". Only the rest is "go". A paper that has to be prepared, such as a guarantee, counts as unknown, so most first cards say "check first". The card is experimental until it meets the targets in PRODUCT.md on 10 real booklets. Until then `src/triage/card.ts` says so on every card and turns "go" into "check first".
 
+### Dates and papers
+
+1. **Read and find** (`dates_and_papers.py`). The same reading as the card, with a prompt of its own. The cheap model reads all pages once, for dates, papers, and what later documents change. A claim whose quote is not in the pages is dropped, and its page is listed to check.
+2. **Dates** (`dates.py`). The model says what a date is for, and code reads the date and the hour from the quote. A period such as "90 days after the last date" is counted by code, from the deadline of the official page, and only when the quote itself counts plain days or months from handing in offers. Real booklets also count from other days, and those stay without a date.
+3. **Which date stands.** For handing in offers, the official page decides, and not the latest document: in one real tender the answers, published a week after a notice that put the deadline off to 10 January, still say 20 December. When no document agrees with the official page, all are marked as unclear. For the others the latest document decides, except for a conference: a later document may have moved it or added another, so both are marked as unclear.
+4. **Papers.** The offer booklet is one paper, and its headings and tables are not papers of their own. The stronger model says which entries are the same paper, and code refuses it when both name an amount or a year and these differ, or when a document in between changed a paper. The paper then has the earliest stage that any place gives it. `changes.py` applies later documents, as for the card. Each paper is for the offer, on request, or only for the winner.
+5. **What may be missing.** Code lists every page with a date that follows words such as "last date" and is not in the list, and every page that asks to attach something and has no paper in the list. The report also says when no date was found for questions, for handing in offers or for how long the offer binds.
+
 ### Search
 
 Passages of about 900 letters are searched by meaning (embeddings) and by exact words, and the two lists are joined (`library.py`). SQLite holds both, for a few hundred passages of one tender. A vector database would add a server and no accuracy. The exact search works on parts of words, because Hebrew joins "the" and "in" to the next word.
 
 ### Cost
 
-- Each request has a hard budget: $0.15 for a card and $0.02 for a question, or `--max-cost`. The highest cost of a call is set aside before it is sent. When the budget ends, the card lists the pages that were not read.
+- Each request has a hard budget: $0.15 for a card, $0.09 for dates and papers, and $0.02 for a question, or `--max-cost`. The highest cost of a call is set aside before it is sent. When the budget ends, the card lists the pages that were not read.
 - The same text is never paid for twice: embeddings and answers are kept, also when the card is made again for other facts.
 - Every request is saved in `triage_requests` with its cost, also when it failed.
 - Ten real tenders of 25 to 183 pages: $0.01 to $0.06 for short ones, and up to $0.17 for the longest (see What was tried).
@@ -418,7 +426,24 @@ The main fault was repetition. Five tenders hold several versions of the booklet
 
 A card cost $0.02 to $0.07. The conditions are not all found, so the card stays experimental.
 
-The accuracy of the five prompts of the service (`conditions.py`, `tidy.py`, `changes.py`, `assess.py` and `question.py`) was measured only by this. A pull request that changes one of these prompts, or the model behind it, gives this result again or says that it was not measured. No test checks this.
+Dates and papers was tried on the first 10 of these tenders on 2026-12-26, against 31 dates and periods and 142 papers listed by hand before the first run. The prompt was changed after each of the first two runs, so only the first one was made without knowing these tenders:
+
+| Run | Dates found | Papers found | Of those for the offer | Entries in the lists |
+| --- | --- | --- | --- | --- |
+| First | 31 of 31 | 126 of 142 | 75 of 81 | 283 |
+| Second | 31 of 31 | 136 of 142 | 78 of 81 | 256 |
+| Third, with the code as it is now | 31 of 31 | 138 of 142 | 80 of 81 | 240 |
+
+- The first run missed mostly the declaration of a reservist's business and, for the winner, the certificate of an authorised dealer. The prompt names both now.
+- In the third run it missed the experience of the supplier in one tender, and three papers that only a winner hands in. One of the four is on a page that the report says to check. The other three are missed without a sign, and the second run had found all three, so the cheap model does not find the same papers each time.
+- The lists have more entries than papers: some papers stand twice, and some entries are parts of the contract or a general statement. In the third run, two annexes of a contract stood among the papers of the offer.
+- The hand lists have mistakes too. They leave out that a winner that is a company shows that it is not registered as breaking the law, which the tool found in all 9 tenders that ask for it.
+- A tender costs $0.004 to $0.04, and $0.02 on average.
+- The official page has two dates differently: one booklet gives a deadline in January 2026, a year too early, and one advertisement says 14:00 where the page says 12:00. Both are marked as unclear.
+
+So the list stays experimental, and says that it may miss a paper. A new result needs tenders that were not used here.
+
+The accuracy of the five prompts of the card and of questions (`conditions.py`, `tidy.py`, `changes.py`, `assess.py` and `question.py`) was measured only by this. A pull request that changes one of these prompts, or the model behind it, gives this result again or says that it was not measured. No test checks this.
 
 ## Testing
 

@@ -135,12 +135,12 @@ def _asks_nothing_new(condition: Found, covering: list[Found]) -> bool:
     measure = condition.measure
     is_compared = measure.comparison is Comparison.NONE or any(c.measure == measure for c in covering)
     # "3 years" in one place and "5 years" in another.
-    adds_no_number = _amounts(condition) <= {amount for c in covering for amount in _amounts(c)}
+    adds_no_number = amounts(condition.source.quote) <= {a for c in covering for a in amounts(c.source.quote)}
     return is_same_date and is_compared and adds_no_number
 
 
-def _amounts(condition: Found) -> set[float | str]:
-    quote = condition.source.quote
+def amounts(quote: str) -> set[float | str]:
+    """The numbers and dates that a quote states."""
     dates = {date.replace("/", ".") for date in _DATE.findall(quote)}
     # Without the numbers of paragraphs, such as 11.3.2.2, and of a list, which a PDF gives as ".2".
     rest = re.sub(r"\.?\d+(?:\.\d+){2,}|(?<!\S)\.\d{1,2}(?!\S)", " ", _DATE.sub(" ", quote))

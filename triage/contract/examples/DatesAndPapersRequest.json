@@ -1,0 +1,19 @@
+{
+  "documents": [
+    {
+      "id": "0A1B",
+      "name": "חוברת המכרז",
+      "file": "4000000001/0A1B.pdf",
+      "publishedAt": "2026-12-01T08:00:00.000Z"
+    },
+    {
+      "id": "0C2D",
+      "name": "נספח",
+      "file": "4000000001/0C2D.docx",
+      "publishedAt": null
+    }
+  ],
+  "deadlineDate": "2027-01-31",
+  "deadlineTime": "12:00",
+  "maxCostUsd": 0.09
+}

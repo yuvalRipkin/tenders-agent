@@ -100,6 +100,7 @@ export function renderPlaces(places: readonly Place[], documents: readonly Triag
   }).join('; ');
 }
 
+/** Of the tender card. A tool that looks for something else says so in its own words. */
 const WHY: Record<PageToCheck['why'], string> = {
   no_text: 'בלי טקסט, כנראה סריקה',
   picture: 'יש תמונה שלא נקראה',
@@ -110,10 +111,11 @@ const WHY: Record<PageToCheck['why'], string> = {
 };
 
 /** What the person has to look at, because it was not read. One line for each reason. */
-export function renderToCheck({ pagesToCheck, unreadDocuments }: Pick<Card, 'pagesToCheck' | 'unreadDocuments'>, { documents, gaps }: TenderFiles): string[] {
+export function renderToCheck({ pagesToCheck, unreadDocuments }: Pick<Card, 'pagesToCheck' | 'unreadDocuments'>, { documents, gaps }: TenderFiles, ownWords: Partial<typeof WHY> = {}): string[] {
+  const words = { ...WHY, ...ownWords };
   const unread = unreadDocuments.map((d) => `${renderPlace({ ...d, page: null, section: null }, documents)} (${shown(d.reason)})`);
   return [
-    ...[...grouped(pagesToCheck, (p) => p.why)].map(([why, places]) => `${WHY[why]}: ${renderPlaces(places, documents)}`),
+    ...[...grouped(pagesToCheck, (p) => p.why)].map(([why, places]) => `${words[why]}: ${renderPlaces(places, documents)}`),
     ...(unread.length === 0 ? [] : [`מסמכים שלא נקראו: ${unread.join('; ')}`]),
     ...gaps,
   ];

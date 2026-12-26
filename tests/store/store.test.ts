@@ -111,6 +111,27 @@ describe('openDatabase', () => {
     expect(new Store(db).matches.decidedNumbers(profile)).toEqual(new Set(['1']));
   });
 
+  it('keeps saved triage requests when their table is made again', () => {
+    store.tenders.saveList([tender('1')], true, NOW);
+    db.exec(`
+      DROP TABLE triage_requests;
+      CREATE TABLE triage_requests (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, publication_number TEXT NOT NULL REFERENCES tenders,
+        kind TEXT NOT NULL CHECK (kind IN ('card', 'question')), company_id TEXT, question TEXT, result TEXT, error TEXT,
+        cost_usd REAL NOT NULL, started_at TEXT NOT NULL, finished_at TEXT
+      ) STRICT;
+      CREATE INDEX triage_requests_by_tender ON triage_requests (publication_number, kind);
+      INSERT INTO triage_requests VALUES (7, '1', 'question', NULL, 'מה?', '{}', NULL, 0.01, '${NOW.toISOString()}', NULL);
+    `);
+    // The table was made again in the last step. A later step makes this number wrong.
+    db.pragma(`user_version = ${(db.pragma('user_version', { simple: true }) as number) - 1}`);
+    db.close();
+    db = openDatabase(file);
+    const { triage } = new Store(db);
+    expect(triage.spentSince(NOW)).toBe(0.01);
+    expect(triage.start({ publicationNumber: '1', kind: 'dates_and_papers', companyId: null, question: null }, 0.09, NOW)).toBe(8);
+  });
+
   it('refuses a database from a newer version', () => {
     db.pragma('user_version = 999');
     expect(() => openDatabase(file)).toThrow(/newer version/);

@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict
 
 from triage.conditions import Found
 from triage.library import Library
-from triage.models import DATA_RULE, BudgetReachedError, Models, Question, Tier, as_data
+from triage.models import DATA_RULE, BudgetReachedError, Models, ProviderError, Question, Tier, as_data
 
 MAX_OUTPUT_TOKENS = 5_000
 
@@ -79,14 +79,15 @@ async def apply(
     )  # fmt: skip
     try:
         answer = await library.ask(models, question)
-    except BudgetReachedError:
+    except (BudgetReachedError, ProviderError):
+        # Everything before this is paid for. The changes are shown as unmatched.
         answer = None
 
     current = {id(c): Current(c) for c in conditions}
     added: list[Current] = []
     unmatched: list[Found] = []
     # Oldest first, so that the newest change is the one that stays.
-    for number, change in sorted(enumerate(changes, 1), key=lambda pair: _published(pair[1])):
+    for number, change in sorted(enumerate(changes, 1), key=lambda pair: published(pair[1])):
         # One sentence can change several conditions.
         links = [link for link in answer.links if link.change == number] if answer else []
         is_clear = bool(links)
@@ -99,7 +100,7 @@ async def apply(
             place = (link.condition or 0) - 1
             target = conditions[place] if 0 <= place < len(conditions) else None
             # Code decides which document is later. Without both dates, nobody can tell.
-            is_later = target is not None and "" < _published(target) < _published(change)
+            is_later = target is not None and "" < published(target) < published(change)
             if target is None or not is_later or link.effect is _Effect.UNCLEAR:
                 is_clear = False
             else:
@@ -110,7 +111,8 @@ async def apply(
     return [*current.values(), *added], unmatched
 
 
-def _published(found: Found) -> str:
+def published(found: Found) -> str:
+    """When its document was published. Empty when nobody knows."""
     return found.document.document.published_at or ""
 
 

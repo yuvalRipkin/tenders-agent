@@ -90,12 +90,13 @@ The alert is sent by this server. When it is off, the alert about the missed day
 
 ## Triage of a tender
 
-Optional. A second container reads the documents of a tender. Starting it costs nothing. Each card costs up to $0.15 and each question up to $0.02. It uses OpenAI, so it needs `OPENAI_API_KEY` also when `MODEL_PROVIDER` is `anthropic`.
+Optional. A second container reads the documents of a tender. Starting it costs nothing. Each card costs up to $0.15, each list of dates and papers up to $0.09, and each question up to $0.02. It uses OpenAI, so it needs `OPENAI_API_KEY` also when `MODEL_PROVIDER` is `anthropic`.
 
 ```sh
 docker compose --profile triage up -d --build
 docker compose exec agent node src/cli/fetch-documents.ts 4000627050          # free, from 04:00 to 08:45 UTC, not during the sync
 docker compose exec agent node src/cli/make-card.ts 4000627050
+docker compose exec agent node src/cli/list-dates.ts 4000627050
 docker compose exec agent node src/cli/ask-tender.ts 4000627050 "מה סכום הערבות?"
 ```
 

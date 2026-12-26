@@ -2,13 +2,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { CardSchema, TenderAnswerSchema } from '../../src/tender/card.ts';
+import { CardSchema, DatesAndPapersSchema, TenderAnswerSchema } from '../../src/tender/card.ts';
 import { loadCompany } from '../../src/triage/company.ts';
-import { CardRequestSchema, FailureSchema, QuestionRequestSchema } from '../../src/triage/contract.ts';
+import { CardRequestSchema, DatesAndPapersRequestSchema, FailureSchema, QuestionRequestSchema } from '../../src/triage/contract.ts';
 
 const FOLDER = 'triage/contract';
 const MESSAGES: Record<string, z.ZodType> = {
-  CardRequest: CardRequestSchema, Card: CardSchema, QuestionRequest: QuestionRequestSchema, Answer: TenderAnswerSchema, Failure: FailureSchema,
+  CardRequest: CardRequestSchema, Card: CardSchema, QuestionRequest: QuestionRequestSchema, Answer: TenderAnswerSchema,
+  DatesAndPapersRequest: DatesAndPapersRequestSchema, DatesAndPapers: DatesAndPapersSchema, Failure: FailureSchema,
 };
 
 interface JsonSchema {

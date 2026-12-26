@@ -59,6 +59,43 @@ export const CardSchema = z.strictObject({
 });
 export type Card = z.output<typeof CardSchema>;
 
+/** Every date of a tender and every paper to hand in. */
+export const DatesAndPapersSchema = z.strictObject({
+  /** By date. Those without one come last. */
+  dates: z.array(z.strictObject({
+    kind: z.enum(['questions', 'answers', 'conference', 'opening', 'submission', 'offer_validity', 'guarantee_validity', 'other']),
+    /** In the words of a model. The quote is what counts. */
+    text: z.string().min(1),
+    source: SourceSchema,
+    /** Calendar date in Israel. Null when the documents give only a rule, or a date that code cannot read. */
+    date: z.string().nullable(),
+    /** `HH:MM` in Israel. */
+    time: z.string().nullable(),
+    /** The quote gives a period, and code counted it from the deadline of the official page. */
+    isCounted: z.boolean(),
+    /** `replaced`: the official page or a later document gives another date. `unclear`: they disagree. */
+    status: z.enum(['stands', 'replaced', 'unclear']),
+    alsoAt: z.array(SourceSchema),
+  })),
+  papers: z.array(z.strictObject({
+    name: z.string().min(1),
+    source: SourceSchema,
+    /** Handed in with the offer, only when the customer asks, or only by the winner. */
+    stage: z.enum(['offer', 'on_request', 'winner']),
+    isCancelled: z.boolean(),
+    /** What an earlier document said, when `source` is a later one that changed it. */
+    replaced: SourceSchema.nullable(),
+    alsoAt: z.array(SourceSchema),
+  })),
+  /** Changes in later documents that could not be matched to a paper, and those of dates that name no new date. */
+  unmatchedChanges: z.array(PointSchema),
+  pagesToCheck: z.array(PageToCheckSchema),
+  unreadDocuments: z.array(UnreadDocumentSchema),
+  pages: z.int(),
+  costUsd: z.number().min(0),
+});
+export type DatesAndPapers = z.output<typeof DatesAndPapersSchema>;
+
 export const TenderAnswerSchema = z.strictObject({
   /** Null when the documents do not answer the question. */
   answer: z.string().nullable(),

@@ -303,6 +303,139 @@
       "title": "Condition",
       "type": "object"
     },
+    "DateKind": {
+      "enum": [
+        "questions",
+        "answers",
+        "conference",
+        "opening",
+        "submission",
+        "offer_validity",
+        "guarantee_validity",
+        "other"
+      ],
+      "title": "DateKind",
+      "type": "string"
+    },
+    "DateStatus": {
+      "enum": [
+        "stands",
+        "replaced",
+        "unclear"
+      ],
+      "title": "DateStatus",
+      "type": "string"
+    },
+    "DatesAndPapers": {
+      "additionalProperties": false,
+      "properties": {
+        "dates": {
+          "items": {
+            "$ref": "#/$defs/TenderDate"
+          },
+          "title": "Dates",
+          "type": "array"
+        },
+        "papers": {
+          "items": {
+            "$ref": "#/$defs/Paper"
+          },
+          "title": "Papers",
+          "type": "array"
+        },
+        "unmatchedChanges": {
+          "items": {
+            "$ref": "#/$defs/Point"
+          },
+          "title": "Unmatchedchanges",
+          "type": "array"
+        },
+        "pagesToCheck": {
+          "items": {
+            "$ref": "#/$defs/PageToCheck"
+          },
+          "title": "Pagestocheck",
+          "type": "array"
+        },
+        "unreadDocuments": {
+          "items": {
+            "$ref": "#/$defs/UnreadDocument"
+          },
+          "title": "Unreaddocuments",
+          "type": "array"
+        },
+        "pages": {
+          "title": "Pages",
+          "type": "integer"
+        },
+        "costUsd": {
+          "minimum": 0,
+          "title": "Costusd",
+          "type": "number"
+        }
+      },
+      "required": [
+        "dates",
+        "papers",
+        "unmatchedChanges",
+        "pagesToCheck",
+        "unreadDocuments",
+        "pages",
+        "costUsd"
+      ],
+      "title": "DatesAndPapers",
+      "type": "object"
+    },
+    "DatesAndPapersRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "documents": {
+          "items": {
+            "$ref": "#/$defs/Document"
+          },
+          "minItems": 1,
+          "title": "Documents",
+          "type": "array"
+        },
+        "deadlineDate": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Deadlinedate"
+        },
+        "deadlineTime": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{2}:\\d{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Deadlinetime"
+        },
+        "maxCostUsd": {
+          "exclusiveMinimum": 0,
+          "title": "Maxcostusd",
+          "type": "number"
+        }
+      },
+      "required": [
+        "documents",
+        "deadlineDate",
+        "deadlineTime",
+        "maxCostUsd"
+      ],
+      "title": "DatesAndPapersRequest",
+      "type": "object"
+    },
     "Document": {
       "additionalProperties": false,
       "properties": {
@@ -427,6 +560,62 @@
       ],
       "title": "PageToCheck",
       "type": "object"
+    },
+    "Paper": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "stage": {
+          "$ref": "#/$defs/PaperStage"
+        },
+        "isCancelled": {
+          "title": "Iscancelled",
+          "type": "boolean"
+        },
+        "replaced": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Source"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "alsoAt": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "title": "Alsoat",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "source",
+        "stage",
+        "isCancelled",
+        "replaced",
+        "alsoAt"
+      ],
+      "title": "Paper",
+      "type": "object"
+    },
+    "PaperStage": {
+      "enum": [
+        "offer",
+        "on_request",
+        "winner"
+      ],
+      "title": "PaperStage",
+      "type": "string"
     },
     "Point": {
       "additionalProperties": false,
@@ -631,6 +820,70 @@
       ],
       "title": "Status",
       "type": "string"
+    },
+    "TenderDate": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/DateKind"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Date"
+        },
+        "time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Time"
+        },
+        "isCounted": {
+          "title": "Iscounted",
+          "type": "boolean"
+        },
+        "status": {
+          "$ref": "#/$defs/DateStatus"
+        },
+        "alsoAt": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "title": "Alsoat",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "text",
+        "source",
+        "date",
+        "time",
+        "isCounted",
+        "status",
+        "alsoAt"
+      ],
+      "title": "TenderDate",
+      "type": "object"
     },
     "UnreadDocument": {
       "additionalProperties": false,

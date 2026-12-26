@@ -50,6 +50,13 @@ export function israelHour(at: Date): number {
   return Number(ISRAEL_CLOCK.formatToParts(at).find((p) => p.type === 'hour')?.value);
 }
 
+const ISRAEL_TIME = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' });
+
+/** The time on the clock in Israel at this instant, `HH:MM`. */
+export function israelClock(at: Date): string {
+  return ISRAEL_TIME.format(at);
+}
+
 /** How many times midnight passes in Israel between two instants. A day there can have 23 or 25 hours. */
 export function israelDaysBetween(from: Date, to: Date): number {
   return (Date.parse(israelDate(to)) - Date.parse(israelDate(from))) / (24 * 60 * 60_000);

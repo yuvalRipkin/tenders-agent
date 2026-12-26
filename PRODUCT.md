@@ -26,12 +26,13 @@ It answers in Telegram, or in a terminal. There are no commands to learn. See Co
 
 ### Triage of a tender
 
-A tender page shows too little to decide by. The conditions are in its documents, often over a hundred pages. Two tools read them, when the person asks:
+A tender page shows too little to decide by. The conditions are in its documents, often over a hundred pages. Three tools read them, when the person asks:
 
 - **Tender card:** every threshold condition with its quote and page, whether the company meets it, what is missing, how offers are scored, the main risks, and a recommendation: go, check first, or no
+- **Dates and papers:** every date (questions, conference, submission, how long the offer and its guarantee bind) and every paper to hand in, each with its quote and page. When the documents and the official page give different dates, it says so
 - **Ask a tender:** a question in free language, answered with quotes and pages, or "not found in the documents"
 
-A condition is shown only with words that code found in the document. When a fact about the company is missing, the answer is "unknown" and not a guess. Pages that could not be read are listed. More tools of this kind can follow, such as dates and papers to hand in, and what changed since the last version.
+A condition is shown only with words that code found in the document. When a fact about the company is missing, the answer is "unknown" and not a guess. Pages that could not be read are listed. More tools of this kind can follow, such as what changed since the last version.
 
 ### For other agents
 
@@ -68,6 +69,8 @@ Not approved yet: a triage of the best tenders every day, which costs money each
 | Questions whose answer is in the passages that the search finds | At least 9 of 10 |
 
 The last four rows are the test of the tender card, and they were set before any real booklet was read. A first check on 5 booklets shows what to fix, and is too small for an accuracy number. Until the card meets all four on 10 booklets, it is marked "experimental" and never says "go".
+
+The list of dates and papers was tried on the same 10 real tenders. It found every date, and 126 of 142 papers on the first run (138 after fixes made on the same tenders). It is experimental and says that it may miss a paper. Its targets are a decision for Yuval.
 
 The project is not described as finished work, on a CV or elsewhere, until scheduled runs produce real reports.
 

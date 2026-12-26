@@ -1,0 +1,226 @@
+{
+  "dates": [
+    {
+      "kind": "questions",
+      "text": "המועד האחרון לשאלות הבהרה",
+      "source": {
+        "documentId": "0A1B",
+        "quote": "מועד אחרון להגשת שאלות הבהרה 10/12/2026 בשעה 14:00",
+        "page": 2,
+        "section": null
+      },
+      "date": "2026-12-10",
+      "time": "14:00",
+      "isCounted": false,
+      "status": "stands",
+      "alsoAt": []
+    },
+    {
+      "kind": "answers",
+      "text": "מועד המענה לשאלות",
+      "source": {
+        "documentId": "0A1B",
+        "quote": "המענה יפורסם עד 20.12.2026",
+        "page": 2,
+        "section": null
+      },
+      "date": "2026-12-20",
+      "time": null,
+      "isCounted": false,
+      "status": "unclear",
+      "alsoAt": []
+    },
+    {
+      "kind": "conference",
+      "text": "כנס מציעים מקוון, חובה",
+      "source": {
+        "documentId": "0A1B",
+        "quote": "כנס המציעים יתקיים ביום 5.1.2027.",
+        "page": 2,
+        "section": null
+      },
+      "date": "2027-01-05",
+      "time": null,
+      "isCounted": false,
+      "status": "stands",
+      "alsoAt": []
+    },
+    {
+      "kind": "submission",
+      "text": "המועד האחרון הקודם",
+      "source": {
+        "documentId": "0A1B",
+        "quote": "המועד האחרון להגשת הצעות: 17.1.2027 בשעה 12:00",
+        "page": 1,
+        "section": null
+      },
+      "date": "2027-01-17",
+      "time": "12:00",
+      "isCounted": false,
+      "status": "replaced",
+      "alsoAt": []
+    },
+    {
+      "kind": "submission",
+      "text": "המועד האחרון להגשה נדחה",
+      "source": {
+        "documentId": "0C2D",
+        "quote": "המועד נדחה ליום 31.1.2027 בשעה 12:00.",
+        "page": null,
+        "section": "תשובות"
+      },
+      "date": "2027-01-31",
+      "time": "12:00",
+      "isCounted": false,
+      "status": "stands",
+      "alsoAt": [
+        {
+          "documentId": "0A1B",
+          "quote": "עד ליום 31.1.2027",
+          "page": 9,
+          "section": null
+        }
+      ]
+    },
+    {
+      "kind": "offer_validity",
+      "text": "ההצעה בתוקף 90 ימים",
+      "source": {
+        "documentId": "0A1B",
+        "quote": "תוקף ההצעה הוא 90 יום לאחר המועד האחרון להגשת הצעות.",
+        "page": 4,
+        "section": null
+      },
+      "date": "2027-05-01",
+      "time": null,
+      "isCounted": true,
+      "status": "stands",
+      "alsoAt": []
+    },
+    {
+      "kind": "other",
+      "text": "ראיונות",
+      "source": {
+        "documentId": "0A1B",
+        "quote": "מועד הראיון יימסר למציעים בסמוך למועד.",
+        "page": 4,
+        "section": null
+      },
+      "date": null,
+      "time": null,
+      "isCounted": false,
+      "status": "stands",
+      "alsoAt": []
+    }
+  ],
+  "papers": [
+    {
+      "name": "אישור ניהול פנקסים",
+      "source": {
+        "documentId": "0A1B",
+        "quote": "יש לצרף אישור על ניהול פנקסים.",
+        "page": 8,
+        "section": null
+      },
+      "stage": "offer",
+      "isCancelled": false,
+      "replaced": null,
+      "alsoAt": [
+        {
+          "documentId": "0A1B",
+          "quote": "אישור פקיד מורשה",
+          "page": 12,
+          "section": null
+        }
+      ]
+    },
+    {
+      "name": "ערבות הצעה",
+      "source": {
+        "documentId": "0C2D",
+        "quote": "הערבות תהיה על סך 60,000 ש\"ח.",
+        "page": null,
+        "section": "תשובות"
+      },
+      "stage": "on_request",
+      "isCancelled": false,
+      "replaced": {
+        "documentId": "0A1B",
+        "quote": "ערבות הצעה על סך 50,000 ש\"ח.",
+        "page": 4,
+        "section": null
+      },
+      "alsoAt": []
+    },
+    {
+      "name": "המלצות",
+      "source": {
+        "documentId": "0C2D",
+        "quote": "אין צורך לצרף המלצות.",
+        "page": null,
+        "section": "תשובות"
+      },
+      "stage": "offer",
+      "isCancelled": true,
+      "replaced": {
+        "documentId": "0A1B",
+        "quote": "יש לצרף שתי המלצות.",
+        "page": 8,
+        "section": null
+      },
+      "alsoAt": []
+    },
+    {
+      "name": "אישור עריכת ביטוחים",
+      "source": {
+        "documentId": "0A1B",
+        "quote": "הזוכה ימציא אישור על עריכת ביטוחים.",
+        "page": 20,
+        "section": null
+      },
+      "stage": "winner",
+      "isCancelled": false,
+      "replaced": null,
+      "alsoAt": []
+    }
+  ],
+  "unmatchedChanges": [
+    {
+      "text": "שינוי בנספח",
+      "source": {
+        "documentId": "0C2D",
+        "quote": "הנספח יתוקן בהתאם.",
+        "page": null,
+        "section": "תשובות"
+      }
+    }
+  ],
+  "pagesToCheck": [
+    {
+      "documentId": "0A1B",
+      "page": 6,
+      "section": null,
+      "why": "no_text"
+    },
+    {
+      "documentId": "0A1B",
+      "page": 7,
+      "section": null,
+      "why": "words_only"
+    },
+    {
+      "documentId": "0A1B",
+      "page": 9,
+      "section": null,
+      "why": "quote_not_found"
+    }
+  ],
+  "unreadDocuments": [
+    {
+      "documentId": "0E3F",
+      "reason": "הקובץ לא נמצא כאן"
+    }
+  ],
+  "pages": 40,
+  "costUsd": 0.02
+}

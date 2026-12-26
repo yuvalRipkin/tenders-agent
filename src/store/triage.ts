@@ -1,12 +1,12 @@
 import type Database from 'better-sqlite3';
 import { CardSchema, type Card } from '../tender/card.ts';
 
-export type TriageRequestKind = 'card' | 'question';
+export type TriageRequestKind = 'card' | 'question' | 'dates_and_papers';
 
 export interface TriageRequest {
   publicationNumber: string;
   kind: TriageRequestKind;
-  /** Whose facts a card compares with. Null for a question. */
+  /** Whose facts a card compares with. Null for the others. */
   companyId: string | null;
   question: string | null;
 }
