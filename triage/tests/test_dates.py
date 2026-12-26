@@ -27,9 +27,13 @@ def test_a_date_and_a_time_count_only_when_the_quote_states_them() -> None:
         date(2026, 12, 15),
         "14:00",
     )
-    assert find(quote, "2026-12-15", "12:00").time is None
-    # With one date in the quote, that is the one, also when the model turned the day and the month.
-    assert find(quote, "2026-05-12").day == date(2026, 12, 15)
+    # The hour is the one of the quote, also when the model left it out.
+    assert [find(quote, "2026-12-15", t).time for t in (None, "12:00")] == ["14:00", "14:00"]
+    assert find("כנס ביום 5.1.2027 בין 9:30 ל-11:00", "2027-01-05", "9:30").time == "09:30"
+    # A day and a month in the wrong order, and one wrong part.
+    assert find("הגשה עד 5.12.2026", "2026-05-12").day == date(2026, 12, 5)
+    assert find(quote, "2025-12-15").day == date(2026, 12, 15)
+    assert find("4.3.24 שאלות יוגשו עד ליום 10.12", "2026-12-10").day is None
     assert find("נדחה מיום 15.12.2026 ליום 20.12.2026", "2026-12-25").day is None
     assert find("המועד יפורסם בהמשך", "2026-12-15").day is None
 
@@ -46,6 +50,8 @@ VALID = "תוקף ההצעה הוא 90 יום לאחר המועד האחרון �
         ("ההצעה בתוקף שלושה חודשים מהמועד האחרון להגשת ההצעות", 3, Unit.MONTHS, date(2027, 4, 10)),
         ("ההצעה בתוקף 90 ימי עבודה מהמועד האחרון להגשת הצעות", 90, Unit.DAYS, None),
         # A real booklet counts it from another day.
+        ("הערבות בתוקף 90 יום ממועד הגשת הערבות", 90, Unit.DAYS, None),
+        ("תונפק 90 יום לפני המועד האחרון להגשת הצעות", 90, Unit.DAYS, None),
         ("יפורט בדרישת עורך המכרז להגשתה, ויהיה 90 יום ממועד יצירת הדרישה", 90, Unit.DAYS, None),
     ],
 )
@@ -101,6 +107,33 @@ def test_the_same_date_is_listed_once_with_its_hour_and_its_places() -> None:
     [found] = in_order([with_hour, without, third], DEADLINE)
     assert (found.time, found.place.source.document_id) == ("10:00", "A1")
     assert [p.source.document_id for p in found.also_at] == ["N", "A1"]
+
+
+def test_a_date_is_as_new_as_the_latest_document_that_gives_it() -> None:
+    kind = DateKind.QUESTIONS
+    old = find("שאלות עד 10.12.2026", "2026-12-10", kind=kind)
+    with_hour = find("שאלות עד 17.12.2026 בשעה 14:00", "2026-12-17", kind=kind)
+    notice = find("שאלות עד 17.12.2026", "2026-12-17", kind=kind, document=NOTICE)
+    found = in_order([old, with_hour, notice], DEADLINE)
+    assert [(d.time, d.status) for d in found] == [(None, DateStatus.REPLACED), ("14:00", DateStatus.STANDS)]
+
+
+def test_a_later_document_extends_a_guarantee_and_a_moved_conference_is_unclear() -> None:
+    def two(kind: DateKind) -> list[DateStatus]:
+        first = find("עד יום 15.4.2027", "2027-04-15", kind=kind)
+        return [
+            d.status
+            for d in in_order([first, find("עד יום 15.5.2027", "2027-05-15", kind=kind, document=NOTICE)], None)
+        ]
+
+    assert two(DateKind.GUARANTEE_VALIDITY) == [DateStatus.REPLACED, DateStatus.STANDS]
+    assert two(DateKind.CONFERENCE) == [DateStatus.UNCLEAR, DateStatus.UNCLEAR]
+
+
+def test_a_meeting_and_a_tour_on_one_day_stay_two() -> None:
+    meeting = find("כנס מציעים ביום 5.1.2027 בשעה 10:00", "2027-01-05", kind=DateKind.CONFERENCE)
+    tour = find("סיור חובה באתר ביום 5.1.2027", "2027-01-05", kind=DateKind.CONFERENCE)
+    assert [d.status for d in in_order([meeting, tour], DEADLINE)] == [DateStatus.STANDS, DateStatus.STANDS]
 
 
 def test_two_other_events_on_one_day_stay_two_and_those_without_a_date_come_last() -> None:

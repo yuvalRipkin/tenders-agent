@@ -30,8 +30,8 @@ def a_paper(page: int, quote: str, name: str, stage: str = "offer") -> dict[str,
 
 def read(data: dict[str, Any]) -> object:
     if data["document"] == ANSWERS.name:
-        change = {"page": 1, "quote": NO_CERTIFICATE, "summary": "אין צורך בתעודה"}
-        return {"dates": [], "papers": [], "paper_changes": [change]}
+        change = {"about": "paper", "page": 1, "quote": NO_CERTIFICATE, "summary": "אין צורך בתעודה"}
+        return {"dates": [], "papers": [], "changes": [change]}
     return {
         "dates": [
             a_date(1, DEADLINE, "submission", "2027-02-15", "12:00"),
@@ -42,7 +42,7 @@ def read(data: dict[str, Any]) -> object:
             a_paper(4, GUARANTEE, "ערבות הצעה"),
             a_paper(3, APPROVALS, "אישורים לפי חוק עסקאות גופים ציבוריים"),
         ],
-        "paper_changes": [],
+        "changes": [],
     }
 
 
@@ -99,7 +99,7 @@ def test_a_claim_whose_quote_is_not_there_is_dropped_and_its_page_is_listed(
     client: TestClient, provider: FakeProvider
 ) -> None:
     made_up = a_date(2, "כנס מציעים יתקיים ביום 1.1.2027", "conference", "2027-01-01")
-    provider.scripts["DatesAndPapers"] = lambda _: {"dates": [made_up], "papers": [], "paper_changes": []}
+    provider.scripts["DatesAndPapers"] = lambda _: {"dates": [made_up], "papers": [], "changes": []}
     result = ask(client, BOOKLET)
     assert result.dates == []
     # Page 1 has the deadline and page 4 the guarantee, and neither is in the list.
@@ -118,11 +118,16 @@ def test_a_repeated_paper_stands_once_unless_its_amount_differs(client: TestClie
 def test_a_repeated_paper_names_its_other_places(client: TestClient, provider: FakeProvider) -> None:
     provider.scripts["DatesAndPapers"] = lambda _: {
         "dates": [],
-        "papers": [a_paper(3, APPROVALS, "אישורים"), a_paper(3, "המציע הוא תאגיד הרשום כדין בישראל", "תעודת רישום")],
-        "paper_changes": [],
+        "papers": [
+            a_paper(3, APPROVALS, "אישורים"),
+            a_paper(3, "המציע הוא תאגיד הרשום כדין בישראל", "תעודת רישום", "winner"),
+        ],
+        "changes": [],
     }
     provider.scripts["Repeats"] = lambda _: {"repeats": [{"number": 2, "same_as": 1}, {"number": 1, "same_as": 2}]}
     [paper] = ask(client, BOOKLET).papers
+    # One place asks for it with the offer, and that one counts.
+    assert paper.stage == "offer"
     assert [s.page for s in paper.also_at] == [3]
 
 
@@ -131,3 +136,18 @@ def test_a_small_budget_gives_a_list_that_says_what_was_not_read(client: TestCli
     assert (result.dates, result.papers) == ([], [])
     assert {p.why for p in result.pages_to_check} == {"not_read", "no_text"}
     assert result.cost_usd <= 0.0001
+
+
+def test_a_cancelled_meeting_is_shown_as_a_change(client: TestClient, provider: FakeProvider) -> None:
+    change = {"about": "date", "page": 1, "quote": NO_CERTIFICATE, "summary": "הכנס מבוטל"}
+    provider.scripts["DatesAndPapers"] = lambda _: {"dates": [], "papers": [], "changes": [change]}
+    assert [c.text for c in ask(client, ANSWERS).unmatched_changes] == ["הכנס מבוטל"]
+
+
+def test_a_failed_last_call_does_not_lose_what_was_found(client: TestClient, provider: FakeProvider) -> None:
+    def fail(_: object) -> object:
+        raise TimeoutError
+
+    provider.scripts |= {"Links": fail, "Repeats": fail}
+    result = ask(client, BOOKLET, ANSWERS)
+    assert (len(result.dates), len(result.papers), len(result.unmatched_changes)) == (2, 3, 1)

@@ -87,7 +87,7 @@ export const DatesAndPapersSchema = z.strictObject({
     replaced: SourceSchema.nullable(),
     alsoAt: z.array(SourceSchema),
   })),
-  /** Changes in later documents that could not be matched to a paper. */
+  /** Changes in later documents that could not be matched to a paper, and those of dates that name no new date. */
   unmatchedChanges: z.array(PointSchema),
   pagesToCheck: z.array(PageToCheckSchema),
   unreadDocuments: z.array(UnreadDocumentSchema),

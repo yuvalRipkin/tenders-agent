@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict
 
 from triage.conditions import Found
 from triage.library import Library
-from triage.models import DATA_RULE, BudgetReachedError, Models, Question, Tier, as_data
+from triage.models import DATA_RULE, BudgetReachedError, Models, ProviderError, Question, Tier, as_data
 
 MAX_OUTPUT_TOKENS = 5_000
 
@@ -79,7 +79,8 @@ async def apply(
     )  # fmt: skip
     try:
         answer = await library.ask(models, question)
-    except BudgetReachedError:
+    except (BudgetReachedError, ProviderError):
+        # Everything before this is paid for. The changes are shown as unmatched.
         answer = None
 
     current = {id(c): Current(c) for c in conditions}

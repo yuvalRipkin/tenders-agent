@@ -141,7 +141,10 @@ def years(text: str) -> set[int]:
 
 _MONTHS = ("ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר")
 # "15.2.2027", "15/2/27" and "15\2\2027". A PDF can put the full stop of a sentence before a date: ".15.2.2027".
-_DAY_FIRST = re.compile(r"(?<!\d)(?<!\d[./\\])(\d{1,2})[./\\](\d{1,2})[./\\](20\d\d|[23]\d)(?!\d|[./\\]\d)")
+_DAY_FIRST = re.compile(
+    r"(?<!\d)(?<!\d[./\\-])(\d{1,2})(?:[./\\](\d{1,2})[./\\]([23]\d)|\s?[./\\-]\s?(\d{1,2})\s?[./\\-]\s?(20\d\d))"
+    r"(?!\d|[./\\]\d)"
+)
 _YEAR_FIRST = re.compile(r"(?<!\d)(20\d\d)[./\\-](\d{1,2})[./\\-](\d{1,2})(?!\d|[./\\-]\d)")
 _IN_WORDS = re.compile(rf"(?<!\d)(\d{{1,2}})\s*[בל]?-?\s?({'|'.join(_MONTHS)}|מרס)[\s,.]*(20\d\d)(?!\d)")
 
@@ -149,7 +152,9 @@ _IN_WORDS = re.compile(rf"(?<!\d)(\d{{1,2}})\s*[בל]?-?\s?({'|'.join(_MONTHS)}|
 def dates(text: str) -> list[tuple[int, date]]:
     """The full dates that a text states, and where each starts. "32/11.2026", a number of a tender, is none."""
     text = text.translate(_SAME)
-    found = [(m.start(), int(m[3]) % 100 + 2000, int(m[2]), int(m[1])) for m in _DAY_FIRST.finditer(text)]
+    found = [
+        (m.start(), int(m[3] or m[5]) % 100 + 2000, int(m[2] or m[4]), int(m[1])) for m in _DAY_FIRST.finditer(text)
+    ]
     found += [(m.start(), int(m[1]), int(m[2]), int(m[3])) for m in _YEAR_FIRST.finditer(text)]
     for m in _IN_WORDS.finditer(text):
         month = 3 if m[2] == "מרס" else _MONTHS.index(m[2]) + 1

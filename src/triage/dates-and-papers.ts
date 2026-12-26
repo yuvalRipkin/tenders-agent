@@ -68,7 +68,7 @@ export function renderDatesAndPapers(list: DatesAndPapers, files: TenderFiles, t
       return section(`### ${title} (${chosen.length})`, chosen.map((p) => renderPaper(p, documents)));
     }),
     ...section('### בוטלו במסמך מאוחר יותר', cancelled.map((p) => renderPaper(p, documents))),
-    ...section('## שינויים שלא שויכו לנייר', list.unmatchedChanges.map((c) => `- ${shown(c.text)} ${renderSource(c.source, documents)}`)),
+    ...section('## שינויים שלא שויכו למועד או לנייר', list.unmatchedChanges.map((c) => `- ${shown(c.text)} ${renderSource(c.source, documents)}`)),
     ...section('## לבדוק במסמכים', check.map((line) => `- ${line}`)),
     `הציטוטים הם מהמסמכים. לפני הגשה יש לבדוק את המועדים והניירות [בעמוד הרשמי](${tender.url}).`,
   ].join('\n\n');

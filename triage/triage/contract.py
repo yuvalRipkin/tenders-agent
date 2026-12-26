@@ -235,6 +235,7 @@ class TenderDate(Message):
 
 
 class PaperStage(StrEnum):
+    # From the earliest to the latest.
     OFFER = "offer"
     # Only if the customer asks for it before it chooses.
     ON_REQUEST = "on_request"
@@ -257,7 +258,7 @@ class DatesAndPapers(Message):
     dates: list[TenderDate]
     # In the order of the documents.
     papers: list[Paper]
-    # Changes of papers in later documents that could not be matched to one.
+    # Changes in later documents that could not be matched to a paper, and those of dates that name no new date.
     unmatched_changes: list[Point]
     pages_to_check: list[PageToCheck]
     unread_documents: list[UnreadDocument]

@@ -15,9 +15,10 @@ from triage.documents import Part
 from triage.reading import Place
 from triage.text import clocks, dates, numbers
 
-# Each of these has one date in a tender, so two different ones cannot both stand.
-ONLY_ONE = (DateKind.QUESTIONS, DateKind.ANSWERS, DateKind.OPENING, DateKind.SUBMISSION)
 VALIDITY = (DateKind.OFFER_VALIDITY, DateKind.GUARANTEE_VALIDITY)
+# There can be more than one of these, also on one day. Of every other kind a tender has one date, so two
+# different ones cannot both stand.
+EVENTS = (DateKind.CONFERENCE, DateKind.OTHER)
 
 # Words before a date that make it one of the tender. A page with such a date that is not in the list is shown.
 _BEFORE_A_DATE = re.compile(
@@ -54,7 +55,9 @@ class FoundDate:
 
     @property
     def published(self) -> str:
-        return self.place.document.document.published_at or ""
+        """Of the latest document that gives this date. Empty when one of them has no date of its own."""
+        dates_of = [p.document.document.published_at or "" for p in (self.place, *self.also_at)]
+        return max(dates_of) if all(dates_of) else ""
 
     def message(self) -> TenderDate:
         return TenderDate(
@@ -88,8 +91,7 @@ class Claim:
 
 def read_date(kind: DateKind, summary: str, place: Place, claim: Claim, deadline: date | None) -> FoundDate:
     quote, period = place.source.quote, claim.after_submission
-    time = claim.time if claim.time in clocks(quote) else None
-    found = FoundDate(kind, summary, place, _day(claim.day, quote), time)
+    found = FoundDate(kind, summary, place, _day(claim.day, quote), _time(claim.time, quote))
     if found.day is None and period and deadline and kind in VALIDITY and _states(quote, period):
         return replace(found, day=_after(deadline, period), is_counted=True)
     return found
@@ -105,15 +107,29 @@ def _day(claimed: str | None, quote: str) -> date | None:
         day = None
     if day in stated:
         return day
-    # The model misread it. With one date in the quote, there is no doubt which one it means.
-    return next(iter(stated)) if len(stated) == 1 else None
+    # A small slip, such as a day and a month in the wrong order. Anything else in the quote is another date.
+    near = [s for s in stated if day and _is_slip(day, s)]
+    return near[0] if len(near) == 1 else None
+
+
+def _is_slip(claimed: date, stated: date) -> bool:
+    a, b = ((d.year, d.month, d.day) for d in (claimed, stated))
+    return a == (b[0], b[2], b[1]) or sum(x != y for x, y in zip(a, b, strict=True)) == 1
+
+
+def _time(claimed: str | None, quote: str) -> str | None:
+    """The hour that the quote states, also when the model left it out: it may differ from the official page."""
+    stated = clocks(quote)
+    if claimed and claimed.zfill(5) in stated:
+        return claimed.zfill(5)
+    return next(iter(stated)) if len(stated) == 1 and len(dates(quote)) == 1 else None
 
 
 def _states(quote: str, period: Period) -> bool:
     """Only plain days and months, counted from the date for handing in offers."""
     unit = {Unit.DAYS: r"ימים|יום", Unit.MONTHS: r"חודשים|חודש", Unit.OTHER: r"(?!)"}[period.unit]
     is_plain = re.search(unit, quote) and not re.search(r"(?:ימי|יום) (?:עבודה|עסקים)", quote)
-    is_from_deadline = re.search(r"מועד[^.]{0,30}(?:הגשת|הגשה)", quote)
+    is_from_deadline = re.search(r"מועד[^.]{0,20}(?:הגשת ה?הצע|להגשה|ההגשה)", quote) and "לפני" not in quote
     return bool(period.count > 0 and is_plain and is_from_deadline and period.count in numbers(quote))
 
 
@@ -148,15 +164,19 @@ def in_order(found: Iterable[FoundDate], deadline: Deadline | None) -> list[Foun
 def _is_same(a: FoundDate, b: FoundDate) -> bool:
     if a.kind != b.kind or a.day != b.day or (a.time and b.time and a.time != b.time):
         return False
-    # Two events can be on one day, and two rules without a date can differ.
-    is_named = a.kind is not DateKind.OTHER and a.day is not None
-    return is_named or a.place.source.quote == b.place.source.quote
+    # Two events can be on one day, such as a meeting and a tour, and two rules without a date can differ.
+    is_one = a.kind not in EVENTS and a.day is not None
+    return is_one or a.place.source.quote == b.place.source.quote
 
 
 def _status(d: FoundDate, everything: list[FoundDate], deadline: Deadline | None) -> DateStatus:
-    if d.kind not in ONLY_ONE or d.day is None:
+    if d.kind is DateKind.OTHER or d.day is None:
         return DateStatus.STANDS
     rivals = [other for other in everything if other.kind == d.kind and other.day]
+    if d.kind is DateKind.CONFERENCE:
+        # A later document may have moved it, or added another one.
+        is_moved = any(r.day != d.day and r.published != d.published for r in rivals)
+        return DateStatus.UNCLEAR if is_moved else DateStatus.STANDS
     # In a real tender the latest document repeats an older date, so for offers the official page decides.
     if d.kind is DateKind.SUBMISSION and deadline:
         if _is_at(d, deadline):
@@ -178,7 +198,7 @@ def _is_at(d: FoundDate, deadline: Deadline) -> bool:
 
 def names_another_date(part: Part, found: list[FoundDate]) -> bool:
     """Whether the page has a date of the tender, by the words before it, that is nowhere in the list."""
-    known = {day for d in found for place in (d.place, *d.also_at) for _, day in dates(place.source.quote)}
+    known = {d.day for d in found}
     text = " ".join(part.text.split())
     return any(
         day not in known and _BEFORE_A_DATE.search(text[max(0, start - WORDS_BEFORE) : start])

@@ -2,6 +2,7 @@
 
 import re
 from datetime import date
+from enum import StrEnum
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
@@ -23,7 +24,7 @@ from triage.documents import ReadDocument
 from triage.library import Library
 from triage.models import DATA_RULE, BudgetReachedError, Models, ProviderError, Question, Tier, as_data
 from triage.reading import Place, Reader, Window, pages_to_check
-from triage.text import numbers
+from triage.tidy import amounts
 from triage.tools import read_all
 
 MAX_OUTPUT_TOKENS = 5_000
@@ -50,8 +51,14 @@ class _Paper(BaseModel):
     stage: PaperStage
 
 
+class _About(StrEnum):
+    PAPER = "paper"
+    DATE = "date"
+
+
 class _Change(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    about: _About
     page: int
     quote: str
     summary: str
@@ -61,7 +68,7 @@ class _DatesAndPapers(BaseModel):
     model_config = ConfigDict(extra="forbid")
     dates: list[_Date]
     papers: list[_Paper]
-    paper_changes: list[_Change]
+    changes: list[_Change]
 
 
 class _Repeat(BaseModel):
@@ -90,7 +97,8 @@ dates: one item for each date or period of the tender process. A row of a table 
 the guarantee that the winner gives for the contract (ערבות ביצוע)
 - other: another date of the process, such as registration for the conference, an interview, a demonstration or \
 the planned start of the work
-Leave out periods of experience or turnover, dates of laws, decisions and letters, dates that a form leaves empty, \
+Leave out the right to extend a period, periods of experience or turnover, \
+dates of laws, decisions and letters, dates that a form leaves empty, \
 and times during the contract.
 day: the date as YYYY-MM-DD, only when the quote states it in full. time: as HH:MM, only when the quote states it. \
 after_submission: only when the quote gives a period that starts at the last date for handing in offers, such as 90 \
@@ -106,8 +114,10 @@ stage is one of:
 - winner: only from the winner, such as a signed contract, a guarantee for the contract or a certificate of insurance
 Leave out papers that the customer writes, and reports during the contract.
 
-paper_changes: only in a document that updates others, such as answers to questions (מענה לשאלות הבהרה): a sentence \
-that adds, changes or cancels a paper to hand in. Such a sentence is not in papers. A refused request changes nothing.
+changes: only in a document that updates others, such as answers to questions (מענה לשאלות הבהרה): a sentence \
+that changes what an earlier document says. A refused request changes nothing. about is one of:
+- paper: it adds, changes or cancels a paper to hand in. Such a sentence is not in papers
+- date: it cancels a date or an event, or moves it without giving the new date in full. A new date is in dates instead
 
 For each item:
 - page: the number of the page where the quote starts.
@@ -139,7 +149,7 @@ async def list_dates_and_papers(
     return DatesAndPapers(
         dates=[d.message() for d in in_order(found.dates, deadline)],
         papers=[_paper(c, found.stages, also_at) for c in current],
-        unmatched_changes=[Point(text=c.summary, source=c.source) for c in unmatched],
+        unmatched_changes=[Point(text=c.summary, source=c.source) for c in (*found.date_changes, *unmatched)],
         pages_to_check=found.pages_to_check,
         unread_documents=unread,
         pages=sum(len(d.parts) for d in documents),
@@ -154,6 +164,8 @@ class _FoundAll:
         # By the identity of each paper.
         self.stages: dict[int, PaperStage] = {}
         self.changes: list[Found] = []
+        # Shown as they are. Which date they are about is for the person to see.
+        self.date_changes: list[Found] = []
         self.pages_to_check: list[PageToCheck] = []
 
 
@@ -179,13 +191,14 @@ async def _find(
                 paper = _as_found(Kind.CONDITION, p.name, place)
                 result.papers.append(paper)
                 result.stages[id(paper)] = p.stage
-        for c in answer.paper_changes:
+        for c in answer.changes:
             if place := place_of(c, window):
-                result.changes.append(_as_found(Kind.CHANGE, c.summary, place))
+                changed = result.changes if c.about is _About.PAPER else result.date_changes
+                changed.append(_as_found(Kind.CHANGE, c.summary, place))
 
     unread = await Reader(INSTRUCTIONS, _DatesAndPapers, take).read(models, library, documents)
     order = {id(d): i for i, d in enumerate(documents)}
-    for found in (result.papers, result.changes):
+    for found in (result.papers, result.changes, result.date_changes):
         found.sort(key=lambda f: (order[id(f.document)], f.part.number, f.offset))
 
     with_papers = {(id(f.document), f.part.number) for f in (*result.papers, *result.changes)}
@@ -233,23 +246,28 @@ def _is_as_large(paper: Found, first: Found) -> bool:
     """What code can check of a repeat: a guarantee of another amount, or a report on another year, is another
     paper, and a later document can name one again after an earlier document was changed."""
     dates = {p.document.document.published_at for p in (paper, first)}
-    return len(dates) == 1 and _large_numbers(paper) <= _large_numbers(first)
+    return len(dates) == 1 and _numbers(paper) <= _numbers(first)
 
 
-def _large_numbers(paper: Found) -> set[float]:
-    """Amounts and years. Smaller ones are mostly numbers of annexes, and 19xx is the year of a law."""
-    return {n for n in numbers(paper.source.quote) if n >= 1000 and not 1900 <= n < 2000}
+def _numbers(paper: Found) -> set[float | str]:
+    """Without the numbers of annexes and paragraphs, and the years of laws, which one place has and another not."""
+    names = r"(?:נספח|סעיף|טופס|פרק)(?: מס'?)? ?[\d.]+|(?<!\d)19\d\d(?!\d)|תש[א-ת\"״']+[\s,–-]*20\d\d"
+    return amounts(re.sub(names, " ", paper.source.quote))
 
 
 def _paper(current: Current, stages: dict[int, PaperStage], also_at: dict[int, list[Found]]) -> Paper:
     original = current.replaced or current.condition
+    repeats = also_at.get(id(original), [])
+    # The earliest stage that any place gives, because a paper that is missing from an offer cannot be added. One
+    # that only a later document asks for has none, so it counts as part of the offer.
+    named = {stages[id(f)] for f in (original, *repeats) if id(f) in stages}
+    stage = next((s for s in PaperStage if s in named), PaperStage.OFFER)
     return Paper(
         # What changed is in the quote.
         name=original.summary,
         source=current.condition.source,
-        # A paper that a later document adds has no stage of its own. With the offer is the one not to miss.
-        stage=stages.get(id(original), PaperStage.OFFER),
+        stage=stage,
         is_cancelled=current.is_cancelled,
         replaced=current.replaced.source if current.replaced else None,
-        also_at=[f.source for f in also_at.get(id(original), [])],
+        also_at=[f.source for f in repeats],
     )
