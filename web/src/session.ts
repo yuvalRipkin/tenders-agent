@@ -22,11 +22,13 @@ export interface Session {
   /** By number of the tender. */
   started: Readonly<Record<string, Progress>>;
   startTriage: (tenderId: string, company: Company) => void;
+  /** Keeps an answer, so that it is still there after leaving the questions. */
+  keepReplies: (tenderId: string, replies: Replies) => void;
   judge: (tenderId: string, replies: Replies, company: Company) => void;
   /** Only when it was changed. `useCompany` gives the facts of now. */
   changed: Company | undefined;
-  /** If the person has looked at the facts and saved them. */
-  checked: boolean;
+  /** The facts of now, once the person has looked at them and saved them. */
+  checked: Company | undefined;
   saveCompany: (company: Company) => void;
   talk: Talk;
   say: (message: string, company: Company) => void;
@@ -63,7 +65,7 @@ export function useNewSession(source: TenderSource): Session {
   return {
     started,
     changed,
-    checked,
+    checked: checked ? changed : undefined,
     talk,
     startTriage(id, company) {
       put(id, { step: 'reading' });
@@ -75,6 +77,10 @@ export function useNewSession(source: TenderSource): Session {
           put(id, undefined);
         },
       );
+    },
+    keepReplies(id, replies) {
+      const now = started[id];
+      if (now?.step === 'asking' || now?.step === 'done') put(id, { ...now, replies });
     },
     judge(id, replies, company) {
       const now = started[id];

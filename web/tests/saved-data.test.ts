@@ -54,7 +54,7 @@ describe('the questions before a triage', () => {
 
   it('quote the conditions that they are about', async () => {
     const questions = await source.read(ID, company);
-    expect(questions.map(({ quotes }) => quotes.length)).toEqual([1, 1, 1, 2, 1]);
+    expect(questions.map(({ quotes }) => quotes.length)).toEqual([1, 1, 1, 1, 1, 1]);
     expect(questions[0]?.quotes[0]).toContain('[16] מיליון');
   });
 
@@ -62,15 +62,36 @@ describe('the questions before a triage', () => {
     const before = await judge({});
     expect([before.notMet.total, before.unknown.total, before.met.total]).toEqual([0, 11, 1]);
     const after = await judge({ commitment: 'no', coordinators: 'no', holdings: 'no', insolvency: 'unknown' });
-    expect([after.notMet.total, after.unknown.total, after.met.total]).toEqual([1, 8, 3]);
+    expect([after.notMet.total, after.unknown.total, after.met.total]).toEqual([1, 9, 2]);
     expect(after.notMet.items[0]?.basis?.en).toBe('Checked against your answer: No. No document was checked.');
     const all = ({ notMet, unknown, met }: Triage['conditions']) => [notMet, unknown, met].flatMap(({ items }) => items.map(({ text }) => text.en)).toSorted();
     expect(all(after)).toEqual(all(before));
   });
 
   it('change the verdict when a condition is not met', async () => {
-    const { verdict } = await source.judge(ID, { commitment: 'no', holdings: 'yes' }, company);
+    const { verdict } = await source.judge(ID, { commitment: 'no', holdings: 'yes', 'shared-owner': 'yes' }, company);
     expect(verdict.en).toBe('Does not fit right now: 3 conditions are not met');
+  });
+});
+
+describe('the talk about the company', () => {
+  const [first, second] = [source.updateStart.suggestion!.en, 'From 2025 to 2026'];
+
+  it('adds nothing twice', async () => {
+    const once = await source.update(first, 0, company);
+    const years = await source.update(second, 1, once!.company!);
+    const again = await source.update(first, 0, years!.company!);
+    expect(again).toMatchObject({ changes: [], done: true });
+    expect(again!.company).toEqual(years!.company);
+  });
+
+  it('changes no other project when the one it asked about is gone', async () => {
+    expect(await source.update(second, 1, company)).toMatchObject({ changes: [], done: true });
+  });
+
+  it('starts only for the company of the person', () => {
+    for (const message of ['Update my company details', 'please change our details', 'לעדכן את פרטי החברה שלי']) expect(source.isUpdate(message), message).toBe(true);
+    for (const message of ['What changed in the tender details?', 'Which company won?', 'מה השתנה במכרז?']) expect(source.isUpdate(message), message).toBe(false);
   });
 });
 

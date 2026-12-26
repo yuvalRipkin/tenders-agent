@@ -6,7 +6,7 @@ import { useSource } from '../data/source.ts';
 import type { Judgment, Tender } from '../data/types.ts';
 import { useLanguage } from '../language.ts';
 import { hrefOf, openRoute, type Language, type Page, type Route } from '../route.ts';
-import { useCompany, useSession } from '../session.ts';
+import { useSession } from '../session.ts';
 import { TriageCard } from './TriageCard.tsx';
 import { useStatusOf } from './use-status.ts';
 import { useTriageOf } from './use-triage.ts';
@@ -76,7 +76,6 @@ function ChangeAnswers({ id, under }: { id: string; under: Page }) {
 function StartTriage({ id, under }: { id: string; under: Page }) {
   const { t, language } = useLanguage();
   const source = useSource();
-  const company = useCompany();
   const { started, startTriage, checked } = useSession();
   const status = useStatusOf()(id);
   const now = started[id];
@@ -111,7 +110,7 @@ function StartTriage({ id, under }: { id: string; under: Page }) {
         type="button"
         className="button"
         disabled={now !== undefined}
-        onClick={() => (checked ? startTriage(id, company) : openRoute({ language, page: 'company', params: { for: id } }))}
+        onClick={() => (checked ? startTriage(id, checked) : openRoute({ language, page: 'company', params: { for: id } }))}
       >
         {now ? t('Working', 'עובד') : t('Run triage', 'להריץ טריאז')}
       </button>

@@ -10,7 +10,9 @@ import { useCompanyParts } from './use-company-parts.ts';
 /** The facts that every tender is compared with. `triageOf` is the tender whose triage starts after saving. */
 export function CompanyPage({ triageOf }: { triageOf: string | undefined }) {
   const { t, language } = useLanguage();
-  const { saveCompany, startTriage } = useSession();
+  const { saveCompany, startTriage, started } = useSession();
+  // A return to this page must not start a triage again that is running or done.
+  const toStart = triageOf && !started[triageOf] ? triageOf : undefined;
   const [facts, setFacts] = useState(useCompany());
   const parts = useCompanyParts();
   const back: Route = { language, page: 'triage', ...(triageOf ? { tenderId: triageOf } : {}), params: {} };
@@ -37,7 +39,7 @@ export function CompanyPage({ triageOf }: { triageOf: string | undefined }) {
         onSubmit={(event) => {
           event.preventDefault();
           saveCompany(facts);
-          if (triageOf) startTriage(triageOf, facts);
+          if (toStart) startTriage(toStart, facts);
           goBack(back);
         }}
       >
@@ -98,7 +100,7 @@ export function CompanyPage({ triageOf }: { triageOf: string | undefined }) {
             'מה שלא ידוע אפשר להשאיר ריק. ההדגמה שומרת שינויים רק עד שסוגרים את הדף, והם לא משנים את הטריאזים השמורים.',
           )}
         </p>
-        <button type="submit" className="button">{triageOf ? t('Save and run triage', 'לשמור ולהריץ טריאז') : t('Save', 'לשמור')}</button>
+        <button type="submit" className="button">{toStart ? t('Save and run triage', 'לשמור ולהריץ טריאז') : t('Save', 'לשמור')}</button>
       </form>
     </>
   );

@@ -34,7 +34,7 @@ export function App({ source }: { source: TenderSource }) {
         <LanguageContext value={language}>
           <Header route={route} />
           <main ref={main} tabIndex={-1}>
-            <LoadError page={`${route.page}/${route.tenderId ?? ''}/${route.params.q ?? ''}`} message={<LoadFailed />}>
+            <LoadError page={hrefOf({ ...route, language: 'en' })} message={<LoadFailed />}>
               <Suspense fallback={null}>
                 <CurrentPage route={route} />
               </Suspense>
@@ -52,7 +52,7 @@ function CurrentPage({ route }: { route: Route }) {
   const triage = route.tenderId ? started[route.tenderId] : undefined;
   // After a reload there are no questions any more, and the tender is shown.
   if (route.tenderId && route.params.question && triage && (triage.step === 'asking' || triage.step === 'done')) {
-    return <Questions route={route} id={route.tenderId} questions={triage.questions} given={triage.replies} />;
+    return <Questions route={route} id={route.tenderId} questions={triage.questions} replies={triage.replies} />;
   }
   if (route.tenderId) return <TenderPage key={route.tenderId} id={route.tenderId} under={route.page} />;
   if (route.page === 'triage') return <TriageList />;

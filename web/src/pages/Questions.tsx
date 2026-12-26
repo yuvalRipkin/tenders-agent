@@ -4,14 +4,12 @@ import type { Question, Replies } from '../data/types.ts';
 import { useLanguage } from '../language.ts';
 import { goBack, replaceRoute, type Route } from '../route.ts';
 import { useCompany, useSession } from '../session.ts';
-import { useState } from 'react';
 
 /** What the agent has to know before it judges a tender, one question at a time. */
-export function Questions({ route, id, questions, given }: { route: Route; id: string; questions: Question[]; given: Replies }) {
+export function Questions({ route, id, questions, replies }: { route: Route; id: string; questions: Question[]; replies: Replies }) {
   const { t, pick } = useLanguage();
-  const { judge } = useSession();
+  const { judge, keepReplies } = useSession();
   const company = useCompany();
-  const [replies, setReplies] = useState(given);
   const index = Math.min(Math.max(Math.trunc(Number(route.params.question)) || 1, 1), questions.length) - 1;
   const question = questions[index]!;
   const tender: Route = { ...route, params: {} };
@@ -33,9 +31,12 @@ export function Questions({ route, id, questions, given }: { route: Route; id: s
         chosen={replies[question.id]}
         onChoose={(reply) => {
           const all = { ...replies, [question.id]: reply };
-          setReplies(all);
-          if (index + 1 < questions.length) show(index + 1);
-          else finish(all);
+          if (index + 1 === questions.length) {
+            finish(all);
+            return;
+          }
+          keepReplies(id, all);
+          show(index + 1);
         }}
       />
       <section className="says">

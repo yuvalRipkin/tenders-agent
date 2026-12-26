@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { savedSource } from '../src/data/saved.ts';
@@ -97,14 +97,21 @@ describe('one tender', () => {
     await press('Run triage');
     expect(await screen.findByRole('heading', { name: 'Your company' })).toBeTruthy();
     await press('Save and run triage');
-    await press('Answer 5 questions');
-    expect((await screen.findByText('Question 1 of 5')).nextSibling?.textContent).toBe('Can your company commit at least ₪16 million a year?');
+    await press('Answer 6 questions');
+    expect((await screen.findByText('Question 1 of 6')).nextSibling?.textContent).toBe('Can your company commit at least ₪16 million a year?');
     expect(screen.getByText('Tender booklet, p. 29')).toBeTruthy();
     await press('No');
     await press('I don’t know');
     await userEvent.click(screen.getByRole('link', { name: 'Back' }));
-    expect(screen.getByText('Question 2 of 5')).toBeTruthy();
+    expect(screen.getByText('Question 2 of 6')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'I don’t know' }).getAttribute('aria-pressed')).toBe('true');
+    // Leaving the questions keeps the answers.
+    await act(async () => {
+      window.history.back();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    await press('Answer 6 questions');
+    expect((await screen.findByRole('button', { name: 'No' })).getAttribute('aria-pressed')).toBe('true');
     await press('Skip the rest and judge now');
 
     expect(await screen.findByText('Does not fit right now: one condition is not met')).toBeTruthy();
@@ -115,13 +122,32 @@ describe('one tender', () => {
 
     // The facts were checked, so a change of the answers leads straight to the questions.
     await userEvent.click(screen.getByRole('link', { name: 'Change your answers' }));
-    await screen.findByText('Question 1 of 5');
+    await screen.findByText('Question 1 of 6');
     await press('Yes');
     await press('Skip the rest and judge now');
     expect(await screen.findByText('Check the conditions and papers before you decide')).toBeTruthy();
     await userEvent.click(screen.getByRole('link', { name: 'Triage' }));
     const done = (await screen.findByRole('heading', { name: 'Triaged' })).closest('section')!;
     expect(within(done).getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('does not start again when the company form is saved from the history', async () => {
+    const source = savedSource(0);
+    const read = vi.spyOn(source, 'read');
+    await open('#/en/company?for=4000626416', source);
+    await press('Save and run triage');
+    await screen.findByRole('button', { name: 'Answer 6 questions' });
+    await userEvent.click(screen.getByRole('link', { name: 'Back' }));
+    await press('Save');
+    expect(await screen.findByRole('button', { name: 'Answer 6 questions' })).toBeTruthy();
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a tender without a triage also when the company does not load', async () => {
+    const failed = Promise.reject<never>(new Error('no connection'));
+    failed.catch(() => undefined);
+    await open('#/en/tenders/4000626437', { ...savedSource(0), company: () => failed });
+    expect(screen.getByRole('link', { name: 'Official page' })).toBeTruthy();
   });
 
   it('shows the tender when the questions of the address are gone', async () => {

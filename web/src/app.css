@@ -140,7 +140,7 @@ details[open] summary svg { rotate: 180deg; }
 .reply { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 480px; }
 .reply button { min-height: 48px; padding: 0 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); font-weight: 600; }
 .reply button[aria-pressed='true'] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
-.question { max-width: 620px; min-height: 80px; margin: 8px 0 24px; font-size: 30px; line-height: 1.3; text-wrap: wrap; }
+.question { max-width: 620px; min-height: 117px; margin: 8px 0 24px; font-size: 30px; line-height: 1.3; text-wrap: wrap; }
 .says h2 { font-size: 17px; }
 .says blockquote { max-width: 620px; margin-top: 12px; }
 .says + .link { margin-top: 24px; }

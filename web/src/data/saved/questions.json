@@ -38,11 +38,22 @@
  {
   "id": "holdings",
   "text": {
-   "en": "Is your company tied to another bidder by a holding of 25% or more?",
-   "he": "יש קשר של החזקה, 25% או יותר, בין החברה למציע אחר?"
+   "en": "Does your company hold part of another bidder, or does another bidder hold part of it?",
+   "he": "החברה מחזיקה בחלק ממציע אחר, או שמציע אחר מחזיק בחלק ממנה?"
   },
   "conditions": [
-   4,
+   4
+  ],
+  "meets": "no",
+  "otherwise": "notMet"
+ },
+ {
+  "id": "shared-owner",
+  "text": {
+   "en": "Does anyone hold 25% or more of both your company and another bidder?",
+   "he": "יש מי שמחזיק ב-25% או יותר גם בחברה וגם במציע אחר?"
+  },
+  "conditions": [
    5
   ],
   "meets": "no",
