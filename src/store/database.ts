@@ -272,6 +272,14 @@ const MIGRATIONS = [
   ALTER TABLE new_triage_requests RENAME TO triage_requests;
   CREATE INDEX triage_requests_by_tender ON triage_requests (publication_number, kind);
   `,
+  `
+  -- The last event of each run that was sent to LangSmith. A run that was resumed since has newer ones.
+  CREATE TABLE sent_traces (
+    run_id TEXT PRIMARY KEY REFERENCES runs,
+    last_event_id INTEGER NOT NULL,
+    sent_at TEXT NOT NULL
+  ) STRICT;
+  `,
 ];
 
 /** Opens the database, creates it when missing, and brings its tables up to date. */

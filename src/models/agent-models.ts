@@ -110,10 +110,11 @@ export function createAgentModels(ask: AskModel): AgentModels {
   return {
     async evaluate(profile, tenders, opinions = []) {
       const { instructions, shown } = withOpinions(EVALUATE, opinions);
+      const facts = { tenders: tenders.map(shownToEvaluate) };
       const answer = await ask({
         tier: 'cheap',
         instructions,
-        input: JSON.stringify({ business: business(profile), ...shown, tenders: tenders.map(shownToEvaluate) }),
+        input: JSON.stringify({ business: business(profile), ...shown, ...facts }),
         name: 'judgments',
         schema: Judgments,
         maxOutputTokens: 16_000,
@@ -121,22 +122,24 @@ export function createAgentModels(ask: AskModel): AgentModels {
       const paid = orElse(answer, { judgments: [] });
       const checked = paid.value.judgments.map(checkReason);
       const problem = checked.flatMap((c) => c.problem ?? []).join('; ');
-      return { ...paid, value: checked.map((c) => c.judgment), ...(problem ? { problem } : {}) };
+      return { ...paid, value: checked.map((c) => c.judgment), asked: { instructions, input: JSON.stringify(facts) }, ...(problem ? { problem } : {}) };
     },
 
     async investigate(profile, tender, opinions = []) {
       const { instructions, shown } = withOpinions(INVESTIGATE, opinions);
+      const facts = { tender: shownToInvestigate(tender) };
+      const asked = { instructions, input: JSON.stringify(facts) };
       const answer = await ask({
         tier: 'strong',
         instructions,
-        input: JSON.stringify({ business: business(profile), ...shown, tender: shownToInvestigate(tender) }),
+        input: JSON.stringify({ business: business(profile), ...shown, ...facts }),
         name: 'judgment',
         schema: Judgment,
         maxOutputTokens: 8_000,
       });
-      if (answer.value === null) return orElse(answer, null);
+      if (answer.value === null) return { ...orElse(answer, null), asked };
       const { judgment, problem } = checkReason(answer.value);
-      return { ...answer, value: judgment, ...(problem ? { problem } : {}) };
+      return { ...answer, value: judgment, asked, ...(problem ? { problem } : {}) };
     },
   };
 }

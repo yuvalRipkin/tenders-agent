@@ -299,4 +299,32 @@ export class RunStore {
       .all(runId) as (Omit<TraceEvent, 'data'> & { data: string })[];
     return rows.map((row) => ({ ...row, data: JSON.parse(row.data) as TraceEvent['data'] }));
   }
+
+  /**
+   * Runs that started since this time and have events that were not sent to LangSmith, oldest first.
+   * Leaves out one that is still working.
+   */
+  runsToTrace(time: Date): { run: RunRecord; input: string | null; events: TraceEvent[] }[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT r.id, r.input, coalesce(s.last_event_id, 0) AS sent FROM runs r LEFT JOIN sent_traces s ON s.run_id = r.id
+         WHERE r.started_at >= ? AND (r.status <> 'running' OR ?)
+           AND EXISTS (SELECT 1 FROM run_events e WHERE e.run_id = r.id AND e.id > coalesce(s.last_event_id, 0))
+         ORDER BY r.started_at`,
+      )
+      .all(time.toISOString(), this.isRunWorking() ? 0 : 1) as { id: string; input: string | null; sent: number }[];
+    return rows.flatMap(({ id, input, sent }) => {
+      const run = this.getRun(id);
+      return run ? [{ run, input, events: this.runEvents(id).filter((e) => e.id > sent) }] : [];
+    });
+  }
+
+  setTraceSent(runId: string, lastEventId: number, at: Date): void {
+    this.#db
+      .prepare(
+        `INSERT INTO sent_traces (run_id, last_event_id, sent_at) VALUES (?, ?, ?)
+         ON CONFLICT (run_id) DO UPDATE SET last_event_id = excluded.last_event_id, sent_at = excluded.sent_at`,
+      )
+      .run(runId, lastEventId, at.toISOString());
+  }
 }

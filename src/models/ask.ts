@@ -5,6 +5,8 @@ export interface ModelUse {
   inputTokens: number;
   /** Includes reasoning. */
   outputTokens: number;
+  /** The part of the cost that the output tokens made. */
+  outputCostUsd: number;
 }
 
 /** An answer and what it cost. */
@@ -13,6 +15,11 @@ export interface Paid<T> {
   costUsd: number;
   /** Which model answered, for the trace. */
   use?: ModelUse;
+  /**
+   * What the model was asked, for the trace: our instructions and the public facts of the tenders. It
+   * leaves out what is private, which is the text of the profile and the opinions of the person.
+   */
+  asked?: { instructions: string; input: string };
   /** What was wrong with the answer, or why there is none. The run records it and goes on. */
   problem?: string;
 }
@@ -58,13 +65,13 @@ export interface TokenUse {
 
 /** What an answer cost, and what for. */
 export function payment({ model, price }: ModelChoice, used: TokenUse): Omit<Answer<never>, 'value'> {
-  const costUsd =
-    (used.input * price.input +
-      used.cachedInput * price.cachedInput +
-      used.cacheWrite * price.cacheWrite +
-      used.output * price.output) /
-    1_000_000;
-  return { costUsd, use: { model, inputTokens: used.input + used.cachedInput + used.cacheWrite, outputTokens: used.output } };
+  const inputCostUsd =
+    (used.input * price.input + used.cachedInput * price.cachedInput + used.cacheWrite * price.cacheWrite) / 1_000_000;
+  const outputCostUsd = (used.output * price.output) / 1_000_000;
+  return {
+    costUsd: inputCostUsd + outputCostUsd,
+    use: { model, inputTokens: used.input + used.cachedInput + used.cacheWrite, outputTokens: used.output, outputCostUsd },
+  };
 }
 
 /** Reads the JSON text of an answer that the provider reported as finished. */

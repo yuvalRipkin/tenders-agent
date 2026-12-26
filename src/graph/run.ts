@@ -17,7 +17,10 @@ export interface AgentOptions extends Omit<GraphDeps, 'now' | 'log'> {
   log?: Logger;
 }
 
-/** LangChain sends full traces to an outside service when one of these is `true`. */
+/**
+ * LangChain sends full traces to LangSmith by itself when one of these is `true`: the whole state, with
+ * the profile. Our own traces leave that out, and need only LANGSMITH_API_KEY. See `src/langsmith/`.
+ */
 const TRACING_VARIABLES = [
   'LANGSMITH_TRACING_V2',
   'LANGCHAIN_TRACING_V2',
@@ -28,7 +31,7 @@ const TRACING_VARIABLES = [
 export function refuseTracing(): void {
   const on = TRACING_VARIABLES.filter((name) => process.env[name]?.toLowerCase() === 'true');
   if (on.length > 0) {
-    throw new Error(`Unset ${on.join(', ')}: it sends the profile and decisions outside the project`);
+    throw new Error(`Unset ${on.join(', ')}: it sends the whole state, with the profile. LANGSMITH_API_KEY alone sends our own traces`);
   }
 }
 

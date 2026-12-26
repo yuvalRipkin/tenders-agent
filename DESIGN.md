@@ -10,7 +10,7 @@ A file in `src/` imports only from its own folder and from the rows below its ow
 | --- | --- |
 | `cli/` | One file for each command, and their settings. Everything is put together here |
 | `telegram/` | Sending to Telegram and reading from it |
-| `daily/`, `chat/`, `mcp/`, `eval/`, `triage/` | The sync, schedule, day checks and reminders, the conversation, the connection for other agents, the accuracy evaluation, and the triage of a tender (see Triage). None of them imports another |
+| `daily/`, `chat/`, `mcp/`, `eval/`, `triage/`, `langsmith/` | The sync, schedule, day checks and reminders, the conversation, the connection for other agents, the accuracy evaluation, the triage of a tender (see Triage), and the copy of a trace for LangSmith. None of them imports another |
 | `graph/` | The graph, its state, the report and the trace |
 | `models/` | Prompts, providers, prices and the cost limit |
 | `source/`, `store/` | Reading mr.gov.il, and the database. Neither knows the other |
@@ -167,16 +167,34 @@ The log does not show single model calls or why a tender was decided. The trace 
 | Kind | One for each | What it holds |
 | --- | --- | --- |
 | `step` | Node of the graph | Duration, cost, and the error if it failed |
-| `model` | Question to a model | Model, tokens, cost, which tenders were asked about, and the verdict, score and reason for each |
+| `model` | Question to a model | Our instructions, what was shown about each tender, the model, tokens, cost, and the verdict, score and reason for each |
 | `tool` | Use of the saved tenders or the memory | What was asked and found. `check_tenders` in the `filter` step names each removed tender with the reason |
 | `choice` | Choice of the next step | The step, and the facts `chooseNext` chose by |
 
 - An event is saved when it begins and completed when it ends, so a run that was killed shows the call it was in. A resumed run continues the same trace.
 - A trace that cannot be saved writes a warning to the log, and the run goes on.
-- It never holds a page, the profile or our instructions. Errors are cleaned like the log. The reasons of the models stay readable, as in `matches`. It stays in the local database, and other agents cannot read it.
+- It never holds a page, the text of the profile or the opinions of the person. Errors are cleaned like the log. The reasons of the models stay readable, as in `matches`. Other agents cannot read it. It leaves the database only as described below.
 - The numbers of a run come from `RunMetrics`. The time is the sum of its steps, so the pause before a failed run was resumed does not count.
 - Page requests of the sync are not in it, because a run makes none. The sync has its own metrics (`syncs`).
 - Runs from before the trace have only numbers.
+
+### In LangSmith
+
+With `LANGSMITH_API_KEY` set, `src/langsmith/` sends a copy of the trace to [LangSmith](https://smith.langchain.com) after each run. [SECURITY.md](SECURITY.md) says what is in it. The database keeps the permanent record, because LangSmith deletes a trace after 14 days on the free plan.
+
+| In LangSmith | What it is |
+| --- | --- |
+| Trace `tenders run` | One run, with its limits, numbers and report |
+| Spans under it | The steps, and each choice as `next: <step>` with the facts behind it |
+| Spans under a step | Its tools, and its model calls with messages, tokens and our own price |
+| Metadata on each span | `profile`, `profile_version`, and `thread_id`, which is the id of the run in our database |
+
+- **After the run, from the database.** Sending starts once the run is saved and its report is printed, so LangSmith cannot slow down or stop a run. What could not be sent is tried again after the next runs, for 7 days. `pnpm send:traces` does the same without a run.
+- **Not by LangChain itself.** Its automatic tracing sends the whole state of the graph, with the profile, and does not see our model calls, which do not go through LangChain. So it stays blocked, and what is sent is chosen field by field.
+- **No client package.** It is one documented request (`/runs/batch`), so the exact body is in our tests. The ids are made from the run and event, so a trace that is sent twice keeps its ids.
+- **A resumed run** gets a second trace when the first was sent already. Both have the same `thread_id`.
+- **The answer of a model** is shown after `checkReason`, so a reason that was withheld is not in it.
+- **Not traced yet:** the conversation, the triage service and the accuracy evaluation.
 
 ## Other agents
 

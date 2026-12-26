@@ -22,10 +22,19 @@ describe('the questions', () => {
   it('ask the cheap model about many tenders and the strong one about a single tender', async () => {
     const judgment = { publicationNumber: '1', verdict: 'match', score: 80, confidence: 0.9, reason: 'סיבה' };
     const many = setUp({ judgments: [judgment] });
-    expect(await many.models.evaluate(profile, [tender('1')])).toEqual({ value: [judgment], costUsd: 0.02 });
+    expect(await many.models.evaluate(profile, [tender('1')])).toMatchObject({ value: [judgment], costUsd: 0.02 });
     const one = setUp(judgment);
-    expect(await one.models.investigate(profile, details('1'))).toEqual({ value: judgment, costUsd: 0.02 });
+    expect(await one.models.investigate(profile, details('1'))).toMatchObject({ value: judgment, costUsd: 0.02 });
     expect([many.asked[0]?.tier, one.asked[0]?.tier]).toEqual(['cheap', 'strong']);
+  });
+
+  it('are repeated for the trace without the profile and the opinions', async () => {
+    const { models } = setUp({ judgments: [], publicationNumber: '1', verdict: 'match', score: 80, confidence: 0.9, reason: 'סיבה' });
+    const opinions = [{ title: 'מכרז', relevant: true, note: 'הערה פרטית' }];
+    for (const { asked } of [await models.evaluate(profile, [tender('1')], opinions), await models.investigate(profile, details('1'), opinions)]) {
+      expect(asked?.input).toContain('פיתוח מערכת 1');
+      for (const secret of [profile.goal, profile.description, 'הערה פרטית']) expect(JSON.stringify(asked)).not.toContain(secret);
+    }
   });
 
   it('carry the free text of the profile, but not the exclusions that code applies', async () => {
@@ -91,7 +100,7 @@ describe('an answer that cannot be used', () => {
   it('still reports its cost, and says what went wrong', async () => {
     const { models } = setUp(null, 'the model refused');
     const lost = { costUsd: 0.02, problem: 'the model refused' };
-    expect(await models.evaluate(profile, [tender('1')])).toEqual({ ...lost, value: [] });
-    expect(await models.investigate(profile, details('1'))).toEqual({ ...lost, value: null });
+    expect(await models.evaluate(profile, [tender('1')])).toMatchObject({ ...lost, value: [] });
+    expect(await models.investigate(profile, details('1'))).toMatchObject({ ...lost, value: null });
   });
 });

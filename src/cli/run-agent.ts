@@ -13,6 +13,7 @@ import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 import { renderResult } from '../graph/report.ts';
 import { TendersAgent } from '../graph/run.ts';
 import { runMetrics } from '../graph/state.ts';
+import { langSmithFromEnvironment, sendTraces } from '../langsmith/send.ts';
 import { createLogger } from '../log.ts';
 import { createAgentModels } from '../models/agent-models.ts';
 import { modelFromEnvironment } from '../models/provider.ts';
@@ -33,6 +34,7 @@ const limits = values.resume ? {} : { maxCostUsd: readMaxCost(values['max-cost']
 
 // Everything that can stop the run is checked before the first paid call.
 const file = values.profile ? loadProfile(values.profile) : null;
+const langSmith = langSmithFromEnvironment();
 const runId = values.resume ?? crypto.randomUUID();
 const models = createAgentModels(
   modelFromEnvironment(process.env, undefined, undefined, (usd) => store.runs.setPendingCost(runId, usd)),
@@ -63,8 +65,9 @@ try {
   // nothing to continue.
   if (store.runs.getRun(runId)) log.info({ runId, command: `pnpm paid:run --resume ${runId}` }, 'the run can be resumed');
   process.exitCode = 1;
-} finally {
-  checkpointer.db.close();
-  db.close();
 }
+// The report comes first, because sending the trace can take a while.
 if (state) console.log(renderResult(state, runMetrics(state), sync));
+if (langSmith) await sendTraces({ store, settings: langSmith, now: () => new Date(), log });
+checkpointer.db.close();
+db.close();

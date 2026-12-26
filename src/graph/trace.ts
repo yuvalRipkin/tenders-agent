@@ -17,7 +17,8 @@ interface Result {
 
 /**
  * Saves what a run did, event by event, so that a run that was killed shows how far it got. It holds
- * publication numbers and the answers of the models, never a page, a profile or our instructions.
+ * what the models were asked about the tenders and their answers, never a page, the text of the
+ * profile or the opinions of the person.
  * A trace that cannot be saved does not stop the run.
  */
 export class Tracer {
@@ -58,9 +59,9 @@ export class Tracer {
   model<T>(name: string, input: Data, work: () => Promise<Paid<T>>, output: (value: T) => Data): Promise<Paid<T>> {
     return this.#begin('model', name).finish(
       work,
-      ({ value, costUsd, use, problem }) => ({
+      ({ value, costUsd, use, asked, problem }) => ({
         costUsd,
-        data: { ...input, ...use, ...output(value), ...(problem ? { problem: clean(problem) } : {}) },
+        data: { ...input, ...use, ...asked, ...output(value), ...(problem ? { problem: clean(problem) } : {}) },
       }),
       input,
     );

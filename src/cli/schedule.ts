@@ -9,6 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 import { Conversation } from '../chat/conversation.ts';
 import { parseRunTime, runDaily } from '../daily/schedule.ts';
+import { langSmithFromEnvironment } from '../langsmith/send.ts';
 import { createLogger } from '../log.ts';
 import { connectChatModel, modelFromEnvironment } from '../models/provider.ts';
 import { loadProfile } from '../profile.ts';
@@ -27,6 +28,7 @@ const runMinute = parseRunTime(process.env['RUN_AT_UTC'] || '04:15');
 const profileOfFile = loadProfile(profile);
 modelFromEnvironment();
 readMaxCost();
+langSmithFromEnvironment();
 const telegram = telegramFromEnvironment();
 const reminders = { mode: readReminderMode(), profileId: profileOfFile.id };
 const log = createLogger();
@@ -55,7 +57,7 @@ async function isOnline(): Promise<boolean> {
 
 /** Runs a script in its own process. Gives null when it worked, or how it ended. */
 async function runScript(name: string, ...args: string[]): Promise<string | null> {
-  // Neither script sends anything, so they do not get the token.
+  // Neither script sends a message, so they do not get the token.
   const env = { ...process.env };
   delete env['TELEGRAM_BOT_TOKEN'];
   child = spawn(process.execPath, [path.join(import.meta.dirname, name), ...args], { stdio: 'inherit', env });

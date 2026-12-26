@@ -47,6 +47,17 @@ describe('sending', () => {
   });
 });
 
+describe('traces for LangSmith', () => {
+  it('leave only from one file, which only a run and the script for it use', () => {
+    const sources = trackedFiles.filter((f) => /^(src|scripts)\//.test(f)).map((f) => ({ f, text: readFileSync(f, 'utf8') }));
+    expect(sources.filter(({ text }) => /smith\.langchain\.com/.test(text)).map(({ f }) => f)).toEqual(['src/langsmith/send.ts']);
+    expect(sources.filter(({ text }) => /\bsendTraces\(/.test(text)).map(({ f }) => f)).toEqual([
+      'src/cli/run-agent.ts', 'src/cli/send-traces.ts', 'src/langsmith/send.ts',
+    ]);
+    expect(sources.filter(({ text }) => /from '(langsmith|@langchain\/core\/tracers)/.test(text))).toEqual([]);
+  });
+});
+
 describe('the conversation', () => {
   it('knows no channel, and cannot read the site', () => {
     const files = trackedFiles.filter((f) => f.startsWith('src/chat/'));
@@ -105,8 +116,8 @@ describe('tracked files', () => {
     expect(envFiles.filter((f) => !f.endsWith('.env.example'))).toEqual([]);
   });
 
-  it('contain no Anthropic or OpenAI API key, and no Telegram bot token', () => {
-    const leaks = trackedFiles.filter((f) => /\bsk-[\w-]{20,}|\b\d{6,}:[\w-]{30,}/.test(readFileSync(f, 'utf8')));
+  it('contain no key of Anthropic, OpenAI or LangSmith, and no Telegram bot token', () => {
+    const leaks = trackedFiles.filter((f) => /\bsk-[\w-]{20,}|\blsv2_[\w-]{20,}|\b\d{6,}:[\w-]{30,}/.test(readFileSync(f, 'utf8')));
     expect(leaks).toEqual([]);
   });
 });

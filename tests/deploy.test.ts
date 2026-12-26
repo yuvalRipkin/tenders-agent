@@ -22,7 +22,7 @@ describe('Docker image', () => {
   it.each(['Dockerfile', 'compose.yaml', 'triage/Dockerfile'])('%s sets no key', (file) => {
     // One line without a value: Compose passes on the key of the host.
     const text = lines(file).filter((line) => line !== '      - OPENAI_API_KEY').join('\n');
-    expect(text).not.toMatch(/API_KEY|TELEGRAM/);
+    expect(text).not.toMatch(/API_KEY|TELEGRAM|LANGSMITH/);
   });
 
   const service = (name: string) => lines('compose.yaml').join('\n').split(new RegExp(`^ {2}${name}:$`, 'm'))[1]?.split(/^ {0,2}\S/m)[0];
@@ -48,6 +48,6 @@ describe('Docker image', () => {
   });
 
   it('has an example of the settings without a key', () => {
-    expect(lines('env.example').filter((line) => /KEY|TOKEN|CHAT/.test(line))).toEqual(['OPENAI_API_KEY=', 'TELEGRAM_BOT_TOKEN=', 'TELEGRAM_CHAT_ID=']);
+    expect(lines('env.example').filter((line) => /KEY|TOKEN|CHAT/.test(line))).toEqual(['OPENAI_API_KEY=', 'TELEGRAM_BOT_TOKEN=', 'TELEGRAM_CHAT_ID=', 'LANGSMITH_API_KEY=']);
   });
 });
