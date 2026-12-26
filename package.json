@@ -20,6 +20,7 @@
     "paid:run": "node --env-file-if-exists=.env src/cli/run-agent.ts",
     "paid:sort": "node --env-file-if-exists=.env src/cli/sort-tenders.ts",
     "paid:chat": "node --env-file-if-exists=.env src/cli/chat.ts",
+    "paid:web": "pnpm --dir web build && node --env-file-if-exists=.env src/cli/serve-web.ts",
     "paid:schedule": "node --env-file-if-exists=.env src/cli/schedule.ts",
     "paid:sample": "node --env-file-if-exists=.env src/cli/judge-sample.ts",
     "paid:evaluate": "node --env-file-if-exists=.env src/cli/evaluate.ts",
@@ -32,6 +33,7 @@
     "send:telegram-test": "node --env-file-if-exists=.env src/cli/send-telegram-test.ts",
     "send:traces": "node --env-file-if-exists=.env src/cli/send-traces.ts",
     "triage:verify": "cd triage && uv sync --locked && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q",
+    "web:verify": "cd web && pnpm install --frozen-lockfile && pnpm run verify",
     "verify": "pnpm run lint && pnpm run typecheck && pnpm run test"
   },
   "devDependencies": {

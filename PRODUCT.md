@@ -35,6 +35,10 @@ A tender page shows too little to decide by. The conditions are in its documents
 
 A condition is shown only with words that code found in the document. When a fact about the company is missing, the answer is "unknown" and not a guess. Pages that could not be read are listed. More tools of this kind can follow, such as what changed since the last version.
 
+### On the web
+
+A public demo for people who have never seen the agent: the tenders that fit a made-up company, tenders by type of business, the triage of a tender with questions about the company before it, a company form, a conversation with the agent, and a replay of two runs, in English and Hebrew. It shows saved data and says so. The conversation is the real one, on the saved tenders, with a daily spending limit for all visitors together. On a host without a server there are saved answers instead. The questions before a triage are only in the demo so far. A private version for daily use, connected to the running agent, can follow.
+
 ### For other agents
 
 Another agent can connect and search the saved tenders, also by type of business (15 types, such as software, medical or construction), read one, see which matched the profile and why, and send feedback on a match. Its feedback is kept apart from a person's.
@@ -52,7 +56,7 @@ In scope:
 - Accuracy evaluation and run metrics
 - Triage of one tender from its documents, on request, with the company facts that the person told the agent, or made-up ones for a demo
 
-Out of scope: municipalities and government companies, a web interface, multiple users, payments, OCR, and writing or submitting bids.
+Out of scope: municipalities and government companies, a web app that is connected to the running agent, multiple users, payments, OCR, and writing or submitting bids.
 
 Not approved yet: a triage of the best tenders every day, which costs money each time.
 

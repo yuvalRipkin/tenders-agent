@@ -9,7 +9,7 @@ A file in `src/` imports only from its own folder and from the rows below its ow
 | Folder | What it holds |
 | --- | --- |
 | `cli/` | One file for each command, and their settings. Everything is put together here |
-| `telegram/` | Sending to Telegram and reading from it |
+| `telegram/`, `web/` | Sending to Telegram and reading from it, and the server that lets visitors of the web app talk with the agent. Neither imports the other |
 | `daily/`, `chat/`, `mcp/`, `eval/`, `triage/`, `langsmith/` | The sync, sorting into types of business, schedule, day checks and reminders, the conversation, the connection for other agents, the accuracy evaluation and the quality evals, the triage of a tender (see Triage), and the copy of a trace for LangSmith. None of them imports another |
 | `graph/` | The graph, its state, the report and the trace |
 | `models/` | Prompts, providers, prices, the cost limit, and how code applies what a model answers about the facts of a company |
@@ -20,6 +20,8 @@ A file in `src/` imports only from its own folder and from the rows below its ow
 `Store` (`src/store/store.ts`) has one part for each subject, such as `store.tenders` and `store.runs`, each in its own file. A new subject gets a new file.
 
 The top folder `triage/` is a Python service of its own, with its own packages, image and tests. Nothing in `src/` is Python.
+
+The top folder `web/` is the web app, also a package of its own. It shows saved data, and never the database of the running agent. With `src/web/` behind it, its visitors can also talk with the agent (see In the web app). [web/README.md](web/README.md) says what in it is real, and how to connect it to other data.
 
 ## Two parts: collecting and working
 
@@ -237,7 +239,7 @@ Another agent connects through an MCP server (`src/mcp/server.ts`). It reads the
 
 ## Conversation
 
-A person writes in free language, and the agent works out what is wanted. `src/chat/conversation.ts` holds all of it and knows no channel: the limits, the approval of a change, the feedback and the memory of the last messages. It is about one business. Two thin connections carry it: `src/telegram/chat.ts` and the terminal (`pnpm paid:chat --profile <file>`). Another channel needs only such a connection.
+A person writes in free language, and the agent works out what is wanted. `src/chat/conversation.ts` holds all of it and knows no channel: the limits, the approval of a change, the feedback and the memory of the last messages. It is about one business. Three thin connections carry it: `src/telegram/chat.ts`, `src/web/visitors.ts` and the terminal (`pnpm paid:chat --profile <file>`). Another channel needs only such a connection.
 
 ```mermaid
 flowchart LR
@@ -259,6 +261,16 @@ flowchart LR
 - **Feedback** needs a tender that is certain: a number that the person wrote or was shown, or words that fit one title among those. Otherwise the agent asks. The note is what the person wrote.
 - **Limits:** $0.02 for a message and $0.10 for a day in Israel, apart from the daily run and shared by all channels (`CHAT_LIMITS`). Before each request, the most it can cost is saved and checked, and a request that could pass a limit is not sent. On 2026-12-25 a message cost $0.0003 to $0.0015 with `gpt-6-luna`, on 226 saved tenders.
 - **Failures:** a message is saved before it is answered, and an answer before it is sent. So a message that Telegram gives twice is answered once, and an answer that did not arrive is sent again without a new question to a model. After a crash in the middle, the agent says that it was stopped, and does not pay again by itself.
+
+### In the web app
+
+`pnpm paid:web` builds the web app and serves it with a real conversation. It is a program of its own (`src/cli/serve-web.ts`), apart from the daily agent, and nothing starts it by itself.
+
+- **The tenders that the app shows.** `src/web/demo-store.ts` turns the saved tenders of the app into a database in memory. The real one is never opened.
+- **A copy for each visitor.** Each gets a `Conversation` on a copy of that database, so a change that one saves reaches nobody else. It is deleted after 30 minutes without a message, and when the server stops. The page holds the number of its conversation in memory only, so closing the page ends it. After the server deleted a conversation, the page says that the agent does not remember it.
+- **The form and the conversation show the same company.** A conversation starts with the facts of the app, the made-up company. A message says if the form was saved since the last answer. Only then do its facts replace those of the conversation, so an answer that got lost on the way takes nothing back.
+- **A limit for all visitors together:** $0.02 for a message and $0.10 for a day (`WEB_LIMITS`), apart from the limits of Telegram and the terminal. Each request is also reserved in `data/web-spending.sqlite`, with no words in it, so a restart does not start the day again. Each address can send 20 messages a day, 4 messages are answered at once, and 100 conversations are kept.
+- **Only links that the app knows become rows.** The page shows an answer as text, headings, lists and links, and shows a tender that it knows as it does everywhere else.
 
 ### Several businesses in one chat
 

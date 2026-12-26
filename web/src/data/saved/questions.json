@@ -1,0 +1,74 @@
+[
+ {
+  "id": "commitment",
+  "text": {
+   "en": "Can your company commit at least ₪16 million a year?",
+   "he": "החברה יכולה להתחייב ל-16 מיליון ש״ח לפחות בכל שנה?"
+  },
+  "conditions": [
+   7
+  ],
+  "meets": "yes",
+  "otherwise": "notMet"
+ },
+ {
+  "id": "coordinators",
+  "text": {
+   "en": "Do you have a candidate for each of the two coordinator roles?",
+   "he": "יש לך מועמד לכל אחד משני תפקידי הרכז?"
+  },
+  "conditions": [
+   8
+  ],
+  "meets": "yes",
+  "otherwise": "unknown"
+ },
+ {
+  "id": "insolvency",
+  "text": {
+   "en": "Is your company in insolvency, or does it face major claims?",
+   "he": "החברה בהליכי חדלות פירעון, או שיש נגדה תביעות מהותיות?"
+  },
+  "conditions": [
+   3
+  ],
+  "meets": "no",
+  "otherwise": "notMet"
+ },
+ {
+  "id": "holdings",
+  "text": {
+   "en": "Does your company hold part of another bidder, or does another bidder hold part of it?",
+   "he": "החברה מחזיקה בחלק ממציע אחר, או שמציע אחר מחזיק בחלק ממנה?"
+  },
+  "conditions": [
+   4
+  ],
+  "meets": "no",
+  "otherwise": "notMet"
+ },
+ {
+  "id": "shared-owner",
+  "text": {
+   "en": "Does anyone hold 25% or more of both your company and another bidder?",
+   "he": "יש מי שמחזיק ב-25% או יותר גם בחברה וגם במציע אחר?"
+  },
+  "conditions": [
+   5
+  ],
+  "meets": "no",
+  "otherwise": "notMet"
+ },
+ {
+  "id": "subcontractor",
+  "text": {
+   "en": "Is your company a subcontractor of another bidder in this tender?",
+   "he": "החברה קבלן משנה של מציע אחר במכרז הזה?"
+  },
+  "conditions": [
+   6
+  ],
+  "meets": "no",
+  "otherwise": "notMet"
+ }
+]

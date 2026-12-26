@@ -151,7 +151,7 @@ git pull
 sudo bash deploy/update.sh install
 ```
 
-From then on, every merge to main reaches the server by itself, within about 5 minutes after its checks. **So a merge is also the approval to run that version with the keys of the server.** GitHub builds the image and publishes it, and the server asks for it. Nothing on the server or its network is opened, and GitHub gets no access to it.
+From then on, every merge to main reaches the server by itself, within about 5 minutes after its checks. **So a merge is also the approval to run that version with the keys of the server.** GitHub builds the image and publishes it, and the server asks for it. Nothing on the server or its network is opened, and GitHub gets no access to it. A merge that changes only `web/` publishes no image, so the server stays as it is.
 
 1. A new container starts beside the old one. It checks its settings, and tries a change of the database on a copy.
 2. When it is ready, the old one takes no new work. It finishes the sync, run or answer it is working on. The new one answers messages within seconds, and does the daily work once the old one is done.

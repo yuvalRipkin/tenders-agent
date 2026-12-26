@@ -27,11 +27,13 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pipx install uv==0.11.32
-      # Two languages that do not wait for each other.
+      # The agent, the triage service and the web app, which do not wait for each other.
       - run: |
-          pnpm triage:verify &
+          pnpm triage:verify & triage=$!
+          pnpm web:verify & web=$!
           pnpm verify
-          wait $!
+          wait $triage
+          wait $web
 
   image:
     runs-on: ubuntu-latest
@@ -65,9 +67,18 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
       - run: echo "${{ github.token }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       # The agent goes last, because a server looks at that one.
+      # Compared with what was published last and not with the merge before, whose images may have failed.
       - run: |
+          agent=ghcr.io/yuvalripkin/tenders-agent:main
+          docker pull -q $agent || true
+          published=$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' $agent || true)
+          if [ -n "$published" ] && git diff --quiet "$published" HEAD -- . ':!web'; then
+            echo "Only web/ changed since $published, so the images stay as they are."
+            exit 0
+          fi
           for name in triage agent; do
             image=ghcr.io/yuvalripkin/tenders-$name
             [ $name = agent ] && folder=. || folder=triage

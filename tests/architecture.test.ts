@@ -11,7 +11,7 @@ const LAYERS = [
   ['models'],
   ['graph'],
   ['daily', 'chat', 'eval', 'mcp', 'triage', 'langsmith'],
-  ['telegram'],
+  ['telegram', 'web'],
   ['cli'],
 ];
 

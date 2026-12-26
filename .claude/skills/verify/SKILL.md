@@ -3,7 +3,7 @@ name: verify
 description: Check a change before committing or opening a pull request. Runs lint, typecheck and tests, with no paid calls.
 ---
 
-Run `pnpm verify` from the repository root. When `triage/` changed, run `pnpm triage:verify` too. Run `pnpm install --frozen-lockfile` first if `node_modules` is missing.
+Run `pnpm verify` from the repository root. When `triage/` changed, run `pnpm triage:verify` too, and when `web/` changed, `pnpm web:verify`. Run `pnpm install --frozen-lockfile` first if `node_modules` is missing.
 
 The change is verified when lint, typecheck and every test pass. If one fails, fix the cause and re-run only the failing part, then run `pnpm verify` once more at the end.
 

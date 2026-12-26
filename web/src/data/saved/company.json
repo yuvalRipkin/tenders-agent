@@ -1,0 +1,99 @@
+{
+ "founded": "2018",
+ "turnover": [
+  {
+   "year": 2023,
+   "nis": "2,400,000"
+  },
+  {
+   "year": 2024,
+   "nis": "3,100,000"
+  },
+  {
+   "year": 2025,
+   "nis": "3,600,000"
+  }
+ ],
+ "staff": [
+  {
+   "role": {
+    "en": "Software developers",
+    "he": "מפתחי תוכנה"
+   },
+   "count": "8",
+   "detail": {
+    "en": "At least four years each, five with a computer science degree",
+    "he": "ארבע שנים לפחות, לחמישה תואר במדעי המחשב"
+   }
+  },
+  {
+   "role": {
+    "en": "Project manager",
+    "he": "מנהלת פרויקטים"
+   },
+   "count": "1",
+   "detail": {
+    "en": "Nine years",
+    "he": "תשע שנים"
+   }
+  },
+  {
+   "role": {
+    "en": "Information security expert",
+    "he": "מומחה אבטחת מידע"
+   },
+   "count": "1",
+   "detail": {
+    "en": "Six years",
+    "he": "שש שנים"
+   }
+  }
+ ],
+ "certificates": "ISO 9001",
+ "projects": [
+  {
+   "customer": {
+    "en": "Example municipality",
+    "he": "עיריית הדוגמה"
+   },
+   "customerType": {
+    "en": "Local authority",
+    "he": "רשות מקומית"
+   },
+   "what": {
+    "en": "Site for residents’ requests",
+    "he": "אתר לניהול פניות תושבים"
+   },
+   "years": {
+    "en": "2024 to 2025",
+    "he": "2024 עד 2025"
+   },
+   "nis": "650,000"
+  },
+  {
+   "customer": {
+    "en": "Example company",
+    "he": "חברת הדוגמה"
+   },
+   "customerType": {
+    "en": "Private company",
+    "he": "חברה פרטית"
+   },
+   "what": {
+    "en": "Order management system",
+    "he": "מערכת לניהול הזמנות"
+   },
+   "years": {
+    "en": "Since 2022",
+    "he": "מ-2022"
+   },
+   "nis": "900,000"
+  }
+ ],
+ "approvals": {
+  "registered": "yes",
+  "books": "yes",
+  "clearance": "no"
+ },
+ "other": []
+}

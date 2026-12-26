@@ -1,0 +1,7 @@
+# The web app is a package of its own, with its own lockfile, so that a change here never changes the
+# image of the agent. The same safeguards as in the main package: SECURITY.md explains them, and
+# tests/web.test.ts checks them.
+minimumReleaseAge: 10080
+minimumReleaseAgeStrict: true
+strictDepBuilds: true
+allowBuilds: {}
