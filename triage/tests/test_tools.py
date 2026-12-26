@@ -64,3 +64,48 @@ def test_a_translation_is_named_and_not_read_when_the_hebrew_one_is_there(monkey
     assert [d.document_id for d in unread] == ["E"]
     read, unread = asyncio.run(read_all([files["E"].document], FIXTURES))
     assert [d.document.id for d in read] == ["E"]
+
+
+def test_only_the_newest_version_of_a_booklet_is_read(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    text = " ".join(f"תנאי{n} של המכרז" for n in range(40))
+    files = {
+        "OLD": read_as("OLD", f"{text} היקף של 2,000,000 שקלים"),
+        "NEW": read_as("NEW", f"{text} היקף של 500,000 שקלים", "מענה לשאלות הבהרה"),
+        "WORD": read_as("WORD", f"{text} היקף של 500,000 שקלים חדשים"),
+        # All of it is in the booklet too, but it is only a part of it.
+        "PART": read_as("PART", " ".join(text.split()[:30]), "מודעה"),
+    }
+    files["OLD"] = replace(
+        files["OLD"], document=files["OLD"].document.model_copy(update={"published_at": "2026-11-01"})
+    )
+    files["WORD"] = replace(files["WORD"], parts=[replace(files["WORD"].parts[0], section="תנאי סף")])
+
+    async def fake_read(document: Document, folder: Path) -> ReadDocument:
+        return files[document.id]
+
+    monkeypatch.setattr("triage.tools.read", fake_read)
+    read, unread = asyncio.run(read_all([f.document for f in files.values()], tmp_path))
+    assert [d.document.id for d in read] == ["NEW", "PART"]
+    assert {d.document_id for d in unread} == {"OLD", "WORD"}
+
+
+def test_booklets_of_two_parts_are_both_read_and_only_the_one_that_was_updated_is_replaced(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    text = " ".join(f"תנאי{n} של המכרז" for n in range(40))
+    files = {
+        "A": read_as("A", f"{text} חלק א מחזור של 5,000,000 שקלים"),
+        "B": read_as("B", f"{text} חלק ב מחזור של 9,000,000 שקלים"),
+        "A2": read_as("A2", f"{text} חלק א מחזור של 4,000,000 שקלים"),
+    }
+    later = files["A2"].document.model_copy(update={"published_at": "2026-12-20T08:00:00.000Z"})
+    files["A2"] = replace(files["A2"], document=later)
+
+    async def fake_read(document: Document, folder: Path) -> ReadDocument:
+        return files[document.id]
+
+    monkeypatch.setattr("triage.tools.read", fake_read)
+    read, unread = asyncio.run(read_all([files["A"].document, files["B"].document], tmp_path))
+    assert ([d.document.id for d in read], unread) == (["A", "B"], [])
+    read, unread = asyncio.run(read_all([f.document for f in files.values()], tmp_path))
+    assert ([d.document.id for d in read], [d.document_id for d in unread]) == (["B", "A2"], ["A"])

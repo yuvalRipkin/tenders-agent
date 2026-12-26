@@ -120,6 +120,14 @@ describe('the tender card', () => {
     expect(service).not.toHaveBeenCalled();
   });
 
+  it('still reads the others when a document has no name or its link is not to a document', async () => {
+    const link = { ...document('', 'קישור'), url: 'https://mr.gov.il/ilgstorefront/he/other' };
+    store.tenders.savePage({ ...details(NUMBER), documents: [document('0A1B', ''), link] }, NOW);
+    const { files } = await makeCard(context(answers(example('Card'))), NUMBER, company, 0.1);
+    expect(files.documents.map(({ name }) => name)).toEqual(['0A1B']);
+    expect(files.gaps).toEqual(['מסמכים שלא הורדו: קישור']);
+  });
+
   it('says how to download the documents when there is none', async () => {
     rmSync(path.join(folder, NUMBER), { recursive: true });
     await expect(makeCard(context(answers({})), NUMBER, company, 0.1)).rejects.toThrow(`pnpm tenders:documents ${NUMBER}`);
