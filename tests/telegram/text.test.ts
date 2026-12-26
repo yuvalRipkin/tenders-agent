@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { renderAbout } from '../../src/chat/tender-text.ts';
 import { renderReport } from '../../src/graph/report.ts';
 import { alertText, readyNotice, toMessages, updateFailedText } from '../../src/telegram/text.ts';
 import { tender } from '../helpers/tenders.ts';
@@ -32,6 +33,11 @@ describe('toMessages', () => {
     expect(message).toContain('<a href="https://mr.gov.il/ilgstorefront/he/p/2">2. B</a>');
     expect(message).toContain('<b>Fit</b>');
     expect(message).not.toMatch(/\||---/);
+  });
+
+  it('links to a tender by its title', () => {
+    const text = renderAbout([tender('1', { title: 'מערכת [א] *ב*' })], 'he');
+    expect(toMessages(text)[0]).toContain('<a href="https://mr.gov.il/ilgstorefront/he/p/1">מערכת [א] *ב*</a>');
   });
 
   it('splits a long report between tenders, and loses none', () => {

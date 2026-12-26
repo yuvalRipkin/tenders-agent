@@ -36,11 +36,13 @@ const TEXTS = {
 
 const MOST_SHOWN = 6;
 const shown = (text: string, most = 300) => plain(outsideText(text, most));
+/** With a full stop, when something comes after it. */
+const sentence = (text: string, hasMore: unknown) => (hasMore && !/[.!?…]$/.test(text) ? `${text}.` : text);
 
 function lines({ total, items }: FoundList, language: Language): string[] {
   const t = TEXTS[language];
   const line = ({ text, place, missing, when, note }: Found) =>
-    `- ${when ? `${showDay(when, language)}: ` : ''}${shown(text)}${missing ? ` ${t.missing}: ${shown(missing)}.` : ''}${note ? ` ${t.careful}: ${note}.` : ''} (${shown(place, 100)})`;
+    `- ${when ? `${showDay(when, language)}: ` : ''}${sentence(shown(text), missing || note)}${missing ? ` ${t.missing}: ${sentence(shown(missing), true)}` : ''}${note ? ` ${t.careful}: ${note}.` : ''} (${shown(place, 100)})`;
   const few = items.slice(0, MOST_SHOWN);
   return [...few.map(line), ...(total > few.length ? [`- ${t.more(total - few.length)}`] : [])];
 }
@@ -80,4 +82,4 @@ export function renderComparison(tenders: readonly AboutTender[], language: Lang
 
 /** For a tender that the last answer showed already. */
 export const renderAbout = (tenders: readonly Tender[], language: Language) =>
-  `${TEXTS[language].about}: ${tenders.map(({ title, url }) => `[${plain(shorten(title, 90))}](${url})`).join(', ')}`;
+  `${TEXTS[language].about}:\n${tenders.map(({ title, url }) => `- [${plain(shorten(title, 90))}](${url})`).join('\n')}`;

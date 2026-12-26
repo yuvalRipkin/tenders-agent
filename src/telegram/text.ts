@@ -5,7 +5,7 @@ import { unescapeMarkdown } from '../text.ts';
 const MAX_LENGTH = 4_000;
 /** Of one line. Counted in code points, which can be two characters each. */
 const LONG_LINE = /.{1,1900}/gu;
-const OFFICIAL_LINK = /^- \[([^\]]*)\]\((https:\/\/mr\.gov\.il\/[^\s()]+)\)$/;
+const OFFICIAL_LINK = /^- \[((?:\\.|[^\]\\])*)\]\((https:\/\/mr\.gov\.il\/[^\s()]+)\)$/;
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /**
@@ -24,7 +24,8 @@ interface Piece {
 function renderLine(line: string): Piece[] {
   const link = OFFICIAL_LINK.exec(line);
   if (link) {
-    const [, label = '', url = ''] = link;
+    const [, words = '', url = ''] = link;
+    const label = withoutLinks(unescapeMarkdown(words));
     return [{ html: `<a href="${escape(url)}">${escape(label)}</a>`, length: label.length }];
   }
   const heading = /^#{2,3} (.*)$/.exec(line);
