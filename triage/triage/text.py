@@ -155,7 +155,8 @@ _TH = r"(?:\s?(?:st|nd|rd|th))?"
 # "February 8th , 2027" and "8 February 2027", as booklets in English write them.
 _MONTH_FIRST = re.compile(rf"(?<![a-z])({'|'.join(_ENGLISH)})\s+(\d{{1,2}}){_TH}[\s,]*(20\d\d)(?!\d)", re.IGNORECASE)
 _DAY_THEN_MONTH = re.compile(
-    rf"(?<!\d)(\d{{1,2}}){_TH}\s+(?:of\s+)?({'|'.join(_ENGLISH)})[\s,]*(20\d\d)(?!\d)", re.IGNORECASE
+    rf"(?<![\d:./])(?<!no\. )(?<!no )(\d{{1,2}}){_TH}\s+(?:of\s+)?({'|'.join(_ENGLISH)})[\s,]*(20\d\d)(?!\d)",
+    re.IGNORECASE,
 )
 
 
@@ -191,5 +192,9 @@ def is_only_a_date(text: str) -> bool:
 
 def clocks(text: str) -> set[str]:
     """The times of day that a text states, as "09:30"."""
-    found = re.findall(r"(?<![\d:])(\d{1,2}):([0-5]\d)(?![\d:])", text)
-    return {f"{int(hour):02}:{minute}" for hour, minute in found if int(hour) < 24}
+    found = re.findall(r"(?<![\d:])(\d{1,2}):([0-5]\d)(?![\d:])(?:\s?([ap])\.?m\b)?", text, re.IGNORECASE)
+    # "2:00 p.m." of a booklet in English is 14:00, and "12:30 a.m." is half past midnight.
+    hours = [
+        (int(hour) % 12 + 12 * (half.lower() == "p") if half else int(hour), minute) for hour, minute, half in found
+    ]
+    return {f"{hour:02}:{minute}" for hour, minute in hours if hour < 24}

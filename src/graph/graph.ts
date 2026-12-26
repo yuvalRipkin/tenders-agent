@@ -271,9 +271,12 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       }
       const shown = new Map([[number, fingerprint(shownToInvestigate(details))]]);
       const { decisions, problems } = accept(shown, answer.value ? [answer.value] : [], 'investigate');
+      // A closer look confirms or rejects a match of the first look. When it cannot tell, or its reason was
+      // withheld, the match stands with the reason that the first look gave.
+      const keepsMatch = state.decisions[number]?.verdict === 'match' && decisions[number]?.verdict === 'unclear';
       return {
         ...read,
-        decisions,
+        decisions: keepsMatch ? {} : decisions,
         problems: [...problemOf('investigate', answer), ...problems],
         costUsd: answer.costUsd,
       };

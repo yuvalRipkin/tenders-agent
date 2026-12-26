@@ -123,6 +123,25 @@ describe('a run', () => {
     expect(renderResult(state, runMetrics(state), SYNC)).toBe('לא נמצאו מכרזים חדשים שמתאימים לפרופיל.\n\nהמכרזים נקראו מהאתר ב-26.12.2026, 07:00.');
   });
 
+  describe('a match of the first look', () => {
+    const closer = (verdict: Judgment['verdict']) => setUp([tender('1'), tender('2')], {
+      models: {
+        evaluate: () => Promise.resolve({ value: [judge('1', 'unclear'), judge('2')], costUsd: 0 }),
+        investigate: (_, t) => Promise.resolve({ value: { ...judge(t.publicationNumber, t.publicationNumber === '2' ? verdict : 'match'), reason: 'מקרוב' }, costUsd: 0 }),
+      },
+    });
+
+    it('is removed when the closer look rejects it', async () => {
+      expect(reported(await closer('reject').agent.start(profile))).toEqual(['1']);
+    });
+
+    it('stands with the reason of the first look when the closer look cannot tell', async () => {
+      const state = await closer('unclear').agent.start(profile);
+      expect(reported(state)).toEqual(['1', '2']);
+      expect(state.decisions['2']).toMatchObject({ verdict: 'match', decidedBy: 'evaluate', reason: 'סיבה' });
+    });
+  });
+
   it('looks into an unclear tender before it decides', async () => {
     const { agent, calls } = setUp(
       [tender('1'), tender('2')],
