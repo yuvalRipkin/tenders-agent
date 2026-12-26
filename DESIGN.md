@@ -322,6 +322,17 @@ These follow the conventions of the shop software behind the site (SAP Commerce)
 - **Result:** how many alerts are relevant, also among the 10 highest scores (the target in [PRODUCT.md](PRODUCT.md) is 7), and how many relevant tenders were missed. It lists every mistake with its official link. All verdicts and reasons go to `data/evals/`, which is not in git.
 - **Budget:** `--max-cost`, $0.05 when left out, is a hard limit: a request that could pass it is not sent.
 
+### A new result with each change
+
+A pull request that changes a prompt, a model or a profile includes a new accuracy result, so that a change for the worse is seen before it is merged. Paid runs stay out of CI, so a person or an agent measures, and CI only checks that it was done.
+
+- `paid:evaluate` saves the numbers of each pass in `evals/<profile>/result.json`, after at least 3 complete passes with `profiles/<profile>.json` and the default provider. A try with anything else leaves the file alone.
+- The file also holds a fingerprint of the labels and of the exact requests of one pass: the prompt, the answer format, the model and its settings, the profile and the tenders. `tests/eval/result.test.ts` builds the same requests with the current code, sends nothing, and fails when the fingerprint is another one.
+- The test does not judge the numbers. Compare them with the old ones in the pull request, and remember that they move a little between runs.
+- It covers only `evaluate`, for profiles with a labelled sample, which today is `software`. It does not notice a change of `investigate`, of the conversation, of the prompt for opinions, or of what code does with an answer. When one of those changes, give the result of its own evaluation, or say in the pull request that it was not measured. The same goes for a provider set with `MODEL_PROVIDER` on a server, and a profile changed in the conversation: neither is a pull request.
+
+### Results
+
 First result, 2026-12-25, 5 passes with `gpt-6-luna` for $0.0079. After seeing it, Yuval corrected two labels in the agent's favour (4000588259 and 4000617233), so the second column is the kinder one:
 
 | | Labels given before the result | Labels in the file now |
@@ -333,7 +344,7 @@ First result, 2026-12-25, 5 passes with `gpt-6-luna` for $0.0079. After seeing i
 
 2 to 7 tenders were left for the closer look, and the verdict on 7 of the 40 changed between passes.
 
-One relevant tender was rejected every time: managed software testing, which the profile did not mention. Yuval wants such work, so the profile now does, and the prompt stayed the same. In 5 more passes ($0.0076) that tender was a match every time, 93% to 100% of the alerts were relevant, and at most 1 of 16 relevant tenders was rejected. This shows that the profile text works. It is not a new measure of accuracy, because the profile was changed after seeing this sample.
+One relevant tender was rejected every time: managed software testing, which the profile did not mention. Yuval wants such work, so the profile now does, and the prompt stayed the same. In 5 more passes ($0.0076) that tender was a match every time, 93% to 100% of the alerts were relevant, and at most 1 of 16 relevant tenders was rejected. This shows that the profile text works. It is not a new measure of accuracy, because the profile was changed after seeing this sample. The same goes for `evals/software/result.json`, which was measured with that profile: use it to compare changes, and not as the accuracy of the agent.
 
 What it cannot show:
 
