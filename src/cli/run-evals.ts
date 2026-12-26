@@ -20,7 +20,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { askPlan } from '../chat/questions.ts';
 import { hardLimit, OverBudgetError } from '../eval/accuracy.ts';
-import { answerCloserLook, answerFirstLook, answerFlow, fingerprintOf, type Into } from '../eval/ask.ts';
+import { answerCloserLook, answerFirstLook, answerFlow, answerTypes, fingerprintOf, type Into } from '../eval/ask.ts';
 import { type Area, AREAS, loadArea } from '../eval/cases.ts';
 import type { QuoteCheck } from '../eval/checks.ts';
 import { quoteIsThere, readTenderPages } from '../eval/pages.ts';
@@ -142,6 +142,10 @@ async function answer(area: Area, into: { answers: Partial<Answers>[Area] & obje
       const copy = path.join(folder, `flow-${Date.now()}.sqlite`);
       Object.assign(into.answers, await answerFlow({ models: agentModels, profile, database: values.database, copy, limits: {}, log }));
       return;
+    }
+    case 'types': {
+      const only = new Set(sampled(loadArea(area).flatMap(({ content }) => content)).map(({ id }) => id));
+      return answerTypes({ ask, only }, into as Into<Answers['types']>);
     }
     case 'conversation': {
       const { answers } = into as Into<Answers['conversation']>;
