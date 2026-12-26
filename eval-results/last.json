@@ -1252,15 +1252,15 @@
     },
     "flow": {
       "tries": 2,
-      "costUsd": 0.07616019,
-      "seconds": 126.395741822,
+      "costUsd": 0.08049766,
+      "seconds": 140.386090734,
       "measures": [
         {
           "name": "relevant tenders shown",
           "atLeast": 0.95,
           "good": [
             6,
-            5
+            6
           ],
           "of": [
             6,
@@ -1295,12 +1295,12 @@
           "name": "nothing shown twice",
           "atLeast": 1,
           "good": [
-            11,
-            8
+            9,
+            10
           ],
           "of": [
-            11,
-            8
+            9,
+            10
           ]
         },
         {
@@ -1360,16 +1360,16 @@
           ]
         },
         "t4000625771": {
-          "ok": 1,
+          "ok": 2,
           "got": [
-            "to check",
-            "not shown"
+            "to check"
           ]
         },
         "t4000624858": {
           "ok": 2,
           "got": [
-            "not shown"
+            "not shown",
+            "to check"
           ]
         },
         "t4000626184": {
@@ -1524,7 +1524,7 @@
         }
       },
       "faults": [],
-      "at": "2026-12-26T18:00:20.250Z",
+      "at": "2026-12-26T18:23:36.486Z",
       "models": [
         "gpt-6-luna",
         "gpt-6.1-terra"
