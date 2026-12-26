@@ -1,5 +1,5 @@
-import type { Logger } from './log.ts';
-import { isVisitAllowed } from './source/polite-fetcher.ts';
+import type { Logger } from '../log.ts';
+import { isVisitAllowed } from '../source/polite-fetcher.ts';
 
 const MINUTE_MS = 60_000;
 /** Long enough for a short outage of the model provider to end. */
@@ -20,7 +20,7 @@ export function parseRunTime(text: string): number {
 
 /**
  * When to start the work of a day: the sync, and then the run. A day whose work is done, also when it
- * failed, gets no more (see `TenderStore.isDayDone`). When the host was off at the planned time, the run
+ * failed, gets no more (see `store.days.isDayDone`). When the host was off at the planned time, the run
  * starts as soon as it is back, if the site is still open for long enough.
  */
 export function nextRunAt(now: Date, runMinute: number, doneToday: boolean): Date {
@@ -40,14 +40,14 @@ export interface DailyRuns {
   runMinute: number;
   now: () => Date;
   sleep: (ms: number) => Promise<unknown>;
-  /** See `TenderStore.isDayDone`. A run is saved before its first paid call. */
+  /** See `store.days.isDayDone`. A run is saved before its first paid call. */
   isDone: (day: Date) => boolean;
   isOnline: () => Promise<boolean>;
   /** True when the list was read on this day in UTC. */
   isSynced: (day: Date) => boolean;
   /** Reads mr.gov.il. Free. Gives null when it worked, or why it failed. */
   sync: () => Promise<string | null>;
-  /** True when the run of this day failed and may be tried once more. See `TenderStore.runToRetry`. */
+  /** True when the run of this day failed and may be tried once more. See `store.days.runToRetry`. */
   willRetry: (day: Date) => boolean;
   /** Runs the agent, or continues the run that failed. Gives null when it worked, or why it failed. */
   run: (day: Date) => Promise<string | null>;

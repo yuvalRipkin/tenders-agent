@@ -1,12 +1,23 @@
 import { z } from 'zod';
-import type { AgentModels, Paid } from '../graph/models.ts';
-import { shownToEvaluate, shownToInvestigate } from '../graph/shown.ts';
 import { quote, quoteNumber } from '../log.ts';
 import type { Profile } from '../profile.ts';
-import type { Opinion } from '../store/store.ts';
+import type { Opinion } from '../store/feedback.ts';
+import { shownToEvaluate, shownToInvestigate } from '../tender/shown.ts';
+import type { Tender, TenderDetails } from '../tender/tender.ts';
 import { outsideText } from '../text.ts';
-import type { Answer, AskModel } from './ask.ts';
+import type { Paid, Answer, AskModel } from './ask.ts';
 import { statesCondition } from './conditions.ts';
+
+/**
+ * Every question the graph asks a model. Writing the report is not one of them (see `renderReport`). The graph knows no provider, so a provider is chosen
+ * where this is implemented, and tests use a fake.
+ */
+export interface AgentModels {
+  /** `opinions` are what the person said about earlier tenders. */
+  evaluate(profile: Profile, tenders: readonly Tender[], opinions?: readonly Opinion[]): Promise<Paid<Judgment[]>>;
+  /** Null when the model gave no usable answer. */
+  investigate(profile: Profile, tender: TenderDetails, opinions?: readonly Opinion[]): Promise<Paid<Judgment | null>>;
+}
 
 // The graph checks the limits of each value (`JudgmentSchema`), because providers may ignore them.
 const Judgment = z.object({

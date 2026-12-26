@@ -1,27 +1,9 @@
 import { ReducedValue, StateSchema } from '@langchain/langgraph';
 import { z } from 'zod';
 import { ProfileSchema } from '../profile.ts';
-import type { Tender } from '../source/tender.ts';
-import type { ReportedChange } from '../store/store.ts';
-import type { RemovalReason } from './filter.ts';
-
-/** What a model answers about one tender. */
-export const JudgmentSchema = z.object({
-  publicationNumber: z.string(),
-  verdict: z.enum(['match', 'reject', 'unclear']),
-  /** How well the tender fits the profile. */
-  score: z.number().int().min(0).max(100),
-  confidence: z.number().min(0).max(1),
-  reason: z.string().trim().min(1),
-});
-export type Judgment = z.output<typeof JudgmentSchema>;
-
-export const DecisionSchema = JudgmentSchema.extend({
-  decidedBy: z.enum(['evaluate', 'investigate']),
-  /** What the model was shown. See `fingerprint`. */
-  seen: z.string(),
-});
-export type Decision = z.output<typeof DecisionSchema>;
+import type { ReportedChange, RunMetrics } from '../store/runs.ts';
+import { DecisionSchema, type Decision } from '../tender/judgment.ts';
+import type { Tender } from '../tender/tender.ts';
 
 export const LimitsSchema = z.object({
   /** After this many steps the run stops looking and reports what it has. */
@@ -32,21 +14,6 @@ export const LimitsSchema = z.object({
   evaluateBatch: z.number(),
 });
 export type Limits = z.output<typeof LimitsSchema>;
-
-export interface RunMetrics {
-  /** Tenders that the database holds as open. */
-  fetched: number;
-  /** Tenders removed before a model saw them, by reason. */
-  removed: Partial<Record<RemovalReason, number>>;
-  /** Tenders a model was asked about. */
-  evaluated: number;
-  investigated: number;
-  matched: number;
-  /** Tenders that the run did not get to decide. The next run judges them. Missing in runs from before it was recorded. */
-  undecided?: number;
-  steps: number;
-  costUsd: number;
-}
 
 const total = () =>
   new ReducedValue(z.number().default(0), { reducer: (sum: number, more: number) => sum + more });

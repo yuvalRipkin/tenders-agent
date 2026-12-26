@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Command, type BaseCheckpointSaver } from '@langchain/langgraph';
-import { createLogger, type Logger } from '../log.ts';
+import { createLogger, errorText, type Logger } from '../log.ts';
 import { ProfileSchema, type Profile } from '../profile.ts';
 import { buildGraph, DEFAULT_LIMITS, type GraphDeps } from './graph.ts';
 import { runMetrics, type AgentState, type AgentStateValue, type Limits } from './state.ts';
@@ -63,7 +63,7 @@ export class TendersAgent {
     const checked = ProfileSchema.parse(profile);
     return this.#alone(runId, () => {
       const input = { runId, profile: checked, limits: this.#limits };
-      this.#deps.store.startRun(runId, checked.id, this.#deps.now(), { automatic, input: JSON.stringify(input) });
+      this.#deps.store.runs.startRun(runId, checked.id, this.#deps.now(), { automatic, input: JSON.stringify(input) });
       return this.#invoke(runId, input, this.#limits);
     });
   }
@@ -76,8 +76,8 @@ export class TendersAgent {
     return this.#alone(runId, async () => {
       const { store } = this.#deps;
       const saved = (await this.#graph.getState(configOf(runId))).values as Partial<AgentStateValue>;
-      const { pendingUsd = 0, input = null } = store.resumeInfo(runId) ?? {};
-      store.reopenRun(runId);
+      const { pendingUsd = 0, input = null } = store.runs.resumeInfo(runId) ?? {};
+      store.runs.reopenRun(runId);
       if (!saved.profile) {
         // It failed before its first step, so it starts over. Nothing was paid.
         if (!input) throw new Error(`Nothing was saved to continue run ${runId}`);
@@ -98,7 +98,7 @@ export class TendersAgent {
     const startedAt = performance.now();
     const ms = () => Math.round(performance.now() - startedAt);
     try {
-      const release = this.#deps.store.lockRuns();
+      const release = this.#deps.store.runs.lockRuns();
       let state: AgentStateValue;
       try {
         state = await work();
@@ -118,7 +118,7 @@ export class TendersAgent {
   async #forgetOldRuns(log: Logger): Promise<void> {
     const { store, now } = this.#deps;
     try {
-      for (const id of store.completedBefore(new Date(now().getTime() - KEEP_FINISHED_MS))) {
+      for (const id of store.runs.completedBefore(new Date(now().getTime() - KEEP_FINISHED_MS))) {
         await this.#checkpointer.deleteThread(id);
         await this.#checkpointer.deleteThread(deliveryThread(id));
       }
@@ -155,8 +155,7 @@ export class TendersAgent {
       } catch {
         // The saved state may be what failed. The first error is the one to report.
       }
-      const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-      store.failRun(runId, message, metrics, now());
+      store.runs.failRun(runId, errorText(error), metrics, now());
       throw error;
     }
   }

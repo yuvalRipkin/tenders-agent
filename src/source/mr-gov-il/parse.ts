@@ -1,8 +1,8 @@
 import { textContent } from 'domutils';
 import { findAll, findFirst, parseHtml, textOfFirst } from '../html.ts';
 import { UnexpectedPageError } from '../polite-fetcher.ts';
-import { parseIsraelDate, parseIsraelDateTime } from '../israel-time.ts';
-import type { Tender, TenderDetails, TenderDocument } from '../tender.ts';
+import { parseIsraelDate, parseIsraelDateTime } from '../../israel-time.ts';
+import type { Tender, TenderDetails, TenderDocument } from '../../tender/tender.ts';
 import { detailUrl, ORIGIN, STATUS_BY_TEXT } from './urls.ts';
 
 export interface SearchPage {

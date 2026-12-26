@@ -1,17 +1,18 @@
-import { BIDDABLE_STATUSES } from './graph/filter.ts';
-import type { Logger } from './log.ts';
-import { israelDate } from './source/israel-time.ts';
-import type { MrGovIlSource, SearchResult } from './source/mr-gov-il/source.ts';
-import { isSourceFailure, isVisitAllowed, OutsideVisitWindowError } from './source/polite-fetcher.ts';
-import type { TenderDetails, Tender } from './source/tender.ts';
-import type { SyncMetrics, SyncRecord, TenderStore } from './store/store.ts';
+import { israelDate } from '../israel-time.ts';
+import { errorText, type Logger } from '../log.ts';
+import type { MrGovIlSource, SearchResult } from '../source/mr-gov-il/source.ts';
+import { isSourceFailure, isVisitAllowed, OutsideVisitWindowError } from '../source/polite-fetcher.ts';
+import type { Store } from '../store/store.ts';
+import type { SyncMetrics, SyncRecord } from '../store/tenders.ts';
+import { BIDDABLE_STATUSES } from '../tender/filter.ts';
+import type { TenderDetails, Tender } from '../tender/tender.ts';
 
 /** 2,000 tenders. The open list had 22 pages on 2026-12-25. */
 const MAX_LIST_PAGES = 100;
 
 export interface SyncDeps {
   source: Pick<MrGovIlSource, 'searchTenders' | 'getTenderDetails'>;
-  store: TenderStore;
+  store: Store;
   now: () => Date;
   log: Logger;
 }
@@ -24,20 +25,20 @@ export interface SyncDeps {
  * Throws when nothing of the list could be read.
  */
 export async function syncTenders({ source, store, now, log }: SyncDeps): Promise<SyncRecord> {
-  const release = store.lockSync();
+  const release = store.tenders.lockSync();
   try {
     // Before the sync is recorded, so that trying too early does not use up the day.
     if (!isVisitAllowed(now())) {
       throw new OutsideVisitWindowError('mr.gov.il allows automated visits only from 04:00 to 08:45 UTC');
     }
-    const id = store.startSync(now());
+    const id = store.tenders.startSync(now());
     log.info('sync started');
     let list: SearchResult;
     try {
       list = await source.searchTenders({ statuses: BIDDABLE_STATUSES, maxPages: MAX_LIST_PAGES });
       if (list.tenders.length === 0) throw new Error('The list of open tenders is empty');
     } catch (err) {
-      store.finishSync(id, { status: 'failed', error: describe(err), metrics: null }, now());
+      store.tenders.finishSync(id, { status: 'failed', error: errorText(err), metrics: null }, now());
       log.error({ err }, 'sync failed');
       throw err;
     }
@@ -47,7 +48,7 @@ export async function syncTenders({ source, store, now, log }: SyncDeps): Promis
     const unreadable = list.unreadable.filter((number) => number !== null);
     const complete = list.complete && unreadable.length === list.unreadable.length;
     if (!complete) log.warn({ read: list.tenders.length, total: list.total }, 'the list is not whole, so no tender was taken off');
-    const counts = store.saveList(list.tenders, complete, now(), unreadable);
+    const counts = store.tenders.saveList(list.tenders, complete, now(), unreadable);
     const pages = await readPages({ source, store, now, log }, list);
 
     const metrics: SyncMetrics = {
@@ -55,11 +56,11 @@ export async function syncTenders({ source, store, now, log }: SyncDeps): Promis
       complete,
       ...counts,
       ...pages.counts,
-      pagesLeft: store.pagesToRead(now()).length,
+      pagesLeft: store.tenders.pagesToRead(now()).length,
     };
-    store.finishSync(id, { status: 'completed', error: pages.failure, metrics }, now());
+    store.tenders.finishSync(id, { status: 'completed', error: pages.failure, metrics }, now());
     log.info({ ...metrics, ...(pages.failure ? { failure: pages.failure } : {}) }, 'sync finished');
-    return store.getSync(id)!;
+    return store.tenders.getSync(id)!;
   } finally {
     release();
   }
@@ -71,7 +72,7 @@ async function readPages({ source, store, now, log }: SyncDeps, list: SearchResu
   if (failure) return { counts, failure };
 
   const listed = new Map(list.tenders.map((t) => [t.publicationNumber, t]));
-  const numbers = store.pagesToRead(now());
+  const numbers = store.tenders.pagesToRead(now());
   log.info({ pages: numbers.length }, 'reading the pages of new and changed tenders');
   for (const number of numbers) {
     let details: TenderDetails;
@@ -80,15 +81,15 @@ async function readPages({ source, store, now, log }: SyncDeps, list: SearchResu
     } catch (err) {
       // Closing time says nothing about this page.
       if (!(err instanceof OutsideVisitWindowError)) {
-        store.pageFailed(number, now());
+        store.tenders.pageFailed(number, now());
         counts.pagesFailed += 1;
       }
       log.warn({ publicationNumber: number, err }, 'a page was not read');
       if (!isSourceFailure(err)) continue;
-      failure = describe(err);
+      failure = errorText(err);
       break;
     }
-    store.savePage(details, now());
+    store.tenders.savePage(details, now());
     counts.pagesRead += 1;
     if (details.problems.length > 0) {
       log.warn({ publicationNumber: number, problems: details.problems.length }, 'parts of a page were not read');
@@ -114,5 +115,3 @@ function hiddenChange(page: TenderDetails, listed: Tender | undefined): string |
   const differs = (['statusText', 'updatedOn', 'deadline'] as const).filter((field) => listed && page[field] !== listed[field]);
   return differs.length > 0 ? `the page and the list differ in ${differs.join(', ')}` : null;
 }
-
-const describe = (error: unknown) => (error instanceof Error ? `${error.name}: ${error.message}` : String(error));

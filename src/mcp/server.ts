@@ -1,16 +1,18 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { isBeforeDeadline, isBiddable } from '../graph/filter.ts';
 import type { Logger } from '../log.ts';
 import { ORIGIN } from '../source/mr-gov-il/urls.ts';
-import type { Tender, TenderDetails } from '../source/tender.ts';
+import type { Feedback } from '../store/feedback.ts';
+import type { SavedMatch } from '../store/matches.ts';
 import { titleMatches } from '../store/search.ts';
-import type { Feedback, SavedMatch, TenderStore } from '../store/store.ts';
+import type { Store } from '../store/store.ts';
+import { isBiddable, canBid } from '../tender/filter.ts';
+import type { Tender, TenderDetails } from '../tender/tender.ts';
 import { outsideText } from '../text.ts';
 
 export interface McpDependencies {
   /** Opened for reading only. */
-  store: TenderStore;
+  store: Store;
   /** The one thing another agent can write. */
   saveFeedback: (feedback: Omit<Feedback, 'createdAt'>, at: Date) => void;
   log: Logger;
@@ -78,17 +80,15 @@ const ISRAEL = new Intl.DateTimeFormat('sv-SE', {
   timeStyle: 'short',
 });
 
-const isOpen = (tender: Tender, now: Date) => isBiddable(tender) && isBeforeDeadline(tender, now);
-
-function dataAsOf(store: TenderStore): z.output<typeof DataAsOf> {
-  const sync = store.lastSync();
+function dataAsOf(store: Store): z.output<typeof DataAsOf> {
+  const sync = store.tenders.lastSync();
   return { synced_at: sync?.startedAt ?? null, complete: sync?.metrics?.complete ?? false };
 }
 
 function tenderOutput(tender: Tender, now: Date): z.output<typeof TenderOutput> {
   return {
     publication_number: tender.publicationNumber,
-    is_open: isBiddable(tender) && tender.deadline === null ? null : isOpen(tender, now),
+    is_open: isBiddable(tender) && tender.deadline === null ? null : canBid(tender, now),
     status: tender.status,
     deadline: tender.deadline,
     deadline_in_israel: tender.deadline && ISRAEL.format(new Date(tender.deadline)),
@@ -186,9 +186,9 @@ export function createMcpServer({ store, saveFeedback, log, now = () => new Date
       const after = input.closes_after ? Date.parse(input.closes_after) : -Infinity;
       const before = input.closes_before ? Date.parse(input.closes_before) : Infinity;
       const closes = (tender: Tender) => Date.parse(tender.deadline ?? '');
-      const listed = store.openTenders();
+      const listed = store.tenders.openTenders();
       const found = listed
-        .filter((t) => isOpen(t, at) && closes(t) >= after && closes(t) <= before)
+        .filter((t) => canBid(t, at) && closes(t) >= after && closes(t) <= before)
         .filter((t) => !input.words?.trim() || titleMatches([t.title, t.publisher, t.type ?? ''].join(' '), input.words))
         .sort((a, b) => closes(a) - closes(b));
       const { items, ...rest } = page(found, input);
@@ -206,13 +206,13 @@ export function createMcpServer({ store, saveFeedback, log, now = () => new Date
       annotations: reads,
     },
     answer('get_tender', ({ publication_number: number }) => {
-      const tender = store.getTender(number);
+      const tender = store.tenders.getTender(number);
       if (!tender) throw new CallError(`No saved tender has the publication number ${number}`);
-      const details = store.getTenderDetails(number);
+      const details = store.tenders.getTenderDetails(number);
       return {
         tender: tenderOutput(tender, now()),
         details: details && detailsOutput(details),
-        decisions: store.listMatches(number).map(matchOutput),
+        decisions: store.matches.listMatches(number).map(matchOutput),
       };
     }),
   );
@@ -239,9 +239,9 @@ export function createMcpServer({ store, saveFeedback, log, now = () => new Date
     answer('list_matches', (input) => {
       const at = now();
       const found = store
-        .listMatches()
+        .matches.listMatches()
         .filter((m) => m.verdict === input.verdict && (input.profile_id ?? m.profileId) === m.profileId)
-        .filter((m) => !input.open_only || isOpen(m.tender, at));
+        .filter((m) => !input.open_only || canBid(m.tender, at));
       const { items, ...rest } = page(found, input);
       return { ...rest, matches: items.map((match) => ({ ...matchOutput(match), tender: tenderOutput(match.tender, at) })) };
     }),
@@ -264,7 +264,7 @@ export function createMcpServer({ store, saveFeedback, log, now = () => new Date
     },
     answer('send_feedback', (input) => {
       const { publication_number: publicationNumber, profile_id: profileId, relevant } = input;
-      const judged = store.listMatches(publicationNumber).some((match) => match.profileId === profileId);
+      const judged = store.matches.listMatches(publicationNumber).some((match) => match.profileId === profileId);
       if (!judged) throw new CallError('That tender was not judged for that profile. list_matches shows the ones that were.');
       const note = outsideText(input.note ?? '', 500) || null;
       saveFeedback({ publicationNumber, profileId, relevant, note, source: 'agent' }, now());

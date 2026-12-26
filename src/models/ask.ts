@@ -1,5 +1,21 @@
 import type { z } from 'zod';
-import type { Paid } from '../graph/models.ts';
+
+export interface ModelUse {
+  model: string;
+  inputTokens: number;
+  /** Includes reasoning. */
+  outputTokens: number;
+}
+
+/** An answer and what it cost. */
+export interface Paid<T> {
+  value: T;
+  costUsd: number;
+  /** Which model answered, for the trace. */
+  use?: ModelUse;
+  /** What was wrong with the answer, or why there is none. The run records it and goes on. */
+  problem?: string;
+}
 
 /** `strong` is for the few questions that decide the most, `cheap` for the ones asked in bulk. */
 export type Tier = 'cheap' | 'strong';
@@ -76,6 +92,9 @@ export function mayBeBilled(error: unknown): boolean {
   }
   return true;
 }
+
+/** The provider would not take the request as it is. The text of a tender can cause it, and so can a wrong setting. */
+export const isRefused = (error: unknown) => (error as { status?: number }).status === 400;
 
 /**
  * The most that one question can cost. A token is never shorter than a byte, so the bytes of the

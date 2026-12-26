@@ -4,18 +4,19 @@
 //   pnpm paid:sample --profile profiles/software.json
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { filterTenders } from '../graph/filter.ts';
 import { createAgentModels } from '../models/agent-models.ts';
 import { modelFromEnvironment } from '../models/provider.ts';
 import { loadProfile } from '../profile.ts';
 import { parseDetailPage, parseSearchPage } from '../source/mr-gov-il/parse.ts';
+import { filterTenders } from '../tender/filter.ts';
+import { DEFAULT_PROFILE } from './files.ts';
 
 const PAGES = 'tests/fixtures/mr-gov-il';
 /** When the pages were saved, so that their tenders still count as open. */
 const SAVED_AT = new Date('2026-12-25T11:09:39Z');
 
 const { values } = parseArgs({
-  options: { profile: { type: 'string', default: 'profiles/software.json' } },
+  options: { profile: { type: 'string', default: DEFAULT_PROFILE } },
 });
 const profile = loadProfile(values.profile);
 const models = createAgentModels(modelFromEnvironment());

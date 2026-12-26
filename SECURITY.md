@@ -11,7 +11,7 @@
 | No traces go to LangSmith, whose client comes with LangGraph | `TendersAgent` refuses to start when an environment variable turns tracing on |
 | No paid model calls in CI | Workflows may not use secrets. Tests fail if CI holds a model key. Tests block the network |
 | A person approves each paid run that Claude starts | `ask` rule for `paid:*` scripts |
-| The daily schedule pays for at most one run a day, with at most one retry inside the same budget | `isDayDone` and `runToRetry` in `src/store/store.ts`, which reads the syncs and runs from the database |
+| The daily schedule pays for at most one run a day, with at most one retry inside the same budget | `isDayDone` and `runToRetry` in `src/store/days.ts`, which reads the syncs and runs from the database |
 | Working with saved tenders causes no request to mr.gov.il | The graph has no access to the site. Only the sync and `tenders:fetch` use `PoliteFetcher` |
 | No secrets in the repository | `.gitignore`, `deny` rules for reading `.env` files, and a test that looks for `.env` files, for Anthropic and OpenAI keys and for Telegram bot tokens |
 | Another agent that connects cannot cause a request to mr.gov.il, a paid call or a run | Its container has no network and no key. `tests/mcp/server.test.ts` checks that its code does not load the site reader, the models or Telegram |

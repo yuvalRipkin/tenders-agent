@@ -4,28 +4,28 @@ import path from 'node:path';
 import type Database from 'better-sqlite3';
 import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { TendersAgent } from '../src/graph/run.ts';
-import { createLogger } from '../src/log.ts';
-import { loadProfile } from '../src/profile.ts';
-import { parseSearchPage } from '../src/source/mr-gov-il/parse.ts';
-import { MrGovIlSource, type SearchResult } from '../src/source/mr-gov-il/source.ts';
-import { OutsideVisitWindowError, PoliteFetcher, SourceBlockedError } from '../src/source/polite-fetcher.ts';
-import type { Tender, TenderDetails } from '../src/source/tender.ts';
-import { openDatabase } from '../src/store/database.ts';
-import { TenderStore } from '../src/store/store.ts';
-import { syncTenders } from '../src/sync.ts';
-import { details, NOW, tender } from './helpers/tenders.ts';
+import { TendersAgent } from '../../src/graph/run.ts';
+import { createLogger } from '../../src/log.ts';
+import { loadProfile } from '../../src/profile.ts';
+import { parseSearchPage } from '../../src/source/mr-gov-il/parse.ts';
+import { MrGovIlSource, type SearchResult } from '../../src/source/mr-gov-il/source.ts';
+import { OutsideVisitWindowError, PoliteFetcher, SourceBlockedError } from '../../src/source/polite-fetcher.ts';
+import type { Tender, TenderDetails } from '../../src/tender/tender.ts';
+import { openDatabase } from '../../src/store/database.ts';
+import { Store } from '../../src/store/store.ts';
+import { syncTenders } from '../../src/daily/sync.ts';
+import { details, NOW, tender } from '../helpers/tenders.ts';
 
 const day = (n: number) => new Date(NOW.getTime() + n * 24 * 60 * 60_000);
 
 let dir: string;
 let db: Database.Database;
-let store: TenderStore;
+let store: Store;
 let asked: string[];
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), 'sync-'));
   db = openDatabase(path.join(dir, 'agent.sqlite'));
-  store = new TenderStore(db);
+  store = new Store(db);
   asked = [];
 });
 afterEach(() => {
@@ -97,11 +97,11 @@ describe('the daily sync', () => {
   it('marks a tender that left the list as not open, and opens it when it is back', async () => {
     await sync(day(0), [tender('1'), tender('2')]);
     expect((await sync(day(1), [tender('1')])).metrics).toMatchObject({ complete: true, delisted: 1 });
-    expect(store.getTender('2')?.status).toBe('unknown');
-    expect(store.openTenders().map((t) => t.publicationNumber)).toEqual(['1']);
+    expect(store.tenders.getTender('2')?.status).toBe('unknown');
+    expect(store.tenders.openTenders().map((t) => t.publicationNumber)).toEqual(['1']);
     expect((await sync(day(2), [tender('1')])).metrics?.delisted).toBe(0);
     await sync(day(3), [tender('1'), tender('2')]);
-    expect(store.getTender('2')?.status).toBe('open');
+    expect(store.tenders.getTender('2')?.status).toBe('open');
   });
 
   it.each<[string, Partial<SearchResult>]>([
@@ -113,19 +113,19 @@ describe('the daily sync', () => {
     const { metrics, error } = await sync(day(1), [tender('1')], { list });
     expect(metrics).toMatchObject({ complete: false, delisted: 0 });
     expect(error).toBe(list.failure ?? null);
-    expect(store.getTender('2')?.status).toBe('open');
+    expect(store.tenders.getTender('2')?.status).toBe('open');
   });
 
   it('keeps only the tender whose result could not be read, and takes the others off', async () => {
     await sync(day(0), [tender('1'), tender('2'), tender('3')]);
     const { metrics } = await sync(day(1), [tender('1')], { list: { total: 2, unreadable: ['2'] } });
     expect(metrics).toMatchObject({ complete: true, delisted: 1 });
-    expect([store.getTender('2')?.status, store.getTender('3')?.status]).toEqual(['open', 'unknown']);
+    expect([store.tenders.getTender('2')?.status, store.tenders.getTender('3')?.status]).toEqual(['open', 'unknown']);
   });
 
   it('keeps the listed deadline and status when the page does not show them', async () => {
     await sync(day(0), [tender('1')], { page: () => ({ status: 'unknown', statusText: 'חדש מאוד', deadline: null }) });
-    expect(store.getTender('1')).toEqual(tender('1'));
+    expect(store.tenders.getTender('1')).toEqual(tender('1'));
   });
 
   it('continues with the pages that are left after it was cut short', async () => {
@@ -171,12 +171,12 @@ describe('the daily sync', () => {
 
   it('uses the status and deadline of a page, which is newer than the list, and says that they differ', async () => {
     const { metrics } = await sync(day(0), [tender('1')], { page: () => ({ status: 'cancelled', statusText: 'מבוטל', title: 'אחר' }) });
-    expect(store.getTender('1')).toMatchObject({ status: 'cancelled', title: tender('1').title });
+    expect(store.tenders.getTender('1')).toMatchObject({ status: 'cancelled', title: tender('1').title });
     expect(metrics?.hiddenChanges).toBe(1);
     await sync(day(1), [tender('1')]);
-    expect(store.getTender('1')?.status).toBe('cancelled');
+    expect(store.tenders.getTender('1')?.status).toBe('cancelled');
     await sync(day(2), [tender('1', { updatedOn: '2026-12-27' })]);
-    expect(store.getTender('1')?.status).toBe('open');
+    expect(store.tenders.getTender('1')?.status).toBe('open');
   });
 
   it('notices a document that is newer than the update date', async () => {
@@ -188,19 +188,19 @@ describe('the daily sync', () => {
   it('records a list that could not be read, and changes nothing', async () => {
     await sync(day(0), [tender('1')]);
     await expect(sync(day(1), [])).rejects.toThrow('empty');
-    expect(store.getTender('1')?.status).toBe('open');
-    expect(store.isDayDone(day(1))).toBe(true);
-    expect(store.lastSync()?.startedAt).toBe(day(0).toISOString());
+    expect(store.tenders.getTender('1')?.status).toBe('open');
+    expect(store.days.isDayDone(day(1))).toBe(true);
+    expect(store.tenders.lastSync()?.startedAt).toBe(day(0).toISOString());
   });
 
   it('refuses to start outside the visiting hours, without using up the day', async () => {
     const early = new Date('2026-12-26T03:59:00Z');
     await expect(sync(early, [tender('1')])).rejects.toThrow('04:00 to 08:45');
-    expect(store.isDayDone(early)).toBe(false);
+    expect(store.days.isDayDone(early)).toBe(false);
   });
 
   it('runs one at a time', async () => {
-    const release = store.lockSync();
+    const release = store.tenders.lockSync();
     await expect(sync(day(0), [tender('1')])).rejects.toThrow(/Another sync/);
     release();
   });

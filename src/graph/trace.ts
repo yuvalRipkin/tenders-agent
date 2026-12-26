@@ -1,33 +1,13 @@
-import type { AgentModels, Paid } from './graph/models.ts';
-import type { Judgment } from './graph/state.ts';
-import { clean, type Logger } from './log.ts';
-import type { TenderStore } from './store/store.ts';
-
-/**
- * - `step`: a node of the graph
- * - `model`: one question to a model
- * - `tool`: one use of the saved tenders and the memory
- * - `choice`: which step the agent chose next, and the facts it chose by
- */
-export type TraceKind = 'step' | 'model' | 'tool' | 'choice';
-
-export interface TraceEvent {
-  id: number;
-  /** The step that made this call. Null for a step and for a choice. */
-  stepId: number | null;
-  kind: TraceKind;
-  name: string;
-  startedAt: string;
-  /** Null when it never ended, because the process was killed. */
-  ms: number | null;
-  costUsd: number;
-  error: string | null;
-  data: Record<string, unknown>;
-}
+import { clean, errorText, type Logger } from '../log.ts';
+import type { AgentModels } from '../models/agent-models.ts';
+import type { Paid } from '../models/ask.ts';
+import type { TraceEvent, TraceKind } from '../store/runs.ts';
+import type { Store } from '../store/store.ts';
+import type { Judgment } from '../tender/judgment.ts';
 
 type Data = TraceEvent['data'];
 
-const describeError = (error: unknown) => (error instanceof Error ? `${error.name}: ${error.message}` : 'not an Error object');
+const describeError = (error: unknown) => (error instanceof Error ? errorText(error) : 'not an Error object');
 
 interface Result {
   costUsd?: number;
@@ -41,13 +21,13 @@ interface Result {
  * A trace that cannot be saved does not stop the run.
  */
 export class Tracer {
-  readonly #store: TenderStore;
+  readonly #store: Store;
   readonly #now: () => Date;
   readonly #log: Logger;
   #runId = '';
   #stepId: number | null = null;
 
-  constructor({ store, now, log }: { store: TenderStore; now: () => Date; log: Logger }) {
+  constructor({ store, now, log }: { store: Store; now: () => Date; log: Logger }) {
     this.#store = store;
     this.#now = now;
     this.#log = log;
@@ -94,14 +74,14 @@ export class Tracer {
 
   #begin(kind: TraceKind, name: string) {
     const startedAt = performance.now();
-    const id = this.#try(() => this.#store.startEvent(this.#runId, { stepId: this.#stepId, kind, name }, this.#now()));
+    const id = this.#try(() => this.#store.runs.startEvent(this.#runId, { stepId: this.#stepId, kind, name }, this.#now()));
     const end = (result: () => Result) => {
       if (id === null) return;
       const ms = Math.round(performance.now() - startedAt);
       this.#try(() => {
         const { costUsd = 0, error, data = {} } = result();
         const message = error === undefined ? null : clean(describeError(error));
-        this.#store.endEvent(id, { ms, costUsd, error: message, data });
+        this.#store.runs.endEvent(id, { ms, costUsd, error: message, data });
       });
     };
     const finish = async <T>(work: () => T | Promise<T>, result: (value: T) => Result, input: Data = {}) => {

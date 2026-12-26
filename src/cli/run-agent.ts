@@ -10,17 +10,17 @@
 //                                      about $0.05.
 import { parseArgs } from 'node:util';
 import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
-import { readMaxCost } from '../budget.ts';
-import { TendersAgent } from '../graph/run.ts';
 import { renderResult } from '../graph/report.ts';
+import { TendersAgent } from '../graph/run.ts';
 import { runMetrics } from '../graph/state.ts';
 import { createLogger } from '../log.ts';
 import { createAgentModels } from '../models/agent-models.ts';
 import { modelFromEnvironment } from '../models/provider.ts';
 import { loadProfile } from '../profile.ts';
 import { openDatabase } from '../store/database.ts';
-import { ChatStore } from '../store/chat-store.ts';
-import { TenderStore } from '../store/store.ts';
+import { Store } from '../store/store.ts';
+import { DATABASE_FILE, CHECKPOINT_FILE } from './files.ts';
+import { readMaxCost } from './settings.ts';
 
 const { values } = parseArgs({
   options: { profile: { type: 'string' }, resume: { type: 'string' }, 'max-cost': { type: 'string' }, automatic: { type: 'boolean', default: false } },
@@ -35,17 +35,17 @@ const limits = values.resume ? {} : { maxCostUsd: readMaxCost(values['max-cost']
 const file = values.profile ? loadProfile(values.profile) : null;
 const runId = values.resume ?? crypto.randomUUID();
 const models = createAgentModels(
-  modelFromEnvironment(process.env, undefined, undefined, (usd) => store.setPendingCost(runId, usd)),
+  modelFromEnvironment(process.env, undefined, undefined, (usd) => store.runs.setPendingCost(runId, usd)),
 );
 
-const db = openDatabase('data/agent.sqlite');
-const checkpointer = SqliteSaver.fromConnString('data/checkpoints.sqlite');
-const store = new TenderStore(db);
-const sync = store.lastSync();
+const db = openDatabase(DATABASE_FILE);
+const checkpointer = SqliteSaver.fromConnString(CHECKPOINT_FILE);
+const store = new Store(db);
+const sync = store.tenders.lastSync();
 if (!sync) throw new Error('No tenders are saved yet. Run `pnpm tenders:sync` first. Nothing was paid.');
 const log = createLogger();
 // A change that the person accepted in the conversation counts before the file.
-const { profile, fileChanged } = file ? new ChatStore(db).currentProfile(file) : { profile: null, fileChanged: false };
+const { profile, fileChanged } = file ? store.chat.currentProfile(file) : { profile: null, fileChanged: false };
 if (fileChanged) log.warn({ file: values.profile }, 'the profile file was edited after a change in the conversation, which still counts. See DESIGN.md');
 const agent = new TendersAgent({
   store,
@@ -61,7 +61,7 @@ try {
 } catch {
   // The agent logged the error. A run that could not begin, because another one is working, has
   // nothing to continue.
-  if (store.getRun(runId)) log.info({ runId, command: `pnpm paid:run --resume ${runId}` }, 'the run can be resumed');
+  if (store.runs.getRun(runId)) log.info({ runId, command: `pnpm paid:run --resume ${runId}` }, 'the run can be resumed');
   process.exitCode = 1;
 } finally {
   checkpointer.db.close();

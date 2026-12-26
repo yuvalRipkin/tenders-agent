@@ -1,20 +1,15 @@
-import { isBeforeDeadline, isBiddable } from '../graph/filter.ts';
+import { formatIsraelTime } from '../israel-time.ts';
 import type { Profile } from '../profile.ts';
-import type { Tender } from '../source/tender.ts';
-import type { SavedMatch, SyncRecord } from '../store/store.ts';
+import type { SavedMatch } from '../store/matches.ts';
+import type { SyncRecord } from '../store/tenders.ts';
+import { mayBeOpen } from '../tender/filter.ts';
+import type { Tender } from '../tender/tender.ts';
 import { plain } from '../text.ts';
 
 export type Language = 'he' | 'en';
 
 /** The agent answers in the language of the message. */
 export const languageOf = (message: string): Language => (/[א-ת]/.test(message) || !/[a-z]/i.test(message) ? 'he' : 'en');
-
-const time = (locale: string) =>
-  new Intl.DateTimeFormat(locale, {
-    timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-  });
-const TIME = { he: time('he-IL'), en: time('en-GB') };
-export const formatTime = (iso: string, language: Language) => TIME[language].format(new Date(iso));
 
 const list = (titles: readonly { title: string; number: string }[]) =>
   titles.map(({ title, number }) => `- ${plain(title)} (${number})`).join('\n');
@@ -161,8 +156,8 @@ export function renderTender(tender: Tender, position: number, match: SavedMatch
   return [
     `### ${position}. ${plain(tender.title)}`,
     `- ${t.publisher}: ${plain(tender.publisher)}`,
-    `- ${t.deadline}: ${tender.deadline ? formatTime(tender.deadline, language) : t.noDeadline}`,
-    ...(isBiddable(tender) && (tender.deadline === null || isBeforeDeadline(tender, now)) ? [] : [`- ${t.notOpen}`]),
+    `- ${t.deadline}: ${tender.deadline ? formatIsraelTime(tender.deadline, language) : t.noDeadline}`,
+    ...(mayBeOpen(tender, now) ? [] : [`- ${t.notOpen}`]),
     ...(match ? [`- ${t.fit(match.score)}`, `- ${t.assessment}: ${plain(match.reason)}`] : []),
     `- [${t.official}](${tender.url})`,
   ].join('\n');
@@ -171,7 +166,7 @@ export function renderTender(tender: Tender, position: number, match: SavedMatch
 export function renderFreshness(sync: SyncRecord, language: Language): string {
   const t = TEXTS[language];
   const isWhole = !sync.error && sync.metrics?.complete;
-  return [...(isWhole ? [] : [t.incomplete]), t.lastRead(formatTime(sync.startedAt, language))].join('\n');
+  return [...(isWhole ? [] : [t.incomplete]), t.lastRead(formatIsraelTime(sync.startedAt, language))].join('\n');
 }
 
 /** Every difference between the two, so that what the person accepts is what is saved. */

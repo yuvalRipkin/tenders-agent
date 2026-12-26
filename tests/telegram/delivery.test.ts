@@ -6,9 +6,8 @@ import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Conversation } from '../../src/chat/conversation.ts';
 import { createLogger } from '../../src/log.ts';
-import { ChatStore } from '../../src/store/chat-store.ts';
 import { openDatabase } from '../../src/store/database.ts';
-import { TenderStore } from '../../src/store/store.ts';
+import { Store } from '../../src/store/store.ts';
 import { TelegramBot } from '../../src/telegram/bot.ts';
 import { ReportDelivery } from '../../src/telegram/delivery.ts';
 import { runMessenger } from '../../src/telegram/messenger.ts';
@@ -23,14 +22,14 @@ const LONG = Array.from({ length: 3 }, (_, i) => `### מכרז ${i}\n- ${'א'.re
 let dir: string;
 let open: Database.Database[];
 let telegram: FakeTelegram;
-let store: TenderStore;
+let store: Store;
 let db: Database.Database;
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), 'delivery-'));
   telegram = new FakeTelegram();
   db = openDatabase(path.join(dir, 'agent.sqlite'));
   open = [db];
-  store = new TenderStore(db);
+  store = new Store(db);
 });
 afterEach(() => {
   open.forEach((d) => d.close());
@@ -38,7 +37,7 @@ afterEach(() => {
 });
 
 function finishRun(id: string, report: string | null, at = NOW) {
-  store.startRun(id, 'p', at);
+  store.runs.startRun(id, 'p', at);
   db.prepare(`UPDATE runs SET status = 'completed', finished_at = ?, report = ? WHERE id = ?`).run(at.toISOString(), report, id);
 }
 
@@ -176,14 +175,14 @@ describe('runMessenger', () => {
   class Stopped extends Error {}
   const model = new FakeModel();
   const conversation = () => new Conversation({
-    store, chat: new ChatStore(db), connect: model.connect, now: () => NOW, log: createLogger({ write: () => undefined }),
+    store, connect: model.connect, now: () => NOW, log: createLogger({ write: () => undefined }),
     profile: { id: 'p', goal: 'g', description: 'd', exclusions: [] },
   });
 
   it('answers a message between two looks at the reports', async () => {
     model.answers.push(plan({ ask_back: 'Which one?' }));
     telegram.write('hmm ok then', ME);
-    store.saveDayChecks([{ day: '2026-12-25', result: 'ok' }], NOW);
+    store.days.saveDayChecks([{ day: '2026-12-25', result: 'ok' }], NOW);
     const bot = new TelegramBot({ token: FakeTelegram.token, chatId: ME }, (input, init) =>
       telegram.texts.length > 0 ? Promise.reject(new TypeError('stop')) : telegram.fetch(input, init));
     const done = runMessenger({ ...deps(), conversation: conversation(), bot, sleep: () => Promise.reject(new Stopped()) });
@@ -195,8 +194,8 @@ describe('runMessenger', () => {
     finishRun('r1', REPORT);
     await delivery().advance();
     telegram.press('send:r1', ME);
-    const save = store.saveReportAnswer.bind(store);
-    store.saveReportAnswer = () => { throw new Error('disk full'); };
+    const save = store.runs.saveReportAnswer.bind(store.runs);
+    store.runs.saveReportAnswer = () => { throw new Error('disk full'); };
     const waits: number[] = [];
     await expect(runMessenger({
       ...deps(),
@@ -204,7 +203,7 @@ describe('runMessenger', () => {
       now: () => { if (telegram.texts.length > 1) throw new Stopped(); return NOW; },
       sleep: (ms) => {
         waits.push(ms);
-        if (waits.length === 2) store.saveReportAnswer = save;
+        if (waits.length === 2) store.runs.saveReportAnswer = save;
         return waits.length > 2 ? Promise.reject(new Stopped()) : Promise.resolve();
       },
       bot: new TelegramBot({ token: FakeTelegram.token, chatId: ME }, (input, init) =>
@@ -230,7 +229,7 @@ describe('runMessenger', () => {
       return telegram.fetch(input, init);
     };
     finishRun('r1', REPORT);
-    store.saveDayChecks([{ day: '2026-12-25', result: 'ok' }], NOW);
+    store.days.saveDayChecks([{ day: '2026-12-25', result: 'ok' }], NOW);
     const done = runMessenger({
       ...all,
       conversation: conversation(),

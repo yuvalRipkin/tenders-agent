@@ -1,6 +1,23 @@
 # Design
 
-Status: the reader for mr.gov.il (`src/source/`), the daily sync (`src/sync.ts`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`), the connection for other agents (`src/mcp/`), the conversation (`src/chat/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. On 2026-12-25 the OpenAI models judged the saved pages for both profiles (`paid:sample`). The full agent also ran on real tenders from another agent's export ([README.md](README.md) shows it). The first sync of the live site was made on 2026-12-26.
+Status: the reader for mr.gov.il (`src/source/`), the daily work (`src/daily/`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`), the connection for other agents (`src/mcp/`), the conversation (`src/chat/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. On 2026-12-25 the OpenAI models judged the saved pages for both profiles (`paid:sample`). The full agent also ran on real tenders from another agent's export ([README.md](README.md) shows it). The first sync of the live site was made on 2026-12-26.
+
+## Structure of the code
+
+A file in `src/` imports only from its own folder and from the rows below its own, also for types. `tests/architecture.test.ts` fails when one does not.
+
+| Folder | What it holds |
+| --- | --- |
+| `cli/` | One file for each command, and their settings. Everything is put together here |
+| `telegram/` | Sending to Telegram and reading from it |
+| `daily/`, `chat/`, `mcp/`, `eval/` | The sync, schedule, day checks and reminders, the conversation, the connection for other agents, and the accuracy evaluation. None of them imports another |
+| `graph/` | The graph, its state, the report and the trace |
+| `models/` | Prompts, providers, prices and the cost limit |
+| `source/`, `store/` | Reading mr.gov.il, and the database. Neither knows the other |
+| `tender/` | What a tender is, which ones can be bid on, and what a judgment of one holds |
+| `log.ts`, `text.ts`, `israel-time.ts`, `profile.ts` | Used everywhere |
+
+`Store` (`src/store/store.ts`) has one part for each subject, such as `store.tenders` and `store.runs`, each in its own file. A new subject gets a new file.
 
 ## Two parts: collecting and working
 
@@ -122,7 +139,7 @@ The checkpointer package asks for `better-sqlite3` 12, which needs an install sc
 - The time is in UTC, like the visiting hours of the site, so it fits in winter and summer time.
 - At most one automatic run a day. Any run after the first sync of the day counts, also one that a person started, so a restart never pays twice. An earlier run does not count, because it did not see the new tenders.
 - A daily run that failed or crashed is continued once, 30 minutes later, from the step that failed and on saved data. Both attempts share one budget. After that a person decides. A run that a person started is never tried again by itself (`runToRetry`).
-- When the site refuses or does not answer at the start of the list, that day has no more syncs and no paid run. A sync that was cut short later is followed by the run, on what is saved. A sync that crashed is started again. After a sync, the run can start at any hour of that day. `tests/schedule.test.ts` plays the loop on a fake clock.
+- When the site refuses or does not answer at the start of the list, that day has no more syncs and no paid run. A sync that was cut short later is followed by the run, on what is saved. A sync that crashed is started again. After a sync, the run can start at any hour of that day. `tests/daily/schedule.test.ts` plays the loop on a fake clock.
 - When the host was off at the planned time, the work starts once it is back and online, if the site stays open for 30 more minutes.
 - A sync or run that could not begin, for example because a person started another one, cost nothing and is tried again after 10 minutes.
 - All state is in `/app/data`, on a volume: the database, the checkpoints, and the fetcher's lock and last request time.
@@ -142,7 +159,7 @@ The log does not show single model calls or why a tender was decided. The trace 
 
 ## Trace and run numbers
 
-`Tracer` (`src/trace.ts`) saves what a run did in the table `run_events`, so every run can be explained later. `pnpm runs:show` lists the last runs with their numbers, and `pnpm runs:show <run id> --trace` shows one step by step. Both are free.
+`Tracer` (`src/graph/trace.ts`) saves what a run did in the table `run_events`, so every run can be explained later. `pnpm runs:show` lists the last runs with their numbers, and `pnpm runs:show <run id> --trace` shows one step by step. Both are free.
 
 | Kind | One for each | What it holds |
 | --- | --- | --- |
@@ -234,7 +251,7 @@ flowchart LR
 
 ### Alerts
 
-`src/day-check.ts` decides from the database how each day ended: a completed run after the sync is good. Anything else is not. It waits while the schedule may still try again, so there is at most one alert for a day. The exception is a failed sync that a person fixed by hand: a run that then fails gets its own alert. A missed day is known when the site closes, at 08:45 UTC. When the sync worked but no run could start, the schedule tries until the day is over in UTC, so that alert comes at night. A run whose process is gone is recognised by its free lock. An alert that could not be sent is tried again.
+`src/daily/day-check.ts` decides from the database how each day ended: a completed run after the sync is good. Anything else is not. It waits while the schedule may still try again, so there is at most one alert for a day. The exception is a failed sync that a person fixed by hand: a run that then fails gets its own alert. A missed day is known when the site closes, at 08:45 UTC. When the sync worked but no run could start, the schedule tries until the day is over in UTC, so that alert comes at night. A run whose process is gone is recognised by its free lock. An alert that could not be sent is tried again.
 
 **It runs on the same server as the agent, so it cannot tell when that server is off, offline or without Docker.** The alert about those days comes when the server is back. Nothing is sent either when the bot token is wrong or the database cannot be read. Only something outside the server can notice these at once, and that is not built.
 
@@ -242,7 +259,7 @@ A completed run is good also when the site was read only in part. Its report say
 
 ### Deadline reminders
 
-`src/reminders.ts` decides from the database which reminders are due, without a model, and `src/telegram/reminders.ts` sends them.
+`src/daily/reminders.ts` decides from the database which reminders are due, without a model, and `src/telegram/reminders.ts` sends them.
 
 - **Which tenders:** those of the current profile in a report that a person approved, also the ones marked as worth a check, and those that the report showed only because they changed. They must still be open. A tender whose newest feedback from the person says not relevant is left out. Feedback of another agent changes nothing.
 - **When:** 7 days before the deadline and again 2 days before, counted on the calendar in Israel. When a day was missed, the reminder comes on the next one. It starts between 08:00 and 21:00 in Israel, also in summer time, and after the sync of the day, so that a deadline that moved this morning is known. If the sync failed or did not happen, it does not wait longer than the visiting hours, and says when the site was last read. There is none on the day the report was approved, because the report shows the deadline.
@@ -312,7 +329,7 @@ On 2026-12-26 the reader sent 12 requests inside the visiting hours. The site an
 
 ## Testing
 
-`tests/graph/run.test.ts` runs the whole graph on made-up tenders with a fake model, including a second run that must report nothing. `tests/sync.test.ts` goes from the saved pages through the sync to a report and back again the next day, when it must read one list page, no tender page, and report nothing. `tests/e2e.test.ts` does the same with the real prompts and checks of the answers, a fake provider below them, and the files opened again for each step: one tender fits, one is unclear, one is excluded by code and the rest are rejected. The second run must report nothing and ask no model about any tender. The next day only a new tender may be judged and reported.
+`tests/graph/run.test.ts` runs the whole graph on made-up tenders with a fake model, including a second run that must report nothing. `tests/daily/sync.test.ts` goes from the saved pages through the sync to a report and back again the next day, when it must read one list page, no tender page, and report nothing. `tests/e2e.test.ts` does the same with the real prompts and checks of the answers, a fake provider below them, and the files opened again for each step: one tender fits, one is unclear, one is excluded by code and the rest are rejected. The second run must report nothing and ask no model about any tender. The next day only a new tender may be judged and reported.
 
 ## Accuracy evaluation
 

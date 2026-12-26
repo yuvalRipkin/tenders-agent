@@ -1,4 +1,4 @@
-import type { Tender, TenderDetails } from '../../src/source/tender.ts';
+import type { Tender, TenderDetails } from '../../src/tender/tender.ts';
 
 export const NOW = new Date('2026-12-26T05:00:00Z');
 

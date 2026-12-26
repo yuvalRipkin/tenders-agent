@@ -3,14 +3,12 @@ import { z } from 'zod';
 import { renderResult } from '../graph/report.ts';
 import { deliveryThread, KEEP_FINISHED_MS, refuseTracing } from '../graph/run.ts';
 import type { Logger } from '../log.ts';
-import type { TenderStore } from '../store/store.ts';
-import type { TelegramBot, Update } from './bot.ts';
+import type { Store } from '../store/store.ts';
+import { BETWEEN_MESSAGES_MS, type TelegramBot, type Update } from './bot.ts';
 import { readyNotice, toMessages } from './text.ts';
 
 /** An older report is not announced, for example when Telegram is set up later. */
 const ANNOUNCE_WITHIN_MS = 2 * 24 * 60 * 60_000;
-/** Telegram asks for at most one message a second in a chat. */
-export const BETWEEN_MESSAGES_MS = 1_100;
 
 const DeliveryState = new StateSchema({
   runId: z.string(),
@@ -22,7 +20,7 @@ const DeliveryState = new StateSchema({
 
 export interface DeliveryDeps {
   bot: TelegramBot;
-  store: TenderStore;
+  store: Store;
   checkpointer: BaseCheckpointSaver;
   now: () => Date;
   sleep: (ms: number) => Promise<unknown>;
@@ -52,14 +50,14 @@ function buildDelivery({ bot, store, sleep }: DeliveryDeps, checkpointer: BaseCh
     })
     .addNode('send', async ({ runId, messages, sent }) => {
       const message = messages[sent];
-      if (store.reportAnswer(runId) !== true || message === undefined) throw new Error('Nothing approved to send');
+      if (store.runs.reportAnswer(runId) !== true || message === undefined) throw new Error('Nothing approved to send');
       if (sent > 0) await sleep(BETWEEN_MESSAGES_MS);
       await bot.send(message);
       return { sent: sent + 1 };
     })
     .addEdge(START, 'announce')
     .addEdge('announce', 'approve')
-    .addConditionalEdges('approve', ({ runId }) => (store.reportAnswer(runId) === true ? 'send' : END), ['send', END])
+    .addConditionalEdges('approve', ({ runId }) => (store.runs.reportAnswer(runId) === true ? 'send' : END), ['send', END])
     .addConditionalEdges('send', ({ messages, sent }) => (sent < messages.length ? 'send' : END), ['send', END])
     .compile({ checkpointer });
 }
@@ -79,7 +77,7 @@ export class ReportDelivery {
   async advance(): Promise<void> {
     const { store, now, log } = this.#deps;
     const announceSince = new Date(now().getTime() - ANNOUNCE_WITHIN_MS).toISOString();
-    for (const run of store.runsToReport(new Date(now().getTime() - KEEP_FINISHED_MS))) {
+    for (const run of store.runs.runsToReport(new Date(now().getTime() - KEEP_FINISHED_MS))) {
       try {
         const saved = await this.#read(run.id);
         if (!saved.exists) {
@@ -87,10 +85,10 @@ export class ReportDelivery {
           await this.#invoke(run.id, {
             runId: run.id,
             notice: readyNotice(run.report?.match(/^### /gm)?.length ?? 0),
-            messages: toMessages(renderResult(run, run.metrics ?? {}, store.lastSyncBefore(run.finishedAt))),
+            messages: toMessages(renderResult(run, run.metrics ?? {}, store.tenders.lastSyncBefore(run.finishedAt))),
           });
           log.info({ runId: run.id }, 'asked for approval to send the report');
-        } else if (saved.unfinished && !(saved.waits && store.reportAnswer(run.id) === null)) {
+        } else if (saved.unfinished && !(saved.waits && store.runs.reportAnswer(run.id) === null)) {
           await this.#continue(run.id, saved.waits);
         }
       } catch (err) {
@@ -110,10 +108,10 @@ export class ReportDelivery {
     // Only the chat that got the question may answer it.
     if (!query?.message || query.message.chat.id !== bot.chatId || !runId) return;
     const saved = await this.#read(runId);
-    const isNew = saved.exists && store.reportAnswer(runId) === null;
+    const isNew = saved.exists && store.runs.reportAnswer(runId) === null;
     const approved = answer === 'send';
     if (isNew) {
-      store.saveReportAnswer(runId, approved, now());
+      store.runs.saveReportAnswer(runId, approved, now());
       log.info({ runId, approved }, 'the report was answered');
     }
     // Telegram refuses this for an old press. The message must still show the answer.
@@ -137,7 +135,7 @@ export class ReportDelivery {
 
   async #continue(runId: string, waits: boolean): Promise<void> {
     await this.#invoke(runId, waits ? new Command<unknown, typeof DeliveryState.Update, never>({ resume: true }) : null);
-    if (this.#deps.store.reportAnswer(runId)) this.#deps.log.info({ runId }, 'report sent');
+    if (this.#deps.store.runs.reportAnswer(runId)) this.#deps.log.info({ runId }, 'report sent');
   }
 
   async #read(runId: string) {

@@ -6,18 +6,19 @@ import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import type { AgentModels } from '../../src/graph/models.ts';
-import { renderResult } from '../../src/graph/report.ts';
 import { DEFAULT_LIMITS } from '../../src/graph/graph.ts';
+import { renderResult } from '../../src/graph/report.ts';
 import { TendersAgent, type AgentOptions } from '../../src/graph/run.ts';
-import { runMetrics, type Judgment } from '../../src/graph/state.ts';
+import { runMetrics } from '../../src/graph/state.ts';
 import { createLogger } from '../../src/log.ts';
-import { createAgentModels } from '../../src/models/agent-models.ts';
+import { createAgentModels, type AgentModels } from '../../src/models/agent-models.ts';
 import { loadProfile, type Profile } from '../../src/profile.ts';
 import { parseSearchPage } from '../../src/source/mr-gov-il/parse.ts';
-import type { Tender, TenderDetails } from '../../src/source/tender.ts';
 import { openDatabase } from '../../src/store/database.ts';
-import { TenderStore, type SyncMetrics } from '../../src/store/store.ts';
+import { Store } from '../../src/store/store.ts';
+import type { SyncMetrics } from '../../src/store/tenders.ts';
+import type { Judgment } from '../../src/tender/judgment.ts';
+import type { Tender, TenderDetails } from '../../src/tender/tender.ts';
 import { details, NOW, tender } from '../helpers/tenders.ts';
 
 const profile: Profile = { id: 'p1', goal: 'מכרזי תוכנה', description: 'חברת תוכנה', exclusions: ['אספקת'] };
@@ -38,10 +39,10 @@ afterEach(() => {
   rmSync(dir, { recursive: true });
 });
 
-function openStore(): TenderStore {
+function openStore(): Store {
   const db = openDatabase(path.join(dir, 'agent.sqlite'));
   open.push(db);
-  return new TenderStore(db);
+  return new Store(db);
 }
 
 function openCheckpoints(): SqliteSaver {
@@ -71,10 +72,10 @@ function setUp(
     ...options.models,
   };
   const store = openStore();
-  if (listed.length > 0) store.saveList(listed, true, options.now ?? NOW);
+  if (listed.length > 0) store.tenders.saveList(listed, true, options.now ?? NOW);
   for (const t of listed) {
     const page = options.pages?.[t.publicationNumber];
-    if (page !== null) store.savePage({ ...details(t.publicationNumber, t), ...page }, options.now ?? NOW);
+    if (page !== null) store.tenders.savePage({ ...details(t.publicationNumber, t), ...page }, options.now ?? NOW);
   }
   const agent = new TendersAgent({
     store,
@@ -98,12 +99,12 @@ describe('a run', () => {
     const state = await agent.start(profile, 'r1');
     expect(calls).toEqual(['evaluate 1']);
     expect(reported(state)).toEqual(['1']);
-    expect(store.getRun('r1')).toMatchObject({
+    expect(store.runs.getRun('r1')).toMatchObject({
       status: 'completed',
       report: state.report,
       metrics: { fetched: 2, removed: { excluded: 1 }, evaluated: 1, matched: 1, steps: 4 },
     });
-    expect(store.getRun('r1')?.metrics?.costUsd).toBeCloseTo(0.01);
+    expect(store.runs.getRun('r1')?.metrics?.costUsd).toBeCloseTo(0.01);
   });
 
   it('does not judge or report the same tender in a second run', async () => {
@@ -190,17 +191,17 @@ describe('a run', () => {
       models: {
         evaluate,
         investigate: () => {
-          first.store.setPendingCost('r1', 0.01);
+          first.store.runs.setPendingCost('r1', 0.01);
           return how === 'a lost request' ? Promise.reject(new Error('lost')) : Promise.resolve({ value: null, costUsd: 0.01 });
         },
       },
     });
     await first.agent.start(profile, 'r1').catch(() => setUp(listed).agent.resume('r1'));
-    expect(first.store.getRun('r1')?.status).toBe('completed');
+    expect(first.store.runs.getRun('r1')?.status).toBe('completed');
     const second = setUp(listed, { models: { evaluate } });
     await second.agent.start(profile);
     expect(second.calls).toEqual(['investigate 1', 'investigate 2']);
-    expect(second.store.lastAsked(profile.id).size).toBe(0);
+    expect(second.store.matches.lastAsked(profile.id).size).toBe(0);
   });
 
   it('works through a backlog over several days, also when new tenders keep coming', async () => {
@@ -257,7 +258,7 @@ describe('a run', () => {
     it.each([[3, listed], [10, listed], [10, [tender('1')]]])('fails when it refuses every tender, with %i in a batch', async (evaluateBatch, all) => {
       const { agent, store } = setUp(all, { limits: { evaluateBatch }, models: { evaluate: wrong } });
       await expect(agent.start(profile, 'r1')).rejects.toThrow('400');
-      expect(store.getRun('r1')?.status).toBe('failed');
+      expect(store.runs.getRun('r1')?.status).toBe('failed');
     });
 
     it('fails when it starts to refuse everything in the middle of a run', async () => {
@@ -309,7 +310,7 @@ describe('a run', () => {
     const state = await agent.start(profile);
     expect(state.report).toBeNull();
     expect(state.problems.join('\n')).toMatch(/9, which was not asked[^]*invalid answer «null»[^]*invalid answer .*700[^]*no answer about 2/);
-    expect(store.decidedNumbers(profile).size).toBe(0);
+    expect(store.matches.decidedNumbers(profile).size).toBe(0);
   });
 
   it('records why a model gave no answer, counts its cost, and leaves the tender for the next run', async () => {
@@ -332,7 +333,7 @@ describe('a run', () => {
     expect(state.costUsd).toBeCloseTo(0.1);
     expect(renderResult(state, runMetrics(state), SYNC)).toMatch(/^ההרצה לא הושלמה: 2 מכרזים לא הוכרעו וייבדקו שוב בהרצה הבאה/);
     expect(state.report).toBeNull();
-    expect(store.decidedNumbers(profile).size).toBe(0);
+    expect(store.matches.decidedNumbers(profile).size).toBe(0);
   });
 
   it('shows an unclear tender once when its page fails on a second day', async () => {
@@ -341,7 +342,7 @@ describe('a run', () => {
       Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, 'unclear')), costUsd: 0 });
     const run = (n: number, failed = true) => {
       const { agent, store } = setUp([tender('1')], { models: { evaluate }, pages: { 1: null }, now: day(n) });
-      if (failed) store.pageFailed('1', day(n));
+      if (failed) store.tenders.pageFailed('1', day(n));
       return agent.start(profile);
     };
     expect((await run(-1, false)).report).toBeNull();
@@ -381,7 +382,7 @@ describe('a run', () => {
     expect(state.investigated).toEqual(['1']);
     expect(state.problems).toEqual(['investigate: the page of 1 was not saved yet']);
     expect(calls).toEqual([]);
-    expect(store.decidedNumbers(profile).size).toBe(0);
+    expect(store.matches.decidedNumbers(profile).size).toBe(0);
   });
 });
 
@@ -458,7 +459,7 @@ describe('a tender that changed after it was decided', () => {
     expect(evaluated(second.calls)).toEqual([]);
     expect(state.report).toMatch(/^## עדכונים במכרזים שכבר דווחו \(1\)/);
     expect(state.report).toContain('- מועד אחרון להגשה: 28.02.2027, 12:00 (קודם: 31.01.2027, 12:00)');
-    expect(second.store.getRun('r2')?.report).toBe(state.report);
+    expect(second.store.runs.getRun('r2')?.report).toBe(state.report);
     expect((await setUp(results).agent.start(profile)).report).toBeNull();
   });
 
@@ -480,13 +481,13 @@ describe('a sync during a run', () => {
     const { agent, store } = setUp([tender('1')], {
       models: {
         evaluate: () => {
-          store.saveList([tender('1', { deadline })], true, NOW);
+          store.tenders.saveList([tender('1', { deadline })], true, NOW);
           return Promise.resolve({ value: [judge('1')], costUsd: 0 });
         },
       },
     });
     expect((await agent.start(profile)).report).toContain('05.01.2027, 12:00');
-    expect(store.changedSinceReported(profile, NOW)).toEqual([]);
+    expect(store.matches.changedSinceReported(profile, NOW)).toEqual([]);
   });
 });
 
@@ -510,14 +511,14 @@ describe('a run that failed', () => {
 
   it('continues from the last finished step after the files are opened again', async () => {
     const { store } = await failHalfway();
-    expect(store.getRun('r1')).toMatchObject({ status: 'failed', error: 'Error: model is down' });
-    expect(store.getRun('r1')?.metrics?.costUsd).toBeCloseTo(0.2);
+    expect(store.runs.getRun('r1')).toMatchObject({ status: 'failed', error: 'Error: model is down' });
+    expect(store.runs.getRun('r1')?.metrics?.costUsd).toBeCloseTo(0.2);
 
     const second = setUp(results);
     const state = await second.agent.resume('r1');
     expect(second.calls).toEqual(['evaluate 1']);
     expect(reported(state)).toEqual(['1', '2']);
-    expect(store.getRun('r1')).toMatchObject({ status: 'completed', error: null });
+    expect(store.runs.getRun('r1')).toMatchObject({ status: 'completed', error: null });
     await expect(second.agent.resume('r1')).rejects.toThrow(/No unfinished run/);
   });
 
@@ -534,7 +535,7 @@ describe('a run that failed', () => {
         models: {
           evaluate: (p, ts) => {
             batches += 1;
-            first.store.setPendingCost('r1', batches === 1 ? 0.03 : highestCostUsd);
+            first.store.runs.setPendingCost('r1', batches === 1 ? 0.03 : highestCostUsd);
             return batches === 1 ? judged(p, ts) : Promise.reject(new Error('lost'));
           },
         },
@@ -569,7 +570,7 @@ describe('a run that failed', () => {
         limits: { maxCostUsd: 0.1 },
         models: {
           evaluate: (p, ts) => {
-            first.store.setPendingCost('r1', 0.03);
+            first.store.runs.setPendingCost('r1', 0.03);
             vi.spyOn(SqliteSaver.prototype, 'put').mockRejectedValue(new Error('disk full'));
             return judged(p, ts);
           },
@@ -587,7 +588,7 @@ describe('a run that failed', () => {
         limits: { maxCostUsd: 0.04 },
         models: {
           evaluate: () => {
-            first.store.setPendingCost('r1', 0.05);
+            first.store.runs.setPendingCost('r1', 0.05);
             return Promise.reject(new Error('lost'));
           },
         },
@@ -596,7 +597,7 @@ describe('a run that failed', () => {
       const second = setUp(tenders);
       await expect(second.agent.resume('r1')).rejects.toThrow('Start a new run');
       expect(second.calls).toEqual([]);
-      expect(second.store.getRun('r1')?.status).toBe('failed');
+      expect(second.store.runs.getRun('r1')?.status).toBe('failed');
     });
   });
 
@@ -627,7 +628,7 @@ describe('a run that failed', () => {
     const state = await late.agent.resume('r1');
     expect(late.calls.filter((c) => c.startsWith('evaluate'))).toEqual([]);
     expect(state.report).toBeNull();
-    expect(late.store.decidedNumbers(profile).size).toBe(0);
+    expect(late.store.matches.decidedNumbers(profile).size).toBe(0);
   });
 });
 
@@ -700,7 +701,7 @@ describe('the saved state of runs', () => {
     const saver = openCheckpoints();
     const saved = async (id: string) => (await saver.getTuple({ configurable: { thread_id: id } })) !== undefined;
     expect(await Promise.all(['old', 'failed', 'recent', 'last'].map(saved))).toEqual([false, true, true, true]);
-    expect(store.getRun('old')).toMatchObject({ status: 'completed' });
+    expect(store.runs.getRun('old')).toMatchObject({ status: 'completed' });
   });
 });
 
@@ -717,7 +718,7 @@ describe('two runs at the same time', () => {
     await expect(second.agent.start(profile, 'r2')).rejects.toThrow(/Another run is still working/);
     await expect(second.agent.resume('r1')).rejects.toThrow(/Another run is still working/);
     expect(second.calls).toEqual([]);
-    expect(second.store.getRun('r2')).toBeNull();
+    expect(second.store.runs.getRun('r2')).toBeNull();
 
     finishFirst();
     expect(reported(await running)).toEqual(['1']);
@@ -727,8 +728,8 @@ describe('two runs at the same time', () => {
   it('can resume a run whose process crashed', async () => {
     const { agent, store } = setUp([tender('1')], { models: { evaluate: () => Promise.reject(new Error('x')) } });
     await expect(agent.start(profile, 'r1')).rejects.toThrow('x');
-    store.reopenRun('r1');
-    expect(store.getRun('r1')?.status).toBe('running');
+    store.runs.reopenRun('r1');
+    expect(store.runs.getRun('r1')?.status).toBe('running');
     expect(reported(await setUp([tender('1')]).agent.resume('r1'))).toEqual(['1']);
   });
 });

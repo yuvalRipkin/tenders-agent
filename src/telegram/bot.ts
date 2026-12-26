@@ -69,6 +69,8 @@ interface Reply {
 }
 
 const TIMEOUT_MS = 30_000;
+/** Telegram asks for at most one message a second in a chat. */
+export const BETWEEN_MESSAGES_MS = 1_100;
 
 /** One method of the Bot API. The token is part of the address, so no error may name the address. */
 async function call(token: string, fetcher: typeof fetch, method: string, body: object, timeoutMs = TIMEOUT_MS): Promise<unknown> {

@@ -3,18 +3,19 @@
 // only new and changed tenders. When it is stopped, the next one continues.
 //
 //   pnpm tenders:sync
+import { syncTenders } from '../daily/sync.ts';
 import { createLogger } from '../log.ts';
 import { MrGovIlSource } from '../source/mr-gov-il/source.ts';
 import { PoliteFetcher } from '../source/polite-fetcher.ts';
 import { openDatabase } from '../store/database.ts';
-import { TenderStore } from '../store/store.ts';
-import { syncTenders } from '../sync.ts';
+import { Store } from '../store/store.ts';
+import { DATABASE_FILE, SITE_FOLDER } from './files.ts';
 
-const db = openDatabase('data/agent.sqlite');
+const db = openDatabase(DATABASE_FILE);
 try {
   const { error, metrics } = await syncTenders({
-    source: new MrGovIlSource(new PoliteFetcher({ cacheDir: 'data/mr-gov-il' })),
-    store: new TenderStore(db),
+    source: new MrGovIlSource(new PoliteFetcher({ cacheDir: SITE_FOLDER })),
+    store: new Store(db),
     now: () => new Date(),
     log: createLogger(),
   });

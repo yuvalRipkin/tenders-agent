@@ -6,23 +6,24 @@
 //   pnpm runs:show <run id> --trace    every step, model call and tool call, and why each tender
 //                                      was removed or matched
 import { parseArgs } from 'node:util';
+import { renderRuns, renderTrace, runNumbers } from '../graph/trace-view.ts';
 import { openDatabase } from '../store/database.ts';
-import { TenderStore } from '../store/store.ts';
-import { renderRuns, renderTrace, runNumbers } from '../trace-view.ts';
+import { Store } from '../store/store.ts';
+import { DATABASE_FILE } from './files.ts';
 
 const { values, positionals } = parseArgs({ options: { trace: { type: 'boolean', default: false } }, allowPositionals: true });
 const id = positionals[0];
 if (values.trace && !id) throw new Error('Use --trace with the id of a run');
-const db = openDatabase('data/agent.sqlite');
+const db = openDatabase(DATABASE_FILE);
 try {
-  const store = new TenderStore(db);
+  const store = new Store(db);
   if (id) {
-    const run = store.getRun(id);
+    const run = store.runs.getRun(id);
     if (!run) throw new Error(`No run ${id}`);
-    if (values.trace) console.log(renderTrace(run, store.runEvents(id), (number) => store.getTender(number)?.title ?? null));
+    if (values.trace) console.log(renderTrace(run, store.runs.runEvents(id), (number) => store.tenders.getTender(number)?.title ?? null));
     else console.log(run.report ?? `No report. The run is ${run.status}: ${run.error ?? 'no error was saved'}`);
   } else {
-    console.log(renderRuns(store.recentRuns(14).map((run) => ({ run, numbers: runNumbers(run, store.runEvents(run.id)) }))));
+    console.log(renderRuns(store.runs.recentRuns(14).map((run) => ({ run, numbers: runNumbers(run, store.runs.runEvents(run.id)) }))));
   }
 } finally {
   db.close();

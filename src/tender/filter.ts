@@ -1,4 +1,4 @@
-import type { Tender, TenderStatus } from '../source/tender.ts';
+import type { Tender, TenderStatus } from './tender.ts';
 
 /** The statuses in which a bid can still be submitted. */
 export const BIDDABLE_STATUSES = ['open', 'being_updated'] as const satisfies readonly TenderStatus[];
@@ -62,6 +62,13 @@ export function isBiddable(tender: Pick<Tender, 'status'>): boolean {
 export function isBeforeDeadline(tender: Pick<Tender, 'deadline'>, now: Date): boolean {
   return tender.deadline !== null && Date.parse(tender.deadline) > now.getTime();
 }
+
+/** A bid can still be submitted now. */
+export const canBid = (tender: Pick<Tender, 'status' | 'deadline'>, now: Date) => isBiddable(tender) && isBeforeDeadline(tender, now);
+
+/** Like `canBid`, but a tender whose deadline is not known counts too. For showing tenders to a person. */
+export const mayBeOpen = (tender: Pick<Tender, 'status' | 'deadline'>, now: Date) =>
+  isBiddable(tender) && (tender.deadline === null || isBeforeDeadline(tender, now));
 
 /** Hebrew text writes the same quotation mark and hyphen in several ways. */
 function normalize(text: string): string {

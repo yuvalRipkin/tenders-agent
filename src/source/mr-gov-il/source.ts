@@ -1,4 +1,5 @@
-import { dedupeTenders, type Tender, type TenderDetails } from '../tender.ts';
+import { errorText } from '../../log.ts';
+import { dedupeTenders, type Tender, type TenderDetails } from '../../tender/tender.ts';
 import { isSourceFailure, UnexpectedPageError, type PoliteFetcher } from '../polite-fetcher.ts';
 import { parseDetailPage, parseSearchPage } from './parse.ts';
 import { detailUrl, RESULTS_PER_PAGE, searchUrl, type SearchQuery } from './urls.ts';
@@ -84,7 +85,7 @@ export class MrGovIlSource {
         page = await request;
       } catch (error) {
         if (pagesRead === 0 || !isSourceFailure(error)) throw error;
-        failure = `${error.name}: ${error.message}`;
+        failure = errorText(error);
         break;
       }
       pagesRead += 1;

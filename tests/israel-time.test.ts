@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { israelDaysBetween, israelHour, parseIsraelDate, parseIsraelDateTime } from '../../src/source/israel-time.ts';
+import { israelDaysBetween, israelHour, parseIsraelDate, parseIsraelDateTime } from '../src/israel-time.ts';
 
 describe('parseIsraelDateTime', () => {
   it.each([

@@ -148,11 +148,12 @@ To use it for another business, write another file like [profiles/software.json]
 
 | Path | What is there |
 | --- | --- |
-| `src/graph/` | The graph, its state, the filter and the report |
+| `src/graph/` | The graph, its state, the report and the trace of a run |
+| `src/tender/` | What a tender is, and the filter that runs before any model |
 | `src/models/` | Prompts, providers, prices and the cost limit |
-| `src/source/`, `src/sync.ts` | Reading mr.gov.il |
+| `src/source/` | Reading mr.gov.il |
+| `src/daily/` | The morning sync, the schedule, the day checks and the reminders |
 | `src/store/` | The SQLite tables and what the agent remembers |
-| `src/trace.ts`, `src/trace-view.ts` | Recording a run and showing it |
 | `src/chat/` | The conversation in free language, for Telegram and the terminal |
 | `src/telegram/`, `src/mcp/` | Approved reports, deadline reminders and alerts, and the connection for other agents |
 

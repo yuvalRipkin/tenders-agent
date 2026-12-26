@@ -1,4 +1,4 @@
-import { DayWatch } from '../day-check.ts';
+import { DayWatch } from '../daily/day-check.ts';
 import { TelegramError, type Update } from './bot.ts';
 import type { Conversation } from '../chat/conversation.ts';
 import { TelegramChat } from './chat.ts';

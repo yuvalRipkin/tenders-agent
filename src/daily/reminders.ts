@@ -1,8 +1,9 @@
-import type { ReminderEntry } from './graph/report.ts';
-import { isBeforeDeadline } from './graph/filter.ts';
-import { israelDate, israelDaysBetween, israelHour } from './source/israel-time.ts';
-import { isVisitAllowed } from './source/polite-fetcher.ts';
-import type { KnownTender, Reminder, ReminderStage, TenderStore } from './store/store.ts';
+import type { ReminderEntry } from '../graph/report.ts';
+import { israelDate, israelDaysBetween, israelHour } from '../israel-time.ts';
+import { isVisitAllowed } from '../source/polite-fetcher.ts';
+import type { KnownTender, Reminder, ReminderStage } from '../store/reminders.ts';
+import type { Store } from '../store/store.ts';
+import { isBeforeDeadline } from '../tender/filter.ts';
 
 /** Days on the calendar in Israel. Time to prepare a bid, and then a last call. */
 const WEEK_DAYS = 7;
@@ -22,31 +23,31 @@ export function stageOf(deadline: string | null, now: Date): ReminderStage | nul
  * True in the daytime, once the sync of the day has ended, so that a deadline that moved this
  * morning is known. When there was no sync, it waits only until the site closes.
  */
-export function isTimeToRemind(store: TenderStore, now: Date): boolean {
+export function isTimeToRemind(store: Store, now: Date): boolean {
   const hour = israelHour(now);
-  return hour >= FROM_HOUR && hour < UNTIL_HOUR && (store.syncedOn(now) !== null || store.isDayDone(now) || !isVisitAllowed(now));
+  return hour >= FROM_HOUR && hour < UNTIL_HOUR && (store.days.syncedOn(now) !== null || store.days.isDayDone(now) || !isVisitAllowed(now));
 }
 
 /**
  * Reminders that were not made yet, the nearest deadline first. Not on the day that the person
  * approved the report, because the report shows the deadline.
  */
-export function dueReminders(store: TenderStore, profileId: string, now: Date): Reminder[] {
-  return store.knownTenders(profileId).flatMap(({ tender: { publicationNumber, deadline }, approvedAt }) => {
+export function dueReminders(store: Store, profileId: string, now: Date): Reminder[] {
+  return store.reminders.knownTenders(profileId).flatMap(({ tender: { publicationNumber, deadline }, approvedAt }) => {
     const stage = stageOf(deadline, now);
     if (!deadline || !stage || israelDate(new Date(approvedAt)) >= israelDate(now)) return [];
     const reminder = { publicationNumber, deadline, stage };
-    return store.isReminded(reminder) ? [] : [reminder];
+    return store.reminders.isReminded(reminder) ? [] : [reminder];
   });
 }
 
 /** What a batch says now. A tender that closed, moved or was called not relevant since is left out. */
-export function reminderEntries(store: TenderStore, profileId: string, batchId: number, now: Date): ReminderEntry[] {
-  const known = new Map<string, KnownTender>(store.knownTenders(profileId).map((k) => [k.tender.publicationNumber, k]));
-  return store.batchReminders(batchId).flatMap(({ publicationNumber, deadline }) => {
+export function reminderEntries(store: Store, profileId: string, batchId: number, now: Date): ReminderEntry[] {
+  const known = new Map<string, KnownTender>(store.reminders.knownTenders(profileId).map((k) => [k.tender.publicationNumber, k]));
+  return store.reminders.batchReminders(batchId).flatMap(({ publicationNumber, deadline }) => {
     const { tender, fits } = known.get(publicationNumber) ?? {};
     if (!tender || tender.deadline !== deadline || !isBeforeDeadline(tender, now)) return [];
-    const last = store.lastRemindedDeadline(publicationNumber);
+    const last = store.reminders.lastRemindedDeadline(publicationNumber);
     return [{
       tender,
       fits: fits ?? false,

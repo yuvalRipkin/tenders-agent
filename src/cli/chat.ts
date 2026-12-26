@@ -8,21 +8,20 @@ import { Conversation } from '../chat/conversation.ts';
 import { createLogger } from '../log.ts';
 import { connectChatModel, modelFromEnvironment } from '../models/provider.ts';
 import { loadProfile } from '../profile.ts';
-import { ChatStore } from '../store/chat-store.ts';
 import { openDatabase } from '../store/database.ts';
-import { TenderStore } from '../store/store.ts';
+import { Store } from '../store/store.ts';
 import { unescapeMarkdown } from '../text.ts';
+import { DEFAULT_PROFILE, DATABASE_FILE } from './files.ts';
 
-const { values } = parseArgs({ options: { profile: { type: 'string', default: 'profiles/software.json' } } });
+const { values } = parseArgs({ options: { profile: { type: 'string', default: DEFAULT_PROFILE } } });
 const profile = loadProfile(values.profile);
 modelFromEnvironment();
-const db = openDatabase('data/agent.sqlite');
+const db = openDatabase(DATABASE_FILE);
 // The lines about each message would be in the way here.
 const log = createLogger();
 log.level = 'warn';
 const conversation = new Conversation({
-  store: new TenderStore(db),
-  chat: new ChatStore(db),
+  store: new Store(db),
   connect: connectChatModel,
   profile,
   now: () => new Date(),

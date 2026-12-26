@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { readMaxCost } from '../src/budget.ts';
-import { DEFAULT_LIMITS } from '../src/graph/graph.ts';
+import { readMaxCost } from '../../src/cli/settings.ts';
+import { DEFAULT_LIMITS } from '../../src/graph/graph.ts';
 
 describe('readMaxCost', () => {
   it('takes the flag, then the environment, then the default', () => {

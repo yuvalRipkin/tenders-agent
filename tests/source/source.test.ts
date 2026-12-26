@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MrGovIlSource } from '../../src/source/mr-gov-il/source.ts';
 import { searchUrl } from '../../src/source/mr-gov-il/urls.ts';
 import { PoliteFetcher } from '../../src/source/polite-fetcher.ts';
-import { dedupeTenders, type Tender } from '../../src/source/tender.ts';
+import { dedupeTenders, type Tender } from '../../src/tender/tender.ts';
 
 const fixture = (name: string) => readFileSync(`tests/fixtures/mr-gov-il/${name}`, 'utf8');
 const firstPage = fixture('search-page-1.html');

@@ -1,8 +1,7 @@
 import type { Conversation } from '../chat/conversation.ts';
 import type { Logger } from '../log.ts';
-import { DELIVERED, GIVEN_UP, type Turn } from '../store/chat-store.ts';
-import { TelegramError, type TelegramBot, type Update } from './bot.ts';
-import { BETWEEN_MESSAGES_MS } from './delivery.ts';
+import { DELIVERED, GIVEN_UP, type Turn } from '../store/chat.ts';
+import { TelegramError, BETWEEN_MESSAGES_MS, type TelegramBot, type Update } from './bot.ts';
 import { toMessages } from './text.ts';
 
 export interface TelegramChatDeps {

@@ -3,12 +3,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { fingerprint, shownToEvaluate } from '../../src/graph/shown.ts';
-import type { Decision, RunMetrics } from '../../src/graph/state.ts';
 import type { Profile } from '../../src/profile.ts';
-import type { Tender } from '../../src/source/tender.ts';
 import { openDatabase } from '../../src/store/database.ts';
-import { TenderStore, type RunResult } from '../../src/store/store.ts';
+import type { RunMetrics, RunResult } from '../../src/store/runs.ts';
+import { Store } from '../../src/store/store.ts';
+import type { Decision } from '../../src/tender/judgment.ts';
+import { fingerprint, shownToEvaluate } from '../../src/tender/shown.ts';
+import type { Tender } from '../../src/tender/tender.ts';
 import { details, NOW, tender } from '../helpers/tenders.ts';
 
 const profile: Profile = { id: 'p1', goal: 'מטרה', description: 'תיאור', exclusions: [] };
@@ -26,13 +27,13 @@ const result = (overrides: Partial<RunResult> = {}): RunResult => ({
 let dir: string;
 let file: string;
 let db: Database.Database;
-let store: TenderStore;
+let store: Store;
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), 'store-'));
   file = path.join(dir, 'new-folder', 'agent.sqlite');
   db = openDatabase(file);
-  store = new TenderStore(db);
-  store.saveList([tender('1'), tender('2')], true, NOW);
+  store = new Store(db);
+  store.tenders.saveList([tender('1'), tender('2')], true, NOW);
 });
 afterEach(() => {
   db.close();
@@ -42,72 +43,72 @@ afterEach(() => {
 describe('isDayDone', () => {
   const at = (time: string) => new Date(`2026-12-26T${time}:00Z`);
   const sync = (from: string, to: string, status: 'completed' | 'failed') =>
-    store.finishSync(store.startSync(at(from)), { status, error: null, metrics: null }, at(to));
+    store.tenders.finishSync(store.tenders.startSync(at(from)), { status, error: null, metrics: null }, at(to));
 
   it('needs a run after the first sync of the day, whether it succeeded or not', () => {
     // A person can run the agent at any hour. That must not cancel the sync.
-    store.startRun('night', 'p1', at('01:00'));
-    expect(store.isDayDone(NOW)).toBe(false);
+    store.runs.startRun('night', 'p1', at('01:00'));
+    expect(store.days.isDayDone(NOW)).toBe(false);
     sync('04:15', '04:20', 'completed');
-    store.startRun('tomorrow', 'p1', new Date('2026-12-27T05:00:00Z'));
-    expect(store.isDayDone(NOW)).toBe(false);
-    store.startRun('r1', 'p1', at('04:21'));
-    store.failRun('r1', 'stopped', null, at('04:22'));
-    expect(store.isDayDone(NOW)).toBe(true);
+    store.runs.startRun('tomorrow', 'p1', new Date('2026-12-27T05:00:00Z'));
+    expect(store.days.isDayDone(NOW)).toBe(false);
+    store.runs.startRun('r1', 'p1', at('04:21'));
+    store.runs.failRun('r1', 'stopped', null, at('04:22'));
+    expect(store.days.isDayDone(NOW)).toBe(true);
     // A second sync by hand must not start a second paid run.
     sync('07:00', '07:10', 'completed');
-    expect(store.isDayDone(NOW)).toBe(true);
+    expect(store.days.isDayDone(NOW)).toBe(true);
   });
 
   it('leaves the day open for one retry of a run that the schedule started', () => {
     sync('04:15', '04:20', 'completed');
-    store.startRun('r1', 'p1', at('04:21'), { automatic: true });
+    store.runs.startRun('r1', 'p1', at('04:21'), { automatic: true });
     // A crash leaves the run as running.
-    expect(store.runToRetry(NOW)).toBe('r1');
-    store.failRun('r1', 'stopped', null, at('04:22'));
-    expect([store.runToRetry(NOW), store.isDayDone(NOW)]).toEqual(['r1', false]);
-    expect(store.runToRetry(new Date('2026-12-27T05:00:00Z'))).toBeNull();
-    store.reopenRun('r1');
-    store.failRun('r1', 'stopped', null, at('05:00'));
-    expect([store.runToRetry(NOW), store.isDayDone(NOW)]).toEqual([null, true]);
+    expect(store.days.runToRetry(NOW)).toBe('r1');
+    store.runs.failRun('r1', 'stopped', null, at('04:22'));
+    expect([store.days.runToRetry(NOW), store.days.isDayDone(NOW)]).toEqual(['r1', false]);
+    expect(store.days.runToRetry(new Date('2026-12-27T05:00:00Z'))).toBeNull();
+    store.runs.reopenRun('r1');
+    store.runs.failRun('r1', 'stopped', null, at('05:00'));
+    expect([store.days.runToRetry(NOW), store.days.isDayDone(NOW)]).toEqual([null, true]);
   });
 
   it('needs no retry when another run of the day succeeded', () => {
     sync('04:15', '04:20', 'completed');
-    store.startRun('r1', 'p1', at('04:21'), { automatic: true });
-    store.failRun('r1', 'stopped', null, at('04:22'));
-    store.startRun('r2', 'p1', at('04:30'));
-    store.completeRun(result({ runId: 'r2', at: at('04:31') }));
-    expect([store.runToRetry(NOW), store.isDayDone(NOW)]).toEqual([null, true]);
+    store.runs.startRun('r1', 'p1', at('04:21'), { automatic: true });
+    store.runs.failRun('r1', 'stopped', null, at('04:22'));
+    store.runs.startRun('r2', 'p1', at('04:30'));
+    store.runs.completeRun(result({ runId: 'r2', at: at('04:31') }));
+    expect([store.days.runToRetry(NOW), store.days.isDayDone(NOW)]).toEqual([null, true]);
   });
 
   it('is true when the site could not be read, until a person syncs', () => {
-    store.startSync(at('04:10'));
-    expect(store.isDayDone(NOW)).toBe(false);
+    store.tenders.startSync(at('04:10'));
+    expect(store.days.isDayDone(NOW)).toBe(false);
     sync('04:15', '04:16', 'failed');
-    expect(store.isDayDone(NOW)).toBe(true);
-    expect(store.lastSync()).toBeNull();
+    expect(store.days.isDayDone(NOW)).toBe(true);
+    expect(store.tenders.lastSync()).toBeNull();
     sync('05:00', '05:05', 'completed');
-    expect(store.isDayDone(NOW)).toBe(false);
+    expect(store.days.isDayDone(NOW)).toBe(false);
   });
 });
 
 describe('recentRuns', () => {
   it('lists the newest first', () => {
-    store.startRun('r1', 'p1', NOW);
-    store.startRun('r2', 'p1', new Date(NOW.getTime() + 1));
-    store.startRun('r3', 'p1', new Date(NOW.getTime() + 2));
-    expect(store.recentRuns(2).map((run) => run.id)).toEqual(['r3', 'r2']);
+    store.runs.startRun('r1', 'p1', NOW);
+    store.runs.startRun('r2', 'p1', new Date(NOW.getTime() + 1));
+    store.runs.startRun('r3', 'p1', new Date(NOW.getTime() + 2));
+    expect(store.runs.recentRuns(2).map((run) => run.id)).toEqual(['r3', 'r2']);
   });
 });
 
 describe('openDatabase', () => {
   it('keeps the data when the file is opened again', () => {
-    store.startRun('r1', 'p1', NOW);
-    store.completeRun(result());
+    store.runs.startRun('r1', 'p1', NOW);
+    store.runs.completeRun(result());
     db.close();
     db = openDatabase(file);
-    expect(new TenderStore(db).decidedNumbers(profile)).toEqual(new Set(['1']));
+    expect(new Store(db).matches.decidedNumbers(profile)).toEqual(new Set(['1']));
   });
 
   it('refuses a database from a newer version', () => {
@@ -116,33 +117,33 @@ describe('openDatabase', () => {
   });
 });
 
-describe('TenderStore', () => {
-  beforeEach(() => store.startRun('r1', 'p1', NOW));
+describe('Store', () => {
+  beforeEach(() => store.runs.startRun('r1', 'p1', NOW));
 
   it('remembers decisions separately for each profile', () => {
-    store.completeRun(result());
-    expect(store.decidedNumbers(profile)).toEqual(new Set(['1']));
-    expect(store.decidedNumbers({ ...profile, id: 'p2' })).toEqual(new Set());
+    store.runs.completeRun(result());
+    expect(store.matches.decidedNumbers(profile)).toEqual(new Set(['1']));
+    expect(store.matches.decidedNumbers({ ...profile, id: 'p2' })).toEqual(new Set());
   });
 
   it('saves the same result twice without duplicates', () => {
-    store.completeRun(result());
-    store.completeRun(result());
+    store.runs.completeRun(result());
+    store.runs.completeRun(result());
     expect(db.prepare('SELECT count(*) FROM matches').pluck().get()).toBe(1);
-    expect(store.getRun('r1')).toMatchObject({ status: 'completed', metrics, report: 'דוח' });
+    expect(store.runs.getRun('r1')).toMatchObject({ status: 'completed', metrics, report: 'דוח' });
   });
 
   it('judges rejections again when the text of the profile changes, but never what was reported', () => {
-    store.completeRun(
+    store.runs.completeRun(
       result({ tenders: [tender('1'), tender('2')], decisions: [decision('1'), decision('2', { verdict: 'reject' })] }),
     );
-    expect(store.decidedNumbers({ ...profile, exclusions: ['ציוד'] })).toEqual(new Set(['1', '2']));
+    expect(store.matches.decidedNumbers({ ...profile, exclusions: ['ציוד'] })).toEqual(new Set(['1', '2']));
     const changed = { ...profile, goal: 'מטרה אחרת' };
-    expect(store.decidedNumbers(changed)).toEqual(new Set(['1']));
+    expect(store.matches.decidedNumbers(changed)).toEqual(new Set(['1']));
 
-    store.startRun('r2', 'p1', NOW);
-    store.completeRun(result({ runId: 'r2', profile: changed, tenders: [tender('2')], decisions: [decision('2')] }));
-    expect(store.decidedNumbers(profile)).toEqual(new Set(['1', '2']));
+    store.runs.startRun('r2', 'p1', NOW);
+    store.runs.completeRun(result({ runId: 'r2', profile: changed, tenders: [tender('2')], decisions: [decision('2')] }));
+    expect(store.matches.decidedNumbers(profile)).toEqual(new Set(['1', '2']));
   });
 
   it('keeps a newer rejection when an older run is resumed, whatever text each used', () => {
@@ -150,61 +151,61 @@ describe('TenderStore', () => {
     const changed = { ...profile, goal: 'מטרה אחרת' };
     const reject = [decision('1', { verdict: 'reject' })];
     for (const [runId, newer] of [['r2', profile], ['r3', changed]] as const) {
-      store.startRun(runId, 'p1', later);
-      store.completeRun(result({ runId, profile: newer, at: later, decisions: reject }));
-      expect(store.decidedNumbers(profile, 'r1')).toEqual(new Set(['1']));
-      store.completeRun(result({ at: later, decisions: reject }));
+      store.runs.startRun(runId, 'p1', later);
+      store.runs.completeRun(result({ runId, profile: newer, at: later, decisions: reject }));
+      expect(store.matches.decidedNumbers(profile, 'r1')).toEqual(new Set(['1']));
+      store.runs.completeRun(result({ at: later, decisions: reject }));
       expect(db.prepare('SELECT run_id FROM matches').pluck().get()).toBe(runId);
     }
   });
 
   it('reports a deadline that moved to a time that passed', () => {
-    store.completeRun(result());
+    store.runs.completeRun(result());
     const later = new Date('2026-12-28T05:00:00Z');
-    store.saveList([tender('1', { deadline: '2026-12-27T10:00:00.000Z' })], true, later);
-    expect(store.changedSinceReported(profile, later)).toMatchObject([{ before: { deadline: tender('1').deadline } }]);
+    store.tenders.saveList([tender('1', { deadline: '2026-12-27T10:00:00.000Z' })], true, later);
+    expect(store.matches.changedSinceReported(profile, later)).toMatchObject([{ before: { deadline: tender('1').deadline } }]);
   });
 
   it('does not let a resumed run undo a change that a later run reported', () => {
-    store.completeRun(result());
+    store.runs.completeRun(result());
     const move = (deadline: string) => {
-      store.saveList([tender('1', { deadline })], true, NOW);
-      return store.changedSinceReported(profile, NOW);
+      store.tenders.saveList([tender('1', { deadline })], true, NOW);
+      return store.matches.changedSinceReported(profile, NOW);
     };
     const older = move('2027-02-01T10:00:00.000Z');
     const newer = move('2027-03-01T10:00:00.000Z');
     for (const [runId, updates] of [['r3', newer], ['r2', older]] as const) {
-      store.startRun(runId, 'p1', NOW);
-      store.completeRun(result({ runId, tenders: [], decisions: [], updates }));
+      store.runs.startRun(runId, 'p1', NOW);
+      store.runs.completeRun(result({ runId, tenders: [], decisions: [], updates }));
     }
-    expect(store.changedSinceReported(profile, NOW)).toEqual([]);
+    expect(store.matches.changedSinceReported(profile, NOW)).toEqual([]);
   });
 
   it('saves nothing when one decision cannot be saved', () => {
-    expect(() => store.completeRun(result({ decisions: [decision('1'), decision('9')] }))).toThrow(/unknown tender 9/);
-    expect(store.decidedNumbers(profile).size).toBe(0);
-    expect(store.getRun('r1')?.status).toBe('running');
+    expect(() => store.runs.completeRun(result({ decisions: [decision('1'), decision('9')] }))).toThrow(/unknown tender 9/);
+    expect(store.matches.decidedNumbers(profile).size).toBe(0);
+    expect(store.runs.getRun('r1')?.status).toBe('running');
   });
 
   it('reopens a failed run and refuses a completed or unknown one', () => {
-    store.reopenRun('r1');
-    store.failRun('r1', 'Error: x', null, NOW);
-    expect(store.getRun('r1')).toMatchObject({ status: 'failed', error: 'Error: x' });
-    store.reopenRun('r1');
-    expect(store.getRun('r1')).toMatchObject({ status: 'running', error: null, finishedAt: null });
-    store.completeRun(result());
-    expect(() => store.reopenRun('r1')).toThrow(/No unfinished run/);
-    expect(() => store.reopenRun('nope')).toThrow(/No unfinished run/);
+    store.runs.reopenRun('r1');
+    store.runs.failRun('r1', 'Error: x', null, NOW);
+    expect(store.runs.getRun('r1')).toMatchObject({ status: 'failed', error: 'Error: x' });
+    store.runs.reopenRun('r1');
+    expect(store.runs.getRun('r1')).toMatchObject({ status: 'running', error: null, finishedAt: null });
+    store.runs.completeRun(result());
+    expect(() => store.runs.reopenRun('r1')).toThrow(/No unfinished run/);
+    expect(() => store.runs.reopenRun('nope')).toThrow(/No unfinished run/);
   });
 
   it('stores feedback about a known tender only', () => {
-    store.completeRun(result());
-    store.addFeedback({ publicationNumber: '1', profileId: 'p1', relevant: false, note: 'קטן מדי', source: 'person' }, NOW);
-    expect(store.listFeedback('p1')).toEqual([
+    store.runs.completeRun(result());
+    store.feedback.addFeedback({ publicationNumber: '1', profileId: 'p1', relevant: false, note: 'קטן מדי', source: 'person' }, NOW);
+    expect(store.feedback.listFeedback('p1')).toEqual([
       { publicationNumber: '1', profileId: 'p1', relevant: false, note: 'קטן מדי', source: 'person', createdAt: NOW.toISOString() },
     ]);
     expect(() =>
-      store.addFeedback({ publicationNumber: '9', profileId: 'p1', relevant: true, note: null, source: 'person' }, NOW),
+      store.feedback.addFeedback({ publicationNumber: '9', profileId: 'p1', relevant: true, note: null, source: 'person' }, NOW),
     ).toThrow(/FOREIGN KEY/);
   });
 });
@@ -213,54 +214,54 @@ describe('isPageMissing', () => {
   const later = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000);
 
   it('needs failures on two days', () => {
-    store.pageFailed('1', NOW);
-    store.pageFailed('1', later(1));
-    expect(store.isPageMissing('1')).toBe(false);
-    store.pageFailed('1', later(24));
-    expect(store.isPageMissing('1')).toBe(true);
-    expect(store.isPageMissing('2')).toBe(false);
+    store.tenders.pageFailed('1', NOW);
+    store.tenders.pageFailed('1', later(1));
+    expect(store.tenders.isPageMissing('1')).toBe(false);
+    store.tenders.pageFailed('1', later(24));
+    expect(store.tenders.isPageMissing('1')).toBe(true);
+    expect(store.tenders.isPageMissing('2')).toBe(false);
   });
 
   it('is false for a page that was read, also when it fails later', () => {
-    store.pageFailed('1', NOW);
-    store.savePage(details('1'), later(24));
-    store.pageFailed('1', later(48));
-    store.pageFailed('1', later(72));
-    expect(store.isPageMissing('1')).toBe(false);
+    store.tenders.pageFailed('1', NOW);
+    store.tenders.savePage(details('1'), later(24));
+    store.tenders.pageFailed('1', later(48));
+    store.tenders.pageFailed('1', later(72));
+    expect(store.tenders.isPageMissing('1')).toBe(false);
   });
 });
 
 describe('the opinion of the person', () => {
   const say = (publicationNumber: string, relevant: boolean) =>
-    store.addPersonOpinion({ publicationNumber, profileId: 'p1', relevant, note: null }, NOW);
+    store.feedback.addPersonOpinion({ publicationNumber, profileId: 'p1', relevant, note: null }, NOW);
   const later = tender('1', { deadline: '2027-02-28T10:00:00.000Z' });
 
   it('stops updates about a reported tender, until they change their mind', () => {
-    store.startRun('r1', 'p1', NOW);
-    store.completeRun(result());
+    store.runs.startRun('r1', 'p1', NOW);
+    store.runs.completeRun(result());
     say('1', false);
-    store.saveList([later], false, NOW);
-    expect(store.changedSinceReported(profile, NOW)).toEqual([]);
+    store.tenders.saveList([later], false, NOW);
+    expect(store.matches.changedSinceReported(profile, NOW)).toEqual([]);
     say('1', true);
-    expect(store.changedSinceReported(profile, NOW)).toHaveLength(1);
-    expect(store.personOpinions('p1')).toEqual(new Map([['1', true]]));
+    expect(store.matches.changedSinceReported(profile, NOW)).toHaveLength(1);
+    expect(store.feedback.personOpinions('p1')).toEqual(new Map([['1', true]]));
   });
 
   it('follows a rejected tender from the moment they called it relevant', () => {
-    store.startRun('r1', 'p1', NOW);
-    store.completeRun(result({ decisions: [decision('1', { verdict: 'reject' })] }));
-    store.saveList([later], false, NOW);
+    store.runs.startRun('r1', 'p1', NOW);
+    store.runs.completeRun(result({ decisions: [decision('1', { verdict: 'reject' })] }));
+    store.tenders.saveList([later], false, NOW);
     say('1', true);
-    expect(store.changedSinceReported(profile, NOW)).toEqual([]);
-    store.saveList([tender('1')], false, NOW);
-    expect(store.changedSinceReported(profile, NOW)).toMatchObject([{ before: { deadline: later.deadline } }]);
+    expect(store.matches.changedSinceReported(profile, NOW)).toEqual([]);
+    store.tenders.saveList([tender('1')], false, NOW);
+    expect(store.matches.changedSinceReported(profile, NOW)).toMatchObject([{ before: { deadline: later.deadline } }]);
   });
 
   it('shows the model only the latest one about each tender', () => {
     say('1', true);
     say('2', true);
     say('1', false);
-    expect(store.recentOpinions('p1', 5)).toMatchObject([{ relevant: false }, { relevant: true }]);
-    expect(store.recentOpinions('p1', 1)).toHaveLength(1);
+    expect(store.feedback.recentOpinions('p1', 5)).toMatchObject([{ relevant: false }, { relevant: true }]);
+    expect(store.feedback.recentOpinions('p1', 1)).toHaveLength(1);
   });
 });

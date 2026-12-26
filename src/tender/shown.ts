@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { Tender, TenderDetails } from '../source/tender.ts';
+import type { Tender, TenderDetails } from './tender.ts';
 
 /** Enough to recognise the work. Some tenders list a new file for every update. */
 const MAX_DOCUMENTS = 40;
