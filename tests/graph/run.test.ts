@@ -335,6 +335,40 @@ describe('a run', () => {
     expect(store.decidedNumbers(profile).size).toBe(0);
   });
 
+  it('shows an unclear tender once when its page fails on a second day', async () => {
+    const day = (n: number) => new Date(NOW.getTime() + n * 86_400_000);
+    const evaluate: AgentModels['evaluate'] = (_, ts) =>
+      Promise.resolve({ value: ts.map((t) => judge(t.publicationNumber, 'unclear')), costUsd: 0 });
+    const run = (n: number, failed = true) => {
+      const { agent, store } = setUp([tender('1')], { models: { evaluate }, pages: { 1: null }, now: day(n) });
+      if (failed) store.pageFailed('1', day(n));
+      return agent.start(profile);
+    };
+    expect((await run(-1, false)).report).toBeNull();
+    // Its first failure, although it was listed before.
+    const first = await run(0);
+    expect(first.report).toBeNull();
+    expect(runMetrics(first).undecided).toBe(1);
+
+    const second = await run(1);
+    expect(reported(second)).toEqual(['1']);
+    expect(second.report).toContain('עמוד המכרז לא נפתח');
+    expect(runMetrics(second).undecided).toBe(0);
+
+    const third = await run(2);
+    expect(third.evaluated).toEqual([]);
+    expect(third.report).toBeNull();
+  });
+
+  it('says how many open tenders have no deadline, only together with a report', async () => {
+    const listed = [tender('1'), tender('2', { deadline: null })];
+    const line = 'בלי מועד אחרון להגשה: 1.';
+    const first = await setUp(listed).agent.start(profile);
+    expect(renderResult(first, runMetrics(first), SYNC)).toContain(line);
+    const second = await setUp(listed).agent.start(profile);
+    expect(renderResult(second, runMetrics(second), SYNC)).not.toContain(line);
+  });
+
   it('leaves an unclear tender undecided when its page is not saved or shows it as closed', async () => {
     const { agent, store, calls } = setUp(
       [tender('1'), tender('2')],

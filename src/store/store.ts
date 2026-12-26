@@ -302,7 +302,7 @@ export class TenderStore {
                status = iif(@status = 'unknown', status, @status),
                status_text = iif(@status = 'unknown', status_text, @statusText),
                updated_on = coalesce(@updatedOn, updated_on), deadline = coalesce(@deadline, deadline),
-               page_failed_at = NULL
+               page_failed_at = NULL, page_first_failed_at = NULL
              WHERE publication_number = @publicationNumber`,
           )
           .run({
@@ -333,8 +333,21 @@ export class TenderStore {
 
   pageFailed(publicationNumber: string, at: Date): void {
     this.#db
-      .prepare('UPDATE tenders SET page_failed_at = ? WHERE publication_number = ?')
-      .run(at.toISOString(), publicationNumber);
+      .prepare(
+        `UPDATE tenders SET page_failed_at = @at, page_first_failed_at = coalesce(page_first_failed_at, @at)
+         WHERE publication_number = @publicationNumber`,
+      )
+      .run({ at: at.toISOString(), publicationNumber });
+  }
+
+  /** Whether the page of a tender was never read, and failed on more than one day. */
+  isPageMissing(publicationNumber: string): boolean {
+    return this.#db
+      .prepare(
+        `SELECT 1 FROM tenders WHERE publication_number = ? AND date(page_failed_at) > date(page_first_failed_at)
+           AND publication_number NOT IN (SELECT publication_number FROM tender_details)`,
+      )
+      .get(publicationNumber) !== undefined;
   }
 
   /**

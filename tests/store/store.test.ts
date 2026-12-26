@@ -9,7 +9,7 @@ import type { Profile } from '../../src/profile.ts';
 import type { Tender } from '../../src/source/tender.ts';
 import { openDatabase } from '../../src/store/database.ts';
 import { TenderStore, type RunResult } from '../../src/store/store.ts';
-import { NOW, tender } from '../helpers/tenders.ts';
+import { details, NOW, tender } from '../helpers/tenders.ts';
 
 const profile: Profile = { id: 'p1', goal: 'מטרה', description: 'תיאור', exclusions: [] };
 const metrics: RunMetrics = {
@@ -206,6 +206,27 @@ describe('TenderStore', () => {
     expect(() =>
       store.addFeedback({ publicationNumber: '9', profileId: 'p1', relevant: true, note: null, source: 'person' }, NOW),
     ).toThrow(/FOREIGN KEY/);
+  });
+});
+
+describe('isPageMissing', () => {
+  const later = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000);
+
+  it('needs failures on two days', () => {
+    store.pageFailed('1', NOW);
+    store.pageFailed('1', later(1));
+    expect(store.isPageMissing('1')).toBe(false);
+    store.pageFailed('1', later(24));
+    expect(store.isPageMissing('1')).toBe(true);
+    expect(store.isPageMissing('2')).toBe(false);
+  });
+
+  it('is false for a page that was read, also when it fails later', () => {
+    store.pageFailed('1', NOW);
+    store.savePage(details('1'), later(24));
+    store.pageFailed('1', later(48));
+    store.pageFailed('1', later(72));
+    expect(store.isPageMissing('1')).toBe(false);
   });
 });
 
