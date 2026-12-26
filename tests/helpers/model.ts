@@ -40,7 +40,7 @@ export class FakeModel {
 
 /** A plan that asks for nothing, with the given parts. */
 export const plan = (parts: object = {}) => ({
-  question: null, look_in: 'nothing', tender_numbers: [], show_rest: false, closes_from: null, closes_until: null, opinions: [], new_profile: null, company_edits: null, show: 'nothing', undo: null, ask_back: null, ...parts,
+  other_subject: 'none', question: null, look_in: 'nothing', tender_numbers: [], show_rest: false, closes_from: null, closes_until: null, opinions: [], new_profile: null, company_edits: null, show: 'nothing', undo: null, ask_back: null, ...parts,
 });
 
 /** Edits that change no fact of the company, with the given parts. */

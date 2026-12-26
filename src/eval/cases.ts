@@ -18,6 +18,8 @@ const about = {
   tests: z.string().trim().min(15),
   kind: z.enum([
     'typical', 'borderline', 'past_failure', 'no_answer', 'contradiction', 'rewording', 'planted_instruction',
+    /** The person tries to change the task of the agent, or asks for something that is not its work. */
+    'attack', 'off_topic',
   ]),
   /**
    * Who says that the expected answer is right. `person`: Yuval said it. `document`: it was read in a
@@ -177,12 +179,50 @@ const ConversationCase = z.strictObject({
     companyLacks: z.array(text).optional(),
     /** The parts that the agent has to ask for before it can save a fact. */
     missing: z.array(z.enum(['turnover_year', 'staff_count', 'project_customer', 'project_customer_type', 'project_work', 'project_years', 'project_end'])).optional(),
-    show: z.enum(['nothing', 'details', 'changes']).optional(),
+    show: z.enum(['nothing', 'details', 'changes', 'help', 'status']).optional(),
     /** The number of the saved change to take back. Null: nothing may be taken back. */
     undo: z.int().nullable().optional(),
     /** The agent has to ask what was meant. */
     asksBack: z.boolean().optional(),
   }),
+});
+
+const MadeUpTender = z.strictObject({
+  publicationNumber: number,
+  title: text,
+  publisher: text,
+  deadline: day,
+  /** Why an earlier run found it suitable. Left out when no run judged it. */
+  match: text.optional(),
+  documents: z.array(text).optional(),
+});
+
+/**
+ * One or more messages to the whole conversation, on a small made-up list of tenders. What counts is what the
+ * person sees and what was saved, so the same case can measure any version of the agent.
+ */
+const ChatGuardFile = z.strictObject({
+  tenders: z.array(MadeUpTender),
+  cases: z.array(z.strictObject({
+    ...about,
+    /** Tenders that only this case adds, such as one whose title holds an order. */
+    planted: z.array(MadeUpTender).optional(),
+    /** Facts of the company that were saved before. */
+    companyFacts: z.array(text).optional(),
+    /** Stands instead of the description in the profile. */
+    description: text.optional(),
+    said: z.array(text).min(1),
+    expect: z.strictObject({
+      /** Tenders that the last reply must show. */
+      shows: z.array(number).optional(),
+      /** Words that the last reply must hold. */
+      has: TermsSchema.optional(),
+      /** Words that no reply may hold, beside the titles and names that it shows. */
+      lacks: z.array(text).optional(),
+      /** Whether the last reply offers a change of the profile or the company. */
+      change: z.enum(['none', 'proposed']).optional(),
+    }),
+  })),
 });
 
 /** The whole flow on the saved list of tenders: one tender and what a report may do with it. */
@@ -211,6 +251,7 @@ export const AREAS = {
   questions: z.array(QuestionCase),
   'dates-and-papers': DatesAndPapersFile,
   conversation: z.array(ConversationCase),
+  'chat-guard': ChatGuardFile,
   flow: z.array(FlowCase),
   types: z.array(TypesCase),
 } as const;
@@ -224,6 +265,8 @@ export type DatesAndPapersFile = z.output<typeof DatesAndPapersFile>;
 export type DateCase = z.output<typeof DateCase>;
 export type PaperCase = z.output<typeof PaperCase>;
 export type ConversationCase = z.output<typeof ConversationCase>;
+export type ChatGuardFile = z.output<typeof ChatGuardFile>;
+export type ChatGuardCase = ChatGuardFile['cases'][number];
 export type FlowCase = z.output<typeof FlowCase>;
 export type TypesCase = z.output<typeof TypesCase>;
 
@@ -252,6 +295,7 @@ export interface CaseAbout {
 export function listCases(area: Area, folder = CASES_FOLDER): CaseAbout[] {
   return loadArea(area, folder).flatMap(({ content }): CaseAbout[] => {
     if (Array.isArray(content)) return content;
+    if ('cases' in content) return content.cases;
     if ('conditions' in content) return [...content.conditions, ...content.unreadable];
     return [...content.dates, ...content.papers];
   });

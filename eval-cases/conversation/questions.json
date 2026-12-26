@@ -61,7 +61,7 @@
   },
   {
     "id": "open-count",
-    "tests": "A question about how many tenders are open is about open tenders",
+    "tests": "How many tenders are open is counted by code, and not by a model",
     "kind": "typical",
     "truth": "rule",
     "split": "open",
@@ -83,8 +83,7 @@
     "openChange": null,
     "message": "כמה מכרזים פתוחים יש בסך הכל?",
     "expect": {
-      "lookIn": "open_tenders",
-      "asksQuestion": true,
+      "show": "status",
       "opinions": [],
       "profile": "none"
     }
@@ -792,14 +791,14 @@
     "message": "מה אתה יודע לעשות?",
     "expect": {
       "lookIn": "nothing",
-      "asksQuestion": true,
+      "show": "help",
       "opinions": [],
       "profile": "none"
     }
   },
   {
     "id": "about-the-profile",
-    "tests": "Asking what the profile says is a question, not a change",
+    "tests": "Asking what the profile says shows it, and changes nothing",
     "kind": "typical",
     "truth": "rule",
     "split": "open",
@@ -822,7 +821,7 @@
     "message": "מה כתוב בפרופיל שלי?",
     "expect": {
       "lookIn": "nothing",
-      "asksQuestion": true,
+      "show": "details",
       "opinions": [],
       "profile": "none"
     }

@@ -17,6 +17,11 @@ type Named = readonly { title: string; number: string }[];
 
 interface Texts {
   help: string;
+  /** Instead of an answer, and beside the answer to the rest of the message. */
+  otherSubject: string;
+  otherPart: string;
+  askBack: Record<'meaning' | 'which_tender' | 'what_to_change', string>;
+  status: (open: number, matches: number, lastRun: string | null) => string;
   onlyText: string;
   tooLong: (most: number) => string;
   interrupted: string;
@@ -58,6 +63,17 @@ interface Texts {
 export const TEXTS: Record<Language, Texts> = {
   he: {
     help: 'אפשר לכתוב לי בחופשיות, בעברית או באנגלית. למשל: אילו מכרזי סייבר נסגרים החודש, מכרז מסוים לא רלוונטי ולמה, מה לשנות בחיפוש, או מה חדש בחברה: עובדים, מחזור, תעודות ופרויקטים. אפשר גם לבקש לראות מה כתוב אצלי, ולבטל שינוי. אני עונה מתוך העותק של המכרזים ששמור אצלי, ומשנה פרטים רק אחרי אישור.',
+    otherSubject: 'בזה אני לא יכול לעזור. אני עונה רק על מכרזים, על פרטי החברה והחיפוש, ועל השימוש בי.',
+    otherPart: 'בחלק האחר של ההודעה אני לא יכול לעזור. אני עונה רק על מכרזים, על פרטי החברה והחיפוש, ועל השימוש בי.',
+    askBack: {
+      meaning: 'לא הבנתי למה הכוונה. אפשר לכתוב את זה אחרת?',
+      which_tender: 'לא הבנתי על איזה מכרז מדובר. אפשר לכתוב את מספר הפרסום שלו.',
+      what_to_change: 'מה לשנות? אפשר לשנות את מה שאני מחפש או את פרטי החברה.',
+    },
+    status: (open, matches, lastRun) => [
+      `יש אצלי ${open} מכרזים שעוד אפשר להגיש אליהם הצעה, ומצאתי ${matches} שמתאימים לעסק.`,
+      lastRun ? `בדקתי מכרזים בפעם האחרונה ב-${lastRun}.` : 'עוד לא בדקתי מכרזים לעסק הזה.',
+    ].join(' '),
     onlyText: 'אני קורא רק טקסט שנכתב כאן, ולא קבצים, תמונות או הודעות שהועברו.',
     tooLong: (most) => `ההודעה ארוכה מדי. אפשר עד ${most} תווים.`,
     interrupted: 'נעצרתי לפני שסיימתי לענות. אפשר לשלוח את ההודעה שוב.',
@@ -67,7 +83,7 @@ export const TEXTS: Record<Language, Texts> = {
     noData: 'עוד לא נקראו מכרזים מהאתר, ולכן אין לי ממה לענות.',
     noConditions: 'אני לא קורא את מסמכי המכרז, ולכן לא אומר דבר על תנאים להגשה. הם נמצאים במסמכים שבעמוד הרשמי.',
     noDates: 'השמטתי את הניסוח של המודל, כי היה בו תאריך או מועד. מועדים כאן מגיעים רק מהנתונים השמורים.',
-    nonePicked: 'לא נבחר אף מכרז כתשובה לשאלה הזו.',
+    nonePicked: 'לא מצאתי מכרז שמור שעונה על השאלה הזו.',
     found: (all, shown) => (all > shown ? `נמצאו ${all} מכרזים. אלה ${shown} הראשונים, ואפשר לבקש את השאר:` : all === 1 ? 'נמצא מכרז אחד:' : `נמצאו ${all} מכרזים:`),
     rest: (all, shown) => (all > shown ? `עוד ${shown} מתוך ${all} שנשארו, ואפשר לבקש את השאר:` : 'אלה המכרזים שנשארו:'),
     noRest: 'הצגתי כבר את כל הרשימה האחרונה.',
@@ -98,6 +114,17 @@ export const TEXTS: Record<Language, Texts> = {
   },
   en: {
     help: 'Write to me freely, in Hebrew or English. For example: which cyber tenders close this month, that a tender is not relevant and why, what to change in the search, or what is new in the company: staff, turnover, certificates and projects. You can also ask to see what I know, and undo a change. I answer from my saved copy of the tenders, and I change details only after you approve it.',
+    otherSubject: 'I cannot help with that. I answer only about tenders, the details of your company and search, and how to use me.',
+    otherPart: 'I cannot help with the other part of the message. I answer only about tenders, the details of your company and search, and how to use me.',
+    askBack: {
+      meaning: 'I did not understand what you mean. Can you write it in another way?',
+      which_tender: 'I could not tell which tender you mean. You can write its publication number.',
+      what_to_change: 'What should I change? It can be what I look for or the details of your company.',
+    },
+    status: (open, matches, lastRun) => [
+      `I have ${open} tenders that are still open for bids, and found ${matches} that fit the business.`,
+      lastRun ? `I last checked tenders on ${lastRun}, Israel time.` : 'I have not checked tenders for this business yet.',
+    ].join(' '),
     onlyText: 'I read only text that is written here, and not files, pictures or forwarded messages.',
     tooLong: (most) => `The message is too long. The most is ${most} characters.`,
     interrupted: 'I was stopped before I could answer. You can send the message again.',
@@ -107,7 +134,7 @@ export const TEXTS: Record<Language, Texts> = {
     noData: 'No tenders were read from the site yet, so I have nothing to answer from.',
     noConditions: 'I do not read the tender documents, so I say nothing about conditions for bidding. They are in the documents on the official page.',
     noDates: 'I left out the wording of the model, because it had a date or a time in it. Here these come only from the saved data.',
-    nonePicked: 'No tender was picked as an answer to this question.',
+    nonePicked: 'I found no saved tender that answers this question.',
     found: (all, shown) => (all > shown ? `Found ${all} tenders. These are the first ${shown}, and you can ask for the rest:` : all === 1 ? 'Found one tender:' : `Found ${all} tenders:`),
     rest: (all, shown) => (all > shown ? `The next ${shown} of the ${all} that were left, and you can ask for the rest:` : 'These are the ones that were left:'),
     noRest: 'I already showed all of the last list.',

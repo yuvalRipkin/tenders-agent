@@ -4,6 +4,7 @@ import type { Answer, AskModel } from '../models/ask.ts';
 import { statesCondition } from '../models/conditions.ts';
 import type { OnRequest } from '../models/provider.ts';
 import { applyEdits, hasEdits } from '../models/company-edits.ts';
+import type { Company } from '../company.ts';
 import { ProfileSchema, type Profile } from '../profile.ts';
 import { DELIVERED, SpendLimitError, type Change, type Details, type Reply, type SpendLimits, type Turn } from '../store/chat.ts';
 import type { SavedMatch } from '../store/matches.ts';
@@ -15,6 +16,7 @@ import type { Tender } from '../tender/tender.ts';
 import { outsideText, plain, shorten, unescapeMarkdown } from '../text.ts';
 import { statesTime } from './dates.ts';
 import { renderChanges, renderDetails, renderDifferences, renderMissing, renderProposal } from './details-text.ts';
+import { isFromMessage, isShortAnswer, looksLikeCode } from './guard.ts';
 import { askAnswer, askPlan, type Plan } from './questions.ts';
 import { languageOf, renderFreshness, renderTender, TEXTS, type Language } from './text.ts';
 
@@ -86,8 +88,14 @@ interface Proposed {
   proposalId?: number;
 }
 
-/** Null when the text of a model is no valid profile. */
-function checkProfile(wanted: NonNullable<Plan['new_profile']>, before: Profile): Profile | null {
+const profileText = ({ goal, description, exclusions }: Profile) => [goal, description, ...exclusions].join('\n');
+const companyText = ({ staff, certificates, projects, other }: Company) => [
+  ...staff.flatMap(({ role, detail }) => [role, detail ?? '']), ...certificates,
+  ...projects.flatMap(({ customer, customerType, description }) => [customer, customerType, description]), ...other,
+].join('\n');
+
+/** Null when the text of a model is no valid profile, or not one that `written`, the words of the person, asked for. */
+function checkProfile(wanted: NonNullable<Plan['new_profile']>, before: Profile, known: string, written: string): Profile | null {
   const { goal, description, exclusion, exclusions } = PROFILE_LIMITS;
   // Cleaned like it will be shown, so that the person accepts exactly what is saved. Parts that did not
   // change stay as they are.
@@ -103,7 +111,8 @@ function checkProfile(wanted: NonNullable<Plan['new_profile']>, before: Profile)
     && after.exclusions.length <= exclusions
     // One letter would leave out nearly every tender.
     && after.exclusions.every((e) => before.exclusions.includes(e) || (length(e) >= 2 && length(e) <= exclusion));
-  return isValid ? after : null;
+  if (!isValid || !isFromMessage(profileText(after), `${known}\n${profileText(before)}`, written)) return null;
+  return (['goal', 'description'] as const).some((part) => after[part] !== before[part] && looksLikeCode(after[part])) ? null : after;
 }
 
 /** The order of the exclusions does not count. */
@@ -249,6 +258,11 @@ export class Conversation {
     return { reply: { text: this.#answered(accepted ? 'saved' : isYes ? 'outdated' : 'declined', open.proposal.after, language) } };
   }
 
+  /** What the agent was not made for gets the same few words every time, and no model writes them. */
+  #refuse(language: Language): Response {
+    return { reply: { text: TEXTS[language].otherSubject, refused: 'all' } };
+  }
+
   /** Works out what the person wants and does it. When a part fails, the parts before it still count. */
   async #respond(turnId: number, message: string, language: Language): Promise<Response> {
     const { store, now, log } = this.#deps;
@@ -262,11 +276,14 @@ export class Conversation {
     const waiting = this.#waiting(earlier, current);
     let part: Part = { text: '' };
     let proposalId: number | undefined;
+    let isPartRefused = false;
+    // What was refused is forgotten, so that a later message cannot build on it.
+    const accepted = earlier.filter(({ reply }) => reply?.refused !== 'all');
     try {
       const plan = this.#usable(await askPlan(this.#ask, {
         message,
         today: `${israelDate(now())}, ${now().toLocaleDateString('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'long' })}`,
-        earlier: earlier.map((turn) => ({ wrote: turn.message, shown: turn.shown })),
+        earlier: accepted.map((turn) => ({ wrote: turn.message, shown: turn.shown })),
         lastReport,
         profile,
         original: this.#deps.profile,
@@ -278,26 +295,32 @@ export class Conversation {
           what: shorten(unescapeMarkdown(renderDifferences(change, 'en').join('\n')), MAX_CHANGE_TEXT),
         })),
       }));
+      // Decided before anything else is done with the message, whatever else the plan holds.
+      if (plan.other_subject === 'all') return this.#refuse(language);
+      isPartRefused = plan.other_subject === 'part';
       const known = [...new Set([...earlier.flatMap((turn) => turn.shown), ...lastReport])];
       texts.push(...this.#saveOpinions(plan.opinions, message, known, profile, language));
-      // Shown by code, in full, so no model has to tell what is written.
-      const showsAll = plan.show !== 'nothing' && plan.look_in === 'nothing';
+      // Shown by code, in full, so no model has to tell what is written or how the agent works.
       if (plan.show === 'details') texts.push(renderDetails(current, language));
       if (plan.show === 'changes') texts.push(this.#showChanges(language));
-      if (plan.show_rest || (plan.question && !showsAll)) {
+      if (plan.show === 'status') texts.push(this.#showStatus(profile, language));
+      if (plan.show_rest || (plan.question && plan.look_in !== 'nothing')) {
         part = plan.show_rest || !plan.question
           ? this.#showRest(earlier.findLast((turn) => turn.shown.length > 0)?.rest ?? [], profile, language)
           : await this.#answer(plan, plan.question, profile, language);
         texts.push(part.text);
       }
-      const proposed = this.#change(turnId, plan, current, waiting, language);
+      const proposed = this.#change(turnId, plan, current, waiting, [...accepted.map((turn) => turn.message), message].join('\n'), language);
       if (proposed) {
         texts.push(proposed.text);
         proposalId = proposed.proposalId;
       }
+      if (texts.length === 0 && isPartRefused) return this.#refuse(language);
+      if (texts.length === 0 && plan.show === 'help') texts.push(t.help);
       // Nothing to do, so the message may be another way to answer the open proposal: ask again.
       if (texts.length === 0 && open?.last.reply) return { reply: open.last.reply };
-      if (texts.length === 0) texts.push(plan.ask_back ? plain(outsideText(plan.ask_back, 500)) : t.help);
+      if (texts.length === 0) texts.push(plan.ask_back ? t.askBack[plan.ask_back] : t.help);
+      if (isPartRefused) texts.push(t.otherPart);
     } catch (err) {
       if (err instanceof SpendLimitError) texts.push(err.limit === 'day' ? t.dayLimit : t.questionLimit);
       else {
@@ -305,7 +328,7 @@ export class Conversation {
         texts.push(t.failed);
       }
     }
-    return { ...part, reply: { text: texts.join('\n\n'), ...(proposalId === undefined ? {} : { proposalId }) } };
+    return { ...part, reply: { text: texts.join('\n\n'), ...(proposalId === undefined ? {} : { proposalId }), ...(isPartRefused ? { refused: 'part' as const } : {}) } };
   }
 
   #usable<T>({ value, problem }: Answer<T>): T {
@@ -349,11 +372,19 @@ export class Conversation {
     return renderChanges(store.chat.savedChanges(profile.id, MOST_CHANGES), language);
   }
 
+  #showStatus(profile: Profile, language: Language): string {
+    const sync = this.#deps.store.tenders.lastSync();
+    if (!sync) return TEXTS[language].noData;
+    const { open_tenders: open, judged_suitable: suitable } = this.#facts(sync, [...this.#judged(profile).values()]);
+    const lastRun = this.#deps.store.runs.lastRun(this.#deps.profile.id);
+    return [TEXTS[language].status(open, suitable, lastRun && formatIsraelTime(lastRun.startedAt, language)), renderFreshness(sync, language)].join('\n\n');
+  }
+
   /**
    * Proposes what the plan changes, or what it takes back. Null when it does neither. A change that still
    * waits for an answer is part of the new one, so that one yes saves all of it.
    */
-  #change(turnId: number, plan: Plan, current: Details, waiting: Partial<Details>, language: Language): Proposed | null {
+  #change(turnId: number, plan: Plan, current: Details, waiting: Partial<Details>, written: string, language: Language): Proposed | null {
     const { store, now } = this.#deps;
     const t = TEXTS[language];
     const after = { ...current, ...waiting };
@@ -369,13 +400,15 @@ export class Conversation {
     const edits = plan.company_edits && hasEdits(plan.company_edits) ? plan.company_edits : null;
     if (!plan.new_profile && !edits) return null;
     if (plan.new_profile) {
-      const profile = checkProfile(plan.new_profile, current.profile);
+      const profile = checkProfile(plan.new_profile, current.profile, [this.#deps.profile, after.profile].map(profileText).join('\n'), written);
       if (!profile) return withChange(t.invalidProfile);
       after.profile = profile;
     }
     if (!edits) return this.#propose(turnId, current, after, language);
     const { company, missing } = applyEdits(after.company, edits, Number(israelDate(now()).slice(0, 4)));
-    if (!company) return withChange(t.invalidCompany);
+    const [facts, factsBefore] = [companyText(company ?? after.company), companyText(after.company)];
+    const isOwn = isFromMessage(facts, factsBefore, written) && (!looksLikeCode(facts) || looksLikeCode(factsBefore));
+    if (!company || !isOwn) return withChange(t.invalidCompany);
     after.company = company;
     return missing.length === 0 ? this.#propose(turnId, current, after, language) : withChange(renderMissing(missing, language));
   }
@@ -409,12 +442,18 @@ export class Conversation {
     if (!sync) return { text: t.noData };
     const matches = this.#judged(profile);
     const { tenders, rows, notes } = this.#lookUp(plan, profile, matches, language);
+    // Without tenders a model would have only its own knowledge to answer from, so it is not asked.
+    if (tenders.length === 0) {
+      const instead = notes.length > 0 ? notes : [plan.look_in === 'these_tenders' ? t.askBack.which_tender : t.nonePicked];
+      return { text: [...instead, renderFreshness(sync, language)].join('\n\n') };
+    }
     const answer = this.#usable(await askAnswer(this.#ask, {
       question,
       language: language === 'he' ? 'Hebrew' : 'English',
       now: formatIsraelTime(now().toISOString(), 'en'),
       profile,
       facts: this.#facts(sync, [...matches.values()]),
+      asked_about: plan.look_in === 'these_tenders',
       tenders: rows,
     }));
     const byNumber = new Map(tenders.map((tender) => [tender.publicationNumber, tender]));
@@ -426,8 +465,9 @@ export class Conversation {
     const withheld = statesCondition(words) ? t.noConditions : statesTime(words) ? t.noDates : null;
     return {
       text: [
-        withheld ?? plain(words),
-        ...(withheld && picked.length === 0 && plan.look_in !== 'nothing' ? [t.nonePicked] : []),
+        // The words of the model stand only beside tenders that they are about.
+        withheld ?? (picked.length > 0 && isShortAnswer(words) ? plain(words) : ''),
+        ...(picked.length === 0 ? [t.nonePicked] : []),
         ...(picked.length > 0 ? [t.found(picked.length, shown.length)] : []),
         ...this.#render(shown, matches, language),
         ...notes,
@@ -477,7 +517,6 @@ export class Conversation {
   #lookUp(plan: Plan, profile: Profile, matches: ReadonlyMap<string, SavedMatch>, language: Language): { tenders: Tender[]; rows: object; notes: string[] } {
     const { store, now } = this.#deps;
     const t = TEXTS[language];
-    if (plan.look_in === 'nothing') return { tenders: [], rows: [], notes: [] };
     const opinions = store.feedback.personOpinions(profile.id);
     const fitOf = (number: string) => {
       const opinion = opinions.get(number);

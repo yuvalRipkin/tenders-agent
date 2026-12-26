@@ -11,6 +11,9 @@ import { FakeModel, plan } from '../helpers/model.ts';
 import { FakeTelegram } from '../helpers/telegram.ts';
 import { NOW } from '../helpers/tenders.ts';
 
+/** The fixed question of the agent when it did not understand. */
+const MEANING = /^(?:לא הבנתי למה הכוונה|I did not understand)/;
+
 const ME = 42;
 const profile: Profile = { id: 'p', goal: 'מטרה', description: 'תיאור', exclusions: [] };
 const log = createLogger({ write: () => undefined });
@@ -40,12 +43,12 @@ const goal = () => store.chat.currentProfile(profile).profile.goal;
 
 describe('TelegramChat', () => {
   it('answers a message of the person, once', async () => {
-    model.answers.push(plan({ ask_back: 'Which one?' }));
+    model.answers.push(plan({ ask_back: 'meaning' }));
     const update = telegram.write('hmm ok then', ME);
     await chat.receive(update);
     await chat.receive(update);
     await chat.advance();
-    expect(telegram.texts).toEqual(['Which one?']);
+    expect(telegram.texts).toEqual([expect.stringMatching(MEANING)]);
     expect(telegram.calls.every((c) => c.chat_id === ME)).toBe(true);
   });
 
@@ -111,14 +114,14 @@ describe('TelegramChat', () => {
   });
 
   it('sends an answer again only when it did not arrive', async () => {
-    model.answers.push(plan({ ask_back: 'Which one?' }));
+    model.answers.push(plan({ ask_back: 'meaning' }));
     // The first call shows that it is typing.
     telegram.failures.push(null, FakeTelegram.refusal(500));
     await chat.receive(telegram.write('hmm ok then', ME));
     expect(telegram.texts).toEqual([]);
     await chat.advance();
     await chat.advance();
-    expect(telegram.texts).toEqual(['Which one?']);
+    expect(telegram.texts).toEqual([expect.stringMatching(MEANING)]);
     expect(model.asked).toHaveLength(1);
   });
 
@@ -133,16 +136,16 @@ describe('TelegramChat', () => {
   });
 
   it('answers a new bot, whose message numbers start again', async () => {
-    model.answers.push(plan({ ask_back: 'one' }), plan({ ask_back: 'two' }));
+    model.answers.push(plan({ ask_back: 'meaning' }), plan({ ask_back: 'meaning' }));
     const update = telegram.write('hmm ok then', ME);
     await chat.receive(update);
     db.prepare("UPDATE chat_turns SET channel = 'telegram:9:42'").run();
     await chat.receive(update);
-    expect(telegram.texts).toEqual(['one', 'two']);
+    expect(telegram.texts).toEqual([expect.stringMatching(MEANING), expect.stringMatching(MEANING)]);
   });
 
   it('gives up on an answer that Telegram will never take', async () => {
-    model.answers.push(plan({ ask_back: 'Which one?' }));
+    model.answers.push(plan({ ask_back: 'meaning' }));
     telegram.failures.push(null, FakeTelegram.refusal(400));
     await chat.receive(telegram.write('hmm ok then', ME));
     await chat.advance();

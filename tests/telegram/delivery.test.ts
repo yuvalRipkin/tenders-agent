@@ -15,6 +15,9 @@ import { runMessenger } from '../../src/telegram/messenger.ts';
 import { FakeModel, plan } from '../helpers/model.ts';
 import { FakeTelegram } from '../helpers/telegram.ts';
 
+/** The fixed question of the agent when it did not understand. */
+const MEANING = /^(?:לא הבנתי למה הכוונה|I did not understand)/;
+
 const ME = 42;
 const BUSINESSES: [Business, ...Business[]] = [{ name: 'פי', file: 'p.json', profile: { id: 'p', goal: 'מטרה', description: 'תיאור', exclusions: [] } }];
 const NOW = new Date('2026-12-26T05:00:00Z');
@@ -199,14 +202,14 @@ describe('runMessenger', () => {
   });
 
   it('answers a message between two looks at the reports', async () => {
-    model.answers.push(plan({ ask_back: 'Which one?' }));
+    model.answers.push(plan({ ask_back: 'meaning' }));
     telegram.write('hmm ok then', ME);
     store.days.saveDayChecks([{ day: '2026-12-25', result: 'ok' }], NOW);
     const bot = new TelegramBot({ token: FakeTelegram.token, chatId: ME }, (input, init) =>
       telegram.texts.length > 0 ? Promise.reject(new TypeError('stop')) : telegram.fetch(input, init));
     const done = runMessenger({ ...deps(), conversation: conversation(), bot, sleep: () => Promise.reject(new Stopped()) });
     await expect(done).rejects.toBeInstanceOf(Stopped);
-    expect(telegram.texts).toEqual(['Which one?']);
+    expect(telegram.texts).toEqual([expect.stringMatching(MEANING)]);
   });
 
   it('ends at a handover, after the answer it is working on, and tells Telegram what it handled', async () => {
@@ -217,11 +220,11 @@ describe('runMessenger', () => {
       if ((input as string).endsWith('sendChatAction')) handingOver.abort();
       return telegram.fetch(input, init);
     });
-    model.answers.push(plan({ ask_back: 'Which one?' }));
+    model.answers.push(plan({ ask_back: 'meaning' }));
     telegram.write('hmm ok then', ME);
     store.days.saveDayChecks([{ day: '2026-12-25', result: 'ok' }], NOW);
     await runMessenger({ ...deps(), conversation: conversation(), bot, handOver: handingOver.signal });
-    expect(telegram.texts).toEqual(['Which one?']);
+    expect(telegram.texts).toEqual([expect.stringMatching(MEANING)]);
     expect(asked.map(({ timeout }) => timeout)).toEqual([50, 0]);
     expect(asked[1]!.offset).toBeGreaterThan(0);
   });
