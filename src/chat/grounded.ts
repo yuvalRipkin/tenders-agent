@@ -35,9 +35,10 @@ function known(facts: string): { numbers: Set<string>; days: Set<string> } {
 /**
  * Leaves out each sentence of a model that has a number or a day which is not in the facts that it got. So it
  * cannot invent a threshold, a sum or a date, and the rest of the answer stays. It checks digits only: words
- * such as "five years" pass.
+ * such as "five years" pass. `mayDemand` says whether a sentence with a condition for bidding can be based on
+ * documents that were read.
  */
-export function onlyGrounded(text: string, facts: string, { isTomorrow, hasConditions }: { isTomorrow: boolean; hasConditions: boolean }): string {
+export function onlyGrounded(text: string, facts: string, { isTomorrow, mayDemand }: { isTomorrow: boolean; mayDemand: (sentence: string) => boolean }): string {
   const { numbers, days } = known(facts);
   return sentencesOf(text).filter((sentence) => {
     let isKnown = isTomorrow || !TOMORROW.test(sentence);
@@ -47,7 +48,6 @@ export function onlyGrounded(text: string, facts: string, { isTomorrow, hasCondi
       return ' ';
     });
     for (const [number] of rest.matchAll(NUMBER)) isKnown &&= numbers.has(String(valueOf(number)));
-    // Nobody read the documents, so nobody knows a condition.
-    return isKnown && (hasConditions || !demands(sentence));
+    return isKnown && (!demands(sentence) || mayDemand(sentence));
   }).join(' ');
 }

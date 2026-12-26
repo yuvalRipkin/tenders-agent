@@ -29,6 +29,7 @@ describe('toMessages', () => {
   it('shows a table as a list, because Telegram has none', () => {
     const [message] = toMessages('Take B.\n\n|   | [A \\<b\\>](https://mr.gov.il/ilgstorefront/he/p/1) | [B](https://mr.gov.il/ilgstorefront/he/p/2) |\n| --- | --- | --- |\n| Fit | 90 | 80 |');
     expect(visible(message!).split('\n').filter(Boolean)).toHaveLength(6);
+    expect(message).toContain('<a href="https://mr.gov.il/ilgstorefront/he/p/2">2. B</a>');
     expect(message).toContain('<b>Fit</b>');
     expect(message).not.toMatch(/\||---/);
   });

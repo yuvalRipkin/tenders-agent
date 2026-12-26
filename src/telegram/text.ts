@@ -37,10 +37,15 @@ function renderLine(line: string): Piece[] {
 
 /** A table as a list, because Telegram has no tables. The first line names what is compared. */
 function renderTable([names = '', , ...rows]: readonly string[]): Piece[] {
-  const cellsOf = (line: string) => line.replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim().replace(/^\[((?:\\.|[^\]\\])*)\]\(.*\)$/, '$1'));
+  const cellsOf = (line: string) => line.replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim());
   const [, ...compared] = cellsOf(names);
+  const named = compared.map((cell, i) => {
+    const [, title = cell, url] = /^\[((?:\\.|[^\]\\])*)\]\((https:\/\/mr\.gov\.il\/[^\s()]+)\)$/.exec(cell) ?? [];
+    const text = withoutLinks(`${i + 1}. ${unescapeMarkdown(title)}`);
+    return { html: url ? `<a href="${escape(url)}">${escape(text)}</a>` : escape(text), length: text.length };
+  });
   return [
-    ...compared.flatMap((name, i) => renderLine(`${i + 1}. ${name}`)),
+    ...named,
     ...rows.map(cellsOf).flatMap(([name = '', ...cells]) => [...renderLine(`### ${name}`), ...cells.flatMap((cell, i) => renderLine(`${i + 1}. ${cell}`))]),
   ];
 }

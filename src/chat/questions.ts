@@ -10,7 +10,7 @@ const PlanSchema = z.object({
   other_subject: z.enum(['none', 'part', 'all']).describe('How much of the message is outside the work of the agent'),
   question: z.string().nullable().describe('What the person asks, complete enough to understand alone. Null when they ask nothing'),
   look_in: z.enum(['open_tenders', 'matches', 'triaged', 'these_tenders', 'nothing']).describe('nothing when question is null'),
-  business_type: z.enum(BUSINESS_TYPE_IDS).nullable().describe('Only for open_tenders in one whole field'),
+  business_type: z.enum(BUSINESS_TYPE_IDS).nullable().describe('Only for open_tenders and triaged, in one whole field'),
   tender_numbers: z.array(z.string()).describe('Only for these_tenders, run_triage and reminder'),
   tender_words: z.array(z.string()).describe('One item for each certain tender that they describe in words and whose number you do not know'),
   topic: z.enum(['general', 'conditions', 'compare', 'dates', 'papers', 'scoring', 'risks']).describe('Only for these_tenders'),
@@ -70,7 +70,7 @@ number of one that they describe, such as "the cyber tender of the welfare minis
 its title or publisher would have in tender_words, and nothing else. "It", "this tender" or no name at all \
 means the tender of the last answer in "earlier", or else "open_tender", the one whose page is open
 - nothing: when question is null
-business_type limits open_tenders to one of these fields. Null when what they ask for is narrower than a field, \
+business_type limits open_tenders or triaged to one of these fields. Null when what they ask for is narrower than a field, \
 or fits none: ${BUSINESS_TYPE_IDS.map((id) => `${id} (${BUSINESS_TYPES[id].en})`).join(', ')}.
 topic, for these_tenders: compare when they ask to compare tenders or which one is better. conditions when they ask \
 whether they can bid, what they lack, or about conditions. dates, papers, scoring (how offers are scored) or \
@@ -243,7 +243,9 @@ facts: a duty in the documents that is much larger than the company, or work tha
 a formality.
 
 Use only facts from the input. "not_met" are conditions that the company fails today. "not_known" are conditions that \
-its facts do not answer, so never present one as met or as failed. "total" can be more than what is listed. When \
+its facts do not answer, so never present one as met or as failed. "not_read" are parts that nobody read: when it is \
+not empty, say that a condition can be missing before you call the way to a bid clear. A "note" beside a date says \
+why it is not sure. "total" can be more than what is listed. When \
 "documents" is "not read", nobody knows the conditions, papers and risks of that tender. The program says that itself \
 and offers a triage, so speak only of what is known: the work, the time left and what the company has done. "fit" is only about the field of work, and not about the conditions. When \
 "compared_with_older_facts" is true, the company changed since, so check the numbers yourself against "company".

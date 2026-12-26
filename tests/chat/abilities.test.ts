@@ -24,7 +24,7 @@ const TOOLS: Record<TriageRequestKind, Ability[] | NotYet> = {
   question: { notYet: 'a free question about the documents needs the triage service, which the conversation does not start' },
 };
 const FOUND: Record<Exclude<keyof Reading, 'verdict' | 'isOutdated'>, Ability> = {
-  notMet: 'conditions', unknown: 'conditions', met: 'conditions', dates: 'dates', papers: 'papers', scoring: 'scoring', risks: 'risks',
+  notMet: 'conditions', unknown: 'conditions', met: 'conditions', dates: 'dates', papers: 'papers', scoring: 'scoring', risks: 'risks', gaps: 'conditions',
 };
 /** The tools for other agents, in src/mcp/server.ts. */
 const FOR_OTHER_AGENTS: Record<string, Ability[]> = { search_tenders: ['search'], get_tender: ['search', 'fit'], list_matches: ['fit'], send_feedback: ['feedback'] };
@@ -67,7 +67,7 @@ describe('everything here is available to the agent', () => {
   it.each(Object.entries(USES))('%s', async (_, { answers, shows }) => {
     const model = new FakeModel();
     model.answers.push(...answers);
-    const reading: Reading = { verdict: 'v', notMet: LIST, unknown: LIST, met: LIST, dates: LIST, papers: LIST, scoring: LIST, risks: LIST, isOutdated: false };
+    const reading: Reading = { verdict: 'v', notMet: LIST, unknown: LIST, met: LIST, dates: LIST, papers: LIST, scoring: LIST, risks: LIST, gaps: [], isOutdated: false };
     const conversation = new Conversation({
       store, connect: model.connect, profile: { id: 'p', goal: 'g', description: 'd', exclusions: [] }, now: () => NOW, log: createLogger({ write() {} }),
       triages: { find: (number) => (number === A ? reading : null), done: () => [A], start: () => 'The triage starts.' },

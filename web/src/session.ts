@@ -1,4 +1,4 @@
-import { createContext, use, useContext, useState } from 'react';
+import { createContext, use, useContext, useRef, useState } from 'react';
 import type { Language } from './route.ts';
 import { useSource, type TenderSource } from './data/source.ts';
 import type { ChatReply, Company, Question, Refusal, Replies, Triage } from './data/types.ts';
@@ -7,7 +7,7 @@ import type { ChatReply, Company, Question, Refusal, Replies, Triage } from './d
 export type Progress =
   | { step: 'reading' }
   | { step: 'asking' | 'comparing'; questions: Question[]; replies: Replies }
-  | { step: 'done'; questions: Question[]; replies: Replies; triage: Triage };
+  | { step: 'done'; questions: Question[]; replies: Replies; triage: Triage; judgedWith: Replies };
 
 /** The conversation with the agent. */
 export interface Talk {
@@ -53,10 +53,13 @@ export function useNewSession(source: TenderSource): Session {
   const [changed, setChanged] = useState<Company>();
   const [checked, setChecked] = useState(false);
   const [talk, setTalk] = useState<Talk>({ turns: [] });
-  const put = (id: string, progress: Progress | undefined) => setStarted((all) => {
-    const { [id]: old, ...rest } = all;
-    return progress ? { ...rest, [id]: progress } : old ? rest : all;
-  });
+  // An answer of the agent can arrive long after the page was drawn, so this always has the newest one.
+  const newest = useRef(started);
+  const put = (id: string, progress: Progress | undefined) => {
+    const others = Object.entries(newest.current).filter(([one]) => one !== id);
+    newest.current = Object.fromEntries(progress ? [...others, [id, progress]] : others);
+    setStarted(newest.current);
+  };
 
   const startTriage = (id: string, company: Company) => {
     put(id, { step: 'reading' });
@@ -86,7 +89,7 @@ export function useNewSession(source: TenderSource): Session {
       const { questions } = now;
       put(id, { step: 'comparing', questions, replies });
       source.judge(id, replies, company).then(
-        (triage) => put(id, { step: 'done', questions, replies, triage }),
+        (triage) => put(id, { step: 'done', questions, replies, triage, judgedWith: replies }),
         (error: unknown) => {
           console.error(error);
           put(id, { step: 'asking', questions, replies });
@@ -104,13 +107,14 @@ export function useNewSession(source: TenderSource): Session {
       setTalk({ turns, open: { said: message, state: 'waiting' } });
       (async () => {
         const before = changed ?? await source.company();
-        const done = Object.values(started).find((one) => one.step === 'done');
-        const reply = await chat.say(message, before, language, { openTender: about ?? null, replies: done?.replies ?? null });
+        // What the page shows is what the agent knows. Answers that were changed since count once they were judged.
+        const done = Object.values(newest.current).find((one) => one.step === 'done');
+        const reply = await chat.say(message, before, language, { openTender: about ?? null, replies: done?.judgedWith ?? null });
         if ('refused' in reply) return setTalk({ turns, open: { said: message, state: reply.refused } });
         if (reply.company !== before) setChanged(reply.company);
         setTalk({ turns: [...turns, { said: message, reply }] });
         // One that is already there goes on where it was.
-        if (reply.starts && !started[reply.starts]) startTriage(reply.starts, reply.company);
+        if (reply.starts && !newest.current[reply.starts]) startTriage(reply.starts, reply.company);
       })().catch((error: unknown) => {
         console.error(error);
         setTalk({ turns, open: { said: message, state: 'failed' } });

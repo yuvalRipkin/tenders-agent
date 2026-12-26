@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
@@ -12,6 +12,8 @@ import { factsOf } from '../../src/web/facts.ts';
 import { savedForDemo } from '../../src/web/saved-files.ts';
 import { readApp, site } from '../../src/web/site.ts';
 import { networkOf, Visitors, WEB_LIMITS, type Message, type VisitorLimits } from '../../src/web/visitors.ts';
+import { toFacts } from '../../web/src/data/chat.ts';
+import type { Company } from '../../web/src/data/types.ts';
 import { TO_REPLAY } from '../../web/src/data/saved-questions.ts';
 import { emptyCompany, loadCompany } from '../../src/company.ts';
 import { FakeModel, plan } from '../helpers/model.ts';
@@ -139,6 +141,17 @@ describe('a visitor', () => {
     expect(after.text).toMatch(/### Not met \(1\)\n- .*16 million/);
     // It is done, so it does not start again.
     expect((await say('Run a triage on it', before.visitor, '1.1.1.1', { replies: { commitment: 'no' } })).starts).toBeNull();
+  });
+
+  it('hears that a triage is older than the facts of the company, and only then', async () => {
+    open();
+    const example = JSON.parse(readFileSync('web/src/data/saved/company.json', 'utf8')) as Company;
+    const isOld = async (company: Company, language: 'he' | 'en') => {
+      model.answers.push(plan({ question: 'q', look_in: 'these_tenders', tender_numbers: [CYBER[1]], topic: 'conditions' }), { text: 'Yes.' });
+      return (await say(`Can we bid on ${CYBER[1]}?`, null, '1.1.1.1', { company: toFacts(company, language) })).text.includes('before the facts of the company changed');
+    };
+    expect([await isOld(example, 'he'), await isOld(example, 'en')]).toEqual([false, false]);
+    expect(await isOld({ ...example, approvals: { ...example.approvals, clearance: 'yes' } }, 'en')).toBe(true);
   });
 
   it('starts no triage that the demo does not have, and can ask by the English title', async () => {

@@ -10,11 +10,11 @@ const FEWEST_WORDS = 3;
 /**
  * Finds the tenders whose whole title a person copied into a message, and writes their numbers instead. So a
  * model gets a number that it can use, and never the words that a publisher wrote. `alsoCalled` has more
- * titles of a tender, such as a translation.
+ * titles of a tender, such as a translation. `copied` has the words that each number stands for.
  */
 export function nameByNumber(
   message: string, tenders: readonly Named[], alsoCalled: ReadonlyMap<string, readonly string[]> = new Map(),
-): { message: string; numbers: string[] } {
+): { message: string; numbers: string[]; copied: Map<string, string> } {
   const titles = tenders
     .flatMap(({ publicationNumber, title }) => [title, ...(alsoCalled.get(publicationNumber) ?? [])].map((one) => ({ publicationNumber, words: wordsOf(one) })))
     .filter(({ words }) => words.length >= FEWEST_WORDS)
@@ -22,15 +22,39 @@ export function nameByNumber(
     .sort((a, b) => b.words.length - a.words.length);
   const inMessage = new Set(wordsOf(message));
   const found: { at: number; number: string }[] = [];
+  const copied = new Map<string, string>();
   let text = message;
   for (const { publicationNumber, words } of titles) {
     if (!words.every((word) => inMessage.has(word))) continue;
     const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${words.map(escaped).join('[^\\p{L}\\p{N}]+')}(?![\\p{L}\\p{N}])`, 'giu');
-    text = text.replace(pattern, () => ` ${publicationNumber} `);
+    text = text.replace(pattern, (title) => {
+      copied.set(publicationNumber, title);
+      return ` ${publicationNumber} `;
+    });
   }
   const known = new Set(tenders.map(({ publicationNumber }) => publicationNumber));
   for (const { 0: number, index } of text.matchAll(/\d{5,}/g)) if (known.has(number)) found.push({ at: index, number });
-  return { message: text.replace(/ {2,}/g, ' ').trim(), numbers: [...new Set(found.map(({ number }) => number))] };
+  return { message: text.replace(/ {2,}/g, ' ').trim(), numbers: [...new Set(found.map(({ number }) => number))], copied };
+}
+
+/**
+ * Puts the words of the person back into what will be saved. A project of the company can have the title of an
+ * open tender, and its number says nothing there.
+ */
+export function withWords<T>(value: T, copied: ReadonlyMap<string, string>): T {
+  if (typeof value === 'string') return [...copied].reduce<string>((text, [number, title]) => text.replaceAll(number, title), value) as T;
+  if (Array.isArray(value)) return value.map((one: unknown) => withWords(one, copied)) as T;
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, withWords(one, copied)])) as T;
+}
+
+/** True when a sentence is about one of `tenders` and none of `others`, by the words that only their titles have. */
+export function isOnlyAbout(sentence: string, tenders: readonly Named[], others: readonly Named[]): boolean {
+  const own = (one: Named) => wordsOf(`${one.title} ${one.publisher}`).filter((word) => word.length > 2 && !SMALL_WORDS.has(word)).map(root);
+  const said = wordsOf(sentence).map(root);
+  const [these, those] = [tenders.flatMap(own), others.flatMap(own)];
+  const names = (wanted: string[], shared: string[]) => wanted.some((one) => !shared.includes(one) && said.some((word) => isSame(word, one)));
+  return names(these, those) && !names(those, these);
 }
 
 /** One spelling for words that are written in two ways, such as `ייעוץ` and `יעוץ`, without common endings. */

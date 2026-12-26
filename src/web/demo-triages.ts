@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { Company } from '../company.ts';
 import { factsOf, type Facts } from './facts.ts';
 import type { Language } from '../chat/text.ts';
@@ -11,8 +12,8 @@ export interface SavedForDemo {
   questions: SavedQuestion[];
   /** The one that the app shows only after the person starts it. */
   toReplay: string;
-  /** The company that these triages were made for. */
-  company: Facts;
+  /** The company that these triages were made for, in each way that its facts are written. */
+  company: readonly Facts[];
 }
 
 const TEXTS = {
@@ -63,11 +64,11 @@ export class DemoTriages implements TriageDesk {
       verdict: triage.verdict[language],
       notMet: list(triage.conditions.notMet), unknown: list(triage.conditions.unknown), met: list(triage.conditions.met),
       dates: list(triage.dates), papers: list(triage.papers.withOffer), scoring: list(triage.scoring), risks: list(triage.risks),
-      isOutdated: !isSameCompany(factsOf(company), comparedWith),
+      gaps: [], isOutdated: !comparedWith.some((one) => isDeepStrictEqual(one, factsOf(company))),
     };
   }
 
-  start(publicationNumber: string, language: Language): string {
+  start(publicationNumber: string, _company: Company, language: Language): string {
     if (publicationNumber !== this.#saved.toReplay) return TEXTS[language].none;
     this.#started = publicationNumber;
     return TEXTS[language].starts;
@@ -77,11 +78,3 @@ export class DemoTriages implements TriageDesk {
 const toFound = ({ text, quote, source, why, basis, missing, when }: Finding, language: Language): Found => ({
   text: text[language], quote, place: source[language], why: (why ?? basis)?.[language] ?? null, missing: missing?.[language] ?? null, when: when ?? null,
 });
-
-/** The numbers alone, because the form keeps the words in the language of the visitor. */
-function isSameCompany(a: Facts, b: Facts): boolean {
-  const numbers = ({ foundedYear, turnover, staff, certificates, projects }: Facts) => JSON.stringify([
-    foundedYear, turnover.map(({ year, nis }) => [year, nis]), staff.map(({ count }) => count), certificates, projects.map(({ fromYear, toYear, nis }) => [fromYear, toYear, nis]),
-  ]);
-  return numbers(a) === numbers(b);
-}

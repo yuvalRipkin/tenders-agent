@@ -20,7 +20,7 @@ import { renderChanges, renderDetails, renderDifferences, renderMissing, renderP
 import { isFromMessage, isShortAnswer } from './guard.ts';
 import { askAdvice, askAnswer, askPlan, type AdviceInput, type Plan } from './questions.ts';
 import { SavedTriages, showDay, type FoundList, type Reading, type TriageDesk } from './readings.ts';
-import { findByWords, nameByNumber } from './recognise.ts';
+import { findByWords, isOnlyAbout, nameByNumber, withWords } from './recognise.ts';
 import { renderAbout, renderComparison, renderEvidence, type AboutTender } from './tender-text.ts';
 import { languageOf, renderFreshness, renderTender, TEXTS, type Language } from './text.ts';
 
@@ -303,13 +303,15 @@ export class Conversation {
     let isPartRefused = false;
     try {
       // Titles that the person copied become numbers, so the plan can name the tender and reads no text of others.
-      const named = nameByNumber(message, store.tenders.openTenders(), this.#deps.alsoCalled);
+      const titles = store.tenders.openTenders();
+      const byNumber = (text: string) => nameByNumber(text, titles, this.#deps.alsoCalled);
+      const named = byNumber(message);
       const openNumber = openTender !== null && store.tenders.getTender(openTender) ? openTender : null;
-      const plan = this.#usable(await askPlan(this.#ask, {
+      const understood = this.#usable(await askPlan(this.#ask, {
         message: named.message,
         openTender: openNumber,
         today: `${israelDate(now())}, ${now().toLocaleDateString('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'long' })}`,
-        earlier: earlier.map((turn) => ({ wrote: turn.message, shown: turn.shown })),
+        earlier: earlier.map((turn) => ({ wrote: byNumber(turn.message).message, shown: turn.shown })),
         lastReport,
         isReportNewer: sent !== null && listedAt !== null && sent.approvedAt > listedAt,
         profile,
@@ -322,6 +324,9 @@ export class Conversation {
           what: shorten(unescapeMarkdown(renderDifferences(change, 'en').join('\n')), MAX_CHANGE_TEXT),
         })),
       }));
+      const plan = {
+        ...understood, new_profile: withWords(understood.new_profile, named.copied), company_edits: withWords(understood.company_edits, named.copied),
+      };
       // Decided before anything else is done with the message, whatever else the plan holds.
       if (plan.other_subject === 'all') return this.#refuse(language);
       isPartRefused = plan.other_subject === 'part';
@@ -332,14 +337,16 @@ export class Conversation {
       if (plan.show === 'changes') texts.push(this.#showChanges(language));
       if (plan.show === 'status') texts.push(this.#showStatus(profile, language));
       const last = earlier.at(-1);
-      if (plan.run_triage || plan.reminder) {
-        part = plan.run_triage ? await this.#startTriage(plan, current, last, language) : this.#remind(plan, language);
-        texts.push(part.text);
-      } else if (plan.show_rest || (plan.question && plan.look_in !== 'nothing')) {
-        part = plan.show_rest || !plan.question
-          ? this.#showRest(earlier.findLast((turn) => turn.shown.length > 0)?.rest ?? [], profile, language)
-          : await this.#answer(plan, plan.question, current, last, language);
-        texts.push(part.text);
+      const isQuestion = plan.question !== null && plan.look_in !== 'nothing';
+      const parts = [
+        ...(plan.run_triage ? [await this.#startTriage(plan, current, isQuestion ? null : last, language)] : []),
+        ...(plan.reminder ? [this.#remind(plan, language)] : []),
+        ...(plan.show_rest ? [this.#showRest(earlier.findLast((turn) => turn.shown.length > 0)?.rest ?? [], profile, language)]
+          : isQuestion ? [await this.#answer(plan, plan.question!, current, last, language)] : []),
+      ];
+      if (parts.length > 0) {
+        texts.push(...parts.map(({ text }) => text));
+        part = { text: texts.join('\n\n'), shown: [...new Set(parts.flatMap(({ shown }) => shown ?? []))], rest: parts.at(-1)?.rest ?? [] };
       }
       const proposed = this.#change(turnId, plan, current, waiting, { message, known: earlier.map((turn) => turn.message) }, language);
       if (proposed) {
@@ -486,25 +493,39 @@ export class Conversation {
     return { tenders: [...new Set(numbers)].slice(0, MOST_IN_DETAIL).flatMap((number) => tenders.getTender(number) ?? []), unknown, unclear };
   }
 
-  async #startTriage(plan: Plan, current: Details, last: Turn | undefined, language: Language): Promise<Part> {
+  /** What to say about names that fit no tender. */
+  #notNamed({ unknown, unclear }: { unknown: string[]; unclear: string[] }, language: Language): string[] {
     const t = TEXTS[language];
-    const [tender, ...others] = this.#named(plan).tenders;
-    if (!tender) return { text: t.whichTriage };
-    const shown = [tender.publicationNumber];
-    if (others.length > 0) return { text: t.oneTriage };
-    if (!this.#triages.find(tender.publicationNumber, current.company, language)) {
-      return { text: [this.#triages.start(tender.publicationNumber, language), renderAbout([tender], language)].join('\n\n'), shown };
+    return [...(unknown.length > 0 ? [t.unknownNumbers(unknown)] : []), ...(unclear.length > 0 ? [t.notFound(unclear)] : [])];
+  }
+
+  /** `last` is null when the message also asks a question, whose answer says what the triage found. */
+  async #startTriage(plan: Plan, current: Details, last: Turn | undefined | null, language: Language): Promise<Part> {
+    const t = TEXTS[language];
+    const named = this.#named(plan);
+    const notes = this.#notNamed(named, language);
+    const [tender, ...others] = named.tenders;
+    if (!tender) return { text: notes.join('\n\n') || t.whichTriage };
+    const shown = named.tenders.map(({ publicationNumber }) => publicationNumber);
+    const texts = (...all: string[]) => ({ text: [...all, ...notes].join('\n\n'), shown });
+    if (others.length > 0) return texts(t.oneTriage, renderAbout(named.tenders, language));
+    // The dates and papers alone do not say whether the company can bid.
+    if (!this.#triages.find(tender.publicationNumber, current.company, language)?.notMet) {
+      return texts(this.#triages.start(tender.publicationNumber, current.company, language), renderAbout([tender], language));
     }
-    const part = await this.#advise({ ...plan, topic: 'conditions' }, t.whatTriageFound, [tender], current, last, language);
-    return { ...part, text: `${t.alreadyTriaged}\n\n${part.text}` };
+    if (last === null) return texts(t.alreadyTriaged, renderAbout([tender], language));
+    return texts(t.alreadyTriaged, (await this.#advise({ ...plan, topic: 'conditions' }, t.whatTriageFound, [tender], current, last, language)).text);
   }
 
   #remind(plan: Plan, language: Language): Part {
     const t = TEXTS[language];
-    const { tenders } = this.#named(plan);
+    const named = this.#named(plan);
     return {
-      text: [t.reminders, ...tenders.flatMap(({ title, deadline }) => (deadline ? [t.closesAt(title, formatIsraelTime(deadline, language))] : []))].join('\n\n'),
-      shown: tenders.map((tender) => tender.publicationNumber),
+      text: [
+        t.reminders, ...named.tenders.flatMap(({ title, deadline }) => (deadline ? [t.closesAt(title, formatIsraelTime(deadline, language))] : [])),
+        ...this.#notNamed(named, language),
+      ].join('\n\n'),
+      shown: named.tenders.map((tender) => tender.publicationNumber),
     };
   }
 
@@ -517,6 +538,7 @@ export class Conversation {
     const { store, now } = this.#deps;
     const t = TEXTS[language];
     const matches = this.#judged(profile);
+    const opinions = store.feedback.personOpinions(profile.id);
     const topic = tenders.length > 1 && plan.topic === 'conditions' ? 'compare' : plan.topic;
     const about: AboutTender[] = tenders.map((tender) => ({
       tender, match: matches.get(tender.publicationNumber), reading: this.#triages.find(tender.publicationNumber, company, language),
@@ -526,22 +548,36 @@ export class Conversation {
       question, language: language === 'he' ? 'Hebrew' : 'English', now: formatIsraelTime(now().toISOString(), language), company: { ...company, id: undefined },
       tenders: about.map(({ tender, match, reading }, i) => {
         const details = store.tenders.getTenderDetails(tender.publicationNumber);
+        const opinion = opinions.get(tender.publicationNumber);
         return {
           title: outsideText(tender.title, 300),
           publisher: outsideText(tender.publisher, 100),
+          type: outsideText(tender.type ?? '', 100),
+          status: outsideText(tender.statusText, 100),
+          published: tender.publishedOn && showDay(tender.publishedOn, language),
+          ...(opinion === undefined ? {} : { opinion_of_the_owner: opinion ? 'relevant' : 'not relevant' }),
           open_for_bids: canBid(tender, now()),
           closes: tender.deadline && formatIsraelTime(tender.deadline, language),
           days_left: left[i],
           fit: match ? { score: match.score, reason: outsideText(match.reason, 500) } : 'not judged',
-          ...(details ? { topics: details.topics.slice(0, 15).map((one) => outsideText(one, 80)), document_names: details.documents.slice(0, 15).map((one) => outsideText(one.name, 100)) } : {}),
+          ...(details ? {
+            topics: details.topics.slice(0, 15).map((one) => outsideText(one, 80)),
+            documents_on_page: details.documents.length,
+            document_names: details.documents.slice(0, 15).map((one) => outsideText(one.description ? `${one.name}: ${one.description}` : one.name, 150)),
+          } : {}),
           documents: reading ? forAdviser(reading, language) : 'not read',
         };
       }),
     };
-    const { text } = this.#usable(await this.#strongOrCheap((tier) => askAdvice(this.#ask, tier, input)));
-    const words = onlyGrounded(outsideText(text, 2_000), JSON.stringify(input), {
-      isTomorrow: left.includes(1), hasConditions: about.some(({ reading }) => reading !== null),
+    const { value } = await this.#strongOrCheap((tier) => askAdvice(this.#ask, tier, input));
+    const checked = about.filter(({ reading }) => reading?.notMet).map(({ tender }) => tender);
+    const unchecked = tenders.filter((tender) => !checked.includes(tender));
+    // The numbers of the question are what the person asks about, and not facts.
+    const words = onlyGrounded(outsideText(value?.text ?? '', 2_000), JSON.stringify({ ...input, question: null }), {
+      isTomorrow: left.includes(1),
+      mayDemand: (sentence) => unchecked.length === 0 || (checked.length > 0 && isOnlyAbout(sentence, checked, unchecked)),
     });
+    const sync = store.tenders.lastSync();
     const isAdvice = words !== '' && isShortAnswer(words, MAX_ADVICE);
     const numbers = tenders.map((tender) => tender.publicationNumber);
     const wasShown = numbers.every((number) => last?.shown.includes(number));
@@ -557,20 +593,22 @@ export class Conversation {
         ...(hasTable && !wasCompared ? [renderComparison(about.slice(0, MOST_COMPARED), language)] : []),
         ...(only?.reading && tenders.length === 1 ? renderEvidence(only.reading, topic, language) : []),
         ...(notRead.length > 0 && topic !== 'general' && !hasTable ? [t.notRead(notRead.length === tenders.length ? [] : notRead.map(({ tender }) => tender.title))] : []),
-        ...(hasTable && !wasCompared ? [] : wasShown ? [renderAbout(tenders, language)] : this.#render(tenders, matches, language)),
+        ...(wasShown ? (hasTable && !wasCompared ? [] : [renderAbout(tenders, language)]) : this.#render(hasTable ? tenders.slice(MOST_COMPARED) : tenders, matches, language)),
+        ...(sync ? [renderFreshness(sync, language)] : []),
       ].join('\n\n'),
       shown: numbers,
     };
   }
 
-  /** The strong model costs ten times more, so near the daily limit the cheap one goes on alone. */
+  /** The strong model costs ten times more, so near the daily limit the cheap one goes on alone. Also when no whole answer came. */
   async #strongOrCheap<T>(ask: (tier: Tier) => Promise<Answer<T>>): Promise<Answer<T>> {
     try {
-      return await ask('strong');
+      const answer = await ask('strong');
+      if (answer.value !== null) return answer;
     } catch (error) {
       if (!(error instanceof SpendLimitError)) throw error;
-      return ask('cheap');
     }
+    return ask('cheap');
   }
 
   /** Chooses the tenders in code, lets a model pick and explain, and shows only facts of the database. */
@@ -582,13 +620,13 @@ export class Conversation {
     if (!sync) return { text: t.noData };
     let plan = asked;
     if (plan.look_in === 'these_tenders') {
-      const { tenders, unknown, unclear } = this.#named(plan);
-      if (tenders.length > 0) {
-        const part = await this.#advise(plan, question, tenders, current, last, language);
-        const notes = [...(unknown.length > 0 ? [t.unknownNumbers(unknown)] : []), ...(unclear.length > 0 ? [t.notFound(unclear)] : [])];
-        return { ...part, text: [part.text, ...notes].join('\n\n') };
+      const named = this.#named(plan);
+      if (named.tenders.length > 0) {
+        const part = await this.#advise(plan, question, named.tenders, current, last, language);
+        return { ...part, text: [part.text, ...this.#notNamed(named, language)].join('\n\n') };
       }
-      if (unknown.length > 0) return { text: t.unknownNumbers(unknown) };
+      if (named.unknown.length > 0) return { text: t.unknownNumbers(named.unknown) };
+      if (named.unclear.length === 0) return { text: t.askBack.which_tender };
       // Nothing is called like that, so a model looks for what they mean.
       plan = { ...plan, look_in: 'open_tenders' };
     }
@@ -604,13 +642,11 @@ export class Conversation {
       language: language === 'he' ? 'Hebrew' : 'English',
       now: formatIsraelTime(now().toISOString(), 'en'),
       profile,
-      facts: this.#facts(sync, [...matches.values()]),
+      facts: { ...this.#facts(sync, [...matches.values()]), ...(plan.look_in === 'triaged' ? { about_these_tenders: 'each of them has a triage: its documents were read' } : {}) },
       tenders: rows,
     }));
     const byNumber = new Map(tenders.map((tender) => [tender.publicationNumber, tender]));
-    const chosen = [...new Set(answer.tender_numbers)].flatMap((number) => byNumber.get(number) ?? []);
-    // Which tenders have a triage is known to code, whatever the model says.
-    const picked = chosen.length === 0 && plan.look_in === 'triaged' ? tenders : chosen;
+    const picked = [...new Set(answer.tender_numbers)].flatMap((number) => byNumber.get(number) ?? []);
     const shown = picked.slice(0, MOST_SHOWN);
     // The model saw no documents, and code shows the deadlines. So a sentence with either is left out.
     const said = sentencesOf(outsideText(answer.text, 1_000));
@@ -689,10 +725,11 @@ export class Conversation {
     const types = store.types.all();
     const candidates = plan.look_in === 'matches' ? this.#matches(profile).map((m) => m.tender)
       : plan.look_in === 'triaged' ? this.#triages.done().flatMap((number) => store.tenders.getTender(number) ?? [])
-        // One that was not sorted yet can be of any type, so the model looks at it too.
-        : store.tenders.openTenders().filter((tender) => !plan.business_type || (types.get(tender.publicationNumber)?.includes(plan.business_type) ?? true));
+        : store.tenders.openTenders();
+    // One that was not sorted, or whose type nobody could tell, can be of any type, so the model looks at it too.
+    const isOfType = ({ publicationNumber }: Tender) => !plan.business_type || !types.get(publicationNumber)?.length || types.get(publicationNumber)!.includes(plan.business_type);
     const open = candidates
-      .filter((tender) => (plan.look_in === 'triaged' || mayBeOpen(tender, now())) && isInRange(tender))
+      .filter((tender) => isOfType(tender) && (plan.look_in === 'triaged' || mayBeOpen(tender, now())) && isInRange(tender))
       .sort((a, b) => (a.deadline ?? '9').localeCompare(b.deadline ?? '9'));
     const tenders: Tender[] = [];
     const rows: (string | null)[][] = [];
@@ -717,16 +754,18 @@ export class Conversation {
 function forAdviser(reading: Reading, language: Language): object {
   const list = (found: FoundList | null, most = MOST_FOUND) => found && {
     total: found.total,
-    listed: found.items.slice(0, most).map(({ text, why, missing, when }) => ({
+    listed: found.items.slice(0, most).map(({ text, why, missing, when, note }) => ({
       text: outsideText(text, 300),
       ...(why ? { why: outsideText(why, 300) } : {}),
       ...(missing ? { missing: outsideText(missing, 200) } : {}),
       ...(when ? { when: showDay(when, language) } : {}),
+      ...(note ? { note } : {}),
     })),
   };
   return {
     verdict: reading.verdict, compared_with_older_facts: reading.isOutdated,
     not_met: list(reading.notMet), not_known: list(reading.unknown), met: list(reading.met, 4),
     dates: list(reading.dates), papers_with_offer: list(reading.papers, 15), scoring: list(reading.scoring, 5), risks: list(reading.risks, 5),
+    not_read: reading.gaps.slice(0, 6).map((one) => outsideText(one, 300)),
   };
 }
