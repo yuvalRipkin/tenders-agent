@@ -1,6 +1,6 @@
 # Design
 
-Status: the reader for mr.gov.il (`src/source/`), the daily work (`src/daily/`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`), the connection for other agents (`src/mcp/`), the conversation (`src/chat/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. On 2026-12-25 the OpenAI models judged the saved pages for both profiles (`paid:sample`). The full agent also ran on real tenders from another agent's export ([README.md](README.md) shows it). No sync of the live site was made yet.
+Status: the reader for mr.gov.il (`src/source/`), the daily work (`src/daily/`), the database (`src/store/`), the graph (`src/graph/`), the model calls (`src/models/`), the connection for other agents (`src/mcp/`), the conversation (`src/chat/`) and the checks listed in [SECURITY.md](SECURITY.md) are built. On 2026-12-25 the OpenAI models judged the saved pages for both profiles (`paid:sample`). The full agent also ran on real tenders from another agent's export ([README.md](README.md) shows it). The first sync of the live site was made on 2026-12-26.
 
 ## Structure of the code
 
@@ -42,14 +42,14 @@ The site allows visits only in the morning. So the sync copies every open tender
 3. marks a tender that left the list as no longer open
 4. reads the pages of new and changed tenders only, one request each
 
-The first sync reads every page, about 440 of them, which takes about 75 minutes and fits in one morning. A page is saved as soon as it is read, so a sync that was cut short continues the next day.
+The first sync also reads the page of every tender that can still be bid on. On 2026-12-26 that was 167 of the 440 tenders on the list, and the whole sync took 31 minutes. The other 273 are marked as open, but their deadline has passed (258) or is missing (15), so code removes them and their pages are not read. A page is saved as soon as it is read, so a sync that was cut short continues the next day.
 
 - **Why the whole list:** results are sorted by update date, so reading only the top would find new tenders too. But a cancelled tender just disappears from the open list, and only the whole list shows that.
 - **When a page is read again:** when any field of the list changed. The list shows an update date for each tender, without a time. So a page that was read on its update date is read once more on a later day, because more can change on the same day.
 - **When a tender is taken off:** only when the list was read to its end, and did not move meanwhile. Otherwise nothing is taken off that day. A tender whose result could not be read stays as it is. Its status becomes `unknown`, because the list does not say why it left. It opens again if it returns.
 - **Page against list:** a page is newer than the list, so its status and dates count until the list shows a change. What a page does not show stays as listed.
 - **Pages that fail** are read after the others from then on, and take turns, so one bad page cannot block them. A tender that cannot be bid on any more gets no request.
-- **Is the list enough?** The saved pages suggest it: the update date of tender 4000620575 (2026-12-01) is later than its newest document (2026-08-06), so it also moves for other changes. They cannot prove that it moves for every change. So each sync counts `hiddenChanges`: pages with a document newer than their update date, or that differ from the list. The first sync tests this on every open tender. If the number is not close to 0, also read each page again every few days.
+- **Is the list enough?** The saved pages suggest it: the update date of tender 4000620575 (2026-12-01) is later than its newest document (2026-08-06), so it also moves for other changes. They cannot prove that it moves for every change. So each sync counts `hiddenChanges`: pages with a document newer than their update date, or that differ from the list. On 2026-12-26 the first sync found 0 among 166 pages: the newest document had the update date on 141 of them, and an earlier date on 22, and 3 had no documents. That supports the date, but one morning cannot show a change that leaves no trace, so later syncs go on counting. If the number is not close to 0, also read each page again every few days.
 
 ## Graph
 
@@ -76,10 +76,11 @@ State is explicit and typed (`src/graph/state.ts`): profile, candidates, decisio
 - **Budget:** the limits are saved with the run, and a resumed run keeps them. When a run reaches its step or cost budget it stops looking, reports what it has, and saves it. What it did not judge stays undecided, and the next run continues with it. The budget is checked between steps, so the last paid step can go over it.
 - **Failed attempts count:** a request whose answer was lost may be billed all the same. So the most it can cost is saved before it is sent (`setPendingCost`), and a resumed run adds that to its cost. All attempts together stay in one budget. It adds nothing when the request was refused or never reached the provider. If that uses up the budget, the run pays for nothing more and reports what it has, or fails when nothing was judged yet. With the default budget this happens after a lost `investigate`.
 - **Small steps:** `evaluate` takes 10 tenders and `investigate` one tender. Each step is saved before the next one starts, so a failed run resumes without repeating finished steps. Tenders, deadlines and earlier decisions are read from the database again at each step.
-- **Page not saved yet:** an unclear tender whose page the sync did not read stays undecided, and is judged again in the next run.
+- **Page not saved yet:** an unclear tender whose page the sync did not read stays undecided, and is judged again in the next run. When the page fails again on a later day, the report shows the tender once under "worth checking" and says that its page did not open. Otherwise one broken page of the site would make every run look incomplete.
+- **No deadline:** code removes an open tender without a deadline, and the report says how many there were. On 2026-12-26 there were 15, all requests for information (RFI), most of them from earlier years.
 - **Model answers are checked:** an invalid answer, or one about a tender that was not asked about, is recorded as a problem. That tender stays undecided and is judged again in the next run. The same holds for a refusal or an answer that was cut short, and its cost still counts.
 
-- **No search:** the cheap model judges every open tender that passed the filter, once. Until 2026-12-25 the stronger model wrote search queries for the titles. On real tenders the queries cost 95% of the run, and an open tender that no query found was never judged. Judging cost about $0.00006 a tender, so the first run over about 440 costs about $0.03, and later runs pay only for new and changed ones.
+- **No search:** the cheap model judges every open tender that passed the filter, once. Until 2026-12-25 the stronger model wrote search queries for the titles. On real tenders the queries cost 95% of the run, and an open tender that no query found was never judged. Judging cost about $0.00006 a tender, and on 2026-12-26 the first look at the 159 tenders of our own sync cost $0.0075. The closer look cost more: $0.0217 for 15 of the 16 unclear tenders, because the page of the last one is missing. Later runs pay only for new and changed tenders.
 - **Closer looks** come after all tenders were judged, highest score first. The first run may not have budget for all of them. The next run judges the rest again, at the same low cost, and goes on.
 - **A refused request** (HTTP 400) can come from the text of one title. Then `evaluate` asks about the tenders of that batch one at a time, and the one that is refused stays undecided. When every tender of a batch is refused, or none got through at all, a setting is wrong and the run fails. Other errors, such as a wrong key, fail the run at once.
 - **Taking turns:** a run starts with tenders that no run has asked about, so a tender that stays undecided cannot hold up the others. A tender whose closer look failed also goes after those that had none (`undecided` table).
@@ -318,7 +319,7 @@ No document was downloaded from the live site yet.
 
 ### Volume
 
-The tender search listed 9,096 non-archived results at 20 per page, so a full pass is about 455 requests, or 76 minutes. The window fits about 1,700 requests. The statuses that can still accept bids (`חדש`, `פורסם`, `עודכן`, `בעדכון`) had 440 results on 2026-12-25, or 22 pages. That is all the sync reads. How many tenders change in a day is not known yet. On 2026-12-25 the whole first page, 20 results, had the update date of the day before, so expect at least that many. 100 changed tenders would take about 17 minutes more.
+The tender search listed 9,096 non-archived results at 20 per page, so a full pass is about 455 requests, or 76 minutes. The window fits about 1,700 requests. The statuses that can still accept bids (`חדש`, `פורסם`, `עודכן`, `בעדכון`) had 440 results on 2026-12-25, or 22 pages. That is all the sync reads. On 2026-12-26, 7 to 24 tenders had the update date of each working day of the week before. A tender that changed again since counts only once, so expect a little more. 25 changed tenders take about 4 minutes more.
 
 ### Fields
 
@@ -329,15 +330,16 @@ The pages are rendered on the server, so no browser is needed.
 
 Dates are `DD/MM/YYYY`, and deadlines include a time. The pages state no time zone, so we assume `Asia/Jerusalem`, and store deadlines as UTC instants. A deadline that is present but unreadable is reported as a problem, never dropped silently. A status we do not know becomes `unknown`, never `open`.
 
-### Not checked on the live site yet
+### Checked on the live site
 
-These follow the conventions of the shop software behind the site (SAP Commerce), and need one run inside the visiting hours:
+On 2026-12-26 the reader sent 12 requests inside the visiting hours. The site answered all of them normally.
 
-- `page=1` asks for the second page of results. If the site ignores it, the search fails with an error instead of returning the first page twice
+- `page=1` asks for the second page of results
 - several `status` filters in one query mean "any of these". The reader also checks each status itself
-- free text goes at the start of `q`
-- how a page with one result or none words its count. The reader only knows `נמצאו N תוצאות`
-- whether a tender without a deadline shows an empty deadline field or no field. The second is reported as a problem
+- free text goes in the `text` parameter, and works together with filters. At the start of `q` the site ignores it and returns every tender. The heading of the results quotes the text, and the reader fails when it does not
+- free text seems to match whole words only: `תוכנה` found none of the 440 tenders that can still take bids, and 18 of all tenders. So a text search can miss tenders that fit, and the sync reads the whole list instead
+- a page with one result or none uses the same words, `נמצאו 1 תוצאות` and `נמצאו 0 תוצאות`
+- a tender without a deadline shows an empty deadline field, so a missing field means that the layout changed
 
 ## Triage
 
@@ -421,6 +423,17 @@ The accuracy of the five prompts of the service (`conditions.py`, `tidy.py`, `ch
 - **Result:** how many alerts are relevant, also among the 10 highest scores (the target in [PRODUCT.md](PRODUCT.md) is 7), and how many relevant tenders were missed. It lists every mistake with its official link. All verdicts and reasons go to `data/evals/`, which is not in git.
 - **Budget:** `--max-cost`, $0.05 when left out, is a hard limit: a request that could pass it is not sent.
 
+### A new result with each change
+
+A pull request that changes a prompt, a model or a profile includes a new accuracy result, so that a change for the worse is seen before it is merged. Paid runs stay out of CI, so a person or an agent measures, and CI only checks that it was done.
+
+- `paid:evaluate` saves the numbers of each pass in `evals/<profile>/result.json`, after at least 3 complete passes with `profiles/<profile>.json` and the default provider. A try with anything else leaves the file alone.
+- The file also holds a fingerprint of the labels and of the exact requests of one pass: the prompt, the answer format, the model and its settings, the profile and the tenders. `tests/eval/result.test.ts` builds the same requests with the current code, sends nothing, and fails when the fingerprint is another one.
+- The test does not judge the numbers. Compare them with the old ones in the pull request, and remember that they move a little between runs.
+- It covers only `evaluate`, for profiles with a labelled sample, which today is `software`. It does not notice a change of `investigate`, of the conversation, of the prompt for opinions, or of what code does with an answer. When one of those changes, give the result of its own evaluation, or say in the pull request that it was not measured. The same goes for a provider set with `MODEL_PROVIDER` on a server, and a profile changed in the conversation: neither is a pull request.
+
+### Results
+
 First result, 2026-12-25, 5 passes with `gpt-6-luna` for $0.0079. After seeing it, Yuval corrected two labels in the agent's favour (4000588259 and 4000617233), so the second column is the kinder one:
 
 | | Labels given before the result | Labels in the file now |
@@ -432,7 +445,7 @@ First result, 2026-12-25, 5 passes with `gpt-6-luna` for $0.0079. After seeing i
 
 2 to 7 tenders were left for the closer look, and the verdict on 7 of the 40 changed between passes.
 
-One relevant tender was rejected every time: managed software testing, which the profile did not mention. Yuval wants such work, so the profile now does, and the prompt stayed the same. In 5 more passes ($0.0076) that tender was a match every time, 93% to 100% of the alerts were relevant, and at most 1 of 16 relevant tenders was rejected. This shows that the profile text works. It is not a new measure of accuracy, because the profile was changed after seeing this sample.
+One relevant tender was rejected every time: managed software testing, which the profile did not mention. Yuval wants such work, so the profile now does, and the prompt stayed the same. In 5 more passes ($0.0076) that tender was a match every time, 93% to 100% of the alerts were relevant, and at most 1 of 16 relevant tenders was rejected. This shows that the profile text works. It is not a new measure of accuracy, because the profile was changed after seeing this sample. The same goes for `evals/software/result.json`, which was measured with that profile: use it to compare changes, and not as the accuracy of the agent.
 
 What it cannot show:
 

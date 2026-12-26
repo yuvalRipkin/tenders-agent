@@ -31,3 +31,4 @@ Read the one your change touches, and update it in the same pull request when th
 - Request pages from mr.gov.il only through `PoliteFetcher`, which keeps the limits of its robots.txt. Never use curl or a browser for it.
 - Tests use saved pages and fake models. The network is blocked in tests.
 - Check LangGraph features in the JavaScript docs. The Python docs describe a different API.
+- A pull request that changes a prompt, a model or a profile includes a new accuracy result. For the first look at a tender (`evaluate`), run `pnpm paid:evaluate`, commit `evals/<profile>/result.json`, and put the old and new numbers in the pull request. A free test fails without it. For anything else that asks a model, give the result of its own evaluation, or say that it was not measured (see Accuracy evaluation in DESIGN.md).

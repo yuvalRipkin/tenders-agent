@@ -275,10 +275,13 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       const decided = current(Object.keys(state.decisions));
       const entries = check(decided, state, []).kept.flatMap((tender) => {
         const decision = state.decisions[tender.publicationNumber];
-        const show =
-          decision?.verdict === 'match' ||
-          (decision?.verdict === 'unclear' && decision.decidedBy === 'investigate');
-        return show ? [{ tender, decision }] : [];
+        if (decision?.verdict === 'match') return [{ tender, decision }];
+        if (decision?.verdict !== 'unclear') return [];
+        if (decision.decidedBy === 'investigate') return [{ tender, decision }];
+        // No later run could look closer either, so a person has to.
+        const { publicationNumber } = tender;
+        const pageMissing = state.investigated.includes(publicationNumber) && store.tenders.isPageMissing(publicationNumber);
+        return pageMissing ? [{ tender, decision, pageMissing }] : [];
       });
       const changed = trace.tool(
         'check_history',

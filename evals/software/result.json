@@ -1,0 +1,67 @@
+{
+  "measuredAt": "2026-12-25T20:17:31.188Z",
+  "model": "gpt-6-luna",
+  "fingerprint": "23598d818961a0cf",
+  "passes": [
+    {
+      "alerts": 13,
+      "relevantAlerts": 13,
+      "relevant": 16,
+      "missed": 0,
+      "unclear": 6,
+      "noAnswer": 0,
+      "top": {
+        "shown": 10,
+        "relevant": 10
+      }
+    },
+    {
+      "alerts": 14,
+      "relevantAlerts": 14,
+      "relevant": 16,
+      "missed": 0,
+      "unclear": 6,
+      "noAnswer": 0,
+      "top": {
+        "shown": 10,
+        "relevant": 10
+      }
+    },
+    {
+      "alerts": 13,
+      "relevantAlerts": 13,
+      "relevant": 16,
+      "missed": 1,
+      "unclear": 5,
+      "noAnswer": 0,
+      "top": {
+        "shown": 10,
+        "relevant": 10
+      }
+    },
+    {
+      "alerts": 14,
+      "relevantAlerts": 14,
+      "relevant": 16,
+      "missed": 0,
+      "unclear": 5,
+      "noAnswer": 0,
+      "top": {
+        "shown": 10,
+        "relevant": 10
+      }
+    },
+    {
+      "alerts": 15,
+      "relevantAlerts": 15,
+      "relevant": 16,
+      "missed": 0,
+      "unclear": 3,
+      "noAnswer": 0,
+      "top": {
+        "shown": 10,
+        "relevant": 10
+      }
+    }
+  ]
+}

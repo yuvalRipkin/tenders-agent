@@ -229,6 +229,11 @@ const MIGRATIONS = [
   ) STRICT;
   `,
   `
+  -- The first failure since the page was last read. See isPageMissing().
+  ALTER TABLE tenders ADD COLUMN page_first_failed_at TEXT;
+  UPDATE tenders SET page_first_failed_at = page_failed_at;
+  `,
+  `
   -- Questions about the documents of tenders, and tender cards. Each one is paid for.
   CREATE TABLE triage_requests (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

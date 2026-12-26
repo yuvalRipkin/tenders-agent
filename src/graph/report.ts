@@ -10,6 +10,8 @@ import type { AgentStateValue } from './state.ts';
 export interface ReportEntry {
   tender: Tender;
   decision: Decision;
+  /** The page of the tender could not be read, so nothing but the list was judged. */
+  pageMissing?: boolean;
 }
 
 /**
@@ -34,12 +36,15 @@ export function renderReport(entries: readonly ReportEntry[], changes: readonly 
 type SyncState = Pick<SyncRecord, 'startedAt' | 'error' | 'metrics'>;
 
 /** What to tell the person after a run, also when it could not judge everything. */
-export function renderResult(state: Pick<AgentStateValue, 'report'>, metrics: Pick<RunMetrics, 'undecided'>, sync: SyncState | null): string {
-  const { undecided = 0 } = metrics;
+export function renderResult(state: Pick<AgentStateValue, 'report'>, metrics: Partial<Pick<RunMetrics, 'undecided' | 'removed'>>, sync: SyncState | null): string {
+  const { undecided = 0, removed } = metrics;
   const lines = [];
   if (undecided > 0) lines.push(`ההרצה לא הושלמה: ${undecided} מכרזים לא הוכרעו וייבדקו שוב בהרצה הבאה.`);
   if (state.report) lines.push(state.report);
   else if (lines.length === 0) lines.push('לא נמצאו מכרזים חדשים שמתאימים לפרופיל.');
+  if (state.report && removed?.no_deadline) {
+    lines.push(`מכרזים פתוחים בלי מועד אחרון להגשה: ${removed.no_deadline}. הסוכן לא בדק אותם.`);
+  }
   if (sync) lines.push(renderSync(sync));
   return lines.join('\n\n');
 }
@@ -104,13 +109,14 @@ function inDays(days: number): string {
   return ['היום', 'מחר', 'בעוד יומיים'][days] ?? `בעוד ${days} ימים`;
 }
 
-function renderEntry({ tender, decision }: ReportEntry): string {
+function renderEntry({ tender, decision, pageMissing }: ReportEntry): string {
   return [
     `### ${plain(tender.title)}`,
     `- מפרסם: ${plain(tender.publisher)}`,
     `- מועד אחרון להגשה: ${deadlineOf(tender)}`,
     `- התאמה: ${decision.score} מתוך 100`,
     `- הערכת המודל, לא מתוך מסמכי המכרז: ${plain(decision.reason)}`,
+    ...(pageMissing ? ['- עמוד המכרז לא נפתח גם בניסיון חוזר, ולכן ההערכה מבוססת רק על הרשימה באתר.'] : []),
     `- [לעמוד הרשמי](${tender.url})`,
   ].join('\n');
 }
