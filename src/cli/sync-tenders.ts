@@ -1,5 +1,5 @@
 // Saves the open tenders of mr.gov.il in the database. Free: it calls no model. It reads the site,
-// so it works only inside the visiting hours. The first time takes over an hour. Later syncs read
+// so it works only inside the visiting hours. The first time takes about half an hour. Later syncs read
 // only new and changed tenders. When it is stopped, the next one continues.
 //
 //   pnpm tenders:sync

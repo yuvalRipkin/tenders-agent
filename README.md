@@ -2,11 +2,11 @@
 
 An AI agent that reads Israeli government tenders, decides which ones fit a small business, and writes a short report with a link to each official page.
 
-The government publishes tenders on [mr.gov.il](https://mr.gov.il). On 2026-12-25 it listed about 440 that could still be bid on. A small business has no time to go through them every day, so it misses the ones that suit it. You describe the business once, in plain language. The agent then goes over every open tender, removes in code what cannot fit, asks a cheap model about the rest, looks closer at the unclear ones with a stronger model, and never reports the same tender twice, unless its deadline changes or it closes early.
+The government publishes tenders on [mr.gov.il](https://mr.gov.il). On 2026-12-26 it listed 440 as open, and 167 of them could still be bid on. A small business has no time to go through them every day, so it misses the ones that suit it. You describe the business once, in plain language. The agent then goes over every open tender, removes in code what cannot fit, asks a cheap model about the rest, looks closer at the unclear ones with a stronger model, and never reports the same tender twice, unless its deadline changes or it closes early.
 
 Built with TypeScript, [LangGraph.js](https://docs.langchain.com/oss/javascript/langgraph/overview), SQLite, and OpenAI or Claude models.
 
-> **Status, 2026-12-25:** the agent has run on real tenders, but not yet on tenders it collected itself. Its accuracy was measured on a small labelled sample. The first sync with the live site, the scheduled daily runs and the first 10 real alerts are still ahead. [What is proven](#what-is-proven-and-what-is-not) says exactly what was tried.
+> **Status, 2026-12-26:** the agent has collected tenders from the live site by itself. It has run on real tenders, but not yet on those. Its accuracy was measured on a small labelled sample. The scheduled daily runs and the first 10 real alerts are still ahead. [What is proven](#what-is-proven-and-what-is-not) says exactly what was tried.
 
 ## How it works
 
@@ -88,7 +88,7 @@ The full files, in the original Hebrew: [trace](docs/demo/run-1-trace.txt) and [
 | Judges real tenders and explains each decision | Shown in the runs above |
 | Does not repeat a tender, unless its deadline changes or it closes early | No repeats in the runs above. Both are tested in CI on every change |
 | Resumes a failed run without paying again for finished steps | Tested with fake models |
-| Collects tenders from the live site by itself | Built and tested on saved pages. Not run on the live site yet |
+| Collects tenders from the live site by itself | The first sync of the live site worked on 2026-12-26: 440 tenders listed, and 166 of 167 pages read in 31 minutes. The last page is missing on the site |
 | Closer look at unclear tenders | Built, and tried with a real model on one saved page. Not part of the runs above |
 | Runs every day on a server, and reports on Telegram | Built and tested. Not set up yet |
 | Answers questions, takes feedback and changes the profile in free language | Built and tested. Tried with a real model in a terminal, on saved tenders. Not tried in Telegram yet, and whether feedback improves the results is not measured |
@@ -135,7 +135,7 @@ pnpm verify          # lint, types and tests. Free: no network and no key
 To run the agent itself, copy `env.example` to `.env` and put in a model key. Then:
 
 ```sh
-pnpm tenders:sync    # free. Works only from 04:00 to 08:45 UTC. The first one takes about 75 minutes
+pnpm tenders:sync    # free. Works only from 04:00 to 08:45 UTC. The first one took 31 minutes
 pnpm paid:run --profile profiles/software.json     # calls a paid model
 pnpm runs:show                                     # the last runs and their numbers
 pnpm runs:show <run id> --trace                    # what one of them did, and why
