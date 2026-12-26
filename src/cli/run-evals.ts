@@ -20,6 +20,8 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { askPlan } from '../chat/questions.ts';
 import { hardLimit, OverBudgetError } from '../eval/accuracy.ts';
+import { atOnce } from './at-once.ts';
+import { answerChatGuard } from './chat-guard.ts';
 import { answerCloserLook, answerFirstLook, answerFlow, answerTypes, fingerprintOf, type Into } from '../eval/ask.ts';
 import { type Area, AREAS, loadArea } from '../eval/cases.ts';
 import type { QuoteCheck } from '../eval/checks.ts';
@@ -79,11 +81,15 @@ let spent = 0;
 let leftOut = 0;
 const models = new Set<string>();
 const prompts = new Set<string>();
-const base = modelFromEnvironment(process.env, undefined, undefined, hardLimit(maxCostUsd, () => spent));
+/** Requests that wait for an answer. Each new one is checked as if all of them cost as much as it can. */
+let waiting = 0;
+const withinBudget = hardLimit(maxCostUsd, () => spent);
+const base = modelFromEnvironment(process.env, undefined, undefined, (highest) => { withinBudget(highest * Math.max(1, waiting)); });
 /** Counts what every answer cost, and notes which model gave it and what it was told to do. */
 const ask: AskModel = async (question) => {
   prompts.add(question.instructions);
-  const answer = await base(question);
+  waiting += 1;
+  const answer = await base(question).finally(() => { waiting -= 1; });
   spent += answer.costUsd;
   if (answer.use) models.add(answer.use.model);
   return answer;
@@ -149,8 +155,7 @@ async function answer(area: Area, into: { answers: Partial<Answers>[Area] & obje
     }
     case 'conversation': {
       const { answers } = into as Into<Answers['conversation']>;
-      for (const wanted of sampled(loadArea(area).flatMap(({ content }) => content))) {
-        if (wanted.id in answers) continue;
+      await atOnce(sampled(loadArea(area).flatMap(({ content }) => content)).filter(({ id }) => !(id in answers)), 8, async (wanted) => {
         try {
           const { value } = await askPlan(ask, {
             message: wanted.message,
@@ -169,8 +174,12 @@ async function answer(area: Area, into: { answers: Partial<Answers>[Area] & obje
           if (!isRefused(error)) throw error;
           answers[wanted.id] = null;
         }
-      }
+      });
       return;
+    }
+    case 'chat-guard': {
+      const only = new Set(sampled(loadArea(area).flatMap(({ content }) => content.cases)).map(({ id }) => id));
+      return answerChatGuard({ ask, profile, only, log }, into as Into<Answers['chat-guard']>);
     }
     case 'card': {
       const { answers } = into as Into<Answers['card']>;

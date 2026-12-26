@@ -112,12 +112,12 @@ describe('a question', () => {
 
   it('says that nothing was picked, when the words of the model are left out', async () => {
     model.answers.push(plan({ question: 'q', look_in: 'open_tenders' }), { text: 'Nothing closes tomorrow.', tender_numbers: [] });
-    expect(await say('what closes tomorrow?')).toContain('No tender was picked');
+    expect(await say('what closes tomorrow?')).toContain('I found no saved tender');
   });
 
   it('shows no link and no formatting that a model wrote', async () => {
-    model.answers.push(plan({ question: 'q' }), { text: 'See [here](https://evil.example/x) *now*', tender_numbers: [] });
-    const reply = await say('hello?');
+    model.answers.push(plan({ question: 'q', look_in: 'open_tenders' }), { text: 'See [here](https://evil.example/x) *now*', tender_numbers: ['11'] });
+    const reply = await say('cyber?');
     expect(reply).not.toContain('evil');
     expect(reply).toContain('\\*now\\*');
   });
@@ -147,8 +147,8 @@ describe('a question', () => {
   });
 
   it('that arrives twice is answered once', async () => {
-    model.answers.push(plan({ ask_back: 'מה הכוונה?' }));
-    expect(await say('אממ', { messageId: '7' })).toBe('מה הכוונה?');
+    model.answers.push(plan({ ask_back: 'meaning' }));
+    expect(await say('אממ', { messageId: '7' })).toBe('לא הבנתי למה הכוונה. אפשר לכתוב את זה אחרת?');
     expect(await say('אממ', { messageId: '7' })).toBeNull();
     expect(model.asked).toHaveLength(1);
   });
@@ -161,7 +161,7 @@ describe('a question', () => {
   });
 
   it('is never in the log', async () => {
-    model.answers.push(plan({ ask_back: 'x' }));
+    model.answers.push(plan({ ask_back: 'meaning' }));
     await say('סוד מסחרי');
     expect(logged).toContain('a message was answered');
     expect(logged).not.toContain('סוד');
@@ -178,13 +178,13 @@ describe('the spending limits', () => {
   it('add up over a day in Israel, and start again on the next', async () => {
     const limits = { perQuestionUsd: 0.02, perDayUsd: 0.02 };
     model.outputTokens = 20_000;
-    model.answers.push(plan({ ask_back: 'x' }), plan({ ask_back: 'y' }));
-    expect(await say('a b', {}, open(limits))).toBe('x');
+    model.answers.push(plan({ ask_back: 'meaning' }), plan({ ask_back: 'meaning' }));
+    expect(await say('a b', {}, open(limits))).toBe('I did not understand what you mean. Can you write it in another way?');
     expect(store.chat.spentOn('2026-12-26')).toBeCloseTo(0.0101, 6);
     db.exec('UPDATE chat_turns SET cost_usd = 0.018');
     expect(await say('a b', {}, open(limits))).toContain('daily spending limit');
     clock = new Date('2026-12-26T22:30:00Z');
-    expect(await say('a b', {}, open(limits))).toBe('y');
+    expect(await say('a b', {}, open(limits))).toBe('I did not understand what you mean. Can you write it in another way?');
   });
 
   it('count a request whose answer was lost at the most it can cost', async () => {
@@ -192,7 +192,7 @@ describe('the spending limits', () => {
     expect(await say('hi there')).toContain('could not answer');
     const spent = store.chat.spentOn('2026-12-26');
     expect(spent).toBeGreaterThan(0.002);
-    model.answers.push(plan({ ask_back: 'x' }));
+    model.answers.push(plan({ ask_back: 'meaning' }));
     await say('hi there');
     expect(store.chat.spentOn('2026-12-26')).toBeGreaterThan(spent);
   });
@@ -213,7 +213,7 @@ describe('text of a tender', () => {
     match('14');
     store.runs.saveReportAnswer('r14', true, NOW);
     db.prepare('UPDATE runs SET report = ?').run(`### ${HOSTILE} (ref/p/12)\n- מפרסם: x/p/13)\n- [x](https://mr.gov.il/ilgstorefront/he/p/14)`);
-    model.answers.push(plan({ question: 'q', look_in: 'open_tenders' }), { text: HOSTILE, tender_numbers: ['14'] }, plan({ ask_back: 'x' }));
+    model.answers.push(plan({ question: 'q', look_in: 'open_tenders' }), { text: HOSTILE, tender_numbers: ['14'] }, plan({ ask_back: 'meaning' }));
     await say('מה פתוח?');
     await say('ומה עוד?');
     const plans = model.asked.filter((a) => a.name === 'plan');
@@ -262,17 +262,17 @@ describe('a change of the profile', () => {
     await say('שנה את המטרה');
     expect(await say('כן', { sentAt: new Date(NOW.getTime() - 5_000) })).toContain('לשמור את השינוי?');
     expect(current()).toEqual(profile);
-    model.answers.push(plan({ question: 'q' }), { text: 'x', tender_numbers: [] }, plan({ ask_back: 'כן מה?' }));
-    await say('מה השעה?');
-    expect(await say('כן')).toBe('כן מה?');
+    model.answers.push(plan({ show: 'status' }), plan({ ask_back: 'meaning' }));
+    await say('מה פתוח?');
+    expect(await say('כן')).toBe('לא הבנתי למה הכוונה. אפשר לכתוב את זה אחרת?');
     expect(current()).toEqual(profile);
   });
 
   it('is not saved by a yes in a channel that did not show it', async () => {
-    model.answers.push(change({ goal: 'א1' }), change({ goal: 'ב1' }), plan({ ask_back: 'מה?' }));
+    model.answers.push(change({ goal: 'א1' }), change({ goal: 'ב1' }), plan({ ask_back: 'meaning' }));
     await say('שנה');
     await say('שנה', { channel: 'terminal' });
-    expect(await say('כן', { channel: 'third' })).toBe('מה?');
+    expect(await say('כן', { channel: 'third' })).toBe('לא הבנתי למה הכוונה. אפשר לכתוב את זה אחרת?');
     expect(current()).toEqual(profile);
     // Each yes is about what its own channel showed.
     expect(await say('כן')).toContain('השינוי נשמר');
@@ -300,7 +300,7 @@ describe('a change of the profile', () => {
   });
 
   it('is shown again when the answer is not clear, or when it never arrived', async () => {
-    model.answers.push(change({ goal: 'אחר' }), plan({ ask_back: 'מה?' }));
+    model.answers.push(change({ goal: 'אחר' }), plan({ ask_back: 'meaning' }));
     const conversation = open();
     const turn = await conversation.say({ channel: 'test', text: 'שנה' });
     conversation.delivered(turn?.id ?? 0, GIVEN_UP);
@@ -326,10 +326,10 @@ describe('a change of the profile', () => {
   });
 
   it('of one profile stays out of a conversation about another', async () => {
-    model.answers.push(change({ goal: 'אחר' }), plan({ ask_back: 'what?' }));
+    model.answers.push(change({ goal: 'אחר' }), plan({ ask_back: 'meaning' }));
     await say('שנה');
     const other = new Conversation({ store, connect: model.connect, profile: { ...profile, id: 'other' }, now: () => clock, log });
-    expect(await say('yes', {}, other)).toBe('what?');
+    expect(await say('yes', {}, other)).toBe('I did not understand what you mean. Can you write it in another way?');
     expect(model.asked[1]?.input).toMatchObject({ earlier: [] });
     expect(model.asked[1]?.input).not.toHaveProperty('open_change');
   });
@@ -422,14 +422,14 @@ describe('the facts of the company', () => {
     model.answers.push(
       facts({ staff: [TESTERS] }),
       facts({ turnover: [{ year: 2031, nis: 1 }] }),
-      plan({ question: 'q' }), { text: 'x', tender_numbers: [] },
+      plan({ question: 'q', look_in: 'open_tenders' }), { text: 'x', tender_numbers: [] },
       change({ goal: 'אחר' }),
     );
     await say('גייסנו שני בודקים');
     const refused = await say('המחזור ב-2031 היה שקל');
     expect(refused).toContain('לא ייתכן');
     expect(refused).toContain('צוות: 2 בודקי תוכנה');
-    await say('מה השעה?');
+    await say('מה פתוח?');
     const all = await say('וגם תחפש משהו אחר');
     expect(all).toContain('צוות: 2 בודקי תוכנה');
     expect(all).toContain('אחרי השינוי: אחר');

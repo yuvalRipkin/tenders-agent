@@ -8,6 +8,9 @@ import { Store } from '../../src/store/store.ts';
 import { FakeModel, plan } from '../helpers/model.ts';
 import { NOW, tender } from '../helpers/tenders.ts';
 
+/** What the conversation says when it did not understand. */
+const ASKS = { he: 'לא הבנתי למה הכוונה. אפשר לכתוב את זה אחרת?', en: 'I did not understand what you mean. Can you write it in another way?' };
+
 const business = (id: string, name: string): Business => ({ name, file: `${id}.json`, profile: { id, goal: `goal of ${id}`, description: 'd', exclusions: [] } });
 const ALL: [Business, ...Business[]] = [business('software', 'תוכנה'), business('medical-supplies', 'ציוד רפואי'), business('training', 'הדרכה')];
 const CHANNEL = 'test';
@@ -47,27 +50,27 @@ describe('Businesses', () => {
   it.each([
     'מכרזים עבור הדרכה', 'תחליף הדרכה בייעוץ', 'יש הדרכה באשדוד?', 'change training to consulting', 'training tenders', 'עבור להדרכה ותראה מכרזים',
   ])('leaves "%s" to the conversation', async (text) => {
-    model.answers.push(plan({ ask_back: 'ok' }));
-    expect(await say(text)).toBe('## תוכנה\n\nok');
+    model.answers.push(plan({ ask_back: 'meaning' }));
+    expect(await say(text)).toBe(`## תוכנה\n\n${/[א-ת]/.test(text) ? ASKS.he : ASKS.en}`);
     expect(chosen()).toBeNull();
   });
 
   it('works on the business that was chosen, also after a restart, and in this channel only', async () => {
     await say('הדרכה');
-    model.answers.push(plan({ ask_back: 'ok' }), plan({ ask_back: 'ok' }));
-    expect(await say('hello there')).toBe('## הדרכה\n\nok');
+    model.answers.push(plan({ ask_back: 'meaning' }), plan({ ask_back: 'meaning' }));
+    expect(await say('hello there')).toBe(`## הדרכה\n\n${ASKS.en}`);
     expect(model.asked[0]?.text).toContain('goal of training');
     expect(model.asked[0]?.text).not.toContain('goal of software');
-    expect((await open().say({ channel: 'other', text: 'hello there' }))?.reply?.text).toBe('## תוכנה\n\nok');
+    expect((await open().say({ channel: 'other', text: 'hello there' }))?.reply?.text).toBe(`## תוכנה\n\n${ASKS.en}`);
   });
 
   it('keeps the messages, opinions and changes of each business apart', async () => {
     store.tenders.saveList([tender('1')], true, NOW);
-    model.answers.push(newGoal('new'), plan({ ask_back: 'What?' }), plan({ opinions: [{ tender_number: '1', title_words: null, relevant: false }] }));
+    model.answers.push(newGoal('new'), plan({ ask_back: 'meaning' }), plan({ opinions: [{ tender_number: '1', title_words: null, relevant: false }] }));
     await say('change the goal');
     await say('הדרכה');
     // The yes is about nothing here.
-    expect(await say('yes')).toBe('## הדרכה\n\nWhat?');
+    expect(await say('yes')).toBe(`## הדרכה\n\n${ASKS.en}`);
     await say('1 is not relevant');
     expect(goalOf(0)).toBe('goal of software');
     expect([...store.feedback.personOpinions('training')]).toEqual([['1', false]]);
@@ -81,8 +84,8 @@ describe('Businesses', () => {
     await say('change the goal');
     await say('הדרכה');
     await say('תוכנה');
-    model.answers.push(plan({ ask_back: 'What?' }));
-    expect(await say('yes')).toBe('## תוכנה\n\nWhat?');
+    model.answers.push(plan({ ask_back: 'meaning' }));
+    expect(await say('yes')).toBe(`## תוכנה\n\n${ASKS.en}`);
     expect(goalOf(0)).toBe('goal of software');
   });
 
@@ -117,14 +120,14 @@ describe('Businesses', () => {
 
   it('goes back to the first one when the chosen one left the setting', async () => {
     await say('הדרכה');
-    model.answers.push(plan({ ask_back: 'ok' }));
-    expect(await say('hello', open([ALL[0], ALL[1]!]))).toBe('## תוכנה\n\nok');
+    model.answers.push(plan({ ask_back: 'meaning' }));
+    expect(await say('hello', open([ALL[0], ALL[1]!]))).toBe(`## תוכנה\n\n${ASKS.en}`);
   });
 
   it('shows nothing of this when there is one business', async () => {
     const one = open([ALL[0]]);
-    model.answers.push(plan({ ask_back: 'ok' }), plan({ ask_back: 'ok' }));
-    expect([await say('עסקים', one), await say('software', one)]).toEqual(['ok', 'ok']);
+    model.answers.push(plan({ ask_back: 'meaning' }), plan({ ask_back: 'meaning' }));
+    expect([await say('עסקים', one), await say('software', one)]).toEqual([ASKS.he, ASKS.en]);
     expect(await say('help', one)).not.toContain('עסק אחר');
     one.choose(CHANNEL, 'software');
     expect(chosen()).toBeNull();

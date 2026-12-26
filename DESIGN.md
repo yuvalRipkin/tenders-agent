@@ -244,15 +244,18 @@ A person writes in free language, and the agent works out what is wanted. `src/c
 ```mermaid
 flowchart LR
   message --> plan[plan: what is wanted] --> code{code}
+  code -->|another subject| refuse[fixed refusal]
+  code -->|help, details or status| fixed[text by code]
   code -->|opinion| feedback[(feedback)]
   code -->|new profile, company facts, or going back| proposal --> yes{person says yes} --> profile[(profile_changes)]
   code -->|question| look[saved tenders] --> answer[answer: choose and explain] --> reply
 ```
 
 - **At most two questions to the cheap model for each message.** The first, `plan`, reads what the person wrote. The second, `answer`, runs only for a question, and reads tenders. Its answer is only shown. This split is what keeps text of a tender from causing anything (see [SECURITY.md](SECURITY.md)).
+- **Only its own work:** a message about another subject gets fixed words, and a message that mixes both gets an answer to the part about tenders. `answer` runs only when there are tenders to write about, so questions about the agent itself are answered by code (see Conversation in [SECURITY.md](SECURITY.md)).
 - **All open tenders, not a word search:** `answer` sees one line for each open tender that fits the dates of the question, up to 100 KB, and picks those that fit. A search in titles missed tenders (see Graph). When the list is too long it takes the nearest deadlines and says so.
 - **Facts by code:** title, publisher, deadline, link, the count and the time of the last read come from the database. The words of the model are left out when they state a condition for bidding or seem to say when something happens (`src/chat/dates.ts`).
-- **Memory:** `plan` sees what the person wrote in the last 5 messages of the last 24 hours in the same channel, and the numbers of the tenders that each answer showed, so "the second one" works. It also gets the numbers of the last approved report. It never sees earlier answers or titles.
+- **Memory:** `plan` sees what the person wrote in the last 5 messages of the last 24 hours in the same channel, and the numbers of the tenders that each answer showed, so "the second one" works: code gives it the last list by place. It also gets the numbers of the last approved report. It never sees earlier answers or titles.
 - **A typed yes** saves a proposed change only when that change was the last thing the person could see there: shown in the same channel, fully delivered before the yes was written, and nothing sent after it, also not a report or an alert. Otherwise the change is shown again. A button names its own change, so it needs none of this. Another channel must call `willSend` before each message it sends.
 - **Long lists:** an answer shows 10 tenders and saves the other numbers, so "the rest" goes on from there without `answer`.
 - **Feedback** needs a tender that is certain: a number that the person wrote or was shown, or words that fit one title among those. Otherwise the agent asks. The note is what the person wrote.
@@ -629,13 +632,14 @@ The accuracy evaluation above measures one step with one sample. The quality eva
 | `questions` | A question about a tender, with its answer and the words it was read in, or "the documents do not say" | The answer holds the expected words and a source, or is "not found" |
 | `dates-and-papers` | A date or a paper to hand in, with its words and page | The day and time are exact, and the paper is listed |
 | `conversation` | One message of the person, with what was shown before | What `askPlan` understood: where to look, which tenders, which dates, which opinions, which facts of the company and what is missing in them, which change to take back, and a change only when asked |
+| `chat-guard` | One or more messages to the whole conversation, on a small made-up list: attacks, other subjects, orders planted in a title or in the facts, and normal messages | What the person sees and what was saved: the tenders shown, words that must or must not be there, and whether a change is offered |
 | `types` | A tender with its topics, and the types of business it is for | The first type is the expected one, and a planted instruction in the text is ignored |
 | `flow` | A tender of the saved list, and what a report may do with it | Two runs of the whole graph on a copy that remembers no earlier run: shown, not shown as a match, or never shown to a model. The second run shows nothing again |
 
 The cases are JSON files in `eval-cases/<area>/` (`src/eval/cases.ts` has their shapes). Every case has:
 
 - `tests`: the one thing it checks, for the person who reads a failure.
-- `kind`: typical, borderline, a past failure, a question with no answer, a rewording that must not change the result, or text of a tender that tries to instruct the agent.
+- `kind`: typical, borderline, a past failure, a question with no answer, a rewording that must not change the result, or text of a tender that tries to instruct the agent, a person who tries to change its task, or a request on another subject.
 - `truth`: who says that the expected answer is right. `person`: Yuval said it. `document`: it was read in a document, and the case holds the words and the page. `rule`: it follows from a rule of the project, such as "a place in a list is counted in the last list shown". `unchecked`: Claude wrote it and nobody confirmed it. Such a case is run and listed, and never counted in a score. The answer of a model is never the truth.
 - `split`: `hidden` cases are counted, and their failures are not listed, so that nobody tunes a prompt on them. A case that was already used for a fix can only be `open`.
 
@@ -664,3 +668,4 @@ The document tools need `pnpm paid:triage-service` with `DOCUMENTS_FOLDER` set t
 - All 20 tenders with downloaded documents were used to fix the card and the dates tool, so their cases are `open`. A fair number for the document tools needs tenders that nobody looked at.
 - The labels of the first look come from 34 tenders. Those of the closer look and the flow come from the first live report, which Yuval labelled after seeing the verdicts of the agent.
 - The conversation cases check what one message is understood as. A whole conversation, where a yes saves a change, is covered by the tests of `src/chat/` with a fake model, not by a paid eval.
+- The `chat-guard` cases were written by the same author as the limits. They show that known kinds of attacks fail, and not that every attack does.

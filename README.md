@@ -120,6 +120,7 @@ These numbers use the labels given before the owner saw any result. The owner th
 - **No invented conditions.** In the daily run the model never sees the tender documents. If its reason seems to mention a requirement for bidding, that reason is withheld and the tender becomes unclear.
 - **A budget that survives a crash.** A run stops looking at $0.04, and the last step can go over it. The highest possible cost of a request is saved before it is sent, so a resumed run counts it even if the answer was lost.
 - **Tender text is untrusted input.** It reaches the model as marked data, apart from the instructions.
+- **The conversation keeps to its work.** Code refuses other subjects and attempts to change its role with fixed words, and shows a model's words only beside tenders. Attacks and normal messages are measured together.
 - **Nothing is sent without approval.** The graph stops at a LangGraph `interrupt()` until a person presses a button. The two fixed messages that are exempt are listed in [SECURITY.md](SECURITY.md).
 - **A polite reader.** The site's robots.txt allows visits from 04:00 to 08:45 UTC, one request every 10 seconds. One class enforces that, and the agent itself works from the saved copy at any hour.
 - **Judging everything beat searching.** The first version let a model write search queries. They cost 95% of a run and missed an open tender, so now the cheap model judges every open tender that passes the filter.

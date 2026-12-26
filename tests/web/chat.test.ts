@@ -63,7 +63,7 @@ describe('a visitor', () => {
 
   it('can go on, and "the second one" means the last list', async () => {
     open();
-    model.answers.push(...answers(...CYBER), plan({ ask_back: 'מה לבדוק?' }));
+    model.answers.push(...answers(...CYBER), plan({ ask_back: 'meaning' }));
     const { visitor } = await say('סייבר');
     expect((await say('והשני?', visitor)).visitor).toBe(visitor);
     expect(model.asked[2]?.input['earlier']).toEqual([{ wrote: 'סייבר', shown: CYBER }]);
@@ -74,7 +74,7 @@ describe('a visitor', () => {
     model.answers.push(newGoal('רק מכרזי סייבר'));
     const { visitor } = await say('לחפש רק סייבר');
     expect((await say('כן', visitor)).text).toContain('השינוי נשמר.');
-    model.answers.push(plan({ ask_back: '?' }), plan({ ask_back: '?' }));
+    model.answers.push(plan({ ask_back: 'meaning' }), plan({ ask_back: 'meaning' }));
     await say('מה בפרופיל?', visitor);
     await say('מה בפרופיל?');
     expect(model.asked.slice(1).map(({ input }) => (input['profile'] as { goal: string }).goal)).toEqual(['רק מכרזי סייבר', profile.goal]);
@@ -101,7 +101,7 @@ describe('a visitor', () => {
 
   it('keeps an accepted change when its answer did not reach the page', async () => {
     open();
-    model.answers.push(plan({ company_edits: { founded_year: 2015, turnover: [], staff: [], certificates: [], projects: [], other: [] } }), plan({ ask_back: '?' }));
+    model.answers.push(plan({ company_edits: { founded_year: 2015, turnover: [], staff: [], certificates: [], projects: [], other: [] } }), plan({ ask_back: 'meaning' }));
     const { visitor } = await say('We were founded in 2015');
     await say('yes', visitor);
     expect((await say('yes', visitor)).company.foundedYear).toBe(2015);
@@ -115,7 +115,7 @@ describe('a visitor', () => {
 
   it('has their facts cleaned like their words, and cannot change them unless the form was saved', async () => {
     open();
-    model.answers.push(plan({ ask_back: '?' }), plan({ ask_back: '?' }));
+    model.answers.push(plan({ ask_back: 'meaning' }), plan({ ask_back: 'meaning' }));
     const { visitor, company } = await say('hello there', null, '1.1.1.1', { company: { ...facts, other: ['a\u200bb https://bad.example/x', 'c'.repeat(900)] } });
     expect(company.other).toEqual(['ab', `${'c'.repeat(299)}…`]);
     expect((await say('hello again', visitor, '1.1.1.1', { company: { ...facts, other: ['something else'] } })).company.other).toEqual(company.other);
@@ -137,7 +137,7 @@ describe('a visitor', () => {
 
   it('is forgotten after half an hour, and hears it', async () => {
     open();
-    model.answers.push(plan({ ask_back: '?' }), plan({ ask_back: '?' }));
+    model.answers.push(plan({ ask_back: 'meaning' }), plan({ ask_back: 'meaning' }));
     const { visitor } = await say('hello there');
     clock = new Date(clock.getTime() + WEB_LIMITS.idleMs + 1);
     expect(await visitors.say(messageOf('yes', visitor), '1.1.1.1')).toEqual({ refused: 'ended' });
@@ -147,7 +147,7 @@ describe('a visitor', () => {
 
   it('leaves no words in the record of the spending or in the log', async () => {
     open();
-    model.answers.push(plan({ ask_back: '?' }));
+    model.answers.push(plan({ ask_back: 'meaning' }));
     await say('סוד גדול');
     expect(db.serialize().includes(Buffer.from('סוד'))).toBe(false);
     expect(logged).not.toContain('סוד');
@@ -160,7 +160,7 @@ describe('the limits', () => {
     const limits = { spend: { perQuestionUsd: 0.02, perDayUsd: 0.006 } };
     open(limits);
     model.outputTokens = 4_000;
-    model.answers.push(plan({ ask_back: '?' }), plan({ ask_back: '?' }));
+    model.answers.push(plan({ ask_back: 'meaning' }), plan({ ask_back: 'meaning' }));
     await say('a', null, '1.1.1.1');
     await say('b', null, '2.2.2.2');
     expect((await say('c', null, '3.3.3.3')).text).toContain('daily spending limit');
@@ -179,7 +179,7 @@ describe('the limits', () => {
 
   it('stop one address after its messages of the day, and not others', async () => {
     open({ messagesPerDay: 1 });
-    model.answers.push(plan({ ask_back: '?' }), plan({ ask_back: '?' }), plan({ ask_back: '?' }));
+    model.answers.push(plan({ ask_back: 'meaning' }), plan({ ask_back: 'meaning' }), plan({ ask_back: 'meaning' }));
     await say('a');
     expect(await visitors.say(messageOf('b'), '1.1.1.1')).toEqual({ refused: 'too_many_messages' });
     await say('c', null, '2.2.2.2');
@@ -189,7 +189,7 @@ describe('the limits', () => {
 
   it('answer one message of a visitor at a time, and only some at once', async () => {
     open({ atOnce: 1 });
-    model.answers.push(plan({ ask_back: '?' }));
+    model.answers.push(plan({ ask_back: 'meaning' }));
     const first = visitors.say(messageOf('a'), '1.1.1.1');
     expect(await visitors.say(messageOf('b'), '2.2.2.2')).toEqual({ refused: 'busy' });
     expect(await first).toHaveProperty('visitor');
@@ -197,7 +197,7 @@ describe('the limits', () => {
 
   it('keep only some conversations in memory', async () => {
     open({ visitors: 1 });
-    model.answers.push(plan({ ask_back: '?' }), plan({ ask_back: '?' }), plan({ ask_back: '?' }));
+    model.answers.push(plan({ ask_back: 'meaning' }), plan({ ask_back: 'meaning' }), plan({ ask_back: 'meaning' }));
     const { visitor } = await say('a');
     await say('b');
     expect(await visitors.say(messageOf('c', visitor), '1.1.1.1')).toEqual({ refused: 'ended' });
@@ -231,10 +231,10 @@ describe('the site', () => {
   });
 
   it('answers a message', async () => {
-    model.answers.push(plan({ ask_back: 'What do you mean?' }));
+    model.answers.push(plan({ ask_back: 'meaning' }));
     const response = await post({ ...messageOf('x'), text: 'hello there' });
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ text: 'What do you mean?', shown: [] });
+    expect(await response.json()).toMatchObject({ text: 'I did not understand what you mean. Can you write it in another way?', shown: [] });
   });
 
   it.each([
