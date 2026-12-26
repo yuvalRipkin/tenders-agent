@@ -57,7 +57,7 @@ The first sync also reads the page of every tender that can still be bid on. On 
 flowchart LR
   filter --> next{next step}
   next -->|tenders not judged yet| evaluate --> next
-  next -->|unclear tender or a match by title only| investigate --> next
+  next -->|unclear tender, a match by title only, or a hesitant rejection| investigate --> next
   next -->|all judged, or budget used| compose_report --> persist
 ```
 
@@ -67,7 +67,7 @@ flowchart LR
 | --- | --- | --- |
 | `filter` | Take all open tenders from the database. Keep those with a valid deadline that this profile has not decided on, and apply exclusions | No |
 | `evaluate` | Return a structured fit score, reason and confidence | Yes, the cheap one |
-| `investigate` | Read the details of a tender that the title did not settle, which is an unclear one and also a match, before deciding | Yes, the stronger one |
+| `investigate` | Read the details of a tender that the title did not settle, which is an unclear one, a match and also a hesitant rejection, before deciding | Yes, the stronger one |
 | `compose_report` | Build the report, with a source link for each tender, and what changed in tenders that were reported before | No, so that no date or link can be made up |
 | `persist` | Save decisions and run metrics | No |
 
@@ -77,6 +77,7 @@ State is explicit and typed (`src/graph/state.ts`): profile, candidates, decisio
 - **Failed attempts count:** a request whose answer was lost may be billed all the same. So the most it can cost is saved before it is sent (`setPendingCost`), and a resumed run adds that to its cost. All attempts together stay in one budget. It adds nothing when the request was refused or never reached the provider. If that uses up the budget, the run pays for nothing more and reports what it has, or fails when nothing was judged yet. With the default budget this happens after a lost `investigate`.
 - **Small steps:** `evaluate` takes 10 tenders and `investigate` one tender. Each step is saved before the next one starts, so a failed run resumes without repeating finished steps. Tenders, deadlines and earlier decisions are read from the database again at each step.
 - **A match gets a closer look too:** since 2026-12-26 a tender that the first look called a match goes through `investigate` as well, after the unclear ones. A title such as "a system for computing tax" read as a match, and only the topics of the page showed that licences of a ready product are being bought. In the evals this raised the alerts of the whole flow that are relevant from 15 of 21 to 4 of 4, for about $0.0014 a match. When the budget ends first, the page is not saved, or the closer look cannot tell, the match is shown as the first look gave it: only a clear rejection removes a match. Such a rejection is saved with what the page showed, so a new document on the page makes the next run ask about the tender again, as for every tender that the closer look rejected.
+- **A hesitant rejection gets a closer look too:** a tender that the first look rejected is never shown, so nobody would know that it was missed. In the evals the same title, a platform that detects the drawing of a gun, was called unclear in eight runs and rejected in the ninth, with a score of 15. A plain rejection scores 0: of 1,236 rejections in nine runs of the saved list, 1,102 scored under 5 and 45 scored 10 or more. So a rejection of the first look with a score of 10 or more (`HESITANT_SCORE`) goes through `investigate`, after the unclear tenders and the matches. The closer look brings it back when it finds a match or cannot tell, and then the tender is shown under "worth checking". Until a closer look answers, such a rejection is not saved: when the budget ends first, or the page is not saved yet, the next run judges the tender again, like an unclear one. It stays rejected when the page fails day after day, and when the verdict of the closer look was withheld because of its reason. In one run of the saved list there were 4 such tenders: the closer look rejected 3 again and put 1 under "worth checking". Each costs about $0.0015.
 - **Page not saved yet:** an unclear tender whose page the sync did not read stays undecided, and is judged again in the next run. When the page fails again on a later day, the report shows the tender once under "worth checking" and says that its page did not open. Otherwise one broken page of the site would make every run look incomplete.
 - **No deadline:** code removes an open tender without a deadline, and the report says how many there were. On 2026-12-26 there were 15, all requests for information (RFI), most of them from earlier years.
 - **Model answers are checked:** an invalid answer, or one about a tender that was not asked about, is recorded as a problem. That tender stays undecided and is judged again in the next run. The same holds for a refusal or an answer that was cut short, and its cost still counts.

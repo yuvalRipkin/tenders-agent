@@ -10,7 +10,7 @@ import { JudgmentSchema, type Decision } from '../tender/judgment.ts';
 import { fingerprint, shownToEvaluate, shownToInvestigate } from '../tender/shown.ts';
 import type { Tender } from '../tender/tender.ts';
 import { renderReport } from './report.ts';
-import { AgentState, finalDecisions, runMetrics, type AgentStateValue, type Limits } from './state.ts';
+import { AgentState, byFirstLook, finalDecisions, isHesitantRejection, runMetrics, type AgentStateValue, type Limits } from './state.ts';
 import { traceModels, Tracer } from './trace.ts';
 
 export const DEFAULT_LIMITS: Limits = {
@@ -40,11 +40,12 @@ function waiting({ candidates, evaluated }: Pick<AgentStateValue, 'candidates' |
 
 /**
  * The tenders that the title alone did not settle. A match of the first look is one of them: a title such as
- * "a system for computing tax" can be the purchase of a ready product, and only the page tells.
+ * "a system for computing tax" can be the purchase of a ready product, and only the page tells. So is a
+ * hesitant rejection, because a tender that was rejected is never shown, and nobody would know it was missed.
  */
 function unclear(state: AgentStateValue): Decision[] {
   const asked = new Set(state.investigated);
-  const byTitleOnly = (d: Decision) => d.verdict === 'unclear' || (d.verdict === 'match' && d.decidedBy === 'evaluate');
+  const byTitleOnly = (d: Decision) => d.verdict === 'unclear' || byFirstLook(d, 'match') || isHesitantRejection(d);
   return Object.values(state.decisions).filter((d) => byTitleOnly(d) && !asked.has(d.publicationNumber));
 }
 
@@ -53,14 +54,16 @@ const byTime = (a: string | null | undefined, b: string | null | undefined) => (
 
 /**
  * An unclear tender before a match, because without a closer look the unclear one is not shown at all, and the
- * match is shown as it is. Then the most promising one, because the budget may not cover all of them. A tender
- * whose closer look already failed in an earlier run comes after the others, so that it cannot use up every budget.
+ * match is shown as it is. A hesitant rejection comes last: when the budget ends first, it stays rejected, as
+ * it was before it got a closer look at all. Then the most promising one, because the budget may not cover all
+ * of them. A tender whose closer look already failed in an earlier run comes after the others, so that it
+ * cannot use up every budget.
  */
 function nextUnclear(state: AgentStateValue, store: Store): string | undefined {
   const last = store.matches.lastAsked(state.profile.id);
   const lookedAt = (d: Decision) => last.get(d.publicationNumber)?.investigatedAt;
-  const matchLast = (d: Decision) => Number(d.verdict === 'match');
-  return unclear(state).sort((a, b) => matchLast(a) - matchLast(b) || byTime(lookedAt(a), lookedAt(b)) || b.score - a.score)[0]?.publicationNumber;
+  const order = (d: Decision) => (d.verdict === 'unclear' ? 0 : d.verdict === 'match' ? 1 : 2);
+  return unclear(state).sort((a, b) => order(a) - order(b) || byTime(lookedAt(a), lookedAt(b)) || b.score - a.score)[0]?.publicationNumber;
 }
 
 export type NextStep = 'evaluate' | 'investigate' | 'compose_report';
@@ -258,7 +261,12 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
         () => store.tenders.getTenderDetails(number),
         (page) => ({ saved: page !== null }),
       );
-      if (!details) return { ...read, problems: [`investigate: the page of ${number} was not saved yet`] };
+      const first = state.decisions[number];
+      if (!details) {
+        // A page that fails day after day would keep a hesitant rejection undecided for ever, so it stays rejected.
+        const settled = first && isHesitantRejection(first) && store.tenders.isPageMissing(number);
+        return { ...read, ...(settled ? { decisions: { [number]: { ...first, decidedBy: 'investigate' as const } } } : {}), problems: [`investigate: the page of ${number} was not saved yet`] };
+      }
       if (check([details], state, []).kept.length === 0) {
         return { ...read, problems: [`investigate: ${number} cannot be bid on any more, or was already decided`] };
       }
@@ -271,12 +279,17 @@ export function buildGraph(deps: GraphDeps, checkpointer: BaseCheckpointSaver) {
       }
       const shown = new Map([[number, fingerprint(shownToInvestigate(details))]]);
       const { decisions, problems } = accept(shown, answer.value ? [answer.value] : [], 'investigate');
+      const closer = decisions[number];
       // A closer look confirms or rejects a match of the first look. When it cannot tell, or its reason was
       // withheld, the match stands with the reason that the first look gave.
-      const keepsMatch = state.decisions[number]?.verdict === 'match' && decisions[number]?.verdict === 'unclear';
+      const keepsMatch = first?.verdict === 'match' && closer?.verdict === 'unclear';
+      // A hesitant rejection comes back when the closer look finds a match or cannot tell. A verdict that
+      // was turned to unclear because its reason was withheld tells nothing, so the rejection stands.
+      const keepsRejection = first?.verdict === 'reject' && closer?.verdict === 'unclear' && answer.problem !== undefined;
+      const { score, confidence, reason } = first ?? {};
       return {
         ...read,
-        decisions: keepsMatch ? {} : decisions,
+        decisions: keepsMatch ? {} : keepsRejection ? { [number]: { ...closer, verdict: 'reject' as const, score, confidence, reason } } : decisions,
         problems: [...problemOf('investigate', answer), ...problems],
         costUsd: answer.costUsd,
       };

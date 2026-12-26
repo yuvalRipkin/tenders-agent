@@ -16,7 +16,7 @@ const profile: Profile = { id: 'p1', goal: 'SECRET goal', description: 'SECRET d
 const settings = { apiKey: 'test-key', endpoint: 'https://eu.api.smith.langchain.com', project: 'tests' };
 const choice = { model: 'fake-1', effort: 'low', price: { input: 1, cachedInput: 0.1, cacheWrite: 1.25, output: 5 } } as const;
 const verdictOf = (publicationNumber: string, verdict: string) => ({
-  publicationNumber, verdict, score: 70, confidence: 0.8, reason: 'פיתוח מערכת, לשאלות:\ndana@example.gov.il\n050-1234567',
+  publicationNumber, verdict, score: verdict === 'reject' ? 0 : 70, confidence: 0.8, reason: 'פיתוח מערכת, לשאלות:\ndana@example.gov.il\n050-1234567',
 });
 
 let db: Database.Database;

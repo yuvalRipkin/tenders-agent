@@ -87,11 +87,21 @@ export function matches(state: AgentStateValue): Decision[] {
 }
 
 /**
- * Decisions to remember: rejections, and tenders that the report shows. Any other tender, such
- * as an unclear one that was not looked into, is judged again in the next run instead of lost.
+ * A rejection of the first look that gave the tender this score or more is a hesitant one. A plain rejection
+ * scores 0, and the same title that scores 15 in one run is called unclear in the next.
+ */
+export const HESITANT_SCORE = 10;
+
+export const byFirstLook = (d: Decision, verdict: Decision['verdict']) => d.verdict === verdict && d.decidedBy === 'evaluate';
+export const isHesitantRejection = (d: Decision) => byFirstLook(d, 'reject') && d.score >= HESITANT_SCORE;
+
+/**
+ * Decisions to remember: rejections, and tenders that the report shows. Any other tender is judged again in
+ * the next run instead of lost: an unclear one that was not looked into, and a hesitant rejection that got no
+ * closer look, because a rejection that is remembered is never asked about again.
  */
 export function finalDecisions(state: AgentStateValue): Decision[] {
   return Object.values(state.decisions).filter(
-    (d) => d.verdict === 'reject' || state.reported.includes(d.publicationNumber),
+    (d) => (d.verdict === 'reject' && !isHesitantRejection(d)) || state.reported.includes(d.publicationNumber),
   );
 }
