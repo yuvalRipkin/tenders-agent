@@ -75,11 +75,12 @@ Then the same command ran again. The 18 tenders that were decided stayed out, so
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 38 | 17 | 21 | 3 | none | $0.0008 | 11.0 s |
 | 2, right after | 38 | 35 | 3 | 0 | 0 of 3 | $0.0002 | 2.2 s |
-| First run on our own sync of the live site | not run yet | | | | | | |
+| First run on our own sync, 2026-12-26 | 440 | 281 | 159 | 8 | none | $0.0291 | 105.7 s |
+| The same again, right after | 440 | 439 | 1 | 0 | 0 of 8 | $0.0001 | 1.3 s |
 
 The full files, in the original Hebrew: [trace](docs/demo/run-1-trace.txt) and [report](docs/demo/run-1-report.md) of run 1, [trace](docs/demo/run-2-trace.txt) and [report](docs/demo/run-2-report.md) of run 2.
 
-**Where this data came from:** the tenders are real, but this project's sync did not collect them. 207 came from an export of Muse, another agent of the same owner, and the rest from one page of mr.gov.il that is saved here for tests. That data has no detail pages, so the closer look had nothing to read, and the unclear tenders stayed open for the next run. Where a report says when the site was read, it means the time of that export.
+**Where the data of the first two runs came from:** the tenders are real, but this project's sync did not collect them. 207 came from an export of Muse, another agent of the same owner, and the rest from one page of mr.gov.il that is saved here for tests. That data has no detail pages, so the closer look had nothing to read, and the unclear tenders stayed open for the next run. Where a report says when the site was read, it means the time of that export.
 
 ## What is proven, and what is not
 
