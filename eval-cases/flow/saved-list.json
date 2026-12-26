@@ -46,18 +46,18 @@
   },
   {
     "id": "t4000623700",
-    "tests": "A tender that Yuval called relevant reaches the report: a system that computes crypto tax",
+    "tests": "Buying licences of a ready tax system is not development work, though the title names a system",
     "kind": "typical",
     "truth": "person",
     "split": "open",
-    "note": "From the first live report, 2026-12-26.",
+    "note": "Yuval first called it relevant, from the first live report. On 2026-12-26 he changed it to not relevant, after reading the reason of the agent.",
     "tender": {
       "publicationNumber": "4000623700",
       "title": "מערכת לחישוב מס ממימוש קריפטו",
       "publisher": "משרד האוצר - רשות המסים בישראל",
       "type": "מכרז פומבי"
     },
-    "expect": "shown"
+    "expect": "not_shown"
   },
   {
     "id": "t4000624393",
@@ -91,18 +91,18 @@
   },
   {
     "id": "t4000625875",
-    "tests": "A tender that needed a closer look and was relevant to Yuval still reaches the report",
+    "tests": "Training people to use AI tools is not software development",
     "kind": "past_failure",
     "truth": "person",
     "split": "open",
-    "note": "From the first live report, 2026-12-26.",
+    "note": "Yuval first called it relevant, from the first live report. On 2026-12-26 he changed it to not relevant, after reading the reason of the agent.",
     "tender": {
       "publicationNumber": "4000625875",
       "title": "מכרז מחליף למכרז 03-2026 עבור שירותי הטמעה והדרכה לכלי AI מתקדמים (מס' מכרז 3584, מס' פניית פרסום 4000623118)",
       "publisher": "משרד האוצר",
       "type": "מכרז פומבי"
     },
-    "expect": "shown"
+    "expect": "not_shown"
   },
   {
     "id": "t4000625771",
