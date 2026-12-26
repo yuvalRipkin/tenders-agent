@@ -11,7 +11,8 @@ import { parseArgs } from 'node:util';
 import { type Area, AREAS, listCases } from '../eval/cases.ts';
 import type { QuoteCheck } from '../eval/checks.ts';
 import { quoteIsThere, readTenderPages } from '../eval/pages.ts';
-import { type Answers, isUnder, joinTries, readResult, renderArea, scoreArea } from '../eval/suite.ts';
+import { type Answers, isUnder, joinTries, readResult, renderArea, scoreArea, tendersOf } from '../eval/suite.ts';
+import { errorText } from '../log.ts';
 
 const { values } = parseArgs({ options: { run: { type: 'string' }, documents: { type: 'string' }, strict: { type: 'boolean', default: false } } });
 const areas = Object.keys(AREAS) as Area[];
@@ -24,11 +25,17 @@ if (values.run) {
     const file = path.join(values.run, `${area}.json`);
     if (!existsSync(file)) continue;
     const { tries } = JSON.parse(readFileSync(file, 'utf8')) as { tries: Answers[Area][] };
-    if (values.documents && (area === 'card' || area === 'dates-and-papers')) {
-      for (const tender of tries.flatMap((answers) => Object.keys(answers))) {
-        if (pages.has(tender)) continue;
-        const documents = await readTenderPages(values.documents, tender);
+    if (tries.length === 0) {
+      console.log(`## ${area}\n\nThis run stopped before its first answer.\n`);
+      continue;
+    }
+    for (const tender of values.documents ? tries.flatMap((answers) => tendersOf(area, answers)) : []) {
+      if (pages.has(tender)) continue;
+      try {
+        const documents = await readTenderPages(values.documents!, tender);
         pages.set(tender, (source) => quoteIsThere(documents, source));
+      } catch (error) {
+        console.error(`The pages of ${tender} could not be read, so its quotes are not checked: ${errorText(error)}`);
       }
     }
     const result = joinTries(tries.map((answers) => scoreArea(area, answers, (tender) => pages.get(tender) ?? null)), 0, 0);

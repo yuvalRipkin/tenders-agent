@@ -15,6 +15,14 @@ describe('words', () => {
     expect(hasTerms('לפחות 14 שעות', ['4', 'שעות'])).toBe(false);
   });
 
+  it('finds a number that stands next to another number', () => {
+    expect(hasTerms('עד יום 30.6.2025', ['2025'])).toBe(true);
+    expect(hasTerms('בשנים 2021-2023', ['2023'])).toBe(true);
+    expect(hasTerms('סעיף 3: 500,000 ש"ח', ['500,000'])).toBe(true);
+    expect(hasTerms('עד יום 30/6/2025', ['30.6.2025'])).toBe(true);
+    expect(hasTerms('עד יום 30.6.2025', ['0.6'])).toBe(false);
+  });
+
   it('accepts any one spelling of a term, and needs every term', () => {
     expect(hasTerms('ערבות בסך מאה אלף ₪', [['100,000', 'מאה אלף'], 'ערבות'])).toBe(true);
     expect(hasTerms('בסך מאה אלף ₪', [['100,000', 'מאה אלף'], 'ערבות'])).toBe(false);

@@ -110,8 +110,11 @@ export async function answerCloserLook({ models, profile, only }: LookOptions, {
   }
 }
 
-/** What the saved list knew of earlier runs. A copy without it is a first day. */
-const MEMORY_OF_RUNS = ['matches', 'undecided', 'feedback', 'report_answers', 'report_updates', 'run_events', 'runs', 'chat_turns', 'profile_changes', 'reminders', 'reminder_batches'];
+/** What the saved list knew of earlier runs. A copy without it is a first day. A table stands before the one that it points at. */
+export const MEMORY_OF_RUNS = [
+  'matches', 'undecided', 'feedback', 'report_answers', 'report_updates', 'run_events', 'sent_traces', 'runs',
+  'profile_changes', 'chat_turns', 'reminders', 'reminder_batches',
+];
 
 export interface FlowOptions {
   models: AgentModels;

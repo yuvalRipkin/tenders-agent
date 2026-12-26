@@ -24,11 +24,11 @@ import { answerCloserLook, answerFirstLook, answerFlow, fingerprintOf, type Into
 import { type Area, AREAS, loadArea } from '../eval/cases.ts';
 import type { QuoteCheck } from '../eval/checks.ts';
 import { quoteIsThere, readTenderPages } from '../eval/pages.ts';
-import { type Answers, type Failed, isUnder, joinTries, readResult, renderArea, RESULT_FILE, RUNS_FILE, scoreArea, type Scored } from '../eval/suite.ts';
+import { type Answers, type Failed, isFailed, isUnder, joinTries, readResult, renderArea, RESULT_FILE, RUNS_FILE, scoreArea, type Scored, tendersOf } from '../eval/suite.ts';
 import { DEFAULT_LIMITS } from '../graph/graph.ts';
 import { createLogger, errorText } from '../log.ts';
 import { createAgentModels } from '../models/agent-models.ts';
-import type { AskModel } from '../models/ask.ts';
+import { type AskModel, isRefused } from '../models/ask.ts';
 import { modelFromEnvironment } from '../models/provider.ts';
 import { loadProfile } from '../profile.ts';
 import { copyDatabase, openDatabase } from '../store/database.ts';
@@ -147,16 +147,22 @@ async function answer(area: Area, into: { answers: Partial<Answers>[Area] & obje
       const { answers } = into as Into<Answers['conversation']>;
       for (const wanted of sampled(loadArea(area).flatMap(({ content }) => content))) {
         if (wanted.id in answers) continue;
-        const { value } = await askPlan(ask, {
-          message: wanted.message,
-          today: `${wanted.today}, ${weekday(wanted.today)}`,
-          earlier: wanted.earlier,
-          lastReport: wanted.lastReport,
-          profile,
-          original: profile,
-          openChange: wanted.openChange && { ...profile, ...wanted.openChange },
-        });
-        answers[wanted.id] = value;
+        try {
+          const { value } = await askPlan(ask, {
+            message: wanted.message,
+            today: `${wanted.today}, ${weekday(wanted.today)}`,
+            earlier: wanted.earlier,
+            lastReport: wanted.lastReport,
+            profile,
+            original: profile,
+            openChange: wanted.openChange && { ...profile, ...wanted.openChange },
+          });
+          answers[wanted.id] = value;
+        } catch (error) {
+          // A message that the provider refuses is no answer, and the rest are still asked.
+          if (!isRefused(error)) throw error;
+          answers[wanted.id] = null;
+        }
       }
       return;
     }
@@ -186,7 +192,10 @@ async function answer(area: Area, into: { answers: Partial<Answers>[Area] & obje
         const made = await paid(0.02, async () => {
           const { answer: given, files } = await askTender(triage!, wanted.tender, wanted.question, 0.02);
           // "Not found" counts only when the documents were read.
-          if (given.unreadDocuments.length >= files.documents.length) throw new Error(`No document was read: ${given.unreadDocuments[0]?.reason ?? ''}`);
+          if (given.unreadDocuments.length >= files.documents.length) {
+            spent += given.costUsd;
+            throw new Error(`No document was read: ${given.unreadDocuments[0]?.reason ?? ''}`);
+          }
           return given;
         });
         if (made) answers[wanted.id] = 'failed' in made ? made : { answer: made.answer, sources: made.sources };
@@ -201,16 +210,14 @@ const pages = new Map<string, QuoteCheck>();
 async function readPages(tenders: Iterable<string>): Promise<void> {
   for (const tender of tenders) {
     if (pages.has(tender)) continue;
-    const documents = await readTenderPages(values.documents, tender);
-    pages.set(tender, (source) => quoteIsThere(documents, source));
+    try {
+      const documents = await readTenderPages(values.documents, tender);
+      pages.set(tender, (source) => quoteIsThere(documents, source));
+    } catch (error) {
+      console.error(`The pages of ${tender} could not be read, so its quotes are not checked: ${errorText(error)}`);
+    }
   }
 }
-const tendersOf = (area: Area, answers: Answers[Area]): string[] => {
-  if (area === 'card' || area === 'dates-and-papers') return Object.keys(answers);
-  if (area !== 'questions') return [];
-  const asked = new Set(Object.keys(answers));
-  return loadArea('questions').flatMap(({ content }) => content).filter(({ id }) => asked.has(id)).map(({ tender }) => tender);
-};
 
 const commit = (() => {
   try {
@@ -245,13 +252,20 @@ try {
         stopped = error;
       }
       if (Object.keys(into.answers).length === 0) break;
-      const answers = into.answers;
-      await readPages(tendersOf(area, answers));
-      given.push(answers);
-      scored.push(scoreArea(area, answers, (tender) => pages.get(tender) ?? null));
+      given.push(into.answers);
     }
     const costUsd = earlier.costUsd + spent - before;
+    // The answers are saved before anything else can fail, because they are what was paid for.
     writeFileSync(path.join(folder, `${area}.json`), JSON.stringify({ area, startedAt, commit, costUsd, tries: given }, null, 2));
+    for (const answers of given) {
+      await readPages(tendersOf(area, answers));
+      scored.push(scoreArea(area, answers, (tender) => pages.get(tender) ?? null));
+    }
+    if (leftOut > 0) console.error(`${area}: ${leftOut} requests were left out, because --max-cost could not pay for them. The result is of a part.`);
+    // A tool that did not answer, such as a service that is not running, says nothing about the quality of the agent.
+    const failed = given.reduce((sum, answers) => sum + Object.values(answers).filter(isFailed).length, 0);
+    if (failed > 0) console.error(`${area}: ${failed} requests failed. The result is not saved as the last one. To ask them again: pnpm paid:evals ${area} --resume ${folder}`);
+    const whole = !stopped && leftOut === 0 && failed === 0;
     if (stopped) {
       const why = stopped instanceof OverBudgetError ? stopped.message : `${errorText(stopped)}. The failed request may be billed, and is not in the cost`;
       console.error(`${area}: stopped in try ${given.length} of ${tries}: ${why}. To go on: pnpm paid:evals ${area} --resume ${folder}`);
@@ -269,12 +283,11 @@ try {
     if (values.scratch) continue;
     mkdirSync(path.dirname(RUNS_FILE), { recursive: true });
     appendFileSync(RUNS_FILE, `${JSON.stringify({
-      ...about, area, commit, everyNth: every, whole: !stopped && leftOut === 0, tries: result.tries, costUsd: Number(result.costUsd.toFixed(4)), seconds: Math.round(result.seconds),
+      ...about, area, commit, everyNth: every, whole, tries: result.tries, costUsd: Number(result.costUsd.toFixed(4)), seconds: Math.round(result.seconds),
       measures: result.measures,
     })}\n`);
     // Only a whole area, with what the repository ships, becomes the result that the next run is compared with.
-    if (leftOut > 0) console.error(`${area}: ${leftOut} requests were left out, because --max-cost could not pay for them. The result is of a part.`);
-    if (isShipped && !stopped && leftOut === 0 && Object.keys(result.cases).length > 0) {
+    if (isShipped && whole && Object.keys(result.cases).length > 0) {
       last.areas[area] = { ...result, ...about };
       writeFileSync(RESULT_FILE, `${JSON.stringify(last, null, 2)}\n`);
     }

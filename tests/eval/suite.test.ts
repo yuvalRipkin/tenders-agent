@@ -90,6 +90,18 @@ describe('joinTries', () => {
     expect(text).toContain('Wrong among the hidden cases: 1');
     expect(text).not.toContain(hidden.id);
   });
+
+  it('counts a hidden case that got worse or better, and does not name it', () => {
+    const hidden = firstLook.find((c) => c.split === 'hidden')!;
+    const [right, wrong] = hidden.expect === 'relevant' ? (['match', 'reject'] as const) : (['reject', 'match'] as const);
+    const of = (verdict: 'match' | 'reject') => joinTries([scoreArea('first-look', { [hidden.id]: { verdict, reason: '' } })], 0, 0);
+    const worse = renderArea('first-look', of(wrong), of(right));
+    expect(worse).toContain('Got worse since the last run (1):\n- 1 hidden case, not listed');
+    expect(worse).not.toContain(hidden.id);
+    const better = renderArea('first-look', of(right), of(wrong));
+    expect(better).toContain('Got better since the last run (1):\n- 1 hidden case, not listed');
+    expect(better).not.toContain(hidden.id);
+  });
 });
 
 describe.runIf(existsSync(RESULT_FILE))('the saved result', () => {

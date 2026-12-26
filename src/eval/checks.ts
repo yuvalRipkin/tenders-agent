@@ -46,17 +46,22 @@ export function checkCard(file: CardFile, card: Card, quoteIsThere: QuoteCheck):
   const shown = card.conditions.map((c) => ({ ...c, words: `${c.requirement} ${quotesOf(c.source, c.alsoAt)}` }));
   const outcomes: Outcome[] = [];
   const faults: Fault[] = [];
+  // One condition of the card is one wrong "met", however many cases point at it.
+  const wronglyMet = new Set<number>();
   for (const wanted of file.conditions) {
     const at = shown.findIndex((c) => c.status !== 'cancelled' && hasTerms(c.words, wanted.terms));
     const found = shown[at];
     outcomes.push({ id: wanted.id, ok: found !== undefined, got: found ? `${found.status}, ${found.group}` : 'missing' });
     if (!found) continue;
-    if (found.status === 'met' && wanted.status !== undefined && wanted.status !== 'met') {
+    if (found.status === 'met' && wanted.status !== undefined && wanted.status !== 'met' && !wronglyMet.has(at)) {
+      wronglyMet.add(at);
       faults.push({ kind: 'wrong_met', about: `${wanted.id}: the card says met, and the case says ${wanted.status}` });
     }
   }
   if (!file.conditionsPublished) {
-    for (const c of shown.filter(({ status }) => status === 'met')) {
+    for (const [at, c] of shown.entries()) {
+      if (c.status !== 'met' || wronglyMet.has(at)) continue;
+      wronglyMet.add(at);
       faults.push({ kind: 'wrong_met', about: `${file.tender}: met, though the conditions are not published: ${c.requirement.slice(0, 80)}` });
     }
   }

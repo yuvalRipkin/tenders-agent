@@ -11,9 +11,25 @@ export function letters(text: string): string {
 
 const isDigit = (character: string | undefined) => character !== undefined && character >= '0' && character <= '9';
 
-/** `found` is already `letters`. A number counts only as a whole number: `500,000` is not in `1,500,000`. */
+/** Stands between two numbers that the text wrote apart, so that they stay two numbers. */
+const APART = '\0';
+
+/**
+ * `letters`, with the numbers kept whole: `1,500,000` is one number, and `30.6.2025` and `2021-2023` are
+ * numbers that stand next to each other.
+ */
+function lettersAndNumbers(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[ךםןףץ]/g, (letter) => FINAL[letter]!)
+    .replace(/(?<=\d),(?=\d{3}(?!\d))/g, '')
+    .replace(/(?<=\d)[^0-9a-zא-ת]+(?=\d)/g, APART)
+    .replace(/[^0-9a-zא-ת\0]/g, '');
+}
+
+/** `found` is already `lettersAndNumbers`. A number counts only as a whole number: `500,000` is not in `1,500,000`. */
 function holdsLetters(found: string, words: string): boolean {
-  const wanted = letters(words);
+  const wanted = lettersAndNumbers(words);
   if (wanted.length === 0) return false;
   for (let at = found.indexOf(wanted); at >= 0; at = found.indexOf(wanted, at + 1)) {
     const cutsNumber = (isDigit(wanted[0]) && isDigit(found[at - 1])) || (isDigit(wanted.at(-1)) && isDigit(found[at + wanted.length]));
@@ -30,6 +46,6 @@ export function holds(textToSearch: string, words: string): boolean {
 
 /** True when the text holds every term. For a term with several spellings, one is enough. */
 export function hasTerms(textToSearch: string, terms: Terms): boolean {
-  const found = letters(textToSearch);
+  const found = lettersAndNumbers(textToSearch);
   return terms.every((term) => (typeof term === 'string' ? [term] : term).some((way) => holdsLetters(found, way)));
 }

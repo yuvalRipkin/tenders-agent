@@ -31,7 +31,7 @@ export const TARGETS: Record<Area, Record<string, number>> = {
 export interface Failed {
   failed: string;
 }
-const isFailed = (answer: unknown): answer is Failed => typeof answer === 'object' && answer !== null && 'failed' in answer;
+export const isFailed = (answer: unknown): answer is Failed => typeof answer === 'object' && answer !== null && 'failed' in answer;
 
 export interface Judged {
   verdict: FirstVerdict;
@@ -343,6 +343,14 @@ export function joinTries(tries: readonly Scored[], costUsd: number, seconds: nu
   };
 }
 
+/** The tenders whose pages the quotes of these answers are looked for on. */
+export function tendersOf(area: Area, answers: Answers[Area]): string[] {
+  if (area === 'card' || area === 'dates-and-papers') return Object.keys(answers);
+  if (area !== 'questions') return [];
+  const asked = new Set(Object.keys(answers));
+  return loadArea('questions').flatMap(({ content }) => content).filter(({ id }) => asked.has(id)).map(({ tender }) => tender);
+}
+
 const sum = (numbers: readonly number[]) => numbers.reduce((a, b) => a + b, 0);
 const percent = (good: number, of: number) => (of === 0 ? 'none' : `${Math.round((1000 * good) / of) / 10}%`);
 
@@ -369,10 +377,23 @@ export function renderArea(area: Area, now: AreaResult, before: AreaResult | und
     return `| ${m.name} | ${percent(good, of)} (${good} of ${of}${spread}) | ${target} | ${old ? percent(rateOf(old).good, rateOf(old).of) : 'no earlier run'} |`;
   });
   const always = (c: AreaResult['cases'][string] | undefined, tries: number) => (c === undefined ? null : c.ok === tries);
-  const changed = (toRight: boolean) => Object.entries(now.cases).flatMap(([id, c]) => {
-    const was = always(before?.cases[id], before?.tries ?? 1);
-    return was === null || was === toRight || always(c, now.tries) !== toRight ? [] : [`- ${id}: ${about.get(id)?.tests ?? ''} (${c.got.join(' / ')})`];
-  });
+  const isHidden = (id: string) => about.get(id)?.split === 'hidden';
+  // Nobody tunes on a hidden case, so a hidden case that changed is only counted.
+  const changed = (toRight: boolean) => {
+    const all = Object.entries(now.cases).filter(([id, c]) => {
+      const was = always(before?.cases[id], before?.tries ?? 1);
+      return was !== null && was !== toRight && always(c, now.tries) === toRight;
+    });
+    const hiddenOnes = all.filter(([id]) => isHidden(id)).length;
+    return [
+      ...all.filter(([id]) => !isHidden(id)).map(([id, c]) => `- ${id}: ${about.get(id)?.tests ?? ''} (${c.got.join(' / ')})`),
+      ...(hiddenOnes > 0 ? [`- ${hiddenOnes} hidden ${hiddenOnes === 1 ? 'case' : 'cases'}, not listed`] : []),
+    ];
+  };
+  // A finding about one case names it at its start. A finding about a whole tender is about no case.
+  const hiddenIds = [...about.keys()].filter(isHidden);
+  const ofHidden = (f: AreaResult['faults'][number]) => hiddenIds.some((id) => f.about.startsWith(`${id}:`));
+  const hiddenFaults = now.faults.filter(ofHidden).length;
   const wrong = Object.entries(now.cases).filter(([, c]) => c.ok < now.tries);
   const line = ([id, c]: (typeof wrong)[number]) => {
     const { tests = '', truth = '', split = '' } = about.get(id) ?? {};
@@ -393,6 +414,9 @@ export function renderArea(area: Area, now: AreaResult, before: AreaResult | und
     // Nobody tunes on a hidden case, so only its id is shown.
     ...section('Wrong', wrong.filter(([id]) => about.get(id)?.split !== 'hidden').map(line)),
     ...(hidden.length === 0 ? [] : ['', `Wrong among the hidden cases: ${hidden.length}. They are counted and not listed.`]),
-    ...section('Other findings', now.faults.map((f) => `- ${f.kind}: ${f.about}${now.tries > 1 ? ` (${f.tries} of ${now.tries} tries)` : ''}`)),
+    ...section('Other findings', [
+      ...now.faults.filter((f) => !ofHidden(f)).map((f) => `- ${f.kind}: ${f.about}${now.tries > 1 ? ` (${f.tries} of ${now.tries} tries)` : ''}`),
+      ...(hiddenFaults > 0 ? [`- ${hiddenFaults} about hidden cases, not listed`] : []),
+    ]),
   ].join('\n');
 }
