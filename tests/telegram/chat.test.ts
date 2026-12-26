@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { Conversation } from '../../src/chat/conversation.ts';
+import { Businesses } from '../../src/chat/businesses.ts';
 import { createLogger } from '../../src/log.ts';
 import type { Profile } from '../../src/profile.ts';
 import { openDatabase } from '../../src/store/database.ts';
@@ -29,7 +29,7 @@ beforeEach(() => {
   bot = new TelegramBot({ token: FakeTelegram.token, chatId: ME }, telegram.fetch);
   chat = new TelegramChat({
     bot,
-    conversation: new Conversation({ store, connect: model.connect, profile, now: () => NOW, log }),
+    conversation: new Businesses([{ name: 'פי', file: 'p.json', profile }], { store, connect: model.connect, now: () => NOW, log }),
     sleep: () => Promise.resolve(), log,
   });
 });

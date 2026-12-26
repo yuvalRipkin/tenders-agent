@@ -23,6 +23,7 @@ export interface KnownTender {
 
 export interface ReminderBatch {
   id: number;
+  profileId: string;
   askedAt: string | null;
   approved: boolean | null;
   closedAt: string | null;
@@ -65,42 +66,42 @@ export class ReminderStore {
    * False again when a later reminder was about another deadline, because the person would go by that
    * one after the deadline moved back.
    */
-  isReminded({ publicationNumber, deadline, stage }: Reminder): boolean {
+  isReminded(profileId: string, { publicationNumber, deadline, stage }: Reminder): boolean {
     return (
       this.#db
         .prepare(
-          `SELECT 1 FROM reminders r WHERE publication_number = ? AND deadline = ? AND stage = ? AND batch_id >= coalesce(
-             (SELECT max(batch_id) FROM reminders WHERE publication_number = r.publication_number AND sent = 1), 0)`,
+          `SELECT 1 FROM reminders r WHERE profile_id = ? AND publication_number = ? AND deadline = ? AND stage = ? AND batch_id >= coalesce(
+             (SELECT max(batch_id) FROM reminders WHERE profile_id = r.profile_id AND publication_number = r.publication_number AND sent = 1), 0)`,
         )
-        .get(publicationNumber, deadline, stage) !== undefined
+        .get(profileId, publicationNumber, deadline, stage) !== undefined
     );
   }
 
   /** The deadline in the last reminder that was sent about this tender. */
-  lastRemindedDeadline(publicationNumber: string): string | null {
+  lastRemindedDeadline(profileId: string, publicationNumber: string): string | null {
     const deadline = this.#db
-      .prepare('SELECT deadline FROM reminders WHERE publication_number = ? AND sent = 1 ORDER BY batch_id DESC LIMIT 1')
+      .prepare('SELECT deadline FROM reminders WHERE profile_id = ? AND publication_number = ? AND sent = 1 ORDER BY batch_id DESC LIMIT 1')
       .pluck()
-      .get(publicationNumber) as string | undefined;
+      .get(profileId, publicationNumber) as string | undefined;
     return deadline ?? null;
   }
 
-  createReminderBatch(reminders: readonly Reminder[], at: Date): void {
+  createReminderBatch(profileId: string, reminders: readonly Reminder[], at: Date): void {
     const save = this.#db.prepare(
-      `INSERT OR REPLACE INTO reminders (publication_number, deadline, stage, batch_id)
-       VALUES (@publicationNumber, @deadline, @stage, @batchId)`,
+      `INSERT OR REPLACE INTO reminders (profile_id, publication_number, deadline, stage, batch_id)
+       VALUES (@profileId, @publicationNumber, @deadline, @stage, @batchId)`,
     );
     this.#db
       .transaction(() => {
-        const { lastInsertRowid: batchId } = this.#db.prepare('INSERT INTO reminder_batches (created_at) VALUES (?)').run(at.toISOString());
-        reminders.forEach((reminder) => save.run({ ...reminder, batchId }));
+        const { lastInsertRowid: batchId } = this.#db.prepare('INSERT INTO reminder_batches (profile_id, created_at) VALUES (?, ?)').run(profileId, at.toISOString());
+        reminders.forEach((reminder) => save.run({ ...reminder, profileId, batchId }));
       })
       .immediate();
   }
 
   getReminderBatch(id: number): ReminderBatch | null {
     const row = this.#db
-      .prepare('SELECT id, asked_at AS askedAt, approved, closed_at AS closedAt FROM reminder_batches WHERE id = ?')
+      .prepare('SELECT id, profile_id AS profileId, asked_at AS askedAt, approved, closed_at AS closedAt FROM reminder_batches WHERE id = ?')
       .get(id) as (Omit<ReminderBatch, 'approved'> & { approved: number | null }) | undefined;
     return row ? { ...row, approved: row.approved === null ? null : row.approved === 1 } : null;
   }
@@ -118,7 +119,7 @@ export class ReminderStore {
         `SELECT publication_number AS publicationNumber, deadline, stage FROM reminders r
          WHERE batch_id = ? AND (stage = 'last' OR NOT EXISTS (
            SELECT 1 FROM reminders l
-           WHERE l.publication_number = r.publication_number AND l.deadline = r.deadline AND l.stage = 'last'))`,
+           WHERE l.profile_id = r.profile_id AND l.publication_number = r.publication_number AND l.deadline = r.deadline AND l.stage = 'last'))`,
       )
       .all(id) as Reminder[];
   }

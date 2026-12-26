@@ -189,14 +189,14 @@ describe('the daily sync', () => {
     await sync(day(0), [tender('1')]);
     await expect(sync(day(1), [])).rejects.toThrow('empty');
     expect(store.tenders.getTender('1')?.status).toBe('open');
-    expect(store.days.isDayDone(day(1))).toBe(true);
+    expect(store.days.isDayDone(day(1), ['p'])).toBe(true);
     expect(store.tenders.lastSync()?.startedAt).toBe(day(0).toISOString());
   });
 
   it('refuses to start outside the visiting hours, without using up the day', async () => {
     const early = new Date('2026-12-26T03:59:00Z');
     await expect(sync(early, [tender('1')])).rejects.toThrow('04:00 to 08:45');
-    expect(store.days.isDayDone(early)).toBe(false);
+    expect(store.days.isDayDone(early, ['p'])).toBe(false);
   });
 
   it('runs one at a time', async () => {

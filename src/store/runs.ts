@@ -229,6 +229,12 @@ export class RunStore {
     return ids.flatMap((id) => this.getRun(id) ?? []);
   }
 
+  /** The newest run for this profile. */
+  lastRun(profileId: string): RunRecord | null {
+    const id = this.#db.prepare('SELECT id FROM runs WHERE profile_id = ? ORDER BY started_at DESC LIMIT 1').pluck().get(profileId) as string | undefined;
+    return id === undefined ? null : this.getRun(id);
+  }
+
   /** Runs that were completed before this time. Their saved graph state is no longer needed. */
   completedBefore(time: Date): string[] {
     return this.#db

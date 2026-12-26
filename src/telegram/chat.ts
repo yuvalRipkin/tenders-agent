@@ -1,4 +1,4 @@
-import type { Conversation } from '../chat/conversation.ts';
+import type { Talk } from '../chat/businesses.ts';
 import type { Logger } from '../log.ts';
 import { DELIVERED, GIVEN_UP, type Turn } from '../store/chat.ts';
 import { TelegramError, BETWEEN_MESSAGES_MS, type TelegramBot, type Update } from './bot.ts';
@@ -6,7 +6,7 @@ import { toMessages } from './text.ts';
 
 export interface TelegramChatDeps {
   bot: TelegramBot;
-  conversation: Conversation;
+  conversation: Talk & { choose: (channel: string, profileId: string) => void };
   sleep: (ms: number) => Promise<unknown>;
   log: Logger;
 }
@@ -31,6 +31,11 @@ export class TelegramChat {
   async receive({ message, callback_query: query }: Update): Promise<void> {
     if (message) await this.#message(message);
     else if (query) await this.#press(query);
+  }
+
+  /** The person approved a report about this business, so what they write next is about it. */
+  choose(profileId: string): void {
+    this.#deps.conversation.choose(this.#channel, profileId);
   }
 
   /** Sends what was answered and did not arrive yet. */

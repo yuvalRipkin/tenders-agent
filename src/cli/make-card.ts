@@ -13,7 +13,7 @@ import { Store } from '../store/store.ts';
 import { makeCard, renderCard } from '../triage/card.ts';
 import { TriageClient } from '../triage/client.ts';
 import { isEmptyCompany, loadCompany } from '../company.ts';
-import { loadProfile } from '../profile.ts';
+import { loadBusinesses } from '../profile.ts';
 import { DATABASE_FILE, DEFAULT_COMPANY, DEFAULT_PROFILE, DOCUMENTS_FOLDER } from './files.ts';
 import { parseDollars, triageUrl } from './settings.ts';
 
@@ -28,7 +28,8 @@ const { values, positionals } = parseArgs({
 const [number, ...rest] = positionals;
 if (!number || rest.length > 0) throw new Error('Name one publication number');
 const ofFile = values.company === undefined ? null : loadCompany(values.company);
-const { id: profileId } = loadProfile(values.profile);
+const [{ profile: { id: profileId } }, ...others] = loadBusinesses(values.profile);
+if (others.length > 0 && !ofFile) throw new Error('PROFILE names several businesses. Choose one with --profile <file>');
 const maxCostUsd = parseDollars(values['max-cost'], '--max-cost');
 const db = openDatabase(DATABASE_FILE);
 try {

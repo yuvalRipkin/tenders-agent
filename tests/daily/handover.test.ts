@@ -57,10 +57,10 @@ describe('the database before a handover', () => {
   };
 
   it('is not changed by the check', () => {
-    // The step before the last one fails when it is done twice.
-    setVersion((version) => version - 2);
+    // The last step fails when it is done twice.
+    setVersion((version) => version - 1);
     expect(needsMigration(databaseFile)).toBe(true);
-    expect(() => tryMigration(databaseFile)).toThrow(/already exists/);
+    expect(() => tryMigration(databaseFile)).toThrow(/duplicate column/);
     expect(needsMigration(databaseFile)).toBe(true);
   });
 

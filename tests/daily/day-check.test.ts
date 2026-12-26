@@ -28,19 +28,20 @@ function sync(start: string, status: 'completed' | 'failed' | 'running' = 'compl
   const id = store.tenders.startSync(at(start));
   if (status !== 'running') store.tenders.finishSync(id, { status, error: null, metrics: null }, at(start));
 }
-function run(id: string, start: string, status: 'completed' | 'failed' | 'running') {
-  store.runs.startRun(id, 'p', at(start));
+function run(id: string, start: string, status: 'completed' | 'failed' | 'running', profileId = 'p') {
+  store.runs.startRun(id, profileId, at(start));
   if (status !== 'running') db.prepare('UPDATE runs SET status = ? WHERE id = ?').run(status, id);
 }
 
 describe('dayResult', () => {
-  const now = (time: string) => dayResult(store, DAY, at(`${DAY}T${time}`));
+  const resultAt = (time: string) => dayResult(store, DAY, at(time), ['p'])?.result ?? null;
+  const now = (time: string) => resultAt(`${DAY}T${time}`);
 
   it('waits while the sync can still start, and then says the day was missed', () => {
     expect(now('03:00')).toBeNull();
     expect(now('08:40')).toBeNull();
     expect(now('08:45')).toBe('missed');
-    expect(dayResult(store, DAY, at('2026-12-27T01:00'))).toBe('missed');
+    expect(resultAt('2026-12-27T01:00')).toBe('missed');
   });
 
   it('is fine after a sync and a completed run, also when an earlier run failed', () => {
@@ -66,7 +67,7 @@ describe('dayResult', () => {
   it('waits for a run that did not start until the day is over', () => {
     sync(`${DAY}T04:30`);
     expect(now('23:59')).toBeNull();
-    expect(dayResult(store, DAY, at('2026-12-27T00:01'))).toBe('not_started');
+    expect(resultAt('2026-12-27T00:01')).toBe('not_started');
   });
 
   it('tells a run that works from one whose process is gone', () => {
@@ -92,13 +93,26 @@ describe('dayResult', () => {
     run('a', `${DAY}T04:20`, 'failed');
     store.days.isDayDone = () => false;
     expect(now('04:30')).toBeNull();
-    expect(dayResult(store, DAY, at('2026-12-27T00:01'))).toBe('run_failed');
+    expect(resultAt('2026-12-27T00:01')).toBe('run_failed');
+  });
+
+  it('waits for every profile, and names those whose run did not work', () => {
+    const both = (time: string) => dayResult(store, DAY, at(time), ['p', 'q']);
+    sync(`${DAY}T04:15`);
+    run('a', `${DAY}T04:20`, 'completed');
+    expect(both(`${DAY}T04:30`)).toBeNull();
+    // Nobody asked for this one.
+    run('x', `${DAY}T04:35`, 'failed', 'other');
+    run('b', `${DAY}T04:40`, 'failed', 'q');
+    expect(both(`${DAY}T06:00`)).toEqual({ day: DAY, result: 'run_failed', failed: ['q'] });
+    run('c', `${DAY}T07:00`, 'completed', 'q');
+    expect(both(`${DAY}T08:00`)).toEqual({ day: DAY, result: 'ok' });
   });
 });
 
 describe('DayWatch', () => {
   const alerts: DayCheck[][] = [];
-  const watch = () => new DayWatch(store, (problems) => Promise.resolve(void alerts.push(problems)));
+  const watch = () => new DayWatch(store, ['p'], (problems) => Promise.resolve(void alerts.push(problems)));
   const check = (time: string) => watch().check(at(time));
   beforeEach(() => void (alerts.length = 0));
 
@@ -125,7 +139,7 @@ describe('DayWatch', () => {
 
   it('tries again when the alert could not be sent', async () => {
     await check(`${DAY}T03:00`);
-    await expect(new DayWatch(store, () => Promise.reject(new Error('offline'))).check(at(`${DAY}T09:00`))).rejects.toThrow('offline');
+    await expect(new DayWatch(store, ['p'], () => Promise.reject(new Error('offline'))).check(at(`${DAY}T09:00`))).rejects.toThrow('offline');
     await check(`${DAY}T09:01`);
     expect(alerts).toHaveLength(1);
   });
@@ -162,5 +176,41 @@ describe('DayWatch', () => {
     await check(`${DAY}T04:30`);
     expect(alerts).toEqual([]);
     expect(store.days.checkedDays().map((c) => c.day)).toContain(DAY);
+  });
+
+  it('alerts about a business that was added after the day was good', async () => {
+    await check(`${DAY}T03:00`);
+    sync(`${DAY}T04:15`);
+    run('a', `${DAY}T04:20`, 'completed');
+    await check(`${DAY}T05:00`);
+    run('b', `${DAY}T12:00`, 'failed', 'q');
+    const both = new DayWatch(store, ['p', 'q'], (problems) => Promise.resolve(void alerts.push(problems)));
+    await both.check(at(`${DAY}T12:10`));
+    await both.check(at(`${DAY}T12:11`));
+    expect(alerts).toEqual([[{ day: DAY, result: 'run_failed', failed: ['q'] }]]);
+  });
+
+  it('alerts about each business once, whenever its result is known', async () => {
+    const both = (time: string) => new DayWatch(store, ['p', 'q'], (problems) => Promise.resolve(void alerts.push(problems))).check(at(time));
+    await check(`${DAY}T03:00`);
+    sync(`${DAY}T04:15`);
+    run('a', `${DAY}T04:20`, 'failed');
+    await check(`${DAY}T05:00`);
+    // Added now, and its run cannot start all day.
+    await both(`${DAY}T12:00`);
+    expect(alerts).toEqual([[{ day: DAY, result: 'run_failed', failed: ['p'] }]]);
+    await both('2026-12-27T00:01');
+    await both('2026-12-27T00:02');
+    expect(alerts.slice(1)).toEqual([[{ day: DAY, result: 'not_started', failed: ['q'] }]]);
+  });
+
+  it('expects nothing of a business on the days before it was added', async () => {
+    await check(`${DAY}T03:00`);
+    sync(`${DAY}T04:15`);
+    run('a', `${DAY}T04:20`, 'failed');
+    store.days.isDayDone = () => false;
+    await check(`${DAY}T05:00`);
+    await new DayWatch(store, ['p', 'q'], (problems) => Promise.resolve(void alerts.push(problems))).check(at('2026-12-27T01:00'));
+    expect(alerts).toEqual([[{ day: DAY, result: 'run_failed', failed: ['p'] }]]);
   });
 });
