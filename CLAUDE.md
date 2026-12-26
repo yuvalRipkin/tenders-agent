@@ -25,6 +25,7 @@ Read the one your change touches, and update it in the same pull request when th
 - Use pnpm, not npm, Yarn or Bun, and uv for Python. Do not lower the release delay or allow an install script without Yuval's approval (see SECURITY.md).
 - One branch and one pull request per piece of work. Run `/code-review` before opening it.
 - The messages between the agent and the service are in `triage/contract/`. Change both sides and the examples together.
+- A merge to main goes to the server by itself (see DEPLOY.md), and there is no staging. So before asking Yuval to merge, try the change in the cloud session: build the image, and run it on a copy of saved data with a pretend Telegram. When it can change answers, also use a real model, within the spending that Yuval approved. Say in the pull request what was tried and what was not.
 - This repository is public. Real facts of a company stay in `data/`, never in `companies/`.
 - Facts that decide whether a tender is shown (open status, deadline, duplicates) are checked in code, never by the model.
 - Every claim in a report links to its official page. Never state a threshold condition that was not read from a source.

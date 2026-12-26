@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 
@@ -302,6 +303,51 @@ export function openDatabase(file: string): Database.Database {
   } catch (error) {
     db.close();
     throw error;
+  }
+}
+
+/** True when `openDatabase` would change the tables of this file. */
+export function needsMigration(file: string): boolean {
+  if (!existsSync(file)) return false;
+  const db = new Database(file, { readonly: true });
+  try {
+    return (db.pragma('user_version', { simple: true }) as number) < MIGRATIONS.length;
+  } finally {
+    db.close();
+  }
+}
+
+/** True when `openDatabase` refuses this file, because a newer version of this program changed its tables. */
+export function isFromNewerVersion(file: string): boolean {
+  if (!existsSync(file)) return false;
+  const db = new Database(file, { readonly: true });
+  try {
+    return (db.pragma('user_version', { simple: true }) as number) > MIGRATIONS.length;
+  } finally {
+    db.close();
+  }
+}
+
+/** Copies a database to a new file, also while a program works with it. */
+export function copyDatabase(file: string, copy: string): void {
+  const db = new Database(file, { readonly: true });
+  try {
+    db.prepare('VACUUM INTO ?').run(copy);
+  } finally {
+    db.close();
+  }
+}
+
+/** Fails when `openDatabase` could not open this file. It works on a copy, so the file stays as it is. */
+export function tryMigration(file: string): void {
+  if (!existsSync(file)) return;
+  const folder = mkdtempSync(path.join(tmpdir(), 'migration-'));
+  try {
+    const copy = path.join(folder, 'copy.sqlite');
+    copyDatabase(file, copy);
+    openDatabase(copy).close();
+  } finally {
+    rmSync(folder, { recursive: true });
   }
 }
 

@@ -52,15 +52,18 @@ export interface DailyRuns {
   /** Runs the agent, or continues the run that failed. Gives null when it worked, or why it failed. */
   run: (day: Date) => Promise<string | null>;
   log: Pick<Logger, 'info' | 'warn' | 'error'>;
+  /** Ends the schedule after the sync or run that is working now. */
+  handOver?: AbortSignal;
 }
 
 /**
- * Starts the daily runs, and never returns. It pays for at most one run a day. A failed one is
+ * Starts the daily runs, until `handOver`. It pays for at most one run a day. A failed one is
  * continued once, within its own budget.
  */
-export async function runDaily({ runMinute, now, sleep, isDone, isOnline, isSynced, sync, willRetry, run, log }: DailyRuns): Promise<never> {
+export async function runDaily({ runMinute, now, sleep, isDone, isOnline, isSynced, sync, willRetry, run, log, handOver }: DailyRuns): Promise<void> {
   let announced = 0;
-  for (;;) {
+  // The database is not read after `handOver`, because a newer version may have changed it.
+  while (!handOver?.aborted) {
     const at = now();
     const isDoneNow = isDone(at);
     // After the sync the run needs no site, so the visiting hours no longer matter.
@@ -80,8 +83,9 @@ export async function runDaily({ runMinute, now, sleep, isDone, isOnline, isSync
     }
     // A crash during the sync leaves the day open, and the next sync continues where it stopped.
     const syncFailure = isSynced(at) ? null : await sync();
+    if (handOver?.aborted) return;
     const failure = isSynced(at) ? await run(at) : (syncFailure ?? 'the sync saved nothing');
-    if (failure === null) continue;
+    if (failure === null || handOver?.aborted) continue;
     if (isDone(at)) {
       // Not tried again by itself: the retry failed too, or the site refused and is not asked twice.
       log.error({ failure }, 'the daily work failed, and DEPLOY.md says how to continue it');

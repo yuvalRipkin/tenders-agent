@@ -4,9 +4,15 @@ name: tenders-agent
 services:
   agent:
     build: .
-    image: tenders-agent
+    image: ghcr.io/yuvalripkin/tenders-agent:main
     restart: unless-stopped
     env_file: .env
+    # Says when a new container can take over (see deploy/update.sh).
+    healthcheck:
+      test: ["CMD", "test", "-e", "/tmp/tenders-agent-ready"]
+      interval: 1m
+      start_period: 1m
+      start_interval: 2s
     environment:
       TRIAGE_URL: http://triage:8020
     volumes:
@@ -28,7 +34,7 @@ services:
   mcp:
     profiles: [mcp]
     build: .
-    image: tenders-agent
+    image: ghcr.io/yuvalripkin/tenders-agent:main
     command: ["node", "src/cli/mcp.ts"]
     network_mode: none
     volumes:
@@ -43,7 +49,7 @@ services:
   triage:
     profiles: [triage]
     build: triage
-    image: tenders-triage
+    image: ghcr.io/yuvalripkin/tenders-triage:main
     restart: unless-stopped
     # The value comes from .env.
     environment:

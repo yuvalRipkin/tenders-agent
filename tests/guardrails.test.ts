@@ -35,13 +35,21 @@ describe('CI workflows', () => {
     expect(text).not.toMatch(/\bsecrets\b/);
     expect(text).not.toMatch(/\bp?npm (run )?(paid|send)/);
   });
+
+  it('can write only images, and only after a merge and all checks', () => {
+    const text = workflows.map((file) => readFileSync(file, 'utf8')).join('\n');
+    expect(text.match(/^.*: write.*$/gm)).toEqual(['      packages: write']);
+    const job = text.split(/^ {2}(?=\w+:$)/m).find((part) => part.includes('packages: write'));
+    expect(job).toMatch(/^publish:\n {4}if: github\.event_name == 'push'\n {4}needs: \[verify, image\]$/m);
+    expect(text).toMatch(/^ {2}push:\n {4}branches: \[main\]$/m);
+  });
 });
 
 describe('sending', () => {
   it('happens only in the Telegram folder and its set-up script', () => {
     const senders = trackedFiles.filter((f) => /^(src|scripts)\//.test(f) && /api\.telegram\.org|TelegramBot\b|bot\.send\(|\/telegram\//.test(readFileSync(f, 'utf8')));
     expect(senders).toEqual([
-      'src/cli/schedule.ts', 'src/cli/send-telegram-test.ts',
+      'src/cli/schedule.ts', 'src/cli/send-telegram-test.ts', 'src/cli/send-update-failed.ts',
       'src/telegram/bot.ts', 'src/telegram/chat.ts', 'src/telegram/delivery.ts', 'src/telegram/messenger.ts', 'src/telegram/reminders.ts',
     ]);
   });

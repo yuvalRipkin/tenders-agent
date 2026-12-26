@@ -24,11 +24,12 @@ The rules are in `.claude/settings.json`, and the checks are in `tests/guardrail
 
 ## What is sent without approval
 
-Only to Yuval's private chat with the bot. Yuval approved all three on 2026-12-25. The text of all three is written in `src/telegram/text.ts`, and never holds text from a page, a model or an error.
+Only to Yuval's private chat with the bot. Yuval approved the first three on 2026-12-25, and the last on 2026-12-26. The text of all is written in `src/telegram/text.ts`, and never holds text from a page, a model or an error.
 
 - **An alert** when a day has no finished run, normally at most one for a day (see DESIGN.md). It holds dates and a fixed sentence for each.
 - **The question** whether to send a new report. It holds the number of tenders and two buttons, and nothing else about the report.
 - **The question** whether to send a deadline reminder. It holds the number of tenders and two buttons.
+- **An alert** when a new version did not start, once for each version. It holds a fixed sentence and a link to the commit. `deploy/update.sh` causes it.
 
 The reminder itself names tenders. With `TELEGRAM_REMINDERS=ask`, which is the default, it goes out only after a press. Yuval chose this on 2026-12-25. With `automatic` it would go out by itself. That is a lasting approval which only Yuval can give, and has not given. In both modes it is only about tenders in a report that Yuval approved, and is written by code (`renderReminder`): the title and publisher from mr.gov.il, dates, and the official link.
 
@@ -84,6 +85,16 @@ These are settings of the repository on GitHub, so no test can check them:
 
 - **Allowed actions:** all of them ("Allow all actions and reusable workflows"). The workflow uses only `actions/checkout` and `actions/setup-node`, both made by GitHub. With "Allow yuvalRipkin actions" no check starts, and nothing can be merged. An action by anyone else enters only through a pull request, so review it there.
 - **Pull requests by outsiders:** their workflows run only after an approval.
+
+- **What a workflow may write:** only the job `publish`, only after a merge to main and all checks, and only the two Docker images. It uses the token that GitHub makes for each job, and no saved secret. `tests/guardrails.test.ts` checks this.
+
+## Updates by themselves
+
+With `deploy/update.sh install`, a server takes every merge to main. Yuval approved this on 2026-12-26.
+
+- **A merge has full control of the server.** The image gets the keys in `.env`, and `compose.yaml` and `deploy/update.sh` are read as root. So the protection of main, and Yuval's yes to each merge, protect the server too. Read a change to these two files, the `Dockerfile` and `.github/` with that in mind.
+- **Whoever can publish an image** under this account on GitHub can also run code with the keys. The server takes an image only if it names a commit that is on main, which prevents mistakes but not a forged image.
+- **Nothing is opened.** The server asks GitHub, and GitHub cannot reach the server.
 
 ## What these do not cover
 

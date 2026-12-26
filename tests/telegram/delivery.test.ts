@@ -190,6 +190,33 @@ describe('runMessenger', () => {
     expect(telegram.texts).toEqual(['Which one?']);
   });
 
+  it('ends at a handover, after the answer it is working on, and tells Telegram what it handled', async () => {
+    const handingOver = new AbortController();
+    const asked: { offset: number; timeout: number }[] = [];
+    const bot = new TelegramBot({ token: FakeTelegram.token, chatId: ME }, (input, init) => {
+      if ((input as string).endsWith('getUpdates')) asked.push(JSON.parse(init?.body as string) as (typeof asked)[number]);
+      if ((input as string).endsWith('sendChatAction')) handingOver.abort();
+      return telegram.fetch(input, init);
+    });
+    model.answers.push(plan({ ask_back: 'Which one?' }));
+    telegram.write('hmm ok then', ME);
+    store.days.saveDayChecks([{ day: '2026-12-25', result: 'ok' }], NOW);
+    await runMessenger({ ...deps(), conversation: conversation(), bot, handOver: handingOver.signal });
+    expect(telegram.texts).toEqual(['Which one?']);
+    expect(asked.map(({ timeout }) => timeout)).toEqual([50, 0]);
+    expect(asked[1]!.offset).toBeGreaterThan(0);
+  });
+
+  it('stops waiting for Telegram at a handover', async () => {
+    const handingOver = new AbortController();
+    store.days.saveDayChecks([{ day: '2026-12-25', result: 'ok' }], NOW);
+    const bot = new TelegramBot({ token: FakeTelegram.token, chatId: ME }, (_, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new Error('stopped')));
+      handingOver.abort();
+    }));
+    await runMessenger({ ...deps(), conversation: conversation(), bot, handOver: handingOver.signal, sleep: () => Promise.reject(new Stopped()) });
+  });
+
   it('asks Telegram again for an answer that could not be saved', async () => {
     finishRun('r1', REPORT);
     await delivery().advance();

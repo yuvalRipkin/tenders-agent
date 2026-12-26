@@ -86,6 +86,16 @@ const REASONS: Record<Exclude<DayResult, 'ok'>, string> = {
 };
 const MOST_DAYS = 10;
 
+/** Goes out without approval too. `revision` is the full id of a commit. */
+export function updateFailedText(revision: string): string {
+  if (!/^[0-9a-f]{40,64}$/.test(revision)) throw new Error('Not the id of a commit');
+  return [
+    '<b>עדכון של סוכן המכרזים נכשל</b>',
+    'הגרסה החדשה לא עלתה, והגרסה הקודמת ממשיכה לעבוד.',
+    `<a href="https://github.com/yuvalRipkin/tenders-agent/commit/${revision}">הגרסה שנכשלה</a>`,
+  ].join('\n');
+}
+
 /**
  * The one message that goes out without approval (see SECURITY.md). Every word is written here: only
  * the dates and the choice of a sentence depend on what happened, never text of an error or a page.
