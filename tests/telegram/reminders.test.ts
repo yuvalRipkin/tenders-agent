@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createLogger } from '../../src/log.ts';
-import { loadProfile } from '../../src/profile.ts';
+import { loadBusinesses, loadProfile, type Business, type Profile } from '../../src/profile.ts';
 import { openDatabase } from '../../src/store/database.ts';
 import type { RunMetrics } from '../../src/store/runs.ts';
 import { Store } from '../../src/store/store.ts';
@@ -36,13 +36,13 @@ function sync(day: string, tenders: Tender[]) {
 }
 
 /** A run on that day that decided on these tenders, and what the person answered about its report. */
-function report(day: string, tenders: Tender[], options: { approved?: boolean | null; verdict?: Decision['verdict']; updates?: Tender[] } = {}) {
-  const { approved = true, verdict = 'match', updates = [] } = options;
+function report(day: string, tenders: Tender[], options: { approved?: boolean | null; verdict?: Decision['verdict']; updates?: Tender[]; profile?: Profile } = {}) {
+  const { approved = true, verdict = 'match', updates = [], profile = PROFILE } = options;
   const runId = `run-${day}`;
   const at = new Date(`${day}T04:30:00Z`);
-  store.runs.startRun(runId, PROFILE.id, at);
+  store.runs.startRun(runId, profile.id, at);
   store.runs.completeRun({
-    runId, profile: PROFILE, at, tenders, evaluated: [], investigated: [], updates: updates.map((t) => ({ tender: t, before: t })), metrics: {} as RunMetrics, report: 'דוח',
+    runId, profile, at, tenders, evaluated: [], investigated: [], updates: updates.map((t) => ({ tender: t, before: t })), metrics: {} as RunMetrics, report: 'דוח',
     decisions: tenders.map(({ publicationNumber }) => ({
       publicationNumber, verdict, score: 80, confidence: 0.9, reason: 'סיבה', decidedBy: 'evaluate', seen: 'x',
     })),
@@ -50,11 +50,12 @@ function report(day: string, tenders: Tender[], options: { approved?: boolean | 
   if (approved !== null) store.runs.saveReportAnswer(runId, approved, at);
 }
 
-const reminders = (now: string, mode: ReminderMode = 'automatic', profileId = PROFILE.id) =>
+const SOFTWARE = loadBusinesses('profiles/software.json');
+const reminders = (now: string, mode: ReminderMode = 'automatic', businesses: readonly Business[] = SOFTWARE) =>
   new DeadlineReminders({
-    store, now: () => new Date(now), sleep: () => Promise.resolve(), log: createLogger({ write: () => undefined }),
+    store, businesses, now: () => new Date(now), sleep: () => Promise.resolve(), log: createLogger({ write: () => undefined }),
     bot: new TelegramBot({ token: FakeTelegram.token, chatId: ME }, telegram.fetch),
-  }, { mode, profileId });
+  }, mode);
 
 /** Every hour of these days, with a sync each morning, as the server would. */
 async function live(days: string[], tenders: Tender[], mode?: ReminderMode): Promise<string[]> {
@@ -74,6 +75,31 @@ const daysOf = (month: string, from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => `${month}-${String(from + i).padStart(2, '0')}`);
 
 describe('reminders that go out by themselves', () => {
+  it('come for each business that knows the tender, with its name', async () => {
+    const closing = tender('1', { deadline: DEADLINE });
+    const both = loadBusinesses('profiles/software.json,profiles/training.json');
+    sync('2026-12-26', [closing]);
+    report('2026-12-26', [closing]);
+    report('2026-12-27', [closing], { profile: both[1]!.profile });
+    sync('2027-01-03', [closing]);
+    await reminders('2027-01-03T09:00:00Z', 'automatic', both).advance();
+    await reminders('2027-01-03T09:01:00Z', 'automatic', both).advance();
+    expect(telegram.texts.map((text) => text.split('\n')[0])).toEqual(['<b>תוכנה</b>', '<b>הדרכה</b>']);
+  });
+
+  it('are asked for by the name of the business, and stop when it left the setting', async () => {
+    const closing = tender('1', { deadline: DEADLINE });
+    const both = loadBusinesses('profiles/software.json,profiles/training.json');
+    sync('2026-12-26', [closing]);
+    report('2026-12-26', [closing], { profile: both[1]!.profile });
+    sync('2027-01-03', [closing]);
+    await reminders('2027-01-03T09:00:00Z', 'ask', both).advance();
+    expect(telegram.texts).toEqual(['הדרכה: מכרז אחד מדוח שאישרת נסגר בקרוב. לשלוח תזכורת לכאן?']);
+    await reminders('2027-01-03T10:00:00Z', 'ask').press(telegram.press('remind:send:1', ME));
+    expect(telegram.texts).toHaveLength(1);
+    expect(telegram.calls.at(-1)?.text).toContain('אין מה לשלוח');
+  });
+
   it('come 7 and 2 days before the deadline, in the morning, and never again', async () => {
     const closing = tender('1', { deadline: DEADLINE });
     sync('2026-12-26', [closing]);
@@ -197,7 +223,7 @@ describe('reminders that go out by themselves', () => {
     const closing = [tender('1', { deadline: DEADLINE })];
     sync('2026-12-26', closing);
     report('2026-12-26', closing);
-    await reminders('2027-01-03T09:00:00Z', 'automatic', 'another').advance();
+    await reminders('2027-01-03T09:00:00Z', 'automatic', loadBusinesses('profiles/training.json')).advance();
     expect(telegram.texts).toEqual([]);
   });
 

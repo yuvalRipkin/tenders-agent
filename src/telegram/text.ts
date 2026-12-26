@@ -66,15 +66,18 @@ export function toMessages(markdown: string): string[] {
   return messages;
 }
 
-/** Goes out before anyone approved the report, so it holds only a number. */
-export function readyNotice(tenders: number): string {
-  if (tenders === 0) return 'ההרצה לא הספיקה להכריע על כל המכרזים, ואין בה מכרזים לדווח. לשלוח את הפרטים לכאן?';
-  return `דוח מכרזים חדש מוכן, ובו ${tenders === 1 ? 'מכרז אחד' : `${tenders} מכרזים`}. לשלוח אותו לכאן?`;
+const forBusiness = (name: string | null) => (name ? ` עבור ${escape(name)}` : '');
+
+/** Goes out before anyone approved the report, so it holds only a number, and the name of the business when there are several. */
+export function readyNotice(tenders: number, business: string | null = null): string {
+  const of = forBusiness(business);
+  if (tenders === 0) return `ההרצה${of} לא הספיקה להכריע על כל המכרזים, ואין בה מכרזים לדווח. לשלוח את הפרטים לכאן?`;
+  return `דוח מכרזים חדש${of} מוכן, ובו ${tenders === 1 ? 'מכרז אחד' : `${tenders} מכרזים`}. לשלוח אותו לכאן?`;
 }
 
-/** Goes out before anyone approved the reminder, so it holds only a number. */
-export function reminderNotice(tenders: number): string {
-  return `${tenders === 1 ? 'מכרז אחד מדוח שאישרת נסגר' : `${tenders} מכרזים מדוחות שאישרת נסגרים`} בקרוב. לשלוח תזכורת לכאן?`;
+/** Goes out before anyone approved the reminder, so it holds only what `readyNotice` does. */
+export function reminderNotice(tenders: number, business: string | null = null): string {
+  return `${business ? `${escape(business)}: ` : ''}${tenders === 1 ? 'מכרז אחד מדוח שאישרת נסגר' : `${tenders} מכרזים מדוחות שאישרת נסגרים`} בקרוב. לשלוח תזכורת לכאן?`;
 }
 
 const REASONS: Record<Exclude<DayResult, 'ok'>, string> = {
@@ -98,12 +101,15 @@ export function updateFailedText(revision: string): string {
 
 /**
  * The one message that goes out without approval (see SECURITY.md). Every word is written here: only
- * the dates and the choice of a sentence depend on what happened, never text of an error or a page.
+ * the dates, the names of the businesses and the choice of a sentence depend on what happened, never
+ * text of an error or a page.
  */
-export function alertText(problems: readonly DayCheck[]): string {
-  const lines = problems.slice(-MOST_DAYS).flatMap(({ day, result }) =>
-    result === 'ok' ? [] : [`${day.split('-').reverse().join('/')}: ${REASONS[result]}`],
-  );
+export function alertText(problems: readonly DayCheck[], nameOf: (profileId: string) => string | null = () => null): string {
+  const lines = problems.slice(-MOST_DAYS).flatMap(({ day, result, failed = [] }) => {
+    if (result === 'ok') return [];
+    const names = failed.flatMap((id) => nameOf(id) ?? []);
+    return [`${day.split('-').reverse().join('/')}${names.length > 0 ? ` (${escape(names.join(', '))})` : ''}: ${REASONS[result]}`];
+  });
   const more = problems.length - MOST_DAYS;
   return [
     '<b>תקלה בסוכן המכרזים</b>',

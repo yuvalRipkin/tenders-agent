@@ -52,6 +52,8 @@ it('announces a report with nothing but its size', () => {
 
 it('names each bad day in an alert, and only the last ones after a long time off', () => {
   expect(alertText([{ day: '2026-12-26', result: 'run_failed' }])).toMatch(/26\/12\/2026: ההרצה נכשלה/);
+  const several = alertText([{ day: '2026-12-26', result: 'run_failed', failed: ['a', 'b'] }], (id) => ({ a: 'בנייה', b: 'הדרכה' })[id] ?? null);
+  expect(several).toContain('26/12/2026 (בנייה, הדרכה): ההרצה נכשלה');
   const days = Array.from({ length: 31 }, (_, i) => ({ day: `2027-01-${String(i + 1).padStart(2, '0')}`, result: 'missed' as const }));
   const text = alertText(days);
   expect(text.match(/\/2027/g)).toHaveLength(10);

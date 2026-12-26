@@ -153,7 +153,7 @@ pnpm paid:dates <number>                           # every date, and every paper
 pnpm paid:ask <number> "<question>"
 ```
 
-To use it for another business, write another file like [profiles/software.json](profiles/software.json). No code changes. To run it every day with Docker, see [DEPLOY.md](DEPLOY.md).
+To use it for another business, write another file like [profiles/software.json](profiles/software.json). No code changes. To run it every day with Docker, for one business or several, see [DEPLOY.md](DEPLOY.md).
 
 ## Find your way around
 

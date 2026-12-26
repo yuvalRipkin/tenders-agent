@@ -4,8 +4,9 @@ import path from 'node:path';
 import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { Conversation } from '../../src/chat/conversation.ts';
+import { Businesses } from '../../src/chat/businesses.ts';
 import { createLogger } from '../../src/log.ts';
+import type { Business } from '../../src/profile.ts';
 import { openDatabase } from '../../src/store/database.ts';
 import { Store } from '../../src/store/store.ts';
 import { TelegramBot } from '../../src/telegram/bot.ts';
@@ -15,6 +16,7 @@ import { FakeModel, plan } from '../helpers/model.ts';
 import { FakeTelegram } from '../helpers/telegram.ts';
 
 const ME = 42;
+const BUSINESSES: [Business, ...Business[]] = [{ name: 'פי', file: 'p.json', profile: { id: 'p', goal: 'מטרה', description: 'תיאור', exclusions: [] } }];
 const NOW = new Date('2026-12-26T05:00:00Z');
 const REPORT = '## מכרזים מתאימים (1)\n\n### מערכת סודית\n- [לעמוד הרשמי](https://mr.gov.il/ilgstorefront/he/p/1)';
 const LONG = Array.from({ length: 3 }, (_, i) => `### מכרז ${i}\n- ${'א'.repeat(1_800)}\n- ${'ב'.repeat(1_800)}`).join('\n\n');
@@ -49,12 +51,30 @@ function deps(now = NOW) {
     store, checkpointer, now: () => now, sleep: () => Promise.resolve(),
     bot: new TelegramBot({ token: FakeTelegram.token, chatId: ME }, telegram.fetch),
     log: createLogger({ write: () => undefined }),
-    reminders: { mode: 'ask' as const, profileId: 'p' },
+    reminders: 'ask' as const,
+    businesses: BUSINESSES,
   };
 }
 const delivery = (now?: Date) => new ReportDelivery(deps(now));
 
 describe('ReportDelivery', () => {
+  it('names the business when there are several, and tells whose report was approved', async () => {
+    const businesses = [...BUSINESSES, { name: 'קיו <b>', file: 'q.json', profile: { ...BUSINESSES[0].profile, id: 'q' } }];
+    const approved: string[] = [];
+    const several = new ReportDelivery({ ...deps(), businesses }, (profileId) => { approved.push(profileId); });
+    finishRun('r1', REPORT);
+    finishRun('r2', REPORT);
+    db.prepare(`UPDATE runs SET profile_id = 'q' WHERE id = 'r2'`).run();
+    await several.advance();
+    expect(telegram.texts[0]).toContain('דוח מכרזים חדש עבור פי מוכן');
+    expect(telegram.texts[1]).toContain('עבור קיו &lt;b&gt; מוכן');
+    await several.press(telegram.press('skip:r1', ME));
+    expect(approved).toEqual([]);
+    await several.press(telegram.press('send:r2', ME));
+    expect(approved).toEqual(['q']);
+    expect(telegram.texts[2]).toMatch(/^<b>קיו &lt;b&gt;<\/b>\n\n<b>מכרזים מתאימים/);
+  });
+
   it('asks first, and shows nothing of the report before the answer', async () => {
     finishRun('r1', REPORT);
     await delivery().advance();
@@ -174,9 +194,8 @@ describe('ReportDelivery', () => {
 describe('runMessenger', () => {
   class Stopped extends Error {}
   const model = new FakeModel();
-  const conversation = () => new Conversation({
+  const conversation = () => new Businesses(BUSINESSES, {
     store, connect: model.connect, now: () => NOW, log: createLogger({ write: () => undefined }),
-    profile: { id: 'p', goal: 'g', description: 'd', exclusions: [] },
   });
 
   it('answers a message between two looks at the reports', async () => {

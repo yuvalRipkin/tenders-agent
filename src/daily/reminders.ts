@@ -1,7 +1,7 @@
 import type { ReminderEntry } from '../graph/report.ts';
 import { israelDate, israelDaysBetween, israelHour } from '../israel-time.ts';
 import { isVisitAllowed } from '../source/polite-fetcher.ts';
-import type { KnownTender, Reminder, ReminderStage } from '../store/reminders.ts';
+import type { KnownTender, Reminder, ReminderBatch, ReminderStage } from '../store/reminders.ts';
 import type { Store } from '../store/store.ts';
 import { isBeforeDeadline } from '../tender/filter.ts';
 
@@ -25,7 +25,7 @@ export function stageOf(deadline: string | null, now: Date): ReminderStage | nul
  */
 export function isTimeToRemind(store: Store, now: Date): boolean {
   const hour = israelHour(now);
-  return hour >= FROM_HOUR && hour < UNTIL_HOUR && (store.days.syncedOn(now) !== null || store.days.isDayDone(now) || !isVisitAllowed(now));
+  return hour >= FROM_HOUR && hour < UNTIL_HOUR && (store.days.syncedOn(now) !== null || store.days.isSyncFailed(now) || !isVisitAllowed(now));
 }
 
 /**
@@ -37,17 +37,17 @@ export function dueReminders(store: Store, profileId: string, now: Date): Remind
     const stage = stageOf(deadline, now);
     if (!deadline || !stage || israelDate(new Date(approvedAt)) >= israelDate(now)) return [];
     const reminder = { publicationNumber, deadline, stage };
-    return store.reminders.isReminded(reminder) ? [] : [reminder];
+    return store.reminders.isReminded(profileId, reminder) ? [] : [reminder];
   });
 }
 
 /** What a batch says now. A tender that closed, moved or was called not relevant since is left out. */
-export function reminderEntries(store: Store, profileId: string, batchId: number, now: Date): ReminderEntry[] {
+export function reminderEntries(store: Store, { id, profileId }: Pick<ReminderBatch, 'id' | 'profileId'>, now: Date): ReminderEntry[] {
   const known = new Map<string, KnownTender>(store.reminders.knownTenders(profileId).map((k) => [k.tender.publicationNumber, k]));
-  return store.reminders.batchReminders(batchId).flatMap(({ publicationNumber, deadline }) => {
+  return store.reminders.batchReminders(id).flatMap(({ publicationNumber, deadline }) => {
     const { tender, fits } = known.get(publicationNumber) ?? {};
     if (!tender || tender.deadline !== deadline || !isBeforeDeadline(tender, now)) return [];
-    const last = store.reminders.lastRemindedDeadline(publicationNumber);
+    const last = store.reminders.lastRemindedDeadline(profileId, publicationNumber);
     return [{
       tender,
       fits: fits ?? false,

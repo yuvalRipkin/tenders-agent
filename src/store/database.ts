@@ -315,6 +315,52 @@ const MIGRATIONS = [
   DROP TABLE profile_changes;
   ALTER TABLE new_profile_changes RENAME TO profile_changes;
   `,
+  `
+  -- Two businesses can both know a tender, and each gets its own reminder. Until now there was one, so
+  -- a batch belongs to the profile that its tenders were reported for.
+  ALTER TABLE reminder_batches ADD COLUMN profile_id TEXT NOT NULL DEFAULT '';
+  UPDATE reminder_batches SET profile_id = coalesce(
+    (SELECT m.profile_id FROM reminders r JOIN matches m USING (publication_number)
+     JOIN report_answers a ON a.run_id = m.run_id AND a.approved = 1
+     WHERE r.batch_id = reminder_batches.id AND m.verdict <> 'reject'
+     -- A person can have tried another profile by hand, so the one of the schedule comes first.
+     GROUP BY m.profile_id
+     ORDER BY count(*) DESC, (SELECT sum(automatic) FROM runs WHERE profile_id = m.profile_id) DESC, m.profile_id LIMIT 1),
+    (SELECT profile_id FROM runs ORDER BY automatic DESC, started_at DESC LIMIT 1), '');
+
+  CREATE TABLE new_reminders (
+    profile_id TEXT NOT NULL,
+    publication_number TEXT NOT NULL REFERENCES tenders,
+    deadline TEXT NOT NULL,
+    stage TEXT NOT NULL CHECK (stage IN ('week', 'last')),
+    batch_id INTEGER NOT NULL REFERENCES reminder_batches,
+    -- 1 when a message with it was sent.
+    sent INTEGER NOT NULL DEFAULT 0 CHECK (sent IN (0, 1)),
+    PRIMARY KEY (profile_id, publication_number, deadline, stage)
+  ) STRICT;
+  INSERT INTO new_reminders (profile_id, publication_number, deadline, stage, batch_id, sent)
+    SELECT b.profile_id, r.publication_number, r.deadline, r.stage, r.batch_id, r.sent
+    FROM reminders r JOIN reminder_batches b ON b.id = r.batch_id;
+  DROP TABLE reminders;
+  ALTER TABLE new_reminders RENAME TO reminders;
+
+  -- The profiles that a day in UTC needed a run for. checked is 1 when it is known how that ended, and
+  -- the alert was sent when it needed one.
+  CREATE TABLE day_profiles (
+    day TEXT NOT NULL,
+    profile_id TEXT NOT NULL,
+    checked INTEGER NOT NULL DEFAULT 0 CHECK (checked IN (0, 1)),
+    PRIMARY KEY (day, profile_id)
+  ) STRICT;
+  INSERT INTO day_profiles (day, profile_id, checked)
+    SELECT DISTINCT c.day, r.profile_id, 1 FROM day_checks c JOIN runs r ON substr(r.started_at, 1, 10) = c.day;
+
+  -- The business that a channel talks about, when the person chose one. See the class Businesses.
+  CREATE TABLE chosen_businesses (
+    channel TEXT PRIMARY KEY,
+    profile_id TEXT NOT NULL
+  ) STRICT;
+  `,
 ];
 
 /** Opens the database, creates it when missing, and brings its tables up to date. */

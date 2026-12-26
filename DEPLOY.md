@@ -2,7 +2,7 @@
 
 The agent runs as one Docker container. A second one is optional (see Triage of a tender). Every day it copies the open tenders from mr.gov.il, which is free, and then starts a run. The home server and a cloud machine use the same files and the same commands. Only `.env` differs.
 
-**Starting it approves a paid run every day**, until it is stopped. With Telegram it also approves up to $0.10 a day for conversation. With the default budget of $0.04, a run costs up to about $0.09, because the last step can go over the budget. After a good run, the new tenders are sorted into types of business. That can cost up to $0.05, and is usually well under a cent. Usually both cost less. As a second safeguard, also set a spending limit at the model provider.
+**Starting it approves a paid run every day for each business in `PROFILE`**, until it is stopped. One business is the default. With Telegram it also approves up to $0.10 a day for conversation, for all businesses together. With the default budget of $0.04, a run costs up to about $0.09, because the last step can go over the budget. After a good run, the new tenders are sorted into types of business. That can cost up to $0.05, and is usually well under a cent. Usually both cost less. As a second safeguard, also set a spending limit at the model provider.
 
 ## What the host needs
 
@@ -53,7 +53,7 @@ All are in `.env`. After a change, run `docker compose up -d`.
 | --- | --- | --- |
 | `MODEL_PROVIDER` | `openai` or `anthropic` | `openai` |
 | `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` | The key of that provider | none |
-| `PROFILE` | A file in `profiles/` | `profiles/software.json` |
+| `PROFILE` | A file in `profiles/`, or up to 5 with commas between them. See Several businesses | `profiles/software.json` |
 | `RUN_AT_UTC` | Start of the daily sync, which the run follows, from 04:00 to 08:14 | `04:15` |
 | `MAX_COST_USD` | A run stops looking at this cost. The last step can add about $0.05 | `0.04` |
 | `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` | Where reports and alerts go. See the next section | none, so nothing is sent |
@@ -64,6 +64,18 @@ All are in `.env`. After a change, run `docker compose up -d`.
 | `TELEGRAM_REMINDERS` | `ask`: the bot asks before each deadline reminder. `automatic`: reminders go out by themselves | `ask` |
 
 Profiles are part of the image, so a changed file needs an update. A change that you accept in the conversation needs none, and counts before the file.
+
+### Several businesses
+
+One line in `.env` lists them, and `docker compose up -d` starts it:
+
+```sh
+PROFILE=profiles/software.json,profiles/training.json
+```
+
+**Each one adds a paid run every day**, of up to about $0.09 with the default budget. In the trials of 2026-12-26 a first run cost $0.03 to $0.04. A later run judges only new and changed tenders, so it should cost less. The site is still read once a day for all of them. A business that you add after the sync of the day gets its first run at once.
+
+In Telegram, every report, reminder and answer then starts with the name of its business. To talk about another one, write only its name, such as `הדרכה`. `עסקים` lists them. Approving a report also switches to its business. The names are in the profile files.
 
 ## Reports and alerts in Telegram
 
@@ -119,7 +131,7 @@ docker compose exec agent node src/cli/list-dates.ts 4000627050
 docker compose exec agent node src/cli/ask-tender.ts 4000627050 "מה סכום הערבות?"
 ```
 
-The card compares the tender with the facts of your company. Tell them to the agent in the conversation, in free words: when the company was founded, its turnover, staff, certificates and projects. It saves them after your yes, on the server's data volume, which no one else sees. Until then the card uses a made-up company, and says so. When you use another profile than `software`, set `--profile` to its file, like in the daily run.
+The card compares the tender with the facts of your company. Tell them to the agent in the conversation, in free words: when the company was founded, its turnover, staff, certificates and projects. It saves them after your yes, on the server's data volume, which no one else sees. Until then the card uses a made-up company, and says so. When you use another profile than `software`, set `--profile` to its file, like in the daily run. With several businesses, always name the one you mean.
 
 A file works too, and then the card uses only it. Copy `companies/example.json`, fill it in, and put it on the data volume:
 
@@ -177,7 +189,7 @@ docker compose exec agent node src/cli/show-runs.ts <run id>   # the report of o
 docker compose exec agent node src/cli/show-runs.ts <run id> --trace   # what it did, and why
 ```
 
-There is at most one automatic run a day. A run that failed, or was stopped, is continued once by itself: 30 minutes after a failure, or when the container starts again on the same day. Both attempts share one budget. If that fails too, you can continue it by hand: use its id from the list above. This is a paid run. It keeps the budget it started with, and what it already spent counts, with the most that a failed request can have cost:
+There is at most one automatic run a day for each business. One that failed does not hold up the others. A run that failed, or was stopped, is continued once by itself: 30 minutes after a failure, or when the container starts again on the same day. Both attempts share one budget. If that fails too, you can continue it by hand: use its id from the list above. This is a paid run. It keeps the budget it started with, and what it already spent counts, with the most that a failed request can have cost:
 
 ```sh
 docker compose exec agent node src/cli/run-agent.ts --resume <run id>
@@ -189,7 +201,7 @@ To start another run at any hour, on the tenders that are saved. This is a paid 
 docker compose exec agent node src/cli/run-agent.ts --profile profiles/software.json
 ```
 
-When mr.gov.il refused or did not answer, the log says `sync failed`, and that day has no run. To try again by hand, between 04:00 and 08:45 UTC. This is free, but the schedule then starts the paid run of the day:
+When mr.gov.il refused or did not answer, the log says `sync failed`, and that day has no run. To try again by hand, between 04:00 and 08:45 UTC. This is free, but the schedule then starts the paid runs of the day:
 
 ```sh
 docker compose exec agent node src/cli/sync-tenders.ts

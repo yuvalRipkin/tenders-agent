@@ -49,7 +49,8 @@ In scope:
 
 - One official source, mr.gov.il
 - A daily copy of all open tenders: their fields, topics, and the names and links of their documents. Not the documents themselves, which are downloaded only for a triage
-- One demo profile: a small software and automation company of 20 to 50 employees (development, information systems, AI, integrations, cyber services), excluding hardware supply and manpower. Three more made-up businesses (medical supplies, training, building) are only for testing
+- One demo profile: a small software and automation company of 20 to 50 employees (development, information systems, AI, integrations, cyber services), excluding hardware supply and manpower. Three more made-up businesses (medical supplies, training, building) are for testing
+- One person with several businesses: a daily search, report and reminders for each, and one chat that talks about one business at a time
 - Discovery, filtering, investigation of unclear tenders, and a reasoned report
 - Memory, duplicate prevention and deadline reminders
 - Accuracy evaluation and run metrics

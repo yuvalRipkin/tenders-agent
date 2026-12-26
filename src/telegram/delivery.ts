@@ -3,7 +3,9 @@ import { z } from 'zod';
 import { renderResult } from '../graph/report.ts';
 import { deliveryThread, KEEP_FINISHED_MS, refuseTracing } from '../graph/run.ts';
 import type { Logger } from '../log.ts';
+import { nameAmong, type Business } from '../profile.ts';
 import type { Store } from '../store/store.ts';
+import { plain } from '../text.ts';
 import { BETWEEN_MESSAGES_MS, type TelegramBot, type Update } from './bot.ts';
 import { readyNotice, toMessages } from './text.ts';
 
@@ -21,6 +23,8 @@ const DeliveryState = new StateSchema({
 export interface DeliveryDeps {
   bot: TelegramBot;
   store: Store;
+  /** Those of the daily work. A message names its business when there are several. */
+  businesses: readonly Business[];
   checkpointer: BaseCheckpointSaver;
   now: () => Date;
   sleep: (ms: number) => Promise<unknown>;
@@ -65,27 +69,32 @@ function buildDelivery({ bot, store, sleep }: DeliveryDeps, checkpointer: BaseCh
 /** Announces each new report, and sends it after a person approved it. */
 export class ReportDelivery {
   readonly #deps: DeliveryDeps;
+  readonly #onApproved: (profileId: string) => void;
   readonly #graph: ReturnType<typeof buildDelivery>;
 
-  constructor(deps: DeliveryDeps) {
+  /** `onApproved` gets the profile of a report that the person approves. It can be called again when saving fails. */
+  constructor(deps: DeliveryDeps, onApproved: (profileId: string) => void = () => {}) {
     refuseTracing();
+    this.#onApproved = onApproved;
     this.#deps = deps;
     this.#graph = buildDelivery(deps, deps.checkpointer);
   }
 
   /** Announces new reports, and goes on with deliveries that failed or were stopped. */
   async advance(): Promise<void> {
-    const { store, now, log } = this.#deps;
+    const { store, businesses, now, log } = this.#deps;
     const announceSince = new Date(now().getTime() - ANNOUNCE_WITHIN_MS).toISOString();
     for (const run of store.runs.runsToReport(new Date(now().getTime() - KEEP_FINISHED_MS))) {
       try {
         const saved = await this.#read(run.id);
         if (!saved.exists) {
           if (run.finishedAt < announceSince) continue;
+          const name = nameAmong(businesses, run.profileId);
+          const result = renderResult(run, run.metrics ?? {}, store.tenders.lastSyncBefore(run.finishedAt));
           await this.#invoke(run.id, {
             runId: run.id,
-            notice: readyNotice(run.report?.match(/^### /gm)?.length ?? 0),
-            messages: toMessages(renderResult(run, run.metrics ?? {}, store.tenders.lastSyncBefore(run.finishedAt))),
+            notice: readyNotice(run.report?.match(/^### /gm)?.length ?? 0, name),
+            messages: toMessages(name ? `## ${plain(name)}\n\n${result}` : result),
           });
           log.info({ runId: run.id }, 'asked for approval to send the report');
         } else if (saved.unfinished && !(saved.waits && store.runs.reportAnswer(run.id) === null)) {
@@ -111,6 +120,9 @@ export class ReportDelivery {
     const isNew = saved.exists && store.runs.reportAnswer(runId) === null;
     const approved = answer === 'send';
     if (isNew) {
+      const profileId = store.runs.getRun(runId)?.profileId;
+      // Before the answer is saved, because a press that failed is handled again only until then.
+      if (approved && profileId !== undefined) this.#onApproved(profileId);
       store.runs.saveReportAnswer(runId, approved, now());
       log.info({ runId, approved }, 'the report was answered');
     }
