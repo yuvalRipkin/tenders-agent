@@ -2,7 +2,7 @@
 
 The agent runs as one Docker container. A second one is optional (see Triage of a tender). Every day it copies the open tenders from mr.gov.il, which is free, and then starts a run. The home server and a cloud machine use the same files and the same commands. Only `.env` differs.
 
-**Starting it approves a paid run every day**, until it is stopped. With Telegram it also approves up to $0.10 a day for conversation. With the default budget of $0.04, a run costs up to about $0.09, because the last step can go over the budget. Usually it should cost less. As a second safeguard, also set a spending limit at the model provider.
+**Starting it approves a paid run every day**, until it is stopped. With Telegram it also approves up to $0.10 a day for conversation. With the default budget of $0.04, a run costs up to about $0.09, because the last step can go over the budget. After a good run, the new tenders are sorted into types of business. That can cost up to $0.05, and is usually well under a cent. Usually both cost less. As a second safeguard, also set a spending limit at the model provider.
 
 ## What the host needs
 

@@ -19,6 +19,7 @@ Read the one your change touches, and update it in the same pull request when th
 - `pnpm triage:verify`: the same checks for the Python service, with uv. Run it when `triage/` changed.
 - `pnpm web:verify`: the same checks and a build for the web app, which is a package of its own. Run it when `web/` changed.
 - `pnpm paid:card <number>`, `pnpm paid:dates <number>` and `pnpm paid:ask <number> "<question>"`: the triage of a tender from its downloaded documents. They need `pnpm paid:triage-service` in another terminal.
+- `pnpm paid:sort`: sort the open tenders that have no type of business yet (see Types of business in DESIGN.md).
 - `pnpm evals:check`: the last result of the quality evals against their targets, for free. `pnpm paid:evals <area>` measures an area again (see Quality evals in DESIGN.md).
 - Name a script that calls a paid model `paid:<name>`, and a script that sends anything outside the project `send:<name>`. The permission rules match on those prefixes.
 

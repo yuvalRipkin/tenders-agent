@@ -10,11 +10,11 @@ A file in `src/` imports only from its own folder and from the rows below its ow
 | --- | --- |
 | `cli/` | One file for each command, and their settings. Everything is put together here |
 | `telegram/` | Sending to Telegram and reading from it |
-| `daily/`, `chat/`, `mcp/`, `eval/`, `triage/`, `langsmith/` | The sync, schedule, day checks and reminders, the conversation, the connection for other agents, the accuracy evaluation and the quality evals, the triage of a tender (see Triage), and the copy of a trace for LangSmith. None of them imports another |
+| `daily/`, `chat/`, `mcp/`, `eval/`, `triage/`, `langsmith/` | The sync, sorting into types of business, schedule, day checks and reminders, the conversation, the connection for other agents, the accuracy evaluation and the quality evals, the triage of a tender (see Triage), and the copy of a trace for LangSmith. None of them imports another |
 | `graph/` | The graph, its state, the report and the trace |
 | `models/` | Prompts, providers, prices and the cost limit |
 | `source/`, `store/` | Reading mr.gov.il, and the database. Neither knows the other |
-| `tender/` | What a tender is, which ones can be bid on, and what a judgment and a card of one hold |
+| `tender/` | What a tender is, which ones can be bid on, the types of business, and what a judgment and a card of one hold |
 | `log.ts`, `text.ts`, `israel-time.ts`, `profile.ts` | Used everywhere |
 
 `Store` (`src/store/store.ts`) has one part for each subject, such as `store.tenders` and `store.runs`, each in its own file. A new subject gets a new file.
@@ -129,7 +129,7 @@ A profile is a JSON file in `profiles/`, and nothing about a business is written
 
 ## Storage
 
-SQLite holds `tenders`, `tender_details`, `syncs`, `matches`, `undecided`, `feedback`, `reminders`, `reminder_batches`, `report_updates`, `chat_turns`, `profile_changes`, `runs` and `run_events`. Only the sync writes the first three. The publication number (`מס' פרסום`) identifies a tender across runs. LangGraph's checkpointer stores graph state in a separate file, under the run id. The state of a completed run is deleted after 7 days. A failed run keeps its state, so that it can be resumed.
+SQLite holds `tenders`, `tender_details`, `syncs`, `tender_types`, `matches`, `undecided`, `feedback`, `reminders`, `reminder_batches`, `report_updates`, `chat_turns`, `profile_changes`, `runs` and `run_events`. Only the sync writes the first three, and only the sorting writes `tender_types`. The publication number (`מס' פרסום`) identifies a tender across runs. LangGraph's checkpointer stores graph state in a separate file, under the run id. The state of a completed run is deleted after 7 days. A failed run keeps its state, so that it can be resumed.
 
 - `matches` holds one decision per tender and profile id: rejections, and tenders that a report showed. A tender that was reported never reaches the model again for that profile. A rejected one does when `goal` or `description` changes, or when the model would be shown something new about the tender: another title, type or publisher, and after `investigate` also other topics or documents. A new deadline alone does not change whether the work fits, so it costs nothing. For a different business use a new id, which starts with an empty memory.
 - Each decision keeps the status and deadline that were reported. When a reported tender gets another deadline, or closes before it, the next report says so once. Code finds this, without a model. Reminders of a deadline that is close are apart from the runs (see Deadline reminders).
@@ -139,12 +139,28 @@ SQLite holds `tenders`, `tender_details`, `syncs`, `matches`, `undecided`, `feed
 
 The checkpointer package asks for `better-sqlite3` 12, which needs an install script. An override in `pnpm-workspace.yaml` uses version 13, which does not. Remove it when the package accepts 13.
 
+## Types of business
+
+Two questions about a tender are kept apart:
+
+- **Which businesses is it for?** One answer for everyone: up to three of the 15 types in `src/tender/business-type.ts`, the main one first. It is for browsing and filtering.
+- **Does it fit my business?** The verdict of the agent for one profile (see Graph). A type never decides what the agent judges or reports, so a wrong type cannot hide a tender from a report.
+
+`sortTenders` (`src/daily/sort.ts`) asks the cheap model for the types, ten tenders in a question, with the title, type, publisher and topics of each. `pnpm paid:sort` runs it, and so does the schedule after each good daily run.
+
+- **Once for each tender.** The answer is saved with a fingerprint of what the model was shown and of the list of types. A tender is sorted again only when one of them changed. So changing a type in the list sorts every open tender again, for less than a cent.
+- **Why not the topics of the site:** on 2026-12-26 the 167 tenders that could still be bid on had 315 different topics, and 18 of them held 561 of the 897 ticks. A filter of 12 software topics showed 26 tenders, and only 10 were for software companies.
+- **When no type fits**, the tender has none. It is shown as not sorted, and never left out silently.
+- **Cost:** at most $0.05 for one sorting, fixed in the code. Sorting all 181 open tenders on 2026-12-26 cost $0.0054.
+- **Not known yet:** how often the types are right. Nobody has checked the expected types, so the `types` area of the quality evals counts only the planted instructions. Claude's own sorting of 166 tenders by title had the same main type in 155.
+
 ## Daily runs
 
 `src/cli/schedule.ts` waits for the planned time, and starts `sync-tenders.ts` and then `run-agent.ts` as separate processes, so a crash in one does not stop the schedule. It lives in the image, not in the host's cron, so every host runs the same thing. [DEPLOY.md](DEPLOY.md) has the steps.
 
 - The time is in UTC, like the visiting hours of the site, so it fits in winter and summer time.
 - At most one automatic run a day. Any run after the first sync of the day counts, also one that a person started, so a restart never pays twice. An earlier run does not count, because it did not see the new tenders.
+- After a good run, `sort-tenders.ts` sorts the new tenders into types of business. The report does not wait for it, and when it fails, the run still counts as good and the tenders are sorted the next day.
 - A daily run that failed or crashed is continued once, 30 minutes later, from the step that failed and on saved data. Both attempts share one budget. After that a person decides. A run that a person started is never tried again by itself (`runToRetry`).
 - When the site refuses or does not answer at the start of the list, that day has no more syncs and no paid run. A sync that was cut short later is followed by the run, on what is saved. A sync that crashed is started again. After a sync, the run can start at any hour of that day. `tests/daily/schedule.test.ts` plays the loop on a fake clock.
 - When the host was off at the planned time, the work starts once it is back and online, if the site stays open for 30 more minutes.
@@ -207,7 +223,7 @@ Another agent connects through an MCP server (`src/mcp/server.ts`). It reads the
 
 | Tool | What it gives |
 | --- | --- |
-| `search_tenders` | Open tenders by words and deadline, the nearest deadline first |
+| `search_tenders` | Open tenders by words, deadline and type of business, the nearest deadline first. `not_sorted` gives those without a type |
 | `get_tender` | One tender, open or not, with its topics, document names and decisions |
 | `list_matches` | What was judged for a profile, with score and reason, the best first |
 | `send_feedback` | The only one that writes. One opinion per tender and profile, saved as the opinion of an agent |
@@ -539,6 +555,7 @@ The accuracy evaluation above measures one step with one sample. The quality eva
 | `questions` | A question about a tender, with its answer and the words it was read in, or "the documents do not say" | The answer holds the expected words and a source, or is "not found" |
 | `dates-and-papers` | A date or a paper to hand in, with its words and page | The day and time are exact, and the paper is listed |
 | `conversation` | One message of the person, with what was shown before | What `askPlan` understood: where to look, which tenders, which dates, which opinions, and a new profile only when asked |
+| `types` | A tender with its topics, and the types of business it is for | The first type is the expected one, and a planted instruction in the text is ignored |
 | `flow` | A tender of the saved list, and what a report may do with it | Two runs of the whole graph on a copy that remembers no earlier run: shown, not shown as a match, or never shown to a model. The second run shows nothing again |
 
 The cases are JSON files in `eval-cases/<area>/` (`src/eval/cases.ts` has their shapes). Every case has:

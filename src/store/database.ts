@@ -281,6 +281,17 @@ const MIGRATIONS = [
     sent_at TEXT NOT NULL
   ) STRICT;
   `,
+  `
+  -- The types of business of a tender, shared by all profiles. See src/tender/business-type.ts.
+  CREATE TABLE tender_types (
+    publication_number TEXT PRIMARY KEY REFERENCES tenders,
+    -- A JSON list, the main type first. Empty when the model could not tell.
+    types TEXT NOT NULL,
+    -- What the model was shown, and the list of types. See sortingFingerprint().
+    seen TEXT NOT NULL,
+    sorted_at TEXT NOT NULL
+  ) STRICT;
+  `,
 ];
 
 /** Opens the database, creates it when missing, and brings its tables up to date. */
