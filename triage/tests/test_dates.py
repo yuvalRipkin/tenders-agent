@@ -36,6 +36,13 @@ def test_a_date_and_a_time_count_only_when_the_quote_states_them() -> None:
     assert find("4.3.24 שאלות יוגשו עד ליום 10.12", "2026-12-10").day is None
     assert find("נדחה מיום 15.12.2026 ליום 20.12.2026", "2026-12-25").day is None
     assert find("המועד יפורסם בהמשך", "2026-12-15").day is None
+    # The model left the day out: the one date of the quote counts, and one of two does not.
+    assert find("את ההצעה יש להגיש לא יאוחר מיום 8.2.27 בשעה 13:00", None).day == date(2027, 2, 8)
+    assert find("Bids should be submitted no later than February 8th, 2027, at 13:00", None).day == date(2027, 2, 8)
+    assert find("נדחה מיום 15.12.2026 ליום 20.12.2026", None).day is None
+    assert find("המועד יפורסם בהמשך", None).day is None
+    # A period keeps having no day of its own, also when its quote names the deadline.
+    assert find("ההצעה בתוקף 90 יום מיום 8.2.2027", None, kind=DateKind.OFFER_VALIDITY).day is None
 
 
 VALID = "תוקף ההצעה הוא 90 יום לאחר המועד האחרון להגשת הצעות."

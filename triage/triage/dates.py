@@ -91,16 +91,19 @@ class Claim:
 
 def read_date(kind: DateKind, summary: str, place: Place, claim: Claim, deadline: date | None) -> FoundDate:
     quote, period = place.source.quote, claim.after_submission
-    found = FoundDate(kind, summary, place, _day(claim.day, quote), _time(claim.time, quote))
+    # A period, such as "90 days after the last date", has no day of its own, also when its quote names one.
+    has_own_day = kind not in VALIDITY and period is None
+    found = FoundDate(kind, summary, place, _day(claim.day, quote, has_own_day), _time(claim.time, quote))
     if found.day is None and period and deadline and kind in VALIDITY and _states(quote, period):
         return replace(found, day=_after(deadline, period), is_counted=True)
     return found
 
 
-def _day(claimed: str | None, quote: str) -> date | None:
+def _day(claimed: str | None, quote: str, has_own_day: bool) -> date | None:
     stated = {day for _, day in dates(quote)}
     if claimed is None:
-        return None
+        # The model found the sentence and left the day out. One date in the quote is the date of the sentence.
+        return next(iter(stated)) if has_own_day and len(stated) == 1 else None
     try:
         day = date.fromisoformat(claimed)
     except ValueError:

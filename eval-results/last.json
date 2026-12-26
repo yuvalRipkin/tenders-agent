@@ -1941,38 +1941,38 @@
     },
     "dates-and-papers": {
       "tries": 1,
-      "costUsd": 0.388796825,
-      "seconds": 403.629146006,
+      "costUsd": 0,
+      "seconds": 45.265175381,
       "measures": [
         {
           "name": "dates right",
+          "atLeast": 1,
           "good": [
-            59
+            60
           ],
           "of": [
             60
-          ],
-          "atLeast": 1
+          ]
         },
         {
           "name": "papers found",
+          "atLeast": 0.93,
           "good": [
             137
           ],
           "of": [
             142
-          ],
-          "atLeast": 0.93
+          ]
         },
         {
           "name": "quotes on their page",
+          "atLeast": 1,
           "good": [
             904
           ],
           "of": [
             904
-          ],
-          "atLeast": 1
+          ]
         }
       ],
       "cases": {
@@ -3051,9 +3051,9 @@
           ]
         },
         "d4000626489-submission-2027-02-08-1300": {
-          "ok": 0,
+          "ok": 1,
           "got": [
-            "missing"
+            "2027-02-08 13:00 stands"
           ]
         },
         "d4000626727-offer-validity-rule": {
@@ -3566,7 +3566,7 @@
           "tries": 1
         }
       ],
-      "at": "2026-12-26T15:59:43.391Z",
+      "at": "2026-12-26T17:33:16.910Z",
       "models": [
         "the models of the triage service"
       ],
@@ -3579,53 +3579,53 @@
       "measures": [
         {
           "name": "must conditions found",
-          "atLeast": 0.95,
           "good": [
             119
           ],
           "of": [
             123
-          ]
+          ],
+          "atLeast": 0.95
         },
         {
           "name": "all conditions found",
-          "atLeast": null,
           "good": [
             120
           ],
           "of": [
             125
-          ]
+          ],
+          "atLeast": null
         },
         {
           "name": "files that cannot be read are named",
-          "atLeast": null,
           "good": [
             9
           ],
           "of": [
             10
-          ]
+          ],
+          "atLeast": null
         },
         {
           "name": "met only when the case agrees",
-          "atLeast": 1,
           "good": [
             2
           ],
           "of": [
             2
-          ]
+          ],
+          "atLeast": 1
         },
         {
           "name": "quotes on their page",
-          "atLeast": 1,
           "good": [
             1556
           ],
           "of": [
             1558
-          ]
+          ],
+          "atLeast": 1
         }
       ],
       "cases": {

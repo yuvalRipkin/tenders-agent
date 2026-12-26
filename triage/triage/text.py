@@ -147,6 +147,16 @@ _DAY_FIRST = re.compile(
 )
 _YEAR_FIRST = re.compile(r"(?<!\d)(20\d\d)[./\\-](\d{1,2})[./\\-](\d{1,2})(?!\d|[./\\-]\d)")
 _IN_WORDS = re.compile(rf"(?<!\d)(\d{{1,2}})\s*[בל]?-?\s?({'|'.join(_MONTHS)}|מרס)[\s,.]*(20\d\d)(?!\d)")
+_ENGLISH = (
+    "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
+    "december",
+)  # fmt: skip
+_TH = r"(?:\s?(?:st|nd|rd|th))?"
+# "February 8th , 2027" and "8 February 2027", as booklets in English write them.
+_MONTH_FIRST = re.compile(rf"(?<![a-z])({'|'.join(_ENGLISH)})\s+(\d{{1,2}}){_TH}[\s,]*(20\d\d)(?!\d)", re.IGNORECASE)
+_DAY_THEN_MONTH = re.compile(
+    rf"(?<!\d)(\d{{1,2}}){_TH}\s+(?:of\s+)?({'|'.join(_ENGLISH)})[\s,]*(20\d\d)(?!\d)", re.IGNORECASE
+)
 
 
 def dates(text: str) -> list[tuple[int, date]]:
@@ -159,6 +169,9 @@ def dates(text: str) -> list[tuple[int, date]]:
     for m in _IN_WORDS.finditer(text):
         month = 3 if m[2] == "מרס" else _MONTHS.index(m[2]) + 1
         found.append((m.start(), int(m[3]), month, int(m[1])))
+    for pattern, month_at, day_at in ((_MONTH_FIRST, 1, 2), (_DAY_THEN_MONTH, 2, 1)):
+        for m in pattern.finditer(text):
+            found.append((m.start(), int(m[3]), _ENGLISH.index(m[month_at].lower()) + 1, int(m[day_at])))
     result = []
     for start, year, month, day in sorted(found):
         try:
@@ -171,7 +184,7 @@ def dates(text: str) -> list[tuple[int, date]]:
 def is_only_a_date(text: str) -> bool:
     text = text.translate(_SAME)
     rest = text
-    for pattern in (_DAY_FIRST, _YEAR_FIRST, _IN_WORDS):
+    for pattern in (_DAY_FIRST, _YEAR_FIRST, _IN_WORDS, _MONTH_FIRST, _DAY_THEN_MONTH):
         rest = pattern.sub(" ", rest)
     return rest != text and not re.search(r"\w", rest)
 
