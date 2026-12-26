@@ -30,7 +30,7 @@ export interface TracedRun {
 
 const TYPES = { step: 'chain', choice: 'chain', tool: 'tool', model: 'llm' } as const;
 
-/** A UUID of version 7. The same event always gets the same one, so sending it again makes no copy. */
+/** A UUID of version 7. The same name always gets the same one. */
 function idOf(name: string, at: string): string {
   const time = Date.parse(at).toString(16).padStart(12, '0');
   const hash = createHash('sha256').update(name).digest('hex');
@@ -53,12 +53,14 @@ function aboutProfile({ run, input }: TracedRun): { metadata: Record<string, unk
 
 type Content = Pick<Span, 'inputs' | 'outputs'> & { metadata?: Record<string, unknown> };
 
-function contentOf({ kind, data, costUsd }: TraceEvent): Content {
+function contentOf({ kind, data: raw, costUsd }: TraceEvent): Content {
+  // Cleaned before it becomes JSON text, whose escapes would hide where a number or an address begins.
+  const data = cleaned(raw);
   if (kind === 'choice') return { inputs: data, outputs: {} };
   if (kind !== 'model') return { inputs: {}, outputs: data };
   const { instructions, input, asked, model, inputTokens, outputTokens, outputCostUsd, ...answer } = data;
   const inputs = instructions
-    ? { messages: [{ role: 'system', content: instructions }, { role: 'user', content: input }] }
+    ? { messages: [{ role: 'system', content: instructions }, { role: 'user', content: JSON.stringify(cleaned(JSON.parse(String(input)))) }] }
     // A request that failed, or a run from before the question was saved.
     : { asked };
   const outputs = { messages: [{ role: 'assistant', content: JSON.stringify(answer) }] };
@@ -84,8 +86,8 @@ function contentOf({ kind, data, costUsd }: TraceEvent): Content {
  */
 export function toSpans(traced: TracedRun, project: string): Span[] {
   const { run, events } = traced;
-  const [first] = events;
-  if (!first) return [];
+  const [first, last] = [events[0], events.at(-1)];
+  if (!first || !last) return [];
   const about = aboutProfile(traced);
   // LangSmith groups traces with the same thread_id, and counts only spans that have it.
   const common = { thread_id: run.id, ...about.metadata };
@@ -93,7 +95,9 @@ export function toSpans(traced: TracedRun, project: string): Span[] {
 
   const span = (key: string, at: string, place: number, parent: Span | null, rest: Pick<Span, 'name' | 'run_type'> & Content & { end: number; error: string | null }): Span => {
     const { metadata, end, error, inputs, outputs, ...named } = rest;
-    const id = idOf(`${run.id}:${key}`, at);
+    // The same for the same events, so that LangSmith knows a trace that is sent again. With the last
+    // event, because a trace that has grown since is a new one.
+    const id = idOf(`${run.id}:${last.id}:${key}`, at);
     const start = timeOf(at, place);
     const order = `${start.replace(/[-:.]/g, '')}${id}`;
     return {

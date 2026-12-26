@@ -191,7 +191,7 @@ With `LANGSMITH_API_KEY` set, `src/langsmith/` sends a copy of the trace to [Lan
 
 - **After the run, from the database.** Sending starts once the run is saved and its report is printed, so LangSmith cannot slow down or stop a run. What could not be sent is tried again after the next runs, for 7 days. `pnpm send:traces` does the same without a run.
 - **Not by LangChain itself.** Its automatic tracing sends the whole state of the graph, with the profile, and does not see our model calls, which do not go through LangChain. So it stays blocked, and what is sent is chosen field by field.
-- **No client package.** It is one documented request (`/runs/batch`), so the exact body is in our tests. The ids are made from the run and event, so a trace that is sent twice keeps its ids.
+- **No client package.** It is one documented request (`/runs/batch`), so the exact body is in our tests. The ids are made from the run and its events, so a trace that is sent twice keeps its ids.
 - **A resumed run** gets a second trace when the first was sent already. Both have the same `thread_id`.
 - **The answer of a model** is shown after `checkReason`, so a reason that was withheld is not in it.
 - **Not traced yet:** the conversation, the triage service and the accuracy evaluation.

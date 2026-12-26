@@ -24,6 +24,8 @@ export function langSmithFromEnvironment(env: Record<string, string | undefined>
 /** A trace that could not be sent is tried again after each later run, for this long. */
 const TRY_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 const TIMEOUT_MS = 20_000;
+/** Something is wrong with this one trace, so the others can still go. */
+const REFUSED = new Set([400, 413, 422]);
 
 export interface SendDeps {
   store: Store;
@@ -36,11 +38,12 @@ export interface SendDeps {
 /**
  * Sends the traces of the last week that were not sent yet, from the database. This happens after the
  * work of a run is done and saved, and never throws, so LangSmith cannot slow down or stop a run.
- * Gives how many were sent, and whether one failed.
+ * Gives how many were sent, and whether one was not.
  */
 export async function sendTraces({ store, settings, now, log, fetch: send = fetch }: SendDeps): Promise<{ sent: number; failed: boolean }> {
   const { apiKey, endpoint, project } = settings;
   let sent = 0;
+  let failed = false;
   try {
     for (const traced of store.runs.runsToTrace(new Date(now().getTime() - TRY_FOR_MS))) {
       const response = await send(`${endpoint}/runs/batch`, {
@@ -52,13 +55,18 @@ export async function sendTraces({ store, settings, now, log, fetch: send = fetc
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       await response.body?.cancel();
+      if (REFUSED.has(response.status)) {
+        failed = true;
+        log.warn({ runId: traced.run.id, status: response.status }, 'LangSmith refused a trace');
+        continue;
+      }
       // 409: it has these ids already, because the answer to an earlier try was lost.
       if (!response.ok && response.status !== 409) throw new Error(`LangSmith answered with status ${response.status}`);
       store.runs.setTraceSent(traced.run.id, traced.events.at(-1)?.id ?? 0, now());
       sent += 1;
       log.info({ runId: traced.run.id }, 'the trace was sent to LangSmith');
     }
-    return { sent, failed: false };
+    return { sent, failed };
   } catch (err) {
     // The next one would most likely fail too, and could keep a person waiting.
     log.warn({ err }, 'could not send a trace to LangSmith. It stays in the database, and the next run tries again');

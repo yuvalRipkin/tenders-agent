@@ -16,7 +16,7 @@ const profile: Profile = { id: 'p1', goal: 'SECRET goal', description: 'SECRET d
 const settings = { apiKey: 'test-key', endpoint: 'https://eu.api.smith.langchain.com', project: 'tests' };
 const choice = { model: 'fake-1', effort: 'low', price: { input: 1, cachedInput: 0.1, cacheWrite: 1.25, output: 5 } } as const;
 const verdictOf = (publicationNumber: string, verdict: string) => ({
-  publicationNumber, verdict, score: 70, confidence: 0.8, reason: 'פיתוח מערכת, לשאלות dana@example.gov.il',
+  publicationNumber, verdict, score: 70, confidence: 0.8, reason: 'פיתוח מערכת, לשאלות:\ndana@example.gov.il\n050-1234567',
 });
 
 let db: Database.Database;
@@ -29,9 +29,9 @@ beforeEach(() => {
   store = new Store(db);
   store.runs.lockRuns = () => () => {};
   store.runs.isRunWorking = () => false;
-  store.tenders.saveList([tender('1'), tender('2')], true, NOW);
+  store.tenders.saveList([tender('1'), tender('2'), tender('3')], true, NOW);
   store.tenders.savePage(details('1'), NOW);
-  store.feedback.addPersonOpinion({ publicationNumber: '2', profileId: 'p1', relevant: false, note: 'SECRET note' }, NOW);
+  store.feedback.addPersonOpinion({ publicationNumber: '3', profileId: 'p1', relevant: false, note: 'SECRET note' }, NOW);
   log = '';
   isDown = false;
   requests = [];
@@ -109,7 +109,10 @@ describe('a trace in LangSmith', () => {
     const body = requests[0]?.init.body as string;
     expect(body).not.toContain('SECRET');
     expect(body).not.toContain('dana@');
-    expect(body).toContain('[mail]');
+    expect(body).not.toContain('1234567');
+    const call = requests[0]?.spans.find((s) => s.name === 'investigate' && s.run_type === 'llm');
+    const [answer] = call?.outputs['messages'] as { content: string }[];
+    expect(JSON.parse(answer?.content ?? '')).toMatchObject({ judgments: [{ reason: 'פיתוח מערכת, לשאלות:\n[mail]\n[phone]' }] });
   });
 
   it('is sent once', async () => {
@@ -141,6 +144,32 @@ describe('a trace in LangSmith', () => {
   it('counts as sent when LangSmith already has it', async () => {
     await agent().start(profile, 'r1');
     expect(await send(409)).toEqual({ sent: 1, failed: false });
+  });
+
+  it('does not hold up the others when LangSmith refuses it', async () => {
+    await agent().start(profile, 'r1');
+    store.tenders.saveList([tender('4')], false, NOW);
+    await agent().start(profile, 'r2');
+    expect(await send(422)).toEqual({ sent: 0, failed: true });
+    expect(requests.map((r) => r.spans[0]?.extra.metadata['thread_id'])).toEqual(['r1', 'r2']);
+  });
+
+  it('has new ids when the run went on since the last try', async () => {
+    const checkpointer = new MemorySaver();
+    await expect(agent(() => Promise.reject(new Error('down')), checkpointer).start(profile, 'r1')).rejects.toThrow();
+    await send(500);
+    await agent(answers, checkpointer).resume('r1');
+    await send();
+    const [before = [], after = []] = requests.map((r) => r.spans.map((s) => s.id));
+    expect(after.length).toBeGreaterThan(before.length);
+    expect(after.filter((id) => before.includes(id))).toEqual([]);
+  });
+
+  it('waits while the last events of a completed run are being saved', async () => {
+    await agent().start(profile, 'r1');
+    store.runs.startEvent('r1', { stepId: null, kind: 'step', name: 'persist' }, NOW);
+    store.runs.isRunWorking = () => true;
+    expect(await send()).toEqual({ sent: 0, failed: false });
   });
 
   it('is not sent when the run is older than a week', async () => {
