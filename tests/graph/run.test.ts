@@ -17,7 +17,7 @@ import { parseSearchPage } from '../../src/source/mr-gov-il/parse.ts';
 import { openDatabase } from '../../src/store/database.ts';
 import { Store } from '../../src/store/store.ts';
 import type { SyncMetrics } from '../../src/store/tenders.ts';
-import type { Judgment } from '../../src/tender/judgment.ts';
+import { type Judgment, JudgmentSchema } from '../../src/tender/judgment.ts';
 import type { Tender, TenderDetails } from '../../src/tender/tender.ts';
 import { details, NOW, tender } from '../helpers/tenders.ts';
 
@@ -467,6 +467,10 @@ describe('a run', () => {
     expect(calls).toEqual([]);
     expect(store.matches.decidedNumbers(profile).size).toBe(0);
   });
+});
+
+it.each([[0.96, 96], [0.01, 1], [87.5, 88], [1, 1], [0, 0]])('reads a score of %d as %d', (score, read) => {
+  expect(JudgmentSchema.parse({ ...judge('1'), score }).score).toBe(read);
 });
 
 describe('two profiles over the same real page and one database', () => {

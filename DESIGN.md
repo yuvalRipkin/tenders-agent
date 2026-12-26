@@ -501,7 +501,7 @@ The accuracy of the five prompts of the card and of questions (`conditions.py`, 
 
 ## Accuracy evaluation
 
-`pnpm paid:evaluate` asks the cheap model about a labelled sample, with the prompt, batch size and exclusions of a real run (`src/eval/accuracy.ts`). It compares the verdicts with the labels of a person. It needs no database and no request to mr.gov.il.
+`pnpm paid:evaluate` asks the cheap model about a labelled sample, with the prompt, batch size and exclusions of a real run (`src/eval/accuracy.ts`). It compares the verdicts with labels, which a person gave for `software` (see Three other businesses for the rest). It needs no database and no request to mr.gov.il.
 
 - **Sample:** `evals/software/sample.json` holds 40 real tenders, from a list of 207 that another agent of Yuval's collected on 2026-12-25. Most are closed, which does not matter for judging the work.
 - **Labels:** `evals/software/labels.json` maps a publication number to `relevant`, `not_relevant` or `unsure`. The labelling page shows no score of any agent. Verdicts on 6 of the 40 tenders were visible elsewhere, in the reports of the first trial runs. `unsure` and missing ones are not counted.
@@ -516,7 +516,7 @@ A pull request that changes a prompt, a model or a profile includes a new accura
 - `paid:evaluate` saves the numbers of each pass in `evals/<profile>/result.json`, after at least 3 complete passes with `profiles/<profile>.json` and the default provider. A try with anything else leaves the file alone.
 - The file also holds a fingerprint of the labels and of the exact requests of one pass: the prompt, the answer format, the model and its settings, the profile and the tenders. `tests/eval/result.test.ts` builds the same requests with the current code, sends nothing, and fails when the fingerprint is another one.
 - The test does not judge the numbers. Compare them with the old ones in the pull request, and remember that they move a little between runs.
-- It covers only `evaluate`, for profiles with a labelled sample, which today is `software`. It does not notice a change of `investigate`, of the conversation, of the prompt for opinions, or of what code does with an answer. When one of those changes, give the result of its own evaluation, or say in the pull request that it was not measured. The same goes for a provider set with `MODEL_PROVIDER` on a server, and a profile changed in the conversation: neither is a pull request.
+- It covers only `evaluate`, for the profiles with a labelled sample: `software`, `medical-supplies`, `training` and `building`. So a change of the prompt needs four measurements, about $0.03 in all. It does not notice a change of `investigate`, of the conversation, of the prompt for opinions, or of what code does with an answer. When one of those changes, give the result of its own evaluation, or say in the pull request that it was not measured. The same goes for a provider set with `MODEL_PROVIDER` on a server, and a profile changed in the conversation: neither is a pull request.
 
 ### Results
 
@@ -535,13 +535,50 @@ One relevant tender was rejected every time: managed software testing, which the
 
 On 2026-12-26 the size of the company, 20 to 50 employees, was added to the profile. In 5 passes ($0.0079), 93% to 100% of the alerts were relevant, and none of the 16 relevant tenders was rejected. That is no clear change from before.
 
-What it cannot show:
+What the result for `software` cannot show:
 
 - 13 tenders were labelled `unsure`, so the numbers rest on 27. The agent alerted on 4 to 6 of those 13 in each pass.
 - Only labels that the agent disagreed with were checked again. A wrong label that it agreed with would not have been found.
 - The sample was picked by hand to mix clear and borderline cases, so its share of relevant tenders is not that of the site. The target still needs the first 10 real alerts.
 - Only `evaluate` is measured. `investigate` needs the page of a tender, which this sample does not have, so unclear tenders are counted apart.
 - A real run also shows the model the type of a tender, which the list of the sample did not have.
+
+### Three other businesses
+
+To see whether the agent works for more than software, three made-up businesses were tried on 2026-12-26: medical supplies, training and organisational consulting, and a building contractor. **Claude wrote these labels, from the titles only and before any model saw the tenders. No person has checked them**, so they show how steady the agent is and where it disagrees, and not how accurate it is. Doubtful tenders are `unsure`.
+
+A whole run for each, on the same saved list of 440 tenders:
+
+| | Shown as a match | Of these, expected / doubtful / wrong | Expected tenders that were lost | Cost |
+| --- | --- | --- | --- | --- |
+| Medical supplies | 9 | 9 / 0 / 0 | 1 of 11, and 1 was shown as worth checking | $0.035 |
+| Training | 7 | 5 / 2 / 0 | 0 of 5 | $0.040 |
+| Building | 14 | 10 / 4 / 0 | 0 of 10 | $0.041 |
+
+The first look alone, in 5 passes over 40 tenders each (`evals/<profile>/`):
+
+| | Alerts that are expected | Expected tenders rejected |
+| --- | --- | --- |
+| Medical supplies | 100% | 1 to 3 of 11 |
+| Training | 100% | 0 of 5 |
+| Building | 100% | 0 of 10 |
+
+A second judge, another and stronger model, then labelled all 166 open tenders for each business. It saw the topics and document names too, and neither the labels above nor the answers of the agent. The targets of the `flow` eval were chosen before its labels were seen: 95% of relevant tenders shown, and 70% of alerts relevant. New whole runs with the code and profiles of the repository, for $0.113:
+
+| | Relevant tenders shown | Shown as a match: relevant / doubtful / wrong |
+| --- | --- | --- |
+| Medical supplies | 11 of 12 | 9 / 1 / 0 |
+| Training | 7 of 7 | 5 / 1 / 0 |
+| Building | 8 of 8 | 8 / 6 / 0 |
+| Together | 26 of 27 (96%) | 22 of 30 relevant (73%) |
+
+Both targets are met together, by one tender for the first. Medical supplies alone is under it: a skin cream for the police was rejected, which an earlier run showed. The judge is a model too, so the labels still wait for a person who knows the business.
+
+What this showed:
+
+- **Medical supplies is the weak one.** Its profile names wires, creams and dressings, and the first look sometimes rejects other disposables, such as absorbent products. All rejections in these passes had a score of 10 or more, so a run gives them a closer look (`HESITANT_SCORE`). That does not catch everything: the tender that the whole run lost, a cover for a surgical microscope, was rejected with a score of 8. The profile was not changed after seeing this, because the sample would then measure nothing.
+- **A score on the wrong scale lost an answer.** The model sometimes gives 0.96 where 96 was asked. Such an answer was thrown away, for 3 of 410 tenders. Now it is read as 96 (`JudgmentSchema`).
+- **An exclusion that is too short hides tenders.** The first training profile excluded the word for "supply of", which also stands before services, so code removed a tender for assessing job candidates. The whole run above was made with that profile, and the passes with the corrected one. An exclusion should name what is supplied.
 
 ## Quality evals
 
