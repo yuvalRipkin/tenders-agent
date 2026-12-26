@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 from conftest import BOOKLET, FakeProvider, Script, item, models_for
 
-from triage import conditions
+from triage import conditions, reading
 from triage.contract import PageProblem
 from triage.documents import Part, ReadDocument
 from triage.library import Library
@@ -50,7 +50,7 @@ def test_a_page_with_words_of_a_condition_and_none_found_is_shown(library: Libra
 
 
 def test_pages_that_two_windows_share_are_reported_once(library: Library, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(conditions, "WINDOW_CHARACTERS", 130)
+    monkeypatch.setattr(reading, "WINDOW_CHARACTERS", 130)
     pages = [f"{n} {'טקסט ' * 5} תנאי מספר {n} של המציע כאן" for n in range(1, 8)]
 
     def every_page(data: dict[str, Any]) -> object:

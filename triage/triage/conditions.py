@@ -3,19 +3,15 @@
 import re
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
-from itertools import pairwise
 
 from pydantic import BaseModel, ConfigDict
 
-from triage.contract import PageProblem, PageToCheck, Source
+from triage.contract import PageToCheck, Source
 from triage.documents import Part, ReadDocument
 from triage.library import Library
-from triage.models import DATA_RULE, BudgetReachedError, Models, Question, Tier, as_data, run_all
-from triage.text import find_quote
+from triage.models import DATA_RULE, Models
+from triage.reading import Reader, Window, pages_to_check
 
-# Kept together, because the first real booklets may change them.
-WINDOW_CHARACTERS = 24_000
-MAX_OUTPUT_TOKENS = 8_000
 WORDS_BEFORE = 200
 
 # Words that stand beside a condition for bidding. A page with one and without a condition is shown.
@@ -121,89 +117,33 @@ Return an empty list when the pages have none. {DATA_RULE}"""
 
 async def find(models: Models, library: Library, documents: list[ReadDocument]) -> Findings:
     findings = Findings()
-    jobs = [
-        _read_window(models, library, document, window, findings, goes_on=window is not all_windows[-1])
-        for document in documents
-        if (all_windows := windows([p for p in document.parts if p.text]))
-        for window in all_windows
-    ]
-    await run_all(jobs)
-    place = {id(d): i for i, d in enumerate(documents)}
-    findings.items.sort(key=lambda i: (place[id(i.document)], i.part.number, i.offset))
+
+    def take(answer: _Items, window: Window) -> None:
+        by_quote: dict[tuple[Kind, int, str], Found] = {}
+        for item in answer.items:
+            place = window.find(item.page, item.quote)
+            if place is None:
+                if item.kind in (Kind.CONDITION, Kind.CHANGE):
+                    findings.pages_to_check.append(window.not_found(item.page))
+            elif not window.is_left_to_next(place):
+                quote = place.source.quote
+                summary = item.summary.strip() or quote
+                new = Found(item.kind, summary, place.source, item.measure, place.document, place.part, place.offset)
+                key = (item.kind, place.part.number, quote)
+                by_quote[key] = _joined(by_quote[key], new) if key in by_quote else new
+        findings.items += by_quote.values()
+
+    findings.pages_to_check += await Reader(INSTRUCTIONS, _Items, take).read(models, library, documents)
+    order = {id(d): i for i, d in enumerate(documents)}
+    findings.items.sort(key=lambda i: (order[id(i.document)], i.part.number, i.offset))
 
     covered = {(item.document.document.id, item.part.number) for item in findings.items}
-    listed = {(p.document_id, p.page, p.section) for p in findings.pages_to_check}
-    for document in documents:
-        for part in document.parts:
-            page = document.to_check(part, part.problem or PageProblem.WORDS_ONLY)
-            is_suspicious = SUSPICIOUS.search(part.text) and (document.document.id, part.number) not in covered
-            if (part.problem or is_suspicious) and (page.document_id, page.page, page.section) not in listed:
-                findings.pages_to_check.append(page)
-    order = {(d.document.id, p.number if p.section is None else None, p.section): (i, p.number)
-             for i, d in enumerate(documents) for p in d.parts}  # fmt: skip
-    unique = {(p.document_id, p.page, p.section, p.why): p for p in findings.pages_to_check}
-    findings.pages_to_check = sorted(unique.values(), key=lambda p: order[(p.document_id, p.page, p.section)])
-    return findings
-
-
-def windows(parts: list[Part]) -> list[list[Part]]:
-    """Groups of pages. Each starts with the last page of the one before, so nothing is cut at an edge."""
-    result: list[list[Part]] = []
-    window: list[Part] = []
-    for part in parts:
-        if window and sum(len(p.text) for p in window) + len(part.text) > WINDOW_CHARACTERS:
-            result.append(window)
-            window = [window[-1]]
-        window.append(part)
-    return [*result, window] if window else result
-
-
-async def _read_window(
-    models: Models, library: Library, document: ReadDocument, window: list[Part], findings: Findings, goes_on: bool
-) -> None:
-    """`goes_on`: the last page is also the first of the next window, which then reports what is on it."""
-    pages = [{"page": p.number, "text": p.text} | ({"section": p.section} if p.section else {}) for p in window]
-    question = Question(
-        tier=Tier.CHEAP,
-        instructions=INSTRUCTIONS,
-        input=as_data({"document": document.document.name, "pages": pages}),
-        schema=_Items,
-        max_output_tokens=MAX_OUTPUT_TOKENS,
+    findings.pages_to_check = pages_to_check(
+        documents,
+        findings.pages_to_check,
+        lambda d, p: bool(SUSPICIOUS.search(p.text)) and (d.document.id, p.number) not in covered,
     )
-    try:
-        answer = await library.ask(models, question)
-    except BudgetReachedError:
-        findings.pages_to_check += [document.to_check(p, PageProblem.NOT_READ) for p in window]
-        return
-    if answer is None:
-        # Often too many items for one answer.
-        if len(window) > 1:
-            half = len(window) // 2
-            # Pages are shared only when that makes the halves smaller than the whole.
-            share = len(window) > 2
-            await _read_window(models, library, document, window[: half + share], findings, goes_on=share)
-            await _read_window(models, library, document, window[half:], findings, goes_on)
-        else:
-            findings.pages_to_check.append(document.to_check(window[0], PageProblem.NOT_READ))
-        return
-    by_quote: dict[tuple[Kind, int, str], Found] = {}
-    for item in answer.items:
-        found = _where(window, item)
-        if found:
-            part, quote = found
-            if goes_on and part is window[-1]:
-                continue
-            offset = " ".join(part.text.split()).find(quote[:40])
-            summary = item.summary.strip() or quote
-            source = document.source(part, quote)
-            new = Found(item.kind, summary, source, item.measure, document, part, offset)
-            key = (item.kind, part.number, quote)
-            by_quote[key] = _joined(by_quote[key], new) if key in by_quote else new
-        elif item.kind in (Kind.CONDITION, Kind.CHANGE):
-            claimed = next((p for p in window if p.number == item.page), window[0])
-            findings.pages_to_check.append(document.to_check(claimed, PageProblem.QUOTE_NOT_FOUND))
-
-    findings.items += by_quote.values()
+    return findings
 
 
 def _joined(first: Found, second: Found) -> Found:
@@ -211,15 +151,3 @@ def _joined(first: Found, second: Found) -> Found:
     if first.summary == second.summary:
         return first
     return replace(first, summary=f"{first.summary} {second.summary}", measure=NOT_A_NUMBER)
-
-
-def _where(window: list[Part], item: _Item) -> tuple[Part, str] | None:
-    """The page that really holds the quote, and its words there. A quote can also go on to the next page."""
-    nearest = sorted(window, key=lambda p: abs(p.number - item.page))
-    texts = [(p, p.text) for p in nearest]
-    texts += [(p, f"{p.text}\n{n.text}") for p, n in pairwise(window) if n.number == p.number + 1]
-    for part, text in texts:
-        quote = find_quote(text, item.quote)
-        if quote:
-            return part, quote
-    return None
