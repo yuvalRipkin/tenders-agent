@@ -248,7 +248,7 @@ describe('from the saved pages of the site to a report', () => {
               value: tenders.map(({ publicationNumber }) => ({
                 publicationNumber,
                 verdict: publicationNumber === cyber ? ('match' as const) : ('reject' as const),
-                score: 90,
+                score: publicationNumber === cyber ? 90 : 0,
                 confidence: 1,
                 reason: 'סייבר',
               })),
