@@ -272,12 +272,12 @@ The person tells what is new in free words, such as "we hired two testers and go
 
 Then code does the rest:
 
-- **What is missing** is asked for with fixed questions, such as in which years a project was. A fact without a part that it needs is not saved, and the other facts of the message do not wait for it.
-- **One change, one yes.** The reply shows every difference in both parts. A change that still waits for an answer becomes part of the next one, so facts can be added over several messages. Impossible facts, such as the turnover of a year to come, are refused.
+- **What is missing** is asked for with fixed questions, such as in which years a project was, or whether it still goes on. A fact without a part that it needs is not saved, and the other facts of the message do not wait for it.
+- **One change, one yes.** The reply shows every difference in both parts. A change of the last 5 messages that still waits for an answer becomes part of the next one, so facts can be added over several messages, unless the details were changed elsewhere since. Impossible facts, such as the turnover of a year to come, are refused.
 - **"Update my company details"** without saying what shows everything that is written, by code and without a second question to a model.
 - **Going back:** each saved change has a number that never changes. The person can ask for the list (the 8 newest), and to take one back by its number or its subject. That proposes what was there before it, in the parts that it changed, and also takes back what was changed after it there. It needs a yes like every change, and can be taken back too.
 
-The facts belong to the id of the profile and start empty, so a new business is described from nothing. They stay until the person changes them, also when the conversation itself is no longer remembered. `paid:card` uses them, unless `--company` names a file. While there are none, it uses the made-up company and says so.
+The facts belong to the id of the profile and start empty, so a new business is described from nothing. They stay until the person changes them, also when the conversation itself is no longer remembered. `paid:card` uses them, unless `--company` names a file. While there are none, also after all were taken back, it uses the made-up company and says so.
 
 A change is kept in the database, because the profile files are part of the image. `ChatStore.currentProfile` gives the last accepted one, or the file when there is none. `paid:run` and the daily schedule use it. `paid:sample`, `paid:evaluate` and `tenders:fetch` use the file. The `id` never changes, so the memory stays.
 

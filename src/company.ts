@@ -31,6 +31,9 @@ export type Company = z.output<typeof CompanySchema>;
 export const emptyCompany = (id: string): Company =>
   ({ id, foundedYear: null, turnover: [], staff: [], certificates: [], projects: [], other: [] });
 
+/** True when nothing is known, also after the person took back every fact. */
+export const isEmptyCompany = (company: Company) => JSON.stringify(company) === JSON.stringify(emptyCompany(company.id));
+
 /** Reads the facts from a JSON file. Real ones stay out of the repository, which is public. */
 export function loadCompany(file: string): Company {
   try {

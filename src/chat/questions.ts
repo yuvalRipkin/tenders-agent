@@ -51,14 +51,14 @@ the business that "profile" now says wrongly. Return the whole new profile: copy
 word. exclusions are exact phrases, and a tender whose title contains one is never looked at, so \
 add one only when they ask to always leave out such titles. A person who says that one tender is \
 not relevant did not ask for a new profile. "open_change" is a change that waits for their answer: \
-when they correct it, start from it. "original_profile" is for when they ask to go back to the original.
+when it is there, start from it and not from "profile", so that nothing in it gets lost. "original_profile" is for when they ask to go back to the original.
 
 company_edits, only when they tell a fact about their own company that conditions of tenders ask about: \
 the year it was founded, yearly turnover, staff, certificates, past projects, or another such fact, like \
 a security clearance, in "other". "company" has the facts that are written now, each with its number. \
 Give only what changes, and leave the other lists empty. To change a fact, give its number and the whole \
 fact as it should be. To add one, give null as its number. To remove one, give its number and null as \
-the item. When they tell the number of all employees, it is one staff fact with the role "עובדים" or \
+the item. To clear one part of a fact, remove it and add it again without that part. When they tell the number of all employees, it is one staff fact with the role "עובדים" or \
 "employees", and it also belongs in new_profile when "profile" gives another number. Write in the \
 language of their message. Never guess: a part that they did not say is null, and the program asks for \
 it. customer is a name, or what they called the customer, such as "a private clinic". Only customer_type may follow from the customer, such as a local authority for a municipality or a private \

@@ -2,20 +2,24 @@ import { z } from 'zod';
 import { CompanySchema, type Company } from '../company.ts';
 import { outsideText } from '../text.ts';
 
-/** `number` names a fact of the list that was shown, and null adds one. A null `item` removes the fact. */
+/**
+ * `number` names a fact of the list that was shown, and null adds one. A null `item` removes the fact. A null
+ * part of an item means that the person did not say it.
+ */
 const listOf = <T extends z.ZodType>(item: T) => z.array(z.object({ number: z.int().nullable(), item: item.nullable() }));
 
 /** What a model may answer about the facts of a company: only what changes, so that code keeps the rest as it is. */
 export const CompanyEditsSchema = z.object({
-  founded_year: z.int().nullable(),
-  turnover: z.array(z.object({ year: z.int(), nis: z.number().nullable().describe('In whole shekels. Null removes the year') })),
+  founded_year: z.int().nullable().describe('0 removes it. Null: nothing was said'),
+  turnover: z.array(z.object({ year: z.int().nullable(), nis: z.number().nullable().describe('In whole shekels. Null removes the year') })),
   staff: listOf(z.object({ role: z.string(), count: z.int().nullable(), detail: z.string().nullable() })),
   certificates: listOf(z.string()),
   projects: listOf(z.object({
     customer: z.string().nullable(),
     customer_type: z.string().nullable(),
     from_year: z.int().nullable(),
-    to_year: z.int().nullable().describe('Null when it still goes on'),
+    to_year: z.int().nullable(),
+    goes_on: z.boolean().nullable().describe('True only when they say that it still goes on'),
     nis: z.number().nullable(),
     description: z.string().nullable(),
   })),
@@ -35,8 +39,8 @@ export function numberedFacts({ foundedYear, turnover, staff, certificates, proj
 
 /** A fact that cannot be saved yet, because the person did not say a part that it needs. */
 export interface MissingPart {
-  part: 'staff_count' | 'project_customer' | 'project_customer_type' | 'project_work' | 'project_years';
-  /** What the fact is about, in words that came from the model. */
+  part: 'turnover_year' | 'staff_count' | 'project_customer' | 'project_customer_type' | 'project_work' | 'project_years' | 'project_end';
+  /** What the fact is about, in words or a number that came from the model. */
   about: string;
 }
 
@@ -78,12 +82,14 @@ export function applyEdits(before: Company, edits: CompanyEdits, thisYear: numbe
 
   const turnover = new Map(before.turnover.map((t) => [t.year, t.nis]));
   for (const { year, nis } of edits.turnover) {
-    if (nis === null) turnover.delete(year);
+    if (year === null) {
+      if (nis !== null) missing.push({ part: 'turnover_year', about: nis.toLocaleString('en-US') });
+    } else if (nis === null) turnover.delete(year);
     else turnover.set(year, nis);
   }
   const after = {
     id: before.id,
-    foundedYear: edits.founded_year ?? before.foundedYear,
+    foundedYear: edits.founded_year === 0 ? null : (edits.founded_year ?? before.foundedYear),
     turnover: [...turnover].map(([year, nis]) => ({ year, nis })).sort((a, b) => a.year - b.year),
     staff: edited(before.staff, edits.staff, (item, old) => {
       const role = text(item.role) ?? old?.role;
@@ -101,14 +107,18 @@ export function applyEdits(before: Company, edits: CompanyEdits, thisYear: numbe
       const customerType = text(item.customer_type) ?? old?.customerType;
       const description = text(item.description) ?? old?.description;
       const fromYear = item.from_year ?? old?.fromYear;
+      const toYear = item.goes_on ? null : (item.to_year ?? old?.toYear ?? null);
+      const isEndKnown = toYear !== null || item.goes_on === true || old !== undefined;
       const about = customer ?? description ?? '';
       const lacks = (part: MissingPart['part']) => { missing.push({ part, about }); };
       if (customer === undefined) lacks('project_customer');
       else if (customerType === undefined) lacks('project_customer_type');
       if (description === undefined) lacks('project_work');
       if (fromYear === undefined) lacks('project_years');
-      if (customer === undefined || customerType === undefined || description === undefined || fromYear === undefined) return null;
-      return { customer, customerType, fromYear, toYear: item.to_year ?? old?.toYear ?? null, nis: item.nis ?? old?.nis ?? null, description };
+      // A project that goes on is stronger than one that ended, so it is never assumed.
+      else if (!isEndKnown) lacks('project_end');
+      if (customer === undefined || customerType === undefined || description === undefined || fromYear === undefined || !isEndKnown) return null;
+      return { customer, customerType, fromYear, toYear, nis: item.nis ?? old?.nis ?? null, description };
     }),
     other: edited(before.other, edits.other, text),
   };

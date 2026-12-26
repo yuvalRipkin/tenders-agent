@@ -176,7 +176,7 @@ const ConversationCase = z.strictObject({
     companyHas: TermsSchema.optional(),
     companyLacks: z.array(text).optional(),
     /** The parts that the agent has to ask for before it can save a fact. */
-    missing: z.array(z.enum(['staff_count', 'project_customer', 'project_customer_type', 'project_work', 'project_years'])).optional(),
+    missing: z.array(z.enum(['turnover_year', 'staff_count', 'project_customer', 'project_customer_type', 'project_work', 'project_years', 'project_end'])).optional(),
     show: z.enum(['nothing', 'details', 'changes']).optional(),
     /** The number of the saved change to take back. Null: nothing may be taken back. */
     undo: z.int().nullable().optional(),

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { emptyCompany, loadCompany } from '../../src/company.ts';
-import { applyEdits, hasEdits, type CompanyEdits } from '../../src/models/company-edits.ts';
+import { emptyCompany, isEmptyCompany, loadCompany } from '../../src/company.ts';
+import { applyEdits, hasEdits } from '../../src/models/company-edits.ts';
 import { edits } from '../helpers/model.ts';
 
 const company = loadCompany('companies/example.json');
 const apply = (parts: object, before = company) => applyEdits(before, edits(parts), 2026);
-const CLINIC = { customer: 'מרפאה', customer_type: 'חברה פרטית', from_year: 2025, to_year: 2026, nis: 400_000, description: 'אתר לזימון תורים' };
+const CLINIC = { customer: 'מרפאה', customer_type: 'חברה פרטית', from_year: 2025, to_year: 2026, goes_on: null, nis: 400_000, description: 'אתר לזימון תורים' };
 
 describe('applyEdits', () => {
   it('adds, changes and removes facts, and leaves the others exactly as they were', () => {
@@ -28,6 +28,24 @@ describe('applyEdits', () => {
       projects: [company.projects[0], { customer: 'מרפאה', customerType: 'חברה פרטית', fromYear: 2025, toYear: 2026, nis: 400_000, description: 'אתר לזימון תורים' }],
       other: company.other.slice(0, 2),
     });
+  });
+
+  it('never assumes that a project goes on, and can say that one does', () => {
+    const old = company.projects[0]!;
+    const added = (parts: object) => apply({ projects: [{ number: null, item: { ...CLINIC, to_year: null, ...parts } }] });
+    expect(added({}).missing).toEqual([{ part: 'project_end', about: 'מרפאה' }]);
+    expect(added({}).company).toEqual(company);
+    expect(added({ goes_on: true }).company?.projects.at(-1)).toMatchObject({ fromYear: 2025, toYear: null });
+    const none = { customer: null, customer_type: null, from_year: null, to_year: null, goes_on: null, nis: null, description: null };
+    const changed = (parts: object) => apply({ projects: [{ number: 1, item: { ...none, ...parts } }] }).company?.projects[0];
+    expect(changed({ goes_on: true })).toEqual({ ...old, toYear: null });
+    expect(changed({ nis: 700_000 })).toEqual({ ...old, nis: 700_000 });
+  });
+
+  it('asks for the year of a turnover, and can remove the founding year', () => {
+    const { company: after, missing } = apply({ founded_year: 0, turnover: [{ year: null, nis: 5_000_000 }] });
+    expect(missing).toEqual([{ part: 'turnover_year', about: '5,000,000' }]);
+    expect(after).toEqual({ ...company, foundedYear: null });
   });
 
   it('names what is missing, and saves only the whole facts', () => {
@@ -62,4 +80,9 @@ describe('applyEdits', () => {
 it('hasEdits tells empty edits from others', () => {
   expect(hasEdits(edits())).toBe(false);
   expect(hasEdits(edits({ other: [{ number: 1, item: null }] }))).toBe(true);
+});
+
+it('isEmptyCompany is true only when nothing is known', () => {
+  expect(isEmptyCompany(emptyCompany('p'))).toBe(true);
+  expect(isEmptyCompany({ ...emptyCompany('p'), certificates: ['ISO 9001'] })).toBe(false);
 });

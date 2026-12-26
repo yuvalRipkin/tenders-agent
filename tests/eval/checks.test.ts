@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ConversationCase, QuestionCase } from '../../src/eval/cases.ts';
-import type { CompanyEdits } from '../../src/models/company-edits.ts';
+
 import { edits } from '../helpers/model.ts';
 import { byCase, checkAnswer, checkPlan, checkVerdict, rate, type UnderstoodMessage } from '../../src/eval/checks.ts';
 import { hasTerms, holds, letters } from '../../src/eval/words.ts';

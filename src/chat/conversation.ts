@@ -217,6 +217,19 @@ export class Conversation {
     return last && proposal?.accepted === null ? { proposal, last } : null;
   }
 
+  /**
+   * What the newest proposal of these turns would change, while nobody answered it. Nothing when the details
+   * changed after it, such as in another channel: building on it would take that back.
+   */
+  #waiting(earlier: readonly Turn[], current: Details): Partial<Details> {
+    const id = earlier.findLast((turn) => turn.reply?.proposalId !== undefined)?.reply?.proposalId;
+    const proposal = id === undefined ? null : this.#deps.store.chat.proposal(id);
+    if (proposal?.accepted !== null) return {};
+    const { before, after } = proposal;
+    const isCurrent = (['profile', 'company'] as const).every((part) => !before[part] || JSON.stringify(before[part]) === JSON.stringify(current[part]));
+    return isCurrent ? after : {};
+  }
+
   /** A plain yes or no is understood by code, so no model can take something else for one. */
   #answerOpenProposal(turnId: number, message: string, sentAt: Date, language: Language): Response | null {
     const words = message.replace(/[.!\s]+$/, '');
@@ -244,6 +257,7 @@ export class Conversation {
     const lastReport = shownIn(store.runs.lastSentReport(profile.id));
     const texts: string[] = [];
     const open = this.#openProposal(turnId);
+    const waiting = this.#waiting(earlier, current);
     let part: Part = { text: '' };
     let proposalId: number | undefined;
     try {
@@ -254,8 +268,8 @@ export class Conversation {
         lastReport,
         profile,
         original: this.#deps.profile,
-        openChange: open?.proposal.after.profile ?? null,
-        company: open?.proposal.after.company ?? current.company,
+        openChange: waiting.profile ?? null,
+        company: waiting.company ?? current.company,
         savedChanges: store.chat.savedChanges(profile.id, MOST_CHANGES).map((change) => ({
           number: change.number,
           saved: israelDate(new Date(change.savedAt)),
@@ -274,7 +288,7 @@ export class Conversation {
           : await this.#answer(plan, plan.question, profile, language);
         texts.push(part.text);
       }
-      const proposed = this.#change(turnId, plan, current, open?.proposal.after ?? {}, language);
+      const proposed = this.#change(turnId, plan, current, waiting, language);
       if (proposed) {
         texts.push(proposed.text);
         proposalId = proposed.proposalId;
@@ -340,26 +354,28 @@ export class Conversation {
   #change(turnId: number, plan: Plan, current: Details, waiting: Partial<Details>, language: Language): Proposed | null {
     const { store, now } = this.#deps;
     const t = TEXTS[language];
+    const after = { ...current, ...waiting };
+    /** Says something and proposes what there is to save, if anything. The end of the message asks for the yes. */
+    const withChange = (text: string): Proposed => {
+      const proposed = this.#propose(turnId, current, after, language);
+      return proposed.proposalId === undefined ? { text } : { ...proposed, text: `${text}\n\n${proposed.text}` };
+    };
     if (plan.undo !== null) {
       const saved = store.chat.savedChanges(current.profile.id, MOST_CHANGES).find(({ number }) => number === plan.undo);
-      return saved ? this.#propose(turnId, current, { ...current, ...saved.before }, language) : { text: this.#showChanges(language) };
+      return saved ? this.#propose(turnId, current, { ...after, ...saved.before }, language) : withChange(this.#showChanges(language));
     }
     const edits = plan.company_edits && hasEdits(plan.company_edits) ? plan.company_edits : null;
     if (!plan.new_profile && !edits) return null;
-    const after = { ...current, ...waiting };
     if (plan.new_profile) {
       const profile = checkProfile(plan.new_profile, current.profile);
-      if (!profile) return { text: t.invalidProfile };
+      if (!profile) return withChange(t.invalidProfile);
       after.profile = profile;
     }
     if (!edits) return this.#propose(turnId, current, after, language);
     const { company, missing } = applyEdits(after.company, edits, Number(israelDate(now()).slice(0, 4)));
-    if (!company) return { text: t.invalidCompany };
+    if (!company) return withChange(t.invalidCompany);
     after.company = company;
-    if (missing.length === 0) return this.#propose(turnId, current, after, language);
-    const { text, proposalId } = this.#propose(turnId, current, after, language);
-    // What is missing comes first, because the end of the message asks for a yes.
-    return { text: [renderMissing(missing, language), ...(proposalId === undefined ? [] : [text])].join('\n\n'), ...(proposalId === undefined ? {} : { proposalId }) };
+    return missing.length === 0 ? this.#propose(turnId, current, after, language) : withChange(renderMissing(missing, language));
   }
 
   /** Saves the proposal, but not the details: that needs `answerProposal`. */

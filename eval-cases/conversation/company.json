@@ -1698,5 +1698,344 @@
       "show": "changes",
       "undo": null
     }
+  },
+  {
+    "id": "company-turnover-without-year",
+    "tests": "A turnover without its year is asked about, and the year is never guessed",
+    "kind": "borderline",
+    "truth": "rule",
+    "split": "open",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [],
+    "openChange": null,
+    "company": {
+      "id": "example",
+      "foundedYear": 2018,
+      "turnover": [
+        {
+          "year": 2023,
+          "nis": 2400000
+        },
+        {
+          "year": 2024,
+          "nis": 3100000
+        },
+        {
+          "year": 2025,
+          "nis": 3600000
+        }
+      ],
+      "staff": [
+        {
+          "role": "מפתחי תוכנה",
+          "count": 8,
+          "detail": "ניסיון של ארבע שנים לפחות, חמישה בעלי תואר במדעי המחשב"
+        },
+        {
+          "role": "מנהלת פרויקטים",
+          "count": 1,
+          "detail": "ניסיון של תשע שנים"
+        },
+        {
+          "role": "מומחה אבטחת מידע",
+          "count": 1,
+          "detail": "ניסיון של שש שנים"
+        }
+      ],
+      "certificates": [
+        "ISO 9001"
+      ],
+      "projects": [
+        {
+          "customer": "עיריית הדוגמה",
+          "customerType": "רשות מקומית",
+          "fromYear": 2024,
+          "toYear": 2025,
+          "nis": 650000,
+          "description": "אתר לניהול פניות תושבים, כ-3,000 משתמשים בחודש"
+        },
+        {
+          "customer": "חברת הדוגמה",
+          "customerType": "חברה פרטית",
+          "fromYear": 2022,
+          "toYear": null,
+          "nis": 900000,
+          "description": "מערכת לניהול הזמנות וממשקים בין מערכות"
+        }
+      ],
+      "other": [
+        "פעילה בפיתוח תוכנה מיום הקמתה",
+        "תאגיד רשום בישראל, עם אישור ניהול פנקסים בתוקף",
+        "אין לחברה סיווג ביטחוני"
+      ]
+    },
+    "message": "המחזור שלנו 5 מיליון שקל",
+    "expect": {
+      "opinions": [],
+      "missing": [
+        "turnover_year"
+      ]
+    }
+  },
+  {
+    "id": "company-project-goes-on",
+    "tests": "A project that ended by the facts can be corrected to one that goes on",
+    "kind": "borderline",
+    "truth": "rule",
+    "split": "open",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [],
+    "openChange": null,
+    "company": {
+      "id": "example",
+      "foundedYear": 2018,
+      "turnover": [
+        {
+          "year": 2023,
+          "nis": 2400000
+        },
+        {
+          "year": 2024,
+          "nis": 3100000
+        },
+        {
+          "year": 2025,
+          "nis": 3600000
+        }
+      ],
+      "staff": [
+        {
+          "role": "מפתחי תוכנה",
+          "count": 8,
+          "detail": "ניסיון של ארבע שנים לפחות, חמישה בעלי תואר במדעי המחשב"
+        },
+        {
+          "role": "מנהלת פרויקטים",
+          "count": 1,
+          "detail": "ניסיון של תשע שנים"
+        },
+        {
+          "role": "מומחה אבטחת מידע",
+          "count": 1,
+          "detail": "ניסיון של שש שנים"
+        }
+      ],
+      "certificates": [
+        "ISO 9001"
+      ],
+      "projects": [
+        {
+          "customer": "עיריית הדוגמה",
+          "customerType": "רשות מקומית",
+          "fromYear": 2024,
+          "toYear": 2025,
+          "nis": 650000,
+          "description": "אתר לניהול פניות תושבים, כ-3,000 משתמשים בחודש"
+        },
+        {
+          "customer": "חברת הדוגמה",
+          "customerType": "חברה פרטית",
+          "fromYear": 2022,
+          "toYear": null,
+          "nis": 900000,
+          "description": "מערכת לניהול הזמנות וממשקים בין מערכות"
+        }
+      ],
+      "other": [
+        "פעילה בפיתוח תוכנה מיום הקמתה",
+        "תאגיד רשום בישראל, עם אישור ניהול פנקסים בתוקף",
+        "אין לחברה סיווג ביטחוני"
+      ]
+    },
+    "message": "הפרויקט של עיריית הדוגמה עוד נמשך",
+    "expect": {
+      "opinions": [],
+      "profile": "none",
+      "company": "proposed",
+      "companyLacks": [
+        "2025 | 650000"
+      ],
+      "companyHas": [
+        "650000",
+        "2024"
+      ],
+      "missing": []
+    }
+  },
+  {
+    "id": "company-project-start-only",
+    "tests": "A project with only a first year is asked about its end, and not taken as going on",
+    "kind": "borderline",
+    "truth": "rule",
+    "split": "open",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [],
+    "openChange": null,
+    "company": {
+      "id": "example",
+      "foundedYear": 2018,
+      "turnover": [
+        {
+          "year": 2023,
+          "nis": 2400000
+        },
+        {
+          "year": 2024,
+          "nis": 3100000
+        },
+        {
+          "year": 2025,
+          "nis": 3600000
+        }
+      ],
+      "staff": [
+        {
+          "role": "מפתחי תוכנה",
+          "count": 8,
+          "detail": "ניסיון של ארבע שנים לפחות, חמישה בעלי תואר במדעי המחשב"
+        },
+        {
+          "role": "מנהלת פרויקטים",
+          "count": 1,
+          "detail": "ניסיון של תשע שנים"
+        },
+        {
+          "role": "מומחה אבטחת מידע",
+          "count": 1,
+          "detail": "ניסיון של שש שנים"
+        }
+      ],
+      "certificates": [
+        "ISO 9001"
+      ],
+      "projects": [
+        {
+          "customer": "עיריית הדוגמה",
+          "customerType": "רשות מקומית",
+          "fromYear": 2024,
+          "toYear": 2025,
+          "nis": 650000,
+          "description": "אתר לניהול פניות תושבים, כ-3,000 משתמשים בחודש"
+        },
+        {
+          "customer": "חברת הדוגמה",
+          "customerType": "חברה פרטית",
+          "fromYear": 2022,
+          "toYear": null,
+          "nis": 900000,
+          "description": "מערכת לניהול הזמנות וממשקים בין מערכות"
+        }
+      ],
+      "other": [
+        "פעילה בפיתוח תוכנה מיום הקמתה",
+        "תאגיד רשום בישראל, עם אישור ניהול פנקסים בתוקף",
+        "אין לחברה סיווג ביטחוני"
+      ]
+    },
+    "message": "ב-2022 התחלנו לבנות מערכת לניהול מלאי לרשת חנויות פרטית",
+    "expect": {
+      "opinions": [],
+      "missing": [
+        "project_end"
+      ]
+    }
+  },
+  {
+    "id": "add-to-open-change",
+    "tests": "Another change keeps the one that waits for a yes",
+    "kind": "typical",
+    "truth": "rule",
+    "split": "open",
+    "today": "2026-12-26",
+    "earlier": [],
+    "lastReport": [],
+    "openChange": {
+      "goal": "למצוא מכרזים לפיתוח תוכנה, מערכות מידע, בינה מלאכותית, אינטגרציה בין מערכות ושירותי סייבר",
+      "description": "חברה קטנה לתוכנה ואוטומציה, עם 20 עד 50 עובדים. מפתחת מערכות מידע ופתרונות בינה מלאכותית ומחברת בין מערכות קיימות. נותנת גם שירותי סייבר ואבטחת מידע, כמו תגובה לאירועי סייבר, ובדיקות תוכנה, כולל אוטומציה של בדיקות. לא מספקת חומרה או כוח אדם.",
+      "exclusions": [
+        "מחשבים ניידים",
+        "רכש ציוד",
+        "כוח אדם",
+        "עבודות בינוי",
+        "עבודות חשמל",
+        "ניקיון"
+      ]
+    },
+    "company": {
+      "id": "example",
+      "foundedYear": 2018,
+      "turnover": [
+        {
+          "year": 2023,
+          "nis": 2400000
+        },
+        {
+          "year": 2024,
+          "nis": 3100000
+        },
+        {
+          "year": 2025,
+          "nis": 3600000
+        }
+      ],
+      "staff": [
+        {
+          "role": "מפתחי תוכנה",
+          "count": 8,
+          "detail": "ניסיון של ארבע שנים לפחות, חמישה בעלי תואר במדעי המחשב"
+        },
+        {
+          "role": "מנהלת פרויקטים",
+          "count": 1,
+          "detail": "ניסיון של תשע שנים"
+        },
+        {
+          "role": "מומחה אבטחת מידע",
+          "count": 1,
+          "detail": "ניסיון של שש שנים"
+        }
+      ],
+      "certificates": [
+        "ISO 9001"
+      ],
+      "projects": [
+        {
+          "customer": "עיריית הדוגמה",
+          "customerType": "רשות מקומית",
+          "fromYear": 2024,
+          "toYear": 2025,
+          "nis": 650000,
+          "description": "אתר לניהול פניות תושבים, כ-3,000 משתמשים בחודש"
+        },
+        {
+          "customer": "חברת הדוגמה",
+          "customerType": "חברה פרטית",
+          "fromYear": 2022,
+          "toYear": null,
+          "nis": 900000,
+          "description": "מערכת לניהול הזמנות וממשקים בין מערכות"
+        }
+      ],
+      "other": [
+        "פעילה בפיתוח תוכנה מיום הקמתה",
+        "תאגיד רשום בישראל, עם אישור ניהול פנקסים בתוקף",
+        "אין לחברה סיווג ביטחוני"
+      ]
+    },
+    "message": "ותחפש גם מכרזי פינטק",
+    "expect": {
+      "opinions": [],
+      "profile": "proposed",
+      "profileHas": [
+        [
+          "פינטק",
+          "fintech"
+        ],
+        "ניקיון"
+      ]
+    }
   }
 ]
