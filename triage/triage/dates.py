@@ -91,16 +91,18 @@ class Claim:
 
 def read_date(kind: DateKind, summary: str, place: Place, claim: Claim, deadline: date | None) -> FoundDate:
     quote, period = place.source.quote, claim.after_submission
-    found = FoundDate(kind, summary, place, _day(claim.day, quote), _time(claim.time, quote))
+    # A period, such as "90 days after the last date", has no day of its own, also when its quote names one.
+    has_own_day = kind not in VALIDITY and period is None
+    found = FoundDate(kind, summary, place, _day(claim.day, quote, has_own_day), _time(claim.time, quote))
     if found.day is None and period and deadline and kind in VALIDITY and _states(quote, period):
         return replace(found, day=_after(deadline, period), is_counted=True)
     return found
 
 
-def _day(claimed: str | None, quote: str) -> date | None:
+def _day(claimed: str | None, quote: str, has_own_day: bool) -> date | None:
     stated = {day for _, day in dates(quote)}
     if claimed is None:
-        return None
+        return _lone_day(quote) if has_own_day else None
     try:
         day = date.fromisoformat(claimed)
     except ValueError:
@@ -110,6 +112,34 @@ def _day(claimed: str | None, quote: str) -> date | None:
     # A small slip, such as a day and a month in the wrong order. Anything else in the quote is another date.
     near = [s for s in stated if day and _is_slip(day, s)]
     return near[0] if len(near) == 1 else None
+
+
+# Words that make the date in a quote the start of a count, or a date that no longer stands.
+_NOT_THE_DATE = re.compile(
+    r"לפני|לאחר|אחרי|נדח|בוטל|\d+\s*(?:ימים|ימי|יום|חודשים|חודש)|\b(?:before|after|within|prior|postponed|cancell?ed|days?|months?)\b",
+    re.IGNORECASE,
+)
+# Also "עד" right before the date, which is too common a word to look for further back.
+_BEFORE_A_DATE_IN_ENGLISH = re.compile(r"\b(?:later than|until|by|on|date|deadline)\b|עד\s*$", re.IGNORECASE)
+_FULL_IN_DIGITS = re.compile(r"\d{1,2}\s?[./\\-]\s?\d{1,2}\s?[./\\-]\s?\d{2,4}")
+_DAY_AND_MONTH = re.compile(r"(?<![\d:])\d{1,2}[./]\d{1,2}(?![\d:])")
+
+
+def _lone_day(quote: str) -> date | None:
+    """The day of a sentence whose day the model left out. It is the only date of the quote, the words before it
+    make it a date of the tender, and nothing in the quote counts from it, cancels it or looks like one more date."""
+    found = dates(quote)
+    if len(found) != 1 or _NOT_THE_DATE.search(quote) or _has_part_of_a_date(quote):
+        return None
+    start, day = found[0]
+    before = quote[max(0, start - WORDS_BEFORE) : start]
+    return day if _BEFORE_A_DATE.search(before) or _BEFORE_A_DATE_IN_ENGLISH.search(before) else None
+
+
+def _has_part_of_a_date(quote: str) -> bool:
+    """True for a day and a month without a year, such as "10.12", outside a full date."""
+    full = [m.span() for m in _FULL_IN_DIGITS.finditer(quote)]
+    return any(not any(a <= m.start() < b for a, b in full) for m in _DAY_AND_MONTH.finditer(quote))
 
 
 def _is_slip(claimed: date, stated: date) -> bool:

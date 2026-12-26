@@ -97,14 +97,15 @@ describe('a run', () => {
   it('shows the model only tenders that passed the filter, and records what was removed', async () => {
     const { agent, store, calls } = setUp([tender('1'), tender('2', { status: 'closed' }), tender('3', { title: 'אספקת מסכים' })]);
     const state = await agent.start(profile, 'r1');
-    expect(calls).toEqual(['evaluate 1']);
+    expect(calls).toEqual(['evaluate 1', 'investigate 1']);
     expect(reported(state)).toEqual(['1']);
     expect(store.runs.getRun('r1')).toMatchObject({
       status: 'completed',
       report: state.report,
-      metrics: { fetched: 2, removed: { excluded: 1 }, evaluated: 1, matched: 1, steps: 4 },
+      metrics: { fetched: 2, removed: { excluded: 1 }, evaluated: 1, matched: 1, steps: 5 },
     });
-    expect(store.runs.getRun('r1')?.metrics?.costUsd).toBeCloseTo(0.01);
+    // One first look and one closer look.
+    expect(store.runs.getRun('r1')?.metrics?.costUsd).toBeCloseTo(0.02);
   });
 
   it('does not judge or report the same tender in a second run', async () => {
@@ -120,6 +121,25 @@ describe('a run', () => {
     expect(state.report).toBeNull();
     expect(state.removed).toEqual({ already_decided: 2 });
     expect(renderResult(state, runMetrics(state), SYNC)).toBe('לא נמצאו מכרזים חדשים שמתאימים לפרופיל.\n\nהמכרזים נקראו מהאתר ב-26.12.2026, 07:00.');
+  });
+
+  describe('a match of the first look', () => {
+    const closer = (verdict: Judgment['verdict']) => setUp([tender('1'), tender('2')], {
+      models: {
+        evaluate: () => Promise.resolve({ value: [judge('1', 'unclear'), judge('2')], costUsd: 0 }),
+        investigate: (_, t) => Promise.resolve({ value: { ...judge(t.publicationNumber, t.publicationNumber === '2' ? verdict : 'match'), reason: 'מקרוב' }, costUsd: 0 }),
+      },
+    });
+
+    it('is removed when the closer look rejects it', async () => {
+      expect(reported(await closer('reject').agent.start(profile))).toEqual(['1']);
+    });
+
+    it('stands with the reason of the first look when the closer look cannot tell', async () => {
+      const state = await closer('unclear').agent.start(profile);
+      expect(reported(state)).toEqual(['1', '2']);
+      expect(state.decisions['2']).toMatchObject({ verdict: 'match', decidedBy: 'evaluate', reason: 'סיבה' });
+    });
   });
 
   it('looks into an unclear tender before it decides', async () => {
@@ -516,7 +536,8 @@ describe('a run that failed', () => {
 
     const second = setUp(results);
     const state = await second.agent.resume('r1');
-    expect(second.calls).toEqual(['evaluate 1']);
+    expect(second.calls[0]).toBe('evaluate 1');
+    expect(second.calls.slice(1).sort()).toEqual(['investigate 1', 'investigate 2']);
     expect(reported(state)).toEqual(['1', '2']);
     expect(store.runs.getRun('r1')).toMatchObject({ status: 'completed', error: null });
     await expect(second.agent.resume('r1')).rejects.toThrow(/No unfinished run/);
@@ -541,7 +562,9 @@ describe('a run that failed', () => {
         },
       });
       await expect(first.agent.start(profile, 'r1')).rejects.toThrow('lost');
-      const second = setUp(tenders, { limits: { evaluateBatch: 10, maxCostUsd: 5 }, models: { evaluate: judged } });
+      // The closer looks are free here, so that the cost is the cost of the first looks alone.
+      const free = (_: Profile, t: Tender) => Promise.resolve({ value: judge(t.publicationNumber), costUsd: 0 });
+      const second = setUp(tenders, { limits: { evaluateBatch: 10, maxCostUsd: 5 }, models: { evaluate: judged, investigate: free } });
       return second.agent.resume('r1');
     }
 
@@ -638,7 +661,7 @@ describe('the log of a run', () => {
   it('says when each step started, how long it took and what it cost', async () => {
     const { agent } = setUp([tender('1')]);
     await agent.start(profile, 'r1');
-    const steps = ['filter', 'evaluate', 'compose_report', 'persist'];
+    const steps = ['filter', 'evaluate', 'investigate', 'compose_report', 'persist'];
     expect(brief()).toEqual([
       'run started',
       ...steps.flatMap((step) => [`${step}: step started`, `${step}: step finished`]),
@@ -649,7 +672,7 @@ describe('the log of a run', () => {
       level: 'info', time: expect.stringMatching(/^\d{4}-.*Z$/) as string, runId: 'r1', step: 'evaluate',
       ms: expect.any(Number) as number, costUsd: 0.01, msg: 'step finished',
     });
-    expect(lines.at(-1)).toMatchObject({ matched: 1, steps: 4, costUsd: 0.01 });
+    expect(lines.at(-1)).toMatchObject({ matched: 1, steps: 5, costUsd: 0.02 });
   });
 
   it('ends at the step that hangs', async () => {

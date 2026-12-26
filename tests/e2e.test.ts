@@ -131,7 +131,8 @@ describe('from the saved pages to the report', () => {
     expect(judged).toEqual(expect.arrayContaining([CYBER, INTERNET, ARTS]));
     expect(judged).not.toContain(LAPTOPS);
     expect(new Set(judged).size).toBe(judged.length);
-    expect(lookedInto).toEqual([INTERNET]);
+    // The unclear one first, and then the match, because a title alone does not settle a match either.
+    expect(lookedInto).toEqual([INTERNET, CYBER]);
 
     const second = await run();
     expect(second.links).toEqual([]);

@@ -110,12 +110,20 @@ def test_reads_the_dates_of_real_files() -> None:
         ("ביום .15.2.2027 וביום ,27.12.2026 בשעה .17:00", ["2027-02-15", "2026-12-27"]),
         ("ביום 28 באוקטובר 2026, עד ל17 לדצמבר 2026, 5 מרס 2027", ["2026-10-28", "2026-12-17", "2027-03-05"]),
         ("עד 5.1.27.", ["2027-01-05"]),
+        (
+            "No later than February 8th , 2027, on January 18th, 2027 or 3 March 2027",
+            ["2027-02-08", "2027-01-18", "2027-03-03"],
+        ),
+        ("the 2nd of May, 2027, in May 2027 and on march 31st 2027", ["2027-05-02", "2027-03-31"]),
+        # A number of an addendum and the minutes of an hour are no day.
+        ("Addendum No. 2 March 2027, until 13:10 February 2027", []),
         ("ביום 15-12-2026, ביום 15. 12. 2026 או 5 / 1 / 2027", ["2026-12-15", "2026-12-15", "2027-01-05"]),
         # A number of a tender, of a paragraph and of a day that does not exist.
         ("מכרז 32/11.2026 ומכרז 03-2026, סעיף 4.3.1.1 וסעיף 2.3.24.1, 31.2.2027", []),
     ):
         assert [day.isoformat() for _, day in dates(text)] == expected
     assert clocks("בשעה 9:30, עד השעה .14:00, ביחס 25:10") == {"09:30", "14:00"}
+    assert clocks("at 2:00 p.m., at 11:30 AM, at 12:15 pm and at 12:05 a.m.") == {"14:00", "11:30", "12:15", "00:05"}
 
 
 @pytest.mark.parametrize(

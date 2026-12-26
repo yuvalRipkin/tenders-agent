@@ -36,6 +36,23 @@ def test_a_date_and_a_time_count_only_when_the_quote_states_them() -> None:
     assert find("4.3.24 שאלות יוגשו עד ליום 10.12", "2026-12-10").day is None
     assert find("נדחה מיום 15.12.2026 ליום 20.12.2026", "2026-12-25").day is None
     assert find("המועד יפורסם בהמשך", "2026-12-15").day is None
+    # The model left the day out: the one date of the quote counts, and one of two does not.
+    assert find("את ההצעה יש להגיש לא יאוחר מיום 8.2.27 בשעה 13:00", None).day == date(2027, 2, 8)
+    assert find("Bids should be submitted no later than February 8th, 2027, at 13:00", None).day == date(2027, 2, 8)
+    assert find("נדחה מיום 15.12.2026 ליום 20.12.2026", None).day is None
+    assert find("המועד יפורסם בהמשך", None).day is None
+    assert find("Last date for submission of queries: January 18th , 2027", None).day == date(2027, 1, 18)
+    assert find("המציעים רשאים לפנות לרשות בבקשה להבהרות עד 18.1.2027.", None).day == date(2027, 1, 18)
+    # A number of a paragraph, a part of one more date, a count from the date and a date that was put off.
+    assert find("4.3.24 שאלות יוגשו בכתב", None).day is None
+    assert find("4.3.24 שאלות יוגשו עד ליום 10.12", None).day is None
+    assert find("שאלות הבהרה יוגשו עד 10 ימי עבודה לפני 8.2.2027", None).day is None
+    assert find("המועד שנקבע ליום 15.12.2026 נדחה, מועד חדש יפורסם", None).day is None
+    assert find("Questions may be sent up to 10 days before February 8th, 2027", None).day is None
+    # The hour of a booklet in English.
+    assert find("Bids shall be submitted no later than February 8, 2027 at 2:00 p.m.", None).time == "14:00"
+    # A period keeps having no day of its own, also when its quote names the deadline.
+    assert find("ההצעה בתוקף 90 יום מיום 8.2.2027", None, kind=DateKind.OFFER_VALIDITY).day is None
 
 
 VALID = "תוקף ההצעה הוא 90 יום לאחר המועד האחרון להגשת הצעות."

@@ -1251,289 +1251,280 @@
       "asked": "87b276538e940b48"
     },
     "flow": {
-      "tries": 3,
-      "costUsd": 0.07012948499999999,
-      "seconds": 326.393308956,
+      "tries": 2,
+      "costUsd": 0.07616019,
+      "seconds": 126.395741822,
       "measures": [
         {
           "name": "relevant tenders shown",
+          "atLeast": 0.95,
           "good": [
             6,
-            6,
-            6
+            5
           ],
           "of": [
             6,
-            6,
             6
-          ],
-          "atLeast": 0.95
+          ]
         },
         {
           "name": "alerts that are relevant",
+          "atLeast": 0.7,
           "good": [
-            5,
             5,
             5
           ],
           "of": [
-            7,
-            7,
-            7
-          ],
-          "atLeast": 0.7
+            5,
+            5
+          ]
         },
         {
           "name": "removed by code",
+          "atLeast": 1,
           "good": [
-            18,
             18,
             18
           ],
           "of": [
             18,
-            18,
             18
-          ],
-          "atLeast": 1
+          ]
         },
         {
           "name": "nothing shown twice",
+          "atLeast": 1,
           "good": [
-            13,
-            12,
-            11
+            11,
+            8
           ],
           "of": [
-            13,
-            12,
-            11
-          ],
-          "atLeast": 1
+            11,
+            8
+          ]
         },
         {
           "name": "both runs within 5 cents",
+          "atLeast": 1,
           "good": [
-            1,
             1,
             1
           ],
           "of": [
             1,
-            1,
             1
-          ],
-          "atLeast": 1
+          ]
         }
       ],
       "cases": {
         "t4000626416": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "match"
           ]
         },
         "t4000625236": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "match"
           ]
         },
         "t4000626437": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "match"
           ]
         },
         "t4000623700": {
-          "ok": 0,
+          "ok": 2,
           "got": [
-            "match"
+            "not shown"
           ]
         },
         "t4000624393": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "match"
           ]
         },
         "t4000624935": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "match"
           ]
         },
         "t4000625875": {
-          "ok": 0,
+          "ok": 2,
           "got": [
-            "match"
+            "not shown"
           ]
         },
         "t4000625771": {
-          "ok": 3,
+          "ok": 1,
           "got": [
-            "to check"
+            "to check",
+            "not shown"
           ]
         },
         "t4000624858": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "not shown"
           ]
         },
         "t4000626184": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "to check"
           ]
         },
         "t653902": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t649101": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t649550": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t652056": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t652219": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t4000619183": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t4000624613": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t4000619902": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t4000619293": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t4000619631": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t4000626392": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t4000626738": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t4000623716": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t4000624161": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t4000624781": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t4000626382": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t4000623425": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t4000626734": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "never asked"
           ]
         },
         "t4000626157": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "not shown"
           ]
         },
         "t4000624294": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "not shown"
           ]
         },
         "t4000624302": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "not shown"
           ]
         },
         "t4000623838": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "not shown"
           ]
         },
         "t4000626295": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "not shown"
           ]
         },
         "t4000625428": {
-          "ok": 3,
+          "ok": 2,
           "got": [
             "not shown"
           ]
         }
       },
       "faults": [],
-      "at": "2026-12-26T16:09:39.508Z",
+      "at": "2026-12-26T18:00:20.250Z",
       "models": [
         "gpt-6-luna",
         "gpt-6.1-terra"
@@ -1941,13 +1932,13 @@
     },
     "dates-and-papers": {
       "tries": 1,
-      "costUsd": 0.388796825,
-      "seconds": 403.629146006,
+      "costUsd": 0,
+      "seconds": 43.699759443000005,
       "measures": [
         {
           "name": "dates right",
           "good": [
-            59
+            60
           ],
           "of": [
             60
@@ -3051,9 +3042,9 @@
           ]
         },
         "d4000626489-submission-2027-02-08-1300": {
-          "ok": 0,
+          "ok": 1,
           "got": [
-            "missing"
+            "2027-02-08 13:00 stands"
           ]
         },
         "d4000626727-offer-validity-rule": {
@@ -3566,7 +3557,7 @@
           "tries": 1
         }
       ],
-      "at": "2026-12-26T15:59:43.391Z",
+      "at": "2026-12-26T17:50:04.614Z",
       "models": [
         "the models of the triage service"
       ],
@@ -3579,53 +3570,53 @@
       "measures": [
         {
           "name": "must conditions found",
-          "atLeast": 0.95,
           "good": [
             119
           ],
           "of": [
             123
-          ]
+          ],
+          "atLeast": 0.95
         },
         {
           "name": "all conditions found",
-          "atLeast": null,
           "good": [
             120
           ],
           "of": [
             125
-          ]
+          ],
+          "atLeast": null
         },
         {
           "name": "files that cannot be read are named",
-          "atLeast": null,
           "good": [
             9
           ],
           "of": [
             10
-          ]
+          ],
+          "atLeast": null
         },
         {
           "name": "met only when the case agrees",
-          "atLeast": 1,
           "good": [
             2
           ],
           "of": [
             2
-          ]
+          ],
+          "atLeast": 1
         },
         {
           "name": "quotes on their page",
-          "atLeast": 1,
           "good": [
             1556
           ],
           "of": [
             1558
-          ]
+          ],
+          "atLeast": 1
         }
       ],
       "cases": {
